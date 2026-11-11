@@ -1,0 +1,162 @@
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const { startScheduler } = require('./services/paymentScheduler');
+const logger = require('./config/logger');
+const { pool } = require('./config/db');
+const { migrateDatabase } = require('./config/schema');
+const upload = require('./middleware/upload');
+
+const userRoutes = require('./routes/users');
+const listingRoutes = require('./routes/listings');
+const contractRoutes = require('./routes/contracts');
+const legacyPaymentRoutes = require('./routes/payments');
+const paymentRoutes = require('./routes/payment.routes');
+const phoneRoutes = require('./routes/phone.routes');
+const rentalRoutes = require('./routes/rental.routes');
+const deliveryRoutes = require('./routes/delivery.routes');
+const catalogRoutes = require('./routes/catalog');
+const conversationRoutes = require('./routes/conversations');
+const dashboardRoutes = require('./routes/dashboard');
+const adminRoutes = require('./routes/admin');
+const payoutRoutes = require('./routes/payouts');
+const referralRoutes = require('./routes/referrals');
+const insuranceRoutes = require('./routes/insurance');
+const disputeRoutes = require('./routes/disputes');
+const ratingRoutes = require('./routes/ratings');
+const notificationRoutes = require('./routes/notifications');
+const { apiLimiter } = require('./middleware/rateLimiter');
+
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) : '*',
+}));
+// Rate limiter applied across all incoming API requests
+app.use('/api', apiLimiter);
+// Capture the raw body so the payment webhook can verify the gateway signature.
+app.use(express.json({
+  verify: (req, res, buf) => { req.rawBody = buf; },
+}));
+app.use('/uploads', express.static(upload.uploadDir));
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Direct Android APK Download endpoint
+app.get('/download/app.apk', (req, res) => {
+  const rootApk = path.join(__dirname, '..', '..', 'PhoneRent.apk');
+  const debugApk = path.join(__dirname, '..', '..', 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+  const releaseApk = path.join(__dirname, '..', '..', 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+  const target = fs.existsSync(rootApk) ? rootApk : (fs.existsSync(debugApk) ? debugApk : releaseApk);
+  if (fs.existsSync(target)) {
+    res.download(target, 'PhoneRent-Cashify.apk');
+  } else {
+    res.status(404).send('APK file currently compiling. Please try again in a few moments.');
+  }
+});
+
+app.get('/health', async (req, res) => {
+  const db = await pool.checkHealth();
+  const statusCode = db.ok ? 200 : 503;
+  res.status(statusCode).json({
+    status: db.ok ? 'ok' : 'degraded',
+    db: db.mode || 'error',
+    time: new Date().toISOString(),
+  });
+});
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+
+// Core REST API Endpoints requested for Google Play Store Backend Architecture
+app.use('/api/phones', phoneRoutes);
+app.use('/api/v1/phones', phoneRoutes);
+app.use('/api/rentals', rentalRoutes);
+app.use('/api/v1/rentals', rentalRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/delivery', deliveryRoutes);
+app.use('/api/auth', userRoutes);
+
+app.use('/api/v1/catalog', catalogRoutes);
+app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/listings', listingRoutes);
+app.use('/api/v1/contracts', contractRoutes);
+app.use('/api/v1/payments', legacyPaymentRoutes);
+app.use('/api/v1/conversations', conversationRoutes);
+app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/payouts', payoutRoutes);
+app.use('/api/v1/referrals', referralRoutes);
+app.use('/api/v1/insurance', insuranceRoutes);
+app.use('/api/v1/disputes', disputeRoutes);
+app.use('/api/v1/ratings', ratingRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+
+// Fallback to PWA SPA for all non-API web routes
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/download') || req.path.startsWith('/health') || req.path.startsWith('/admin')) {
+    return next();
+  }
+  const indexPath = path.join(__dirname, '..', 'public', 'index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    next();
+  }
+});
+
+app.use((err, req, res, next) => {
+  logger.error(err.stack);
+  // Postgres cast errors (e.g. malformed UUID in :id params) are client mistakes, not server bugs.
+  if (err.code === '22P02' || err.code === '22007' || err.code === '22008') {
+    return res.status(400).json({ error: 'Invalid ID or parameter format' });
+  }
+  const status = err.statusCode || 500;
+  const message = status >= 500 && !err.statusCode ? 'Internal server error' : (err.message || 'Request failed');
+  res.status(status).json({ error: message });
+});
+
+async function ensureDatabaseReady(maxAttempts = 3) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const result = await migrateDatabase();
+      if (!result.skipped) {
+        logger.info(`Database schema verified (${result.applied} applied, ${result.skippedStatements} existing)`);
+      } else {
+        logger.info(`Database initialization skipped (${result.reason})`);
+      }
+      return;
+    } catch (err) {
+      logger.warn(`Database init attempt ${attempt}/${maxAttempts} failed: ${err.message}`);
+      if (attempt === maxAttempts) {
+        if (process.env.NODE_ENV === 'production') {
+          throw err;
+        }
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
+async function startServer() {
+  await ensureDatabaseReady();
+  return app.listen(PORT, '0.0.0.0', () => {
+    logger.info(`Server listening on port ${PORT}`);
+    startScheduler();
+  });
+}
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    logger.error(`Server failed to start: ${err.stack || err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = app;
+module.exports.startServer = startServer;

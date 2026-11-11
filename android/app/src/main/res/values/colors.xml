@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_blue">#2563EB</color>
+    <color name="brand_purple">#7C3AED</color>
+    <color name="brand_cyan">#22D3EE</color>
+    <color name="brand_dark">#0F172A</color>
+    <color name="brand_white">#FFFFFF</color>
+</resources>

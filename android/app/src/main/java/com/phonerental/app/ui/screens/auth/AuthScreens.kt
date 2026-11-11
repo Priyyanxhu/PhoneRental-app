@@ -1,0 +1,389 @@
+package com.phonerental.app.ui.screens.auth
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.phonerental.app.ui.components.*
+import com.phonerental.app.ui.theme.*
+import com.phonerental.app.viewmodel.AuthViewModel
+
+@Composable
+fun LoginScreen(
+    onLoggedIn: () -> Unit,
+    onGoRegister: () -> Unit,
+    viewModel: AuthViewModel = hiltViewModel()
+) {
+    val state by viewModel.state.collectAsState()
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.justLoggedIn) {
+        if (state.justLoggedIn) {
+            viewModel.clearFlags()
+            onLoggedIn()
+        }
+    }
+
+    Scaffold(containerColor = LightBg) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(32.dp))
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(NavyBlue),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.PhoneAndroid,
+                    contentDescription = null,
+                    tint = SurfaceWhite,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "Welcome back",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Black,
+                color = TextDark
+            )
+            Text(
+                "Sign in to rent, list, and manage your phones",
+                fontSize = 13.sp,
+                color = TextMuted,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(28.dp))
+
+            AuthTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = "Email",
+                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                keyboardType = KeyboardType.Email
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            AuthTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = "Password",
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                keyboardType = KeyboardType.Password,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            )
+
+            state.error?.let { err ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Danger.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        err,
+                        fontSize = 12.sp,
+                        color = Danger,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            PrimaryNavyButton(
+                text = "Sign In",
+                onClick = { viewModel.login(email, password) },
+                loading = state.loading,
+                enabled = email.isNotBlank() && password.isNotBlank()
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("New to PhoneRent?", fontSize = 13.sp, color = TextMuted)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    "Create account",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrandBlue,
+                    modifier = Modifier.clickable { onGoRegister() }
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            TextButton(onClick = onLoggedIn) {
+                Text(
+                    "Browse in Offline Demo Mode",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextMuted
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                "By continuing you agree to our Terms and KYC verification policy.",
+                fontSize = 11.sp,
+                color = TextSubtle,
+                textAlign = TextAlign.Center,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun RegisterScreen(
+    onRegistered: () -> Unit,
+    onGoLogin: () -> Unit,
+    onContinueDemo: () -> Unit = onRegistered,
+    viewModel: AuthViewModel = hiltViewModel()
+) {
+    val state by viewModel.state.collectAsState()
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("both") }
+    var showPassword by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.justLoggedIn) {
+        if (state.justLoggedIn) {
+            viewModel.clearFlags()
+            onRegistered()
+        }
+    }
+
+    Scaffold(containerColor = LightBg) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Create your account",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                color = TextDark
+            )
+            Text(
+                "Choose how you want to use PhoneRent",
+                fontSize = 13.sp,
+                color = TextMuted
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Role selector
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                RoleCard("lender", "Lend", "I want to rent out my phone", role == "lender", Modifier.weight(1f)) { role = "lender" }
+                RoleCard("renter", "Rent", "I need a phone on rent", role == "renter", Modifier.weight(1f)) { role = "renter" }
+                RoleCard("both", "Both", "Lend and rent", role == "both", Modifier.weight(1f)) { role = "both" }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            AuthTextField(
+                value = fullName,
+                onValueChange = { fullName = it },
+                label = "Full name",
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) }
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            AuthTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = "Email",
+                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                keyboardType = KeyboardType.Email
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            AuthTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = "Phone (e.g. 9876543210)",
+                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                keyboardType = KeyboardType.Phone
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            AuthTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = "Password (min 6 chars)",
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                keyboardType = KeyboardType.Password,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            )
+
+            state.error?.let { err ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Danger.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            PrimaryNavyButton(
+                text = "Create Account",
+                onClick = {
+                    viewModel.register(fullName, email, phone, password, role)
+                },
+                loading = state.loading,
+                enabled = fullName.isNotBlank() && email.isNotBlank() && phone.isNotBlank() && password.isNotBlank()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Already have an account?", fontSize = 13.sp, color = TextMuted)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    "Sign in",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrandBlue,
+                    modifier = Modifier.clickable { onGoLogin() }
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            TextButton(onClick = onContinueDemo) {
+                Text(
+                    "Browse in Offline Demo Mode",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextMuted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleCard(
+    value: String,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) SoftBluePill else SurfaceWhite,
+        border = BorderStroke(1.dp, if (selected) BrandBlue else BorderLight),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (selected) BrandBlue else TextDark)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                subtitle,
+                fontSize = 10.sp,
+                color = TextMuted,
+                textAlign = TextAlign.Center,
+                lineHeight = 14.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun AuthTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    singleLine: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label, fontSize = 13.sp) },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = visualTransformation,
+        singleLine = singleLine,
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = BrandBlue,
+            unfocusedBorderColor = BorderLight,
+            focusedLabelColor = BrandBlue,
+            unfocusedLabelColor = TextMuted,
+            focusedTextColor = TextDark,
+            unfocusedTextColor = TextDark,
+            cursorColor = BrandBlue
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}

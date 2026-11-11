@@ -1,0 +1,342 @@
+package com.phonerental.app.data.remote.dto
+
+import com.squareup.moshi.JsonClass
+
+// ---------- Catalog ----------
+@JsonClass(generateAdapter = true)
+data class PhoneModelDto(
+    val id: String,
+    val brand: String,
+    val model: String,
+    val display_name: String? = null,
+    val specs: Map<String, String>? = null,
+    val image_url: String? = null,
+    val launch_year: Int? = null
+)
+
+// ---------- Listings ----------
+@JsonClass(generateAdapter = true)
+data class CreateListingRequest(
+    val brand: String,
+    val model: String,
+    val imei: String,
+    val serial_number: String? = null,
+    val purchase_date: String,
+    val purchase_price: Double,
+    val condition_grade: String,
+    val base_monthly_rent: Double,
+    val buyout_price: Double? = null,
+    val photos: List<String> = emptyList(),
+    val phone_model_id: String? = null,
+    val is_manual_entry: Boolean = false,
+    val manual_brand: String? = null,
+    val manual_model: String? = null,
+    val manual_specs: Map<String, String> = emptyMap()
+)
+
+@JsonClass(generateAdapter = true)
+data class ListingDto(
+    val id: String,
+    val lender_id: String,
+    val brand: String,
+    val model: String,
+    val imei: String,
+    val purchase_date: String,
+    val purchase_price: Double,
+    val condition_grade: String,
+    val base_monthly_rent: Double,
+    val buyout_price: Double? = null,
+    val photos: List<String> = emptyList(),
+    val box_photo_url: String? = null,
+    val box_verification_status: String,
+    val is_manual_entry: Boolean = false,
+    val status: String
+)
+
+@JsonClass(generateAdapter = true)
+data class RentPreviewRequest(val purchase_date: String, val base_monthly_rent: Double)
+
+@JsonClass(generateAdapter = true)
+data class RentPreviewResponse(
+    val monthlyRent: Double,
+    val ageInMonths: Int,
+    val discountApplied: Boolean
+)
+
+// ---------- Contracts ----------
+@JsonClass(generateAdapter = true)
+data class CreateContractRequest(val listing_id: String, val start_date: String, val insurance: Boolean? = null)
+
+@JsonClass(generateAdapter = true)
+data class ContractDto(
+    val id: String,
+    val listing_id: String,
+    val lender_id: String,
+    val renter_id: String,
+    val start_date: String,
+    val end_date: String? = null,
+    val lock_in_end_date: String,
+    val monthly_rent: Double,
+    val buyout_price: Double? = null,
+    val total_paid: Double = 0.0,
+    val status: String,
+    val handoff_token: String? = null,
+    val checked_out_at: String? = null,
+    val checked_in_at: String? = null,
+    val insurance_covered: Boolean = false,
+    val insurance_premium: Double? = null,
+    val return_condition_grade: String? = null,
+    val brand: String? = null,
+    val model: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class EligibilityDto(
+    val lockInElapsed: Boolean,
+    val canLenderRecall: Boolean,
+    val canLenderSell: Boolean,
+    val remainingMonths: Int,
+    val contract_status: String? = null
+)
+
+// ---------- Payments ----------
+@JsonClass(generateAdapter = true)
+data class InitiatePaymentRequest(val contract_id: String, val amount: Double)
+
+@JsonClass(generateAdapter = true)
+data class OrderResponse(
+    val order_id: String,
+    val amount: Long,
+    val currency: String,
+    val key: String
+)
+
+@JsonClass(generateAdapter = true)
+data class PaymentDto(
+    val id: String,
+    val contract_id: String,
+    val amount: Double,
+    val late_fee: Double,
+    val due_date: String,
+    val paid_at: String? = null,
+    val status: String,
+    val gateway: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MessageResponse(val message: String? = null, val error: String? = null)
+
+// ---------- Chat ----------
+@JsonClass(generateAdapter = true)
+data class CreateConversationRequest(val contract_id: String)
+
+@JsonClass(generateAdapter = true)
+data class ConversationDto(
+    val id: String,
+    val contract_id: String,
+    val brand: String? = null,
+    val model: String? = null,
+    val last_message_at: String? = null,
+    val updated_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MessageDto(
+    val id: String,
+    val conversation_id: String,
+    val sender_id: String,
+    val body: String,
+    val created_at: String? = null,
+    val sender_name: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SendMessageRequest(val message: String)
+
+// ---------- Ratings ----------
+@JsonClass(generateAdapter = true)
+data class RatingRequest(
+    val contract_id: String,
+    val rating: Int,
+    val review: String? = null,
+    val category: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class RatingDto(
+    val id: String,
+    val contract_id: String,
+    val rater_id: String,
+    val ratee_id: String,
+    val rating: Int,
+    val review: String? = null,
+    val category: String? = null,
+    val created_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class UserRatingsResponse(
+    val ratings: List<RatingDto> = emptyList(),
+    val average: Double = 0.0,
+    val count: Int = 0
+)
+
+// ---------- Disputes ----------
+@JsonClass(generateAdapter = true)
+data class CreateDisputeRequest(
+    val contract_id: String,
+    val reason: String,
+    val evidence_urls: List<String> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class DisputeDto(
+    val id: String,
+    val contract_id: String,
+    val raised_by: String,
+    val against_id: String,
+    val reason: String,
+    val evidence_urls: List<String> = emptyList(),
+    val status: String,
+    val resolution: String? = null,
+    val created_at: String? = null
+)
+
+// ---------- Insurance / contract actions ----------
+@JsonClass(generateAdapter = true)
+data class InsuranceRequest(
+    val contract_id: String,
+    val covered: Boolean,
+    val coverage_amount: Double? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class InsurancePolicyDto(
+    val id: String? = null,
+    val contract_id: String? = null,
+    val coverage_amount: Double? = null,
+    val premium_amount: Double? = null,
+    val status: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ExtendRequest(val months: Int)
+
+@JsonClass(generateAdapter = true)
+data class HandoffRequest(val token: String)
+
+@JsonClass(generateAdapter = true)
+data class InspectionRequest(val condition_grade: String, val notes: String? = null)
+
+// ---------- Referrals ----------
+@JsonClass(generateAdapter = true)
+data class RedeemReferralRequest(val code: String)
+
+@JsonClass(generateAdapter = true)
+data class ReferralDto(
+    val id: String,
+    val referrer_id: String,
+    val referee_id: String? = null,
+    val code: String,
+    val status: String,
+    val reward_amount: Double = 0.0,
+    val created_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class PayoutRequest(val amount: Double? = null)
+
+// ---------- Lender dashboard ----------
+@JsonClass(generateAdapter = true)
+data class DashboardDto(
+    val total_earned: Double = 0.0,
+    val collected: Double = 0.0,
+    val active_contracts: Int = 0,
+    val defaults: DefaultStatsDto = DefaultStatsDto(),
+    val buybacks: Int = 0
+)
+
+@JsonClass(generateAdapter = true)
+data class DefaultStatsDto(val count: Int = 0, val late_fees: Double = 0.0)
+
+// ---------- Bulk listings ----------
+@JsonClass(generateAdapter = true)
+data class BulkListingRequest(val listings: List<CreateListingRequest>)
+
+
+@JsonClass(generateAdapter = true)
+data class PayoutDto(
+    val id: String,
+    val lender_id: String,
+    val amount: Double,
+    val status: String,
+    val gateway_ref: String? = null,
+    val created_at: String? = null,
+    val processed_at: String? = null
+)
+
+// ---------- Auth ----------
+@JsonClass(generateAdapter = true)
+data class RegisterRequest(
+    val email: String,
+    val phone: String,
+    val password: String,
+    val role: String,
+    val full_name: String
+)
+
+@JsonClass(generateAdapter = true)
+data class LoginRequest(
+    val email: String,
+    val password: String
+)
+
+@JsonClass(generateAdapter = true)
+data class RefreshRequest(val refreshToken: String)
+
+@JsonClass(generateAdapter = true)
+data class AuthResponse(
+    val user: UserDto,
+    val token: String,
+    val refresh: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class UserDto(
+    val id: String,
+    val email: String? = null,
+    val phone: String? = null,
+    val full_name: String? = null,
+    val role: String? = null,
+    val kyc_status: String? = null,
+    val kyc_rejection_reason: String? = null,
+    val kyc_document_no: String? = null,
+    val kyc_document_url: String? = null,
+    val kyc_selfie_url: String? = null,
+    val kyc_verified_at: String? = null,
+    val is_admin: Boolean = false,
+    val created_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class KycStatusDto(
+    val kyc_status: String,
+    val kyc_rejection_reason: String? = null,
+    val kyc_verified_at: String? = null
+)
+
+// ---------- Notifications ----------
+@JsonClass(generateAdapter = true)
+data class NotificationDto(
+    val id: String,
+    val title: String,
+    val body: String? = null,
+    val type: String,
+    val read_at: String? = null,
+    val created_at: String? = null
+) {
+    val isRead: Boolean get() = read_at != null
+}
+
+@JsonClass(generateAdapter = true)
+data class ReadAllResponse(val updated: Int = 0)

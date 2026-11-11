@@ -1,0 +1,77 @@
+flowchart TD
+    %% ============================================================
+    %% P2P Smartphone Rental & Marketplace — User Journey Flowcharts
+    %% ============================================================
+
+    subgraph KYC ["1. Registration & KYC"]
+        A[Start: Open App] --> B[Register: Email/Phone + OTP]
+        B --> C[Select Role: Lender / Renter / Both]
+        C --> D[Upload KYC: Aadhaar/ID + Selfie]
+        D --> E[KYC Pending]
+        E --> F{Admin Review}
+        F -->|Approved| G[KYC Verified ✓]
+        F -->|Rejected| H[KYC Rejected — Re-upload]
+        H --> D
+        G --> I[Unlock Listing / Renting]
+    end
+
+    subgraph LIST ["2. Phone Catalog Search, Manual Entry & Box Verification (Lender)"]
+        I --> J[Search in-app phone database by brand/model]
+        J --> K{Model found in catalog?}
+        K -->|Yes| L[Auto-populate specs from catalog]
+        K -->|No| M[Manual entry: brand, model, specs]
+        L --> N[Enter purchase date, price, condition, base rent, buyout price]
+        M --> N
+        N --> O[Upload original box photo showing IMEI]
+        O --> P{Box photo present?}
+        P -->|No| Q[Cannot publish — stays draft/pending]
+        P -->|Yes| R[Submit for admin box verification]
+        R --> S{Admin approves box + IMEI match?}
+        S -->|No| T[Rejected — re-upload box photo]
+        T --> O
+        S -->|Yes| U[Listing Status: Active ✓]
+        Q --> O
+    end
+
+    subgraph RENT ["3. Rental Request, Lock-in & Monthly Payment (Renter → Lender)"]
+        U --> V[Renter browses listings → selects phone]
+        V --> W[Renter requests rental + start date]
+        W --> X[System: compute dynamic rent & lock-in end = start + 5 months]
+        X --> Y[Contract: Pending]
+        Y --> Z{Lender Accepts?}
+        Z -->|Yes| AA[Contract: Active — Listing: Rented]
+        Z -->|No| AB[Contract Rejected — Listing back to Active]
+        AA --> AC[Renter pays monthly rent via Razorpay/Cashfree/UPI]
+        AC --> AD[Funds held in Escrow]
+        AD --> AE{Escrow settled T+1?}
+        AE -->|Yes| AF[Release to Lender − platform fee]
+        AE -->|No| AG[Keep in escrow]
+        AF --> AH[Next monthly due date → repeat AC]
+        subgraph Late ["Late Fee & Reminders"]
+            AH --> AI{Due date passed?}
+            AI -->|Within grace (3 days)| AJ[Send reminder D-3 / D-1 / D0]
+            AI -->|Over grace| AK[Mark Late + 5% penalty]
+            AK --> AJ
+        end
+    end
+
+    subgraph POST ["4. Post-Contract Options (After 5-month Lock-in)"]
+        AL{Lock-in elapsed? (now ≥ lock_in_end_date)}
+        AL -->|No| AM[Lender cannot recall/sell — wait]
+        AL -->|Yes| AN[Lender Dashboard: Two Options]
+        AN -->|Option A: Sell| AO[Sell phone to Renter at buyout price]
+        AO --> AP[Ownership transfer → Contract: Sold → Listing: Sold]
+        AP --> AQ[Lender receives lump-sum payout]
+        AN -->|Option B: Return| AR[Request phone back → Return shipment/handover]
+        AR --> AS[Phone received → Contract: Returned → Listing: Returned]
+        AS --> AT[Lender can re-list phone]
+        AN -->|No action| AU[Auto month-to-month until decision]
+    end
+
+    style A fill:#e1f5fe,stroke:#01579b
+    style G fill:#c8e6c9,stroke:#2e7d32
+    style U fill:#fff3e0,stroke:#ef6c00
+    style AA fill:#e8f5e9,stroke:#1b5e20
+    style AN fill:#f3e5f5,stroke:#7b1fa2
+    style AO fill:#ffebee,stroke:#c62828
+    style AR fill:#e8eaf6,stroke:#303f9f

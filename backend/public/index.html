@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PhoneRent Cashify - Sell, Rent Phone to Us & Buy</title>
+  
+  <!-- PWA & iOS Meta Tags -->
+  <meta name="description" content="Sell your old phone for instant cash or give your phone on rent to the company for guaranteed monthly income. Download on Android and iOS.">
+  <meta name="theme-color" content="#0A1E4A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PhoneRent">
+  
+  <!-- Icons -->
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #0A1E4A;
+      --primary-light: #1E3A8A;
+      --brand-blue: #2563EB;
+      --accent-cyan: #06B6D4;
+      --accent-green: #10B981;
+      --green-bg: #ECFDF5;
+      --green-text: #065F46;
+      --bg-light: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text-dark: #0F172A;
+      --text-muted: #64748B;
+      --text-subtle: #94A3B8;
+      --danger: #EF4444;
+      --warning: #F59E0B;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-light);
+      color: var(--text-dark);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(70px + var(--safe-bottom));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Top App Install & Download Bar */
+    .download-strip {
+      background: linear-gradient(135deg, #0A1E4A 0%, #1E3A8A 100%);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .download-strip .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+    .download-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .download-btn:active {
+      transform: scale(0.96);
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .download-btn.apk-btn {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #0A1E4A;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFF;
+      font-weight: 900;
+      font-size: 16px;
+    }
+    .logo-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .logo-sub {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--brand-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .location-pill {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--danger);
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      border: 1px solid #FFF;
+    }
+
+    /* Container */
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Search Bar */
+    .search-container {
+      margin-bottom: 16px;
+    }
+    .search-input-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      height: 50px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .search-input-box input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 13.5px;
+      color: var(--text-dark);
+      background: transparent;
+      margin-left: 8px;
+    }
+    .search-input-box input::placeholder {
+      color: var(--text-subtle);
+    }
+
+    /* Hero / Exclusive Feature Banner (Rent Phone to Us) */
+    .hero-banner {
+      background: linear-gradient(135deg, #0A1E4A 0%, #172554 60%, #1E3A8A 100%);
+      border-radius: 20px;
+      padding: 20px;
+      color: #FFFFFF;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px -4px rgba(10, 30, 74, 0.35);
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(34, 211, 238, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: var(--accent-cyan);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+    .hero-title span {
+      color: #38BDF8;
+    }
+    .hero-desc {
+      font-size: 12.5px;
+      color: #CBD5E1;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .hero-stats {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .stat-item {
+      flex: 1;
+    }
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #34D399;
+    }
+    .stat-lbl {
+      font-size: 10px;
+      color: #94A3B8;
+    }
+    .hero-action-btn {
+      background: #FFFFFF;
+      color: var(--primary);
+      border: none;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .hero-action-btn:active {
+      transform: scale(0.98);
+      background: #E2E8F0;
+    }
+
+    /* Cashify 4-Grid Service Cards */
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .services-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .service-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 130px;
+    }
+    .service-card:active {
+      transform: scale(0.98);
+      border-color: var(--brand-blue);
+    }
+    .service-card.highlight {
+      border: 2px solid var(--brand-blue);
+      background: #F0F7FF;
+    }
+    .service-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .service-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .tag-assured {
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+    .tag-hot {
+      background: #FEE2E2;
+      color: var(--danger);
+    }
+    .service-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 2px;
+    }
+    .service-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Comparison / Valuation Calculator Box */
+    .calculator-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .step-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand-blue);
+      background: #EFF6FF;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .chip-group {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .chip-group::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dark);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .chip.selected {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    /* Dual Price Offer Comparison Cards */
+    .offer-comparison {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .offer-card {
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.2s;
+    }
+    .offer-card.rent-offer {
+      border: 2px solid var(--brand-blue);
+      background: linear-gradient(180deg, #F0F7FF 0%, #FFFFFF 100%);
+    }
+    .offer-card.sell-offer {
+      border: 1px solid var(--border);
+      background: #FAFAFA;
+    }
+    .offer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .offer-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .offer-price {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+    .offer-price span {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .offer-perks {
+      list-style: none;
+      margin: 10px 0 14px 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .offer-perks li {
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .offer-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+    }
+    .offer-btn.primary {
+      background: var(--brand-blue);
+      color: #FFFFFF;
+    }
+    .offer-btn.secondary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* Refurbished Device Cards */
+    .phone-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .phone-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .phone-img-box {
+      width: 100px;
+      height: 110px;
+      border-radius: 12px;
+      background: #F1F5F9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .phone-img-box img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+    }
+    .phone-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .badge-grade {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--green-bg);
+      color: var(--green-text);
+      width: fit-content;
+      margin-bottom: 4px;
+    }
+    .phone-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .phone-specs {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .pricing-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .current-price {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+    .retail-price {
+      font-size: 11px;
+      text-decoration: line-through;
+      color: var(--text-subtle);
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .btn-sm.action {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      width: 20%;
+    }
+    .nav-item.active {
+      color: var(--brand-blue);
+      font-weight: 800;
+    }
+    .nav-icon {
+      font-size: 18px;
+    }
+
+    /* Modal / Popup */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-content {
+      background: var(--surface);
+      width: 100%;
+      max-width: 500px;
+      border-radius: 24px 24px 0 0;
+      padding: 24px;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.2);
+      animation: slideUp 0.3s ease-out;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .close-btn {
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+    }
+
+    /* iOS Install Instruction Steps */
+    .ios-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      background: var(--bg-light);
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .step-text {
+      font-size: 12.5px;
+      color: var(--text-dark);
+      line-height: 1.4;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #FFF;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 300;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Download Strip (Android APK + iOS PWA) -->
+  <div class="download-strip">
+    <div>📱 <strong>Download App:</strong> Android & iOS</div>
+    <div class="btn-group">
+      <a href="/download/app.apk" class="download-btn apk-btn" id="apkDownloadBtn">
+        🤖 APK (Android)
+      </a>
+      <button class="download-btn" onclick="openIosModal()">
+        🍏 Install (iOS)
+      </button>
+    </div>
+  </div>
+
+  <!-- Header Bar -->
+  <header class="header-bar">
+    <div class="logo-area">
+      <div class="logo-badge">R</div>
+      <div>
+        <div class="logo-title">RePhone</div>
+        <div class="logo-sub">Cashify & Rent Marketplace</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="location-pill" onclick="changeLocation()">
+        📍 <span id="currentLocation">Mumbai</span> ▾
+      </div>
+      <div class="icon-btn" onclick="openNotifications()">
+        🔔
+        <div class="badge-dot"></div>
+      </div>
+      <div class="icon-btn" onclick="openProfile()">
+        👤
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+
+    <!-- Search Bar -->
+    <div class="search-container">
+      <div class="search-input-box">
+        🔍
+        <input type="text" id="searchInput" placeholder="Search phone to Sell, Rent to Us, or Buy..." oninput="handleSearch(this.value)">
+      </div>
+    </div>
+
+    <!-- Hero Card: Give Phone On Rent to Company (Exclusive Feature) -->
+    <section class="hero-banner">
+      <div class="hero-pill">💎 EXCLUSIVE PASSIVE INCOME</div>
+      <div class="hero-title">Give Your Phone on Rent <br>to <span>the Company</span></div>
+      <div class="hero-desc">
+        Don't want to sell at a cheap price? Lease your idle phone directly to us. We guarantee fixed monthly payouts into your bank/UPI while you retain 100% ownership!
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-val">₹2,450+</div>
+          <div class="stat-lbl">Monthly Guaranteed Payout</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val">100% Insured</div>
+          <div class="stat-lbl">ICICI Escrow Custody</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val">Take Back</div>
+          <div class="stat-lbl">Or Buyout Anytime</div>
+        </div>
+      </div>
+      <button class="hero-action-btn" onclick="scrollToCalculator('rent')">
+        Calculate Your Monthly Rental Payout →
+      </button>
+    </section>
+
+    <!-- Cashify 4-Core Service Pillars -->
+    <div class="section-title">
+      <span>Our Core Services</span>
+    </div>
+    <div class="services-grid">
+      <!-- 1. Rent to Us -->
+      <div class="service-card highlight" onclick="scrollToCalculator('rent')">
+        <div class="service-tag tag-assured">Assured Payout</div>
+        <div>
+          <div class="service-icon-box" style="background: #EFF6FF;">💎</div>
+          <div class="service-name">Rent to Us</div>
+          <div class="service-sub">Earn ₹2,450/mo from company. Keep device.</div>
+        </div>
+      </div>
+
+      <!-- 2. Sell Old Phone -->
+      <div class="service-card" onclick="scrollToCalculator('sell')">
+        <div class="service-tag tag-hot">Instant Cash</div>
+        <div>
+          <div class="service-icon-box" style="background: #ECFDF5;">💰</div>
+          <div class="service-name">Sell Old Phone</div>
+          <div class="service-sub">Free doorstep pickup & instant UPI payment.</div>
+        </div>
+      </div>
+
+      <!-- 3. Buy Refurbished -->
+      <div class="service-card" onclick="scrollToSection('refurbishedStore')">
+        <div class="service-tag tag-assured">32-Pt Check</div>
+        <div>
+          <div class="service-icon-box" style="background: #FEF3C7;">🛒</div>
+          <div class="service-name">Buy Refurbished</div>
+          <div class="service-sub">1-Year Warranty & 7-day replacement.</div>
+        </div>
+      </div>
+
+      <!-- 4. Repair Phone -->
+      <div class="service-card" onclick="openRepairModal()">
+        <div>
+          <div class="service-icon-box" style="background: #F3E8FF;">🔧</div>
+          <div class="service-name">Doorstep Repair</div>
+          <div class="service-sub">Screen & battery replacement with warranty.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Calculator: Rent to Company VS Sell -->
+    <section class="calculator-box" id="calcSection">
+      <div class="step-indicator">
+        <div style="font-weight: 800; font-size: 15px;" id="calcTitle">📱 Rent to Company vs Sell Calculator</div>
+        <div class="step-pill">Instant Valuation</div>
+      </div>
+
+      <!-- Step 1: Select Brand -->
+      <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px;">1. Select Device Brand</div>
+      <div class="chip-group" id="brandChips">
+        <div class="chip selected" onclick="selectBrand('Apple', this)">Apple iPhone</div>
+        <div class="chip" onclick="selectBrand('Samsung', this)">Samsung Galaxy</div>
+        <div class="chip" onclick="selectBrand('Google Pixel', this)">Google Pixel</div>
+        <div class="chip" onclick="selectBrand('OnePlus', this)">OnePlus</div>
+      </div>
+
+      <!-- Step 2: Select Model -->
+      <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px;">2. Select Model & Storage</div>
+      <div class="chip-group" id="modelChips">
+        <div class="chip selected" onclick="selectModel('iPhone 15 Pro (256GB)', 2450, 38500, this)">iPhone 15 Pro (256GB)</div>
+        <div class="chip" onclick="selectModel('iPhone 14 (128GB)', 1699, 27000, this)">iPhone 14 (128GB)</div>
+        <div class="chip" onclick="selectModel('iPhone 13 (128GB)', 1399, 21500, this)">iPhone 13 (128GB)</div>
+      </div>
+
+      <!-- Step 3: Condition -->
+      <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px;">3. Physical Condition</div>
+      <div class="chip-group">
+        <div class="chip selected" onclick="selectCondition('Flawless / Like New', 1.0, this)">Flawless (No Scratches)</div>
+        <div class="chip" onclick="selectCondition('Good (Minor Wear)', 0.90, this)">Good (Minor Scratches)</div>
+        <div class="chip" onclick="selectCondition('Average (Scuffed)', 0.75, this)">Average (Heavy Dents)</div>
+      </div>
+
+      <!-- Side-by-Side Dual Offers -->
+      <div class="offer-comparison">
+        <!-- Offer 1: RENT TO COMPANY -->
+        <div class="offer-card rent-offer">
+          <div class="offer-header">
+            <div class="offer-title">💎 Option A: Give on Rent to Company</div>
+            <span class="badge-grade">Recommended</span>
+          </div>
+          <div class="offer-price" id="rentPriceDisplay">₹2,450 <span>/ month</span></div>
+          <ul class="offer-perks">
+            <li>✓ <strong>₹14,700 total guaranteed</strong> for 6-month lease</li>
+            <li>✓ Direct UPI transfer on the 1st of every month</li>
+            <li>✓ You <strong>retain ownership</strong> of your phone</li>
+            <li>✓ 100% Insured by ICICI Custodial Escrow</li>
+            <li>✓ Free doorstep verification & courier pickup</li>
+          </ul>
+          <button class="offer-btn primary" onclick="bookAgreement('Rent to Company')">
+            Lease to Company & Start Earning →
+          </button>
+        </div>
+
+        <!-- Offer 2: SELL OLD PHONE -->
+        <div class="offer-card sell-offer">
+          <div class="offer-header">
+            <div class="offer-title">💵 Option B: Sell Instantly for Cash</div>
+            <span style="font-size: 10px; color: var(--text-muted);">One-time Payout</span>
+          </div>
+          <div class="offer-price" id="sellPriceDisplay">₹38,500 <span>instant</span></div>
+          <ul class="offer-perks">
+            <li>✓ Instant cash payment directly via UPI / Bank</li>
+            <li>✓ Free doorstep diagnostic inspection</li>
+            <li>✓ Safe data wiping certificate issued</li>
+          </ul>
+          <button class="offer-btn secondary" onclick="bookAgreement('Sell for Cash')">
+            Sell Phone for Instant Cash →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Buy Refurbished Phones Store Section -->
+    <div class="section-title" id="refurbishedStore">
+      <span>Refurbished Phones with Warranty</span>
+      <span style="font-size: 12px; color: var(--brand-blue); font-weight: 700; cursor: pointer;">View All 10+</span>
+    </div>
+    <div class="phone-cards-list">
+
+      <!-- Item 1 -->
+      <div class="phone-card">
+        <div class="phone-img-box">
+          <img src="https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=300&auto=format&fit=crop" alt="iPhone 15 Pro">
+        </div>
+        <div class="phone-info">
+          <div>
+            <div class="badge-grade">Grade A • Like New</div>
+            <div class="phone-title">iPhone 15 Pro • 256 GB</div>
+            <div class="phone-specs">Natural Titanium • 98% Battery Health</div>
+          </div>
+          <div>
+            <div class="pricing-row">
+              <div class="current-price">₹89,900</div>
+              <div class="retail-price">₹1,34,900</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-sm action" onclick="orderRefurbished('iPhone 15 Pro', 89900)">Buy Refurbished</button>
+              <button class="btn-sm" onclick="orderRent('iPhone 15 Pro', 2450)">Rent ₹2,450/mo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 2 -->
+      <div class="phone-card">
+        <div class="phone-img-box">
+          <img src="https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=300&auto=format&fit=crop" alt="Galaxy S24 Ultra">
+        </div>
+        <div class="phone-info">
+          <div>
+            <div class="badge-grade">Superb • S-Pen Included</div>
+            <div class="phone-title">Galaxy S24 Ultra • 512 GB</div>
+            <div class="phone-specs">Titanium Gray • Snapdragon 8 Gen 3</div>
+          </div>
+          <div>
+            <div class="pricing-row">
+              <div class="current-price">₹94,500</div>
+              <div class="retail-price">₹1,39,999</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-sm action" onclick="orderRefurbished('Galaxy S24 Ultra', 94500)">Buy Refurbished</button>
+              <button class="btn-sm" onclick="orderRent('Galaxy S24 Ultra', 2800)">Rent ₹2,800/mo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 3 -->
+      <div class="phone-card">
+        <div class="phone-img-box">
+          <img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop" alt="Pixel 8 Pro">
+        </div>
+        <div class="phone-info">
+          <div>
+            <div class="badge-grade">Flawless • Tensor G3</div>
+            <div class="phone-title">Google Pixel 8 Pro • 128 GB</div>
+            <div class="phone-specs">Obsidian Black • 100% Camera Health</div>
+          </div>
+          <div>
+            <div class="pricing-row">
+              <div class="current-price">₹54,000</div>
+              <div class="retail-price">₹1,06,999</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-sm action" onclick="orderRefurbished('Pixel 8 Pro', 54000)">Buy Refurbished</button>
+              <button class="btn-sm" onclick="orderRent('Pixel 8 Pro', 2100)">Rent ₹2,100/mo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" onclick="navigateTab('explore')">
+      <div class="nav-icon">🏠</div>
+      <span>Home</span>
+    </div>
+    <div class="nav-item" onclick="scrollToCalculator('rent')">
+      <div class="nav-icon">💎</div>
+      <span>Rent to Us</span>
+    </div>
+    <div class="nav-item" onclick="scrollToCalculator('sell')">
+      <div class="nav-icon">💰</div>
+      <span>Sell Phone</span>
+    </div>
+    <div class="nav-item" onclick="scrollToSection('refurbishedStore')">
+      <div class="nav-icon">🛒</div>
+      <span>Buy Store</span>
+    </div>
+    <div class="nav-item" onclick="openProfile()">
+      <div class="nav-icon">👤</div>
+      <span>Profile</span>
+    </div>
+  </nav>
+
+  <!-- iOS Installation Instructions Modal -->
+  <div class="modal-overlay" id="iosModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">🍏 Install on iPhone / iPad</div>
+        <button class="close-btn" onclick="closeModal('iosModal')">✕</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Follow these 3 easy steps in Safari on your iPhone to install this app with full-screen experience and offline support:
+      </p>
+      
+      <div class="ios-step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          Open this webpage in <strong>Safari</strong> on your iPhone and tap the <strong>Share</strong> button (box with upward arrow <span style="font-size: 15px;">⎋</span>) at the bottom.
+        </div>
+      </div>
+
+      <div class="ios-step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          Scroll down in the share menu and tap <strong>"Add to Home Screen"</strong> (icon with a plus <span style="font-size: 15px;">⊞</span>).
+        </div>
+      </div>
+
+      <div class="ios-step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          Tap <strong>"Add"</strong> at the top right corner. The <strong>PhoneRent Cashify</strong> icon will appear on your iPhone home screen!
+        </div>
+      </div>
+
+      <button class="hero-action-btn" style="background: var(--primary); color: #FFF; margin-top: 10px;" onclick="closeModal('iosModal')">
+        Got it!
+      </button>
+    </div>
+  </div>
+
+  <!-- Booking / Agreement Modal -->
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="bookingModalTitle">Schedule Doorstep Pickup</div>
+        <button class="close-btn" onclick="closeModal('bookingModal')">✕</button>
+      </div>
+      <div id="bookingSummary" style="font-size: 13px; color: var(--text-dark); background: var(--bg-light); padding: 12px; border-radius: 12px; margin-bottom: 16px;">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <input type="text" id="custName" placeholder="Full Name" style="padding: 10px; border: 1px solid var(--border); border-radius: 8px;">
+        <input type="text" id="custPhone" placeholder="Mobile Number (+91)" style="padding: 10px; border: 1px solid var(--border); border-radius: 8px;">
+        <input type="text" id="custAddress" placeholder="Pickup Address (e.g. Bandra West, Mumbai)" style="padding: 10px; border: 1px solid var(--border); border-radius: 8px;">
+        <select id="pickupSlot" style="padding: 10px; border: 1px solid var(--border); border-radius: 8px;">
+          <option>Today: 2:00 PM - 5:00 PM</option>
+          <option>Tomorrow: 10:00 AM - 1:00 PM</option>
+          <option>Tomorrow: 3:00 PM - 6:00 PM</option>
+        </select>
+        <button class="offer-btn primary" style="padding: 12px; margin-top: 6px;" onclick="confirmOrder()">
+          Confirm Free Doorstep Handover & Payout →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile & Payout Modal -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">My Account & Escrow Vault</div>
+        <button class="close-btn" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;">AS</div>
+        <div>
+          <div style="font-size: 15px; font-weight: 800;">Vikramaditya S.</div>
+          <div style="font-size: 11px; color: var(--green-text); font-weight: 600;">✓ Aadhaar KYC Verified • Level 4 Host</div>
+        </div>
+      </div>
+      <div style="background: var(--bg-light); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+        <div style="font-size: 11px; color: var(--text-muted); font-weight: 700;">TOTAL MANAGED ESCROW BALANCE</div>
+        <div style="font-size: 22px; font-weight: 900; color: var(--primary); margin: 4px 0;">₹12,450.00</div>
+        <div style="font-size: 11px; color: var(--text-muted);">₹7,450 Monthly Host Payout Ready to HDFC Bank (•••• 4018)</div>
+      </div>
+      <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Active Phones Leased to Company:</div>
+      <div style="border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px;">
+          <span>iPhone 15 Pro Titanium</span>
+          <span style="color: var(--accent-green);">₹2,800/mo</span>
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted);">Cycle: Month 2 of 6 • Next Payout on 1st</div>
+      </div>
+      <button class="offer-btn primary" onclick="closeModal('profileModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Toast Element -->
+  <div class="toast" id="toast">Order scheduled successfully!</div>
+
+  <script>
+    // State variables
+    let currentBrand = 'Apple';
+    let currentModel = 'iPhone 15 Pro (256GB)';
+    let currentRentBase = 2450;
+    let currentSellBase = 38500;
+    let currentConditionMultiplier = 1.0;
+
+    const modelsData = {
+      'Apple': [
+        { name: 'iPhone 15 Pro (256GB)', rent: 2450, sell: 38500 },
+        { name: 'iPhone 14 (128GB)', rent: 1699, sell: 27000 },
+        { name: 'iPhone 13 (128GB)', rent: 1399, sell: 21500 }
+      ],
+      'Samsung': [
+        { name: 'Galaxy S24 Ultra (512GB)', rent: 2800, sell: 42000 },
+        { name: 'Galaxy S23 (256GB)', rent: 1800, sell: 26000 },
+        { name: 'Galaxy Z Flip 5 (256GB)', rent: 2200, sell: 31000 }
+      ],
+      'Google Pixel': [
+        { name: 'Pixel 8 Pro (128GB)', rent: 2100, sell: 32000 },
+        { name: 'Pixel 7 (128GB)', rent: 1400, sell: 18500 }
+      ],
+      'OnePlus': [
+        { name: 'OnePlus 12 (256GB)', rent: 1950, sell: 29000 },
+        { name: 'OnePlus 11 (128GB)', rent: 1500, sell: 22000 }
+      ]
+    };
+
+    function selectBrand(brand, el) {
+      currentBrand = brand;
+      document.querySelectorAll('#brandChips .chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+
+      const modelList = modelsData[brand] || [];
+      const modelChipsContainer = document.getElementById('modelChips');
+      modelChipsContainer.innerHTML = '';
+
+      modelList.forEach((m, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (idx === 0 ? ' selected' : '');
+        chip.textContent = m.name;
+        chip.onclick = function() {
+          selectModel(m.name, m.rent, m.sell, this);
+        };
+        modelChipsContainer.appendChild(chip);
+      });
+
+      if (modelList.length > 0) {
+        selectModel(modelList[0].name, modelList[0].rent, modelList[0].sell, modelChipsContainer.firstChild);
+      }
+    }
+
+    function selectModel(name, rent, sell, el) {
+      currentModel = name;
+      currentRentBase = rent;
+      currentSellBase = sell;
+      document.querySelectorAll('#modelChips .chip').forEach(c => c.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      updatePriceDisplay();
+    }
+
+    function selectCondition(condName, multiplier, el) {
+      currentConditionMultiplier = multiplier;
+      el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      updatePriceDisplay();
+    }
+
+    function updatePriceDisplay() {
+      const finalRent = Math.round(currentRentBase * currentConditionMultiplier);
+      const finalSell = Math.round(currentSellBase * currentConditionMultiplier);
+
+      document.getElementById('rentPriceDisplay').innerHTML = `₹${finalRent.toLocaleString('en-IN')} <span>/ month</span>`;
+      document.getElementById('sellPriceDisplay').innerHTML = `₹${finalSell.toLocaleString('en-IN')} <span>instant</span>`;
+    }
+
+    function scrollToCalculator(mode) {
+      document.getElementById('calcSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function openIosModal() {
+      document.getElementById('iosModal').classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function bookAgreement(type) {
+      const modal = document.getElementById('bookingModal');
+      document.getElementById('bookingModalTitle').textContent = type === 'Rent to Company' ? '💎 Confirm Phone Rental to Company' : '💵 Sell Phone for Instant Cash';
+      const rentAmt = Math.round(currentRentBase * currentConditionMultiplier);
+      const sellAmt = Math.round(currentSellBase * currentConditionMultiplier);
+      
+      document.getElementById('bookingSummary').innerHTML = `
+        <strong>Selected:</strong> ${currentModel}<br>
+        <strong>Plan:</strong> ${type}<br>
+        <strong>Payout:</strong> ${type === 'Rent to Company' ? `₹${rentAmt.toLocaleString('en-IN')}/month guaranteed` : `₹${sellAmt.toLocaleString('en-IN')} instant cash`}
+      `;
+      modal.classList.add('active');
+    }
+
+    function confirmOrder() {
+      closeModal('bookingModal');
+      showToast('Order scheduled! Free doorstep pickup executive assigned.');
+    }
+
+    function orderRefurbished(phone, price) {
+      showToast(`Added ${phone} to cart (₹${price.toLocaleString('en-IN')}). 1-Year Warranty applied!`);
+    }
+
+    function orderRent(phone, rent) {
+      showToast(`Selected ${phone} for lease at ₹${rent.toLocaleString('en-IN')}/month.`);
+    }
+
+    function openRepairModal() {
+      showToast('Doorstep Screen & Battery Repair: Executive visits in 2 hours!');
+    }
+
+    function openNotifications() {
+      showToast('3 New Updates: Rent payout of ₹2,450 deposited & Box verified.');
+    }
+
+    function openProfile() {
+      document.getElementById('profileModal').classList.add('active');
+    }
+
+    function changeLocation() {
+      const cities = ['Mumbai, Bandra West', 'Delhi NCR', 'Bangalore, Indiranagar', 'Hyderabad'];
+      const current = document.getElementById('currentLocation').textContent;
+      const next = cities[(cities.indexOf(current) + 1) % cities.length] || 'Mumbai';
+      document.getElementById('currentLocation').textContent = next;
+      showToast(`Switched Hub to ${next}`);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function handleSearch(val) {
+      if (!val) return;
+      const q = val.toLowerCase();
+      if (q.includes('rent')) scrollToCalculator('rent');
+      else if (q.includes('sell')) scrollToCalculator('sell');
+      else if (q.includes('buy')) scrollToSection('refurbishedStore');
+    }
+
+    function navigateTab(tab) {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then((reg) => {
+          console.log('PhoneRent Cashify ServiceWorker registered:', reg.scope);
+        }).catch((err) => {
+          console.log('ServiceWorker registration error:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
+

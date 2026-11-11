@@ -1,0 +1,1081 @@
+package com.phonerental.app.data.local
+
+import com.phonerental.app.R
+
+
+data class DemoDevice(
+    val id: String,
+    val title: String,
+    val brand: String,
+    val model: String,
+    val color: String,
+    val condition: String,
+    val lender: String,
+    val rating: String,
+    val rentalsCount: String,
+    val distance: String,
+    val rent: Double,
+    val originalRent: Double,
+    val discount: String,
+    val deposit: Double,
+    val audit: String,
+    val imageUrl: String,
+    val galleryPhotos: List<String> = emptyList(),
+    val retailPrice: Double = 0.0,
+    val launchYear: Int = 2026,
+    val processor: String = "",
+    val camera: String = ""
+)
+
+object DemoCatalog {
+    val devices = listOf(
+        // 1. Samsung Galaxy S25 Ultra (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-s25u",
+            title = "Galaxy S25 Ultra • 512 GB",
+            brand = "Samsung",
+            model = "Galaxy S25 Ultra",
+            color = "Titanium Silverblue • ₹1,29,999 Retail",
+            condition = "2026 Flagship • Snapdragon 8 Elite",
+            lender = "Aarav S.",
+            rating = "5.0",
+            rentalsCount = "42 rentals",
+            distance = "Bandra (1.5 km)",
+            rent = 3450.0,
+            originalRent = 4900.0,
+            discount = "30% Auto-Discount",
+            deposit = 6900.0,
+            audit = "AUDIT #S25U",
+            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 129999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite for Galaxy",
+            camera = "200MP Quad Camera + 50MP 5x Periscope"
+        ),
+
+        // 2. Apple iPhone 16 Pro Max (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-ip16pm",
+            title = "iPhone 16 Pro Max • 256 GB",
+            brand = "Apple",
+            model = "iPhone 16 Pro Max",
+            color = "Desert Titanium • ₹1,44,900 Retail",
+            condition = "2026 Flagship • Apple A18 Pro",
+            lender = "Pooja M.",
+            rating = "4.9",
+            rentalsCount = "38 rentals",
+            distance = "Juhu (2.2 km)",
+            rent = 3850.0,
+            originalRent = 5500.0,
+            discount = "30% Auto-Discount",
+            deposit = 7700.0,
+            audit = "AUDIT #16PM",
+            imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 144900.0,
+            launchYear = 2026,
+            processor = "Apple A18 Pro (3nm)",
+            camera = "48MP Fusion + 5x Telephoto + Camera Control"
+        ),
+
+        // 3. OnePlus 13 (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-op13",
+            title = "OnePlus 13 • 256 GB",
+            brand = "OnePlus",
+            model = "OnePlus 13",
+            color = "Midnight Ocean • ₹69,999 Retail",
+            condition = "2026 Flagship • Snapdragon 8 Elite",
+            lender = "Sneha P.",
+            rating = "4.9",
+            rentalsCount = "27 rentals",
+            distance = "Andheri (2.8 km)",
+            rent = 2350.0,
+            originalRent = 3350.0,
+            discount = "30% Auto-Discount",
+            deposit = 4700.0,
+            audit = "AUDIT #OP13",
+            imageUrl = "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 69999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite",
+            camera = "50MP Hasselblad Triple + 6000mAh Battery"
+        ),
+
+        // 4. Google Pixel 9 Pro XL (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-px9pxl",
+            title = "Pixel 9 Pro XL • 256 GB",
+            brand = "Google",
+            model = "Pixel 9 Pro XL",
+            color = "Porcelain White • ₹1,24,999 Retail",
+            condition = "2026 Flagship • Google Tensor G4",
+            lender = "Rohan K.",
+            rating = "4.8",
+            rentalsCount = "21 rentals",
+            distance = "Santacruz (3.4 km)",
+            rent = 3250.0,
+            originalRent = 4650.0,
+            discount = "30% Auto-Discount",
+            deposit = 6500.0,
+            audit = "AUDIT #PX9P",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 124999.0,
+            launchYear = 2026,
+            processor = "Google Tensor G4 + Gemini Nano",
+            camera = "50MP Pro Camera System + 30x Super Res Zoom"
+        ),
+
+        // 5. Apple iPhone 16 Pro (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-ip16p",
+            title = "iPhone 16 Pro • 128 GB",
+            brand = "Apple",
+            model = "iPhone 16 Pro",
+            color = "Natural Titanium • ₹1,19,900 Retail",
+            condition = "2026 Flagship • 120Hz ProMotion",
+            lender = "Karan V.",
+            rating = "4.9",
+            rentalsCount = "33 rentals",
+            distance = "Powai (4.1 km)",
+            rent = 3150.0,
+            originalRent = 4500.0,
+            discount = "30% Auto-Discount",
+            deposit = 6300.0,
+            audit = "AUDIT #16PRO",
+            imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 119900.0,
+            launchYear = 2026,
+            processor = "Apple A18 Pro",
+            camera = "48MP Fusion + 48MP Ultra Wide"
+        ),
+
+        // 6. Apple iPhone 16 (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-ip16",
+            title = "iPhone 16 • 128 GB",
+            brand = "Apple",
+            model = "iPhone 16",
+            color = "Ultramarine • ₹79,900 Retail",
+            condition = "2026 Launch • Apple A18",
+            lender = "Ishaan D.",
+            rating = "4.8",
+            rentalsCount = "29 rentals",
+            distance = "Dadar (2.4 km)",
+            rent = 2350.0,
+            originalRent = 3400.0,
+            discount = "30% Auto-Discount",
+            deposit = 4700.0,
+            audit = "AUDIT #IP16",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 79900.0,
+            launchYear = 2026,
+            processor = "Apple A18",
+            camera = "48MP Fusion + Camera Control"
+        ),
+
+        // 7. Samsung Galaxy S25+ (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-s25p",
+            title = "Galaxy S25+ • 256 GB",
+            brand = "Samsung",
+            model = "Galaxy S25+",
+            color = "Navy Blue • ₹99,999 Retail",
+            condition = "2026 Flagship • Galaxy AI",
+            lender = "Priya N.",
+            rating = "4.8",
+            rentalsCount = "19 rentals",
+            distance = "Khar (3.0 km)",
+            rent = 2750.0,
+            originalRent = 3900.0,
+            discount = "30% Auto-Discount",
+            deposit = 5500.0,
+            audit = "AUDIT #S25P",
+            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 99999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite",
+            camera = "50MP Triple OIS + 6.7\" QHD+ 120Hz"
+        ),
+
+        // 8. Samsung Galaxy S25 (2026 Compact Flagship)
+        DemoDevice(
+            id = "demo-2026-s25",
+            title = "Galaxy S25 • 128 GB",
+            brand = "Samsung",
+            model = "Galaxy S25",
+            color = "Sparkling Green • ₹79,999 Retail",
+            condition = "2026 Compact • Dynamic 120Hz",
+            lender = "Meera J.",
+            rating = "4.7",
+            rentalsCount = "24 rentals",
+            distance = "Versova (3.5 km)",
+            rent = 2250.0,
+            originalRent = 3200.0,
+            discount = "30% Auto-Discount",
+            deposit = 4500.0,
+            audit = "AUDIT #S25",
+            imageUrl = "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 79999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite",
+            camera = "50MP Main + 12MP Ultrawide + 10MP Tele"
+        ),
+
+        // 9. Samsung Galaxy Z Fold 6 (2026 Foldable Flagship)
+        DemoDevice(
+            id = "demo-2026-zfold6",
+            title = "Galaxy Z Fold 6 • 512 GB",
+            brand = "Samsung",
+            model = "Galaxy Z Fold 6",
+            color = "Crafted Black • ₹1,64,999 Retail",
+            condition = "2026 Flagship • Foldable Tested",
+            lender = "Neha R.",
+            rating = "5.0",
+            rentalsCount = "14 rentals",
+            distance = "Worli (4.2 km)",
+            rent = 4200.0,
+            originalRent = 6000.0,
+            discount = "30% Auto-Discount",
+            deposit = 8400.0,
+            audit = "AUDIT #ZFOLD6",
+            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 164999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Gen 3 for Galaxy",
+            camera = "Dual 120Hz Dynamic AMOLED + S-Pen"
+        ),
+
+        // 10. Samsung Galaxy Z Flip 6 (2026 Flip Flagship)
+        DemoDevice(
+            id = "demo-2026-zflip6",
+            title = "Galaxy Z Flip 6 • 256 GB",
+            brand = "Samsung",
+            model = "Galaxy Z Flip 6",
+            color = "Mint Green • ₹1,09,999 Retail",
+            condition = "2026 Flagship • Compact Flip",
+            lender = "Aditi S.",
+            rating = "4.9",
+            rentalsCount = "20 rentals",
+            distance = "Goregaon (3.8 km)",
+            rent = 2850.0,
+            originalRent = 4100.0,
+            discount = "30% Auto-Discount",
+            deposit = 5700.0,
+            audit = "AUDIT #ZFLIP6",
+            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 109999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Gen 3",
+            camera = "50MP Dual Camera + 3.4\" FlexWindow"
+        ),
+
+        // 11. Vivo X200 Pro (2026 Zeiss 200MP Flagship)
+        DemoDevice(
+            id = "demo-2026-vx200p",
+            title = "Vivo X200 Pro • 256 GB",
+            brand = "Vivo",
+            model = "Vivo X200 Pro",
+            color = "Titanium Gray • ₹94,999 Retail",
+            condition = "2026 Flagship • Zeiss 200MP",
+            lender = "Vikram C.",
+            rating = "4.9",
+            rentalsCount = "16 rentals",
+            distance = "Bandra (2.0 km)",
+            rent = 2650.0,
+            originalRent = 3800.0,
+            discount = "30% Auto-Discount",
+            deposit = 5300.0,
+            audit = "AUDIT #VX200",
+            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 94999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9400 (3nm)",
+            camera = "Zeiss 200MP APO Telephoto + 6000mAh Battery"
+        ),
+
+        // 12. iQOO 13 (2026 Gaming Performance Flagship)
+        DemoDevice(
+            id = "demo-2026-iq13",
+            title = "iQOO 13 • 256 GB",
+            brand = "iQOO",
+            model = "iQOO 13",
+            color = "Legend White • ₹54,999 Retail",
+            condition = "2026 Flagship • 144Hz 2K Display",
+            lender = "Anand T.",
+            rating = "4.8",
+            rentalsCount = "22 rentals",
+            distance = "Andheri (1.8 km)",
+            rent = 1850.0,
+            originalRent = 2650.0,
+            discount = "30% Auto-Discount",
+            deposit = 3700.0,
+            audit = "AUDIT #IQ13",
+            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 54999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite + Q2 Gaming Chip",
+            camera = "50MP Triple Cam + 6150mAh + 120W FlashCharge"
+        ),
+
+        // 13. OnePlus 13R (2026 Flagship Killer)
+        DemoDevice(
+            id = "demo-2026-op13r",
+            title = "OnePlus 13R • 256 GB",
+            brand = "OnePlus",
+            model = "OnePlus 13R",
+            color = "Astral Trail • ₹42,999 Retail",
+            condition = "2026 Launch • 6000mAh Monster",
+            lender = "Suresh B.",
+            rating = "4.7",
+            rentalsCount = "31 rentals",
+            distance = "Khar (2.6 km)",
+            rent = 1650.0,
+            originalRent = 2350.0,
+            discount = "30% Auto-Discount",
+            deposit = 3300.0,
+            audit = "AUDIT #13R",
+            imageUrl = "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 42999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Gen 3",
+            camera = "1.5K 120Hz ProXDR + 50MP Sony OIS"
+        ),
+
+        // 14. Google Pixel 9 Pro (2026 Compact Pro)
+        DemoDevice(
+            id = "demo-2026-px9p",
+            title = "Pixel 9 Pro • 128 GB",
+            brand = "Google",
+            model = "Pixel 9 Pro",
+            color = "Hazel • ₹1,09,999 Retail",
+            condition = "2026 Flagship • 16GB RAM",
+            lender = "Deepak S.",
+            rating = "4.8",
+            rentalsCount = "18 rentals",
+            distance = "Santacruz (3.1 km)",
+            rent = 2950.0,
+            originalRent = 4200.0,
+            discount = "30% Auto-Discount",
+            deposit = 5900.0,
+            audit = "AUDIT #PX9",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 109999.0,
+            launchYear = 2026,
+            processor = "Google Tensor G4",
+            camera = "50MP Triple Pro Cameras + 7 Years OS Updates"
+        ),
+
+        // 15. Google Pixel 9 (2026 AI Flagship)
+        DemoDevice(
+            id = "demo-2026-px9",
+            title = "Pixel 9 • 128 GB",
+            brand = "Google",
+            model = "Pixel 9",
+            color = "Peony Pink • ₹79,999 Retail",
+            condition = "2026 Launch • Magic Editor",
+            lender = "Ritu G.",
+            rating = "4.7",
+            rentalsCount = "25 rentals",
+            distance = "Juhu (2.7 km)",
+            rent = 2200.0,
+            originalRent = 3150.0,
+            discount = "30% Auto-Discount",
+            deposit = 4400.0,
+            audit = "AUDIT #P9",
+            imageUrl = "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 79999.0,
+            launchYear = 2026,
+            processor = "Google Tensor G4",
+            camera = "50MP Main + 48MP Ultrawide"
+        ),
+
+        // 16. Realme GT 7 Pro (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-rmgt7p",
+            title = "Realme GT 7 Pro • 256 GB",
+            brand = "Realme",
+            model = "Realme GT 7 Pro",
+            color = "Mars Orange • ₹59,999 Retail",
+            condition = "2026 Flagship • Underwater Cam",
+            lender = "Kunal T.",
+            rating = "4.8",
+            rentalsCount = "17 rentals",
+            distance = "Malad (4.5 km)",
+            rent = 1950.0,
+            originalRent = 2800.0,
+            discount = "30% Auto-Discount",
+            deposit = 3900.0,
+            audit = "AUDIT #GT7P",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 59999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite",
+            camera = "Eco2 OLED Plus • 6500mAh Titan Battery"
+        ),
+
+        // 17. Xiaomi 15 (2026 Leica Flagship)
+        DemoDevice(
+            id = "demo-2026-xm15",
+            title = "Xiaomi 15 • 256 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi 15",
+            color = "Obsidian Black • ₹69,999 Retail",
+            condition = "2026 Launch • Leica Summilux",
+            lender = "Rohit V.",
+            rating = "4.8",
+            rentalsCount = "19 rentals",
+            distance = "Powai (3.9 km)",
+            rent = 2150.0,
+            originalRent = 3100.0,
+            discount = "30% Auto-Discount",
+            deposit = 4300.0,
+            audit = "AUDIT #XM15",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 69999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite",
+            camera = "Leica Summilux Optical Lens • 5400mAh"
+        ),
+
+        // 18. Motorola Razr 50 Ultra (2026 Foldable Flip)
+        DemoDevice(
+            id = "demo-2026-motour50",
+            title = "Moto Razr 50 Ultra • 512 GB",
+            brand = "Motorola",
+            model = "Moto Razr 50 Ultra",
+            color = "Peach Fuzz • ₹89,999 Retail",
+            condition = "2026 Flagship • 4.0\" Cover pOLED",
+            lender = "Simran K.",
+            rating = "4.9",
+            rentalsCount = "13 rentals",
+            distance = "Bandra (1.7 km)",
+            rent = 2550.0,
+            originalRent = 3650.0,
+            discount = "30% Auto-Discount",
+            deposit = 5100.0,
+            audit = "AUDIT #RZR50",
+            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 89999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8s Gen 3",
+            camera = "165Hz pOLED • Moto AI Telephoto"
+        ),
+
+        // 19. Nothing Phone (2) (2026 Edition)
+        DemoDevice(
+            id = "demo-2026-np2",
+            title = "Nothing Phone (2) • 256 GB",
+            brand = "Nothing",
+            model = "Nothing Phone (2)",
+            color = "Dark Grey • ₹36,999 Retail",
+            condition = "2026 Edition • Glyph Interface 2.0",
+            lender = "Tanmay B.",
+            rating = "4.7",
+            rentalsCount = "35 rentals",
+            distance = "Dadar (2.2 km)",
+            rent = 1450.0,
+            originalRent = 2100.0,
+            discount = "30% Auto-Discount",
+            deposit = 2900.0,
+            audit = "AUDIT #NP2",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 36999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8+ Gen 1",
+            camera = "50MP Sony IMX890 Dual • Glyph LEDs"
+        ),
+
+        // 20. Samsung Galaxy S24 FE (2026 AI Fan Edition)
+        DemoDevice(
+            id = "demo-2026-s24fe",
+            title = "Galaxy S24 FE • 256 GB",
+            brand = "Samsung",
+            model = "Galaxy S24 FE",
+            color = "Blue • ₹59,999 Retail",
+            condition = "2026 Launch • Galaxy AI Flagship",
+            lender = "Devansh R.",
+            rating = "4.7",
+            rentalsCount = "28 rentals",
+            distance = "Khar (3.3 km)",
+            rent = 1750.0,
+            originalRent = 2500.0,
+            discount = "30% Auto-Discount",
+            deposit = 3500.0,
+            audit = "AUDIT #S24FE",
+            imageUrl = "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 59999.0,
+            launchYear = 2026,
+            processor = "Exynos 2400e (4nm)",
+            camera = "ProVisual Engine • 6.7\" Dynamic AMOLED 2X"
+        ),
+
+        // 21. Apple iPhone 16 Plus (2026 Flagship)
+        DemoDevice(
+            id = "demo-2026-ip16p",
+            title = "iPhone 16 Plus • 256 GB",
+            brand = "Apple",
+            model = "iPhone 16 Plus",
+            color = "Ultramarine • ₹89,900 Retail",
+            condition = "2026 Launch • Apple A18",
+            lender = "Meera J.",
+            rating = "4.8",
+            rentalsCount = "31 rentals",
+            distance = "Bandra (1.8 km)",
+            rent = 2450.0,
+            originalRent = 3500.0,
+            discount = "30% Auto-Discount",
+            deposit = 4900.0,
+            audit = "AUDIT #16PLS",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 89900.0,
+            launchYear = 2026,
+            processor = "Apple A18 (3nm) • 6-Core CPU",
+            camera = "48MP Fusion 2x Telephoto + 6.7\" Super Retina"
+        ),
+
+        // 22. Google Pixel 9 Pro Fold (2026 Foldable Flagship)
+        DemoDevice(
+            id = "demo-2026-px9fold",
+            title = "Pixel 9 Pro Fold • 256 GB",
+            brand = "Google",
+            model = "Pixel 9 Pro Fold",
+            color = "Obsidian • ₹1,72,999 Retail",
+            condition = "2026 Launch • Tensor G4 Foldable",
+            lender = "Aditya K.",
+            rating = "5.0",
+            rentalsCount = "19 rentals",
+            distance = "Worli (3.1 km)",
+            rent = 4500.0,
+            originalRent = 6500.0,
+            discount = "30% Auto-Discount",
+            deposit = 9000.0,
+            audit = "AUDIT #P9PF",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 172999.0,
+            launchYear = 2026,
+            processor = "Google Tensor G4 (4nm)",
+            camera = "8\" Super Actua Flex Inner + Triple Rear Camera"
+        ),
+
+        // 23. OnePlus Open Apex Edition (2026 Ultra Premium Foldable)
+        DemoDevice(
+            id = "demo-2026-opopenapex",
+            title = "OnePlus Open Apex • 1 TB",
+            brand = "OnePlus",
+            model = "OnePlus Open Apex",
+            color = "Crimson Shadow • ₹1,49,999 Retail",
+            condition = "2026 Collector • VIP Privacy Mode",
+            lender = "Harsh V.",
+            rating = "4.9",
+            rentalsCount = "24 rentals",
+            distance = "Powai (4.0 km)",
+            rent = 3950.0,
+            originalRent = 5600.0,
+            discount = "30% Auto-Discount",
+            deposit = 7900.0,
+            audit = "AUDIT #OPOPEN",
+            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 149999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Gen 3 • 16GB RAM",
+            camera = "Hasselblad Fold Camera with 64MP 3x Periscope"
+        ),
+
+        // 24. Oppo Find X8 Pro (2026 Camera Flagship)
+        DemoDevice(
+            id = "demo-2026-fx8pro",
+            title = "Oppo Find X8 Pro • 512 GB",
+            brand = "Oppo",
+            model = "Oppo Find X8 Pro",
+            color = "Pearl White • ₹99,999 Retail",
+            condition = "2026 Flagship • Dual Periscope",
+            lender = "Karan B.",
+            rating = "4.9",
+            rentalsCount = "33 rentals",
+            distance = "Colaba (4.8 km)",
+            rent = 2850.0,
+            originalRent = 4000.0,
+            discount = "30% Auto-Discount",
+            deposit = 5700.0,
+            audit = "AUDIT #FX8P",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 99999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9400 (3nm)",
+            camera = "Dual Periscope Hasselblad 50MP + 5910mAh Glacier"
+        ),
+
+        // 25. Oppo Find X8 (2026 Compact Flagship)
+        DemoDevice(
+            id = "demo-2026-fx8",
+            title = "Oppo Find X8 • 256 GB",
+            brand = "Oppo",
+            model = "Oppo Find X8",
+            color = "Space Black • ₹69,999 Retail",
+            condition = "2026 Launch • Dimensity 9400",
+            lender = "Nisha G.",
+            rating = "4.8",
+            rentalsCount = "29 rentals",
+            distance = "Malad (5.2 km)",
+            rent = 2150.0,
+            originalRent = 3100.0,
+            discount = "30% Auto-Discount",
+            deposit = 4300.0,
+            audit = "AUDIT #FX8",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 69999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9400",
+            camera = "50MP Triple Hasselblad • 5630mAh Battery"
+        ),
+
+        // 26. Vivo X200 (2026 Zeiss Flagship)
+        DemoDevice(
+            id = "demo-2026-vx200",
+            title = "Vivo X200 • 256 GB",
+            brand = "Vivo",
+            model = "Vivo X200",
+            color = "Aurora Green • ₹64,999 Retail",
+            condition = "2026 Launch • Zeiss Telephoto",
+            lender = "Rohan K.",
+            rating = "4.8",
+            rentalsCount = "36 rentals",
+            distance = "Bandra (2.1 km)",
+            rent = 2050.0,
+            originalRent = 2950.0,
+            discount = "30% Auto-Discount",
+            deposit = 4100.0,
+            audit = "AUDIT #VX200",
+            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 64999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9400 (3nm)",
+            camera = "50MP Sony LYT-818 Zeiss True Color"
+        ),
+
+        // 27. Xiaomi 15 Pro (2026 Leica Ultra Flagship)
+        DemoDevice(
+            id = "demo-2026-mi15p",
+            title = "Xiaomi 15 Pro • 512 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi 15 Pro",
+            color = "Liquid Silver • ₹79,999 Retail",
+            condition = "2026 Flagship • Leica Summilux",
+            lender = "Simran T.",
+            rating = "4.9",
+            rentalsCount = "25 rentals",
+            distance = "Goregaon (4.1 km)",
+            rent = 2450.0,
+            originalRent = 3500.0,
+            discount = "30% Auto-Discount",
+            deposit = 4900.0,
+            audit = "AUDIT #MI15P",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 79999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite • 6100mAh Battery",
+            camera = "Leica Summilux Triple 50MP + 5x Periscope"
+        ),
+
+        // 28. iQOO Neo 10 Pro (2026 Flagship Killer)
+        DemoDevice(
+            id = "demo-2026-iqneo10",
+            title = "iQOO Neo 10 Pro • 256 GB",
+            brand = "iQOO",
+            model = "iQOO Neo 10 Pro",
+            color = "Rally Orange • ₹39,999 Retail",
+            condition = "2026 Launch • 144Hz Gaming Flagship",
+            lender = "Gaurav S.",
+            rating = "4.8",
+            rentalsCount = "45 rentals",
+            distance = "Andheri (1.9 km)",
+            rent = 1450.0,
+            originalRent = 2100.0,
+            discount = "30% Auto-Discount",
+            deposit = 2900.0,
+            audit = "AUDIT #NEO10",
+            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 39999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9400 • Supercomputing Q2",
+            camera = "50MP Sony IMX921 OIS • 120W FlashCharge"
+        ),
+
+        // 29. Motorola Razr 50 (2026 Flip Phone)
+        DemoDevice(
+            id = "demo-2026-rzr50",
+            title = "Motorola Razr 50 • 256 GB",
+            brand = "Motorola",
+            model = "Moto Razr 50",
+            color = "Koala Grey • ₹64,999 Retail",
+            condition = "2026 Flip • 3.6\" Outer Display",
+            lender = "Tanvi M.",
+            rating = "4.7",
+            rentalsCount = "22 rentals",
+            distance = "Juhu (2.7 km)",
+            rent = 1950.0,
+            originalRent = 2800.0,
+            discount = "30% Auto-Discount",
+            deposit = 3900.0,
+            audit = "AUDIT #RZR50",
+            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 64999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 7300X",
+            camera = "50MP OIS External Camera + 6.9\" pOLED 120Hz"
+        ),
+
+        // 30. Motorola Edge 50 Ultra (2026 Wood/Leather Flagship)
+        DemoDevice(
+            id = "demo-2026-edge50u",
+            title = "Motorola Edge 50 Ultra • 512 GB",
+            brand = "Motorola",
+            model = "Motorola Edge 50 Ultra",
+            color = "Nordic Wood Finish • ₹49,999 Retail",
+            condition = "2026 Flagship • Real Wood Back",
+            lender = "Akash V.",
+            rating = "4.8",
+            rentalsCount = "26 rentals",
+            distance = "Vile Parle (2.4 km)",
+            rent = 1650.0,
+            originalRent = 2400.0,
+            discount = "30% Auto-Discount",
+            deposit = 3300.0,
+            audit = "AUDIT #E50U",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8s Gen 3 (4nm)",
+            camera = "50MP Main + 64MP 3x Periscope Telephoto • 125W TurboPower"
+        ),
+
+        // 31. Motorola Edge 50 Pro (2026 Premium Flagship)
+        DemoDevice(
+            id = "demo-2026-edge50p",
+            title = "Motorola Edge 50 Pro • 256 GB",
+            brand = "Motorola",
+            model = "Motorola Edge 50 Pro",
+            color = "Black Beauty • ₹31,999 Retail",
+            condition = "2026 Launch • 144Hz 1.5K Curved",
+            lender = "Varun P.",
+            rating = "4.7",
+            rentalsCount = "39 rentals",
+            distance = "Kurla (3.8 km)",
+            rent = 1250.0,
+            originalRent = 1800.0,
+            discount = "30% Auto-Discount",
+            deposit = 2500.0,
+            audit = "AUDIT #E50P",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 31999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 7 Gen 3 (4nm)",
+            camera = "50MP OIS Camera with AI Photo Enhancement • 125W Fast Charge"
+        ),
+
+        // 32. Realme GT 6 (2026 Top Tier Flagship)
+        DemoDevice(
+            id = "demo-2026-gt6",
+            title = "Realme GT 6 • 256 GB",
+            brand = "Realme",
+            model = "Realme GT 6",
+            color = "Fluid Silver • ₹35,999 Retail",
+            condition = "2026 Launch • 6000 Nits Ultra Display",
+            lender = "Abhishek D.",
+            rating = "4.8",
+            rentalsCount = "41 rentals",
+            distance = "Santacruz (2.9 km)",
+            rent = 1350.0,
+            originalRent = 1950.0,
+            discount = "30% Auto-Discount",
+            deposit = 2700.0,
+            audit = "AUDIT #GT6",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 35999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8s Gen 3 (4nm)",
+            camera = "Sony LYT-808 OIS + 50MP Telephoto • 120W SuperVOOC"
+        ),
+
+        // 33. Asus ROG Phone 9 Pro (2026 Ultimate Gaming Flagship)
+        DemoDevice(
+            id = "demo-2026-rog9p",
+            title = "Asus ROG Phone 9 Pro • 512 GB",
+            brand = "Asus",
+            model = "Asus ROG 9 Pro",
+            color = "Phantom Black • ₹94,999 Retail",
+            condition = "2026 Flagship • 185Hz AniMe Vision",
+            lender = "Kunal N.",
+            rating = "5.0",
+            rentalsCount = "18 rentals",
+            distance = "Bandra (1.2 km)",
+            rent = 2950.0,
+            originalRent = 4200.0,
+            discount = "30% Auto-Discount",
+            deposit = 5900.0,
+            audit = "AUDIT #ROG9P",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 94999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 8 Elite • GameCool 9 Thermal System",
+            camera = "50MP Gimbal OIS Camera • AirTrigger Ultrasonic Buttons"
+        ),
+
+        // 34. Vivo V40 Pro (2026 Portrait Master)
+        DemoDevice(
+            id = "demo-2026-v40p",
+            title = "Vivo V40 Pro • 256 GB",
+            brand = "Vivo",
+            model = "Vivo V40 Pro",
+            color = "Titanium Grey • ₹49,999 Retail",
+            condition = "2026 Launch • Zeiss Multifocal Portrait",
+            lender = "Divya R.",
+            rating = "4.8",
+            rentalsCount = "35 rentals",
+            distance = "Andheri (3.0 km)",
+            rent = 1650.0,
+            originalRent = 2350.0,
+            discount = "30% Auto-Discount",
+            deposit = 3300.0,
+            audit = "AUDIT #V40P",
+            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 9200+ (4nm)",
+            camera = "Triple 50MP Zeiss Optics • 5500mAh BlueVolt Battery"
+        ),
+
+        // 35. Nothing Phone (2a) Plus (2026 Glyph Edition)
+        DemoDevice(
+            id = "demo-2026-np2ap",
+            title = "Nothing Phone (2a) Plus • 256 GB",
+            brand = "Nothing",
+            model = "Nothing Phone (2a) Plus",
+            color = "Metallic Grey • ₹31,999 Retail",
+            condition = "2026 Launch • Glyph Interface",
+            lender = "Samir H.",
+            rating = "4.7",
+            rentalsCount = "43 rentals",
+            distance = "Chembur (4.5 km)",
+            rent = 1250.0,
+            originalRent = 1800.0,
+            discount = "30% Auto-Discount",
+            deposit = 2500.0,
+            audit = "AUDIT #NP2AP",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 31999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 7350 Pro 5G",
+            camera = "Dual 50MP Cameras + 50MP Front • Nothing OS 2.6"
+        )
+    )
+
+    fun getDeviceById(id: String): DemoDevice {
+        return devices.find { it.id == id } ?: devices.first()
+    }
+
+    fun getPhonePhoto(brand: String, model: String): String {
+        val b = brand.lowercase()
+        val m = model.lowercase()
+        return when {
+            m.contains("16 pro") || m.contains("18 pro") ->
+                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+            m.contains("16") || m.contains("15") || b.contains("apple") ->
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            m.contains("s25 ultra") || m.contains("s26 ultra") || (b.contains("samsung") && m.contains("ultra")) ->
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+            m.contains("s25") || m.contains("s24") || m.contains("s23") ->
+                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop"
+            m.contains("fold") || m.contains("flip") || m.contains("razr") ->
+                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+            m.contains("pixel") || b.contains("google") ->
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            m.contains("oneplus") || b.contains("oneplus") ->
+                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
+            m.contains("x200") || b.contains("vivo") ->
+                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+            m.contains("iqoo") ->
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            m.contains("realme") || m.contains("gt") ->
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            else ->
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+        }
+    }
+
+    fun getLocalDrawableRes(brand: String, model: String = ""): Int {
+        val s = (brand + " " + model).lowercase()
+        return when {
+            s.contains("fold") || s.contains("apex") -> R.drawable.phone_foldable
+            s.contains("flip") || s.contains("razr") -> R.drawable.phone_flip
+            s.contains("iphone") || s.contains("apple") -> R.drawable.phone_apple
+            s.contains("s25") || s.contains("s24") || s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung
+            s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
+            s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus
+            s.contains("x200") || s.contains("v40") || s.contains("vivo") -> R.drawable.phone_vivo
+            s.contains("iqoo") || s.contains("neo") -> R.drawable.phone_iqoo
+            s.contains("xiaomi") -> R.drawable.phone_xiaomi
+            s.contains("oppo") || s.contains("find") -> R.drawable.phone_oppo
+            s.contains("moto") || s.contains("motorola") || s.contains("edge") -> R.drawable.phone_motorola
+            s.contains("realme") || s.contains("gt") -> R.drawable.phone_realme
+            s.contains("rog") || s.contains("asus") -> R.drawable.phone_rog
+            s.contains("nothing") -> R.drawable.phone_nothing
+            else -> R.drawable.phone_samsung
+        }
+    }
+}

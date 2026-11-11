@@ -1,0 +1,101 @@
+package com.phonerental.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.phonerental.app.data.remote.dto.ContractDto
+import com.phonerental.app.data.remote.dto.EligibilityDto
+import com.phonerental.app.data.repository.ApiResult
+import com.phonerental.app.data.repository.ContractRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ContractUiState(
+    val contracts: List<ContractDto> = emptyList(),
+    val contract: ContractDto? = null,
+    val eligibility: EligibilityDto? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val createdContractId: String? = null
+)
+
+@HiltViewModel
+class ContractViewModel @Inject constructor(
+    private val contractRepository: ContractRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ContractUiState())
+    val state: StateFlow<ContractUiState> = _state
+
+    fun loadContracts(role: String? = null) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = contractRepository.myContracts(role)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contracts = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun loadContract(id: String) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = contractRepository.get(id)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contract = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+            when (val e = contractRepository.eligibility(id)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(eligibility = e.data)
+                is ApiResult.Error -> Unit
+            }
+        }
+    }
+
+    fun rent(listingId: String, startDate: String) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = contractRepository.create(listingId, startDate)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, createdContractId = r.data.id)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun accept(contractId: String) {
+        viewModelScope.launch {
+            when (val r = contractRepository.accept(contractId)) {
+                is ApiResult.Success -> loadContract(contractId)
+                is ApiResult.Error -> _state.value = _state.value.copy(error = r.message)
+            }
+        }
+    }
+
+    fun sell(contractId: String) {
+        _state.value = _state.value.copy(loading = true)
+        viewModelScope.launch {
+            when (val r = contractRepository.sell(contractId)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(loading = false, message = r.data.message ?: "Sold")
+                    loadContract(contractId)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun requestBack(contractId: String) {
+        _state.value = _state.value.copy(loading = true)
+        viewModelScope.launch {
+            when (val r = contractRepository.requestBack(contractId)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(loading = false, message = r.data.message ?: "Return initiated")
+                    loadContract(contractId)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+}

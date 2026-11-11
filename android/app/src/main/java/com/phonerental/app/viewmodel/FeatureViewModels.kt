@@ -1,0 +1,211 @@
+package com.phonerental.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.phonerental.app.data.remote.dto.*
+import com.phonerental.app.data.repository.ApiResult
+import com.phonerental.app.data.repository.ChatRepository
+import com.phonerental.app.data.repository.ContractActionsRepository
+import com.phonerental.app.data.repository.FeedbackRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ChatUiState(
+    val conversations: List<ConversationDto> = emptyList(),
+    val messages: List<MessageDto> = emptyList(),
+    val conversationId: String? = null,
+    val loading: Boolean = false,
+    val sending: Boolean = false,
+    val error: String? = null
+)
+
+@HiltViewModel
+class ChatViewModel @Inject constructor(
+    private val repo: ChatRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ChatUiState())
+    val state: StateFlow<ChatUiState> = _state
+
+    fun loadConversations() {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.conversations()) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, conversations = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun openByContract(contractId: String) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.createOrGet(contractId)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(loading = false, conversationId = r.data.id)
+                    loadMessages(r.data.id)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun open(conversationId: String) {
+        _state.value = _state.value.copy(conversationId = conversationId)
+        loadMessages(conversationId)
+    }
+
+    fun loadMessages(conversationId: String) {
+        viewModelScope.launch {
+            when (val r = repo.messages(conversationId)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(messages = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(error = r.message)
+            }
+        }
+    }
+
+    fun send(text: String) {
+        val cid = _state.value.conversationId ?: return
+        if (text.isBlank()) return
+        _state.value = _state.value.copy(sending = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.send(cid, text.trim())) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        sending = false,
+                        messages = _state.value.messages + r.data
+                    )
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(sending = false, error = r.message)
+            }
+        }
+    }
+
+    fun clearError() { _state.value = _state.value.copy(error = null) }
+}
+
+data class FeedbackUiState(
+    val submitting: Boolean = false,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val disputes: List<DisputeDto> = emptyList()
+)
+
+@HiltViewModel
+class FeedbackViewModel @Inject constructor(
+    private val repo: FeedbackRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(FeedbackUiState())
+    val state: StateFlow<FeedbackUiState> = _state
+
+    fun rate(contractId: String, rating: Int, review: String?, category: String?) {
+        _state.value = _state.value.copy(submitting = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.submitRating(RatingRequest(contractId, rating, review, category))) {
+                is ApiResult.Success -> _state.value = _state.value.copy(submitting = false, message = "Thanks for your rating!")
+                is ApiResult.Error -> _state.value = _state.value.copy(submitting = false, error = r.message)
+            }
+        }
+    }
+
+    fun dispute(contractId: String, reason: String) {
+        _state.value = _state.value.copy(submitting = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.createDispute(CreateDisputeRequest(contractId, reason))) {
+                is ApiResult.Success -> _state.value = _state.value.copy(submitting = false, message = "Dispute submitted. Our team will review it.")
+                is ApiResult.Error -> _state.value = _state.value.copy(submitting = false, error = r.message)
+            }
+        }
+    }
+
+    fun loadDisputes() {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.myDisputes()) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, disputes = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+}
+
+data class ContractActionUiState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val contract: ContractDto? = null
+)
+
+@HiltViewModel
+class ContractActionsViewModel @Inject constructor(
+    private val repo: ContractActionsRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ContractActionUiState())
+    val state: StateFlow<ContractActionUiState> = _state
+
+    fun toggleInsurance(contractId: String, covered: Boolean) {
+        run(contractId) { repo.toggleInsurance(contractId, covered) }
+    }
+
+    fun extend(contractId: String, months: Int) {
+        run(contractId) { repo.extend(contractId, months) }
+    }
+
+    fun earlyReturn(contractId: String) {
+        _state.value = _state.value.copy(loading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.earlyReturn(contractId)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, message = r.data.message ?: "Early return requested")
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun checkout(contractId: String, token: String) {
+        _state.value = _state.value.copy(loading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.checkout(contractId, token)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contract = r.data, message = "Handover confirmed")
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun checkin(contractId: String, token: String) {
+        _state.value = _state.value.copy(loading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.checkin(contractId, token)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contract = r.data, message = "Return confirmed")
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun inspect(contractId: String, grade: String, notes: String?) {
+        _state.value = _state.value.copy(loading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.inspect(contractId, grade, notes)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contract = r.data, message = "Inspection recorded")
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun clearError() { _state.value = _state.value.copy(error = null, message = null) }
+
+    private fun run(contractId: String, block: suspend () -> ApiResult<*>) {
+        _state.value = _state.value.copy(loading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = block()) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, message = "Contract updated")
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+}

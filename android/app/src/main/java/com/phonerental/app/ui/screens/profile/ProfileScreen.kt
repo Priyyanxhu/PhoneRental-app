@@ -1,0 +1,1623 @@
+package com.phonerental.app.ui.screens.profile
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.phonerental.app.ui.components.*
+import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ShareUtils
+import com.phonerental.app.viewmodel.ProfileViewModel
+import kotlinx.coroutines.launch
+
+data class UserProfileData(
+    val name: String = "PhoneRent User",
+    val level: String = "Lvl 1",
+    val roleTitle: String = "Member",
+    val location: String = "Mumbai, IN",
+    val memberSince: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val rating: String = "—",
+    val reviewsCount: String = "0 Reviews",
+    val onTimeRate: String = "—",
+    val disputesCount: String = "₹0",
+    val managedBalance: Double = 0.0,
+    val escrowDeposit: Double = 0.0,
+    val hostPayout: Double = 0.0,
+    val linkedUpi: String = "Not linked",
+    val linkedBank: String = "Not linked",
+    val kycStatus: String = "pending"
+)
+
+@Composable
+fun ProfileScreen(
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit,
+    viewModel: ProfileViewModel = hiltViewModel()
+) {
+    val user by viewModel.user.collectAsState()
+    val loading by viewModel.loading.collectAsState()
+
+    var profileData by remember { mutableStateOf(UserProfileData()) }
+    var selectedRoleTab by remember { mutableStateOf("Renter Hub") }
+
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+    var showDepositDialog by remember { mutableStateOf(false) }
+    var showPayoutDialog by remember { mutableStateOf(false) }
+    var showSupportDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) { viewModel.load() }
+
+    LaunchedEffect(user) {
+        user?.let { u ->
+            val created = u.created_at?.take(10)?.replace("-", " ") ?: ""
+            profileData = UserProfileData(
+                name = u.full_name?.ifBlank { null } ?: u.email ?: "PhoneRent User",
+                level = if (u.kyc_status == "verified") "Lvl 4" else "Lvl 1",
+                roleTitle = when (u.role) {
+                    "lender" -> "Verified Host"
+                    "renter" -> "Verified Renter"
+                    else -> "Host & Renter"
+                },
+                memberSince = if (created.isNotBlank()) "Member since $created" else "Member",
+                phone = u.phone ?: "",
+                email = u.email ?: "",
+                kycStatus = u.kyc_status ?: "pending"
+            )
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            PhoneRentTopBar(
+                location = profileData.location.split(",").firstOrNull()?.trim()?.let { "$it, IN" } ?: "Mumbai, IN",
+                onNotificationClick = { onNavigate("notifications") },
+                onProfileClick = { }
+            )
+        },
+        bottomBar = {
+            PhoneRentBottomNav(
+                currentRoute = "profile",
+                onNavigate = onNavigate
+            )
+        },
+        containerColor = LightBg
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // 1. User Profile & Credential Card
+            item {
+                UserProfileHeaderCard(
+                    profileData = profileData,
+                    onEditClick = { showEditProfileDialog = true }
+                )
+            }
+
+            // 2. Role Switcher Tabs (Renter Hub / Host & Lender)
+            item {
+                RoleSwitcherBar(
+                    selectedTab = selectedRoleTab,
+                    onSelectTab = { selectedRoleTab = it }
+                )
+            }
+
+            // 3. Escrow Deposit & Balance Card
+            item {
+                EscrowBalanceCard(
+                    profileData = profileData,
+                    onDeposit = { showDepositDialog = true },
+                    onManagePayouts = { showPayoutDialog = true }
+                )
+            }
+
+            // 4. Active Devices & Inventory
+            item {
+                ActiveDevicesSection(
+                    selectedRoleTab = selectedRoleTab,
+                    onViewAll = { onNavigate("my_contracts") },
+                    onContractClick = { onNavigate("contract_detail/contract-demo-1") },
+                    onManageListings = { onNavigate("create_listing") }
+                )
+            }
+
+            // 5. Institutional Trust & Credentials
+            item {
+                TrustCredentialsCard()
+            }
+
+            // 6. Account Settings & Legal
+            item {
+                AccountSettingsSection(
+                    onNavigate = onNavigate,
+                    onNotificationSettingsClick = { onNavigate("notifications") },
+                    onPayoutClick = { showPayoutDialog = true },
+                    onThemeClick = { showThemeDialog = true },
+                    onSupportClick = { showSupportDialog = true },
+                    onLogoutClick = { showLogoutDialog = true }
+                )
+            }
+
+            // 7. Security Disclaimer & Version Footer
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "256-bit Encrypted Peer Network",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextMuted
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        "PhoneRent Direct v3.4.1 • Safe Rental Escrow Protocol",
+                        fontSize = 10.sp,
+                        color = TextSubtle
+                    )
+                }
+            }
+        }
+    }
+
+    // Dialogs
+    if (showEditProfileDialog) {
+        EditProfileDialog(
+            currentData = profileData,
+            onDismiss = { showEditProfileDialog = false },
+            onSave = { updated ->
+                profileData = updated
+                showEditProfileDialog = false
+                scope.launch {
+                    snackbarHostState.showSnackbar("Profile updated successfully")
+                }
+            }
+        )
+    }
+
+    if (showDepositDialog) {
+        DepositFundsDialog(
+            currentBalance = profileData.managedBalance,
+            onDismiss = { showDepositDialog = false },
+            onDepositConfirmed = { addedAmount ->
+                profileData = profileData.copy(
+                    managedBalance = profileData.managedBalance + addedAmount,
+                    escrowDeposit = profileData.escrowDeposit + addedAmount
+                )
+                showDepositDialog = false
+                scope.launch {
+                    snackbarHostState.showSnackbar("₹${addedAmount.toInt()} added to Escrow Vault via UPI")
+                }
+            }
+        )
+    }
+
+    if (showPayoutDialog) {
+        ManagePayoutDialog(
+            profileData = profileData,
+            onDismiss = { showPayoutDialog = false },
+            onSaveUpi = { newUpi ->
+                profileData = profileData.copy(linkedUpi = newUpi)
+                showPayoutDialog = false
+                scope.launch {
+                    snackbarHostState.showSnackbar("Payout UPI updated to $newUpi")
+                }
+            }
+        )
+    }
+
+    if (showSupportDialog) {
+        EscrowSupportDialog(onDismiss = { showSupportDialog = false })
+    }
+
+    if (showThemeDialog) {
+        ThemeDialog(onDismiss = { showThemeDialog = false })
+    }
+
+    if (showLogoutDialog) {
+        LogoutDialog(
+            onDismiss = { showLogoutDialog = false },
+            onConfirmLogout = {
+                showLogoutDialog = false
+                viewModel.logout {
+                    onNavigate("login")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun UserProfileHeaderCard(
+    profileData: UserProfileData,
+    onEditClick: () -> Unit
+) {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Top row: Avatar + Name + Edit Pencil
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Profile Image Avatar with verified green check badge
+                    Box(modifier = Modifier.size(54.dp)) {
+                        AsyncImage(
+                            model = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop",
+                            contentDescription = "Profile Photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .align(Alignment.BottomEnd)
+                                .clip(CircleShape)
+                                .background(SuccessGreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                profileData.name,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = SoftBluePill
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Shield,
+                                        contentDescription = null,
+                                        tint = SoftBlueText,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Text(
+                                        profileData.level,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SoftBlueText
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            profileData.roleTitle,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextMuted
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Outlined.LocationOn,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                "${profileData.location} • ${profileData.memberSince}",
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+                }
+
+                // Edit Pencil button
+                IconButton(
+                    onClick = onEditClick,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "Edit Profile",
+                        tint = TextDark,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Verification Pills Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (profileData.kycStatus == "verified") {
+                    Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(12.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text("KYC Verified", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                        }
+                    }
+                } else {
+                    Surface(shape = RoundedCornerShape(20.dp), color = AlertDark.copy(alpha = 0.12f)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Outlined.Pending, contentDescription = null, tint = AlertDark, modifier = Modifier.size(12.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                if (profileData.kycStatus == "rejected") "KYC Rejected" else "KYC Pending",
+                                fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AlertDark
+                            )
+                        }
+                    }
+                }
+
+                Surface(shape = RoundedCornerShape(20.dp), color = SoftBluePill) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(profileData.roleTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Surface(shape = RoundedCornerShape(20.dp), color = SoftBluePill) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Escrow Insured", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 3-Column Metrics Card
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = LightBg,
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(profileData.rating, fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(Icons.Filled.Star, contentDescription = null, tint = AlertDark, modifier = Modifier.size(14.dp))
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(profileData.reviewsCount, fontSize = 10.sp, color = TextMuted)
+                    }
+
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(BorderLight))
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(profileData.onTimeRate, fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("On-time Handover", fontSize = 10.sp, color = TextMuted)
+                    }
+
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(BorderLight))
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(profileData.disputesCount, fontSize = 16.sp, fontWeight = FontWeight.Black, color = SuccessGreen)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("Dispute Record", fontSize = 10.sp, color = TextMuted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleSwitcherBar(
+    selectedTab: String,
+    onSelectTab: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFF1F5F9),
+        border = BorderStroke(1.dp, BorderLight),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val isRenter = selectedTab == "Renter Hub"
+            Surface(
+                shape = RoundedCornerShape(9.dp),
+                color = if (isRenter) SurfaceWhite else Color.Transparent,
+                border = if (isRenter) BorderStroke(1.dp, BorderLight) else null,
+                shadowElevation = if (isRenter) 2.dp else 0.dp,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onSelectTab("Renter Hub") }
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Smartphone,
+                        contentDescription = null,
+                        tint = if (isRenter) NavyBlue else TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Renter Hub",
+                        fontSize = 12.sp,
+                        fontWeight = if (isRenter) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isRenter) NavyBlue else TextMuted
+                    )
+                }
+            }
+
+            val isHost = selectedTab == "Host / Lender"
+            Surface(
+                shape = RoundedCornerShape(9.dp),
+                color = if (isHost) SurfaceWhite else Color.Transparent,
+                border = if (isHost) BorderStroke(1.dp, BorderLight) else null,
+                shadowElevation = if (isHost) 2.dp else 0.dp,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onSelectTab("Host / Lender") }
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Storefront,
+                        contentDescription = null,
+                        tint = if (isHost) NavyBlue else TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Host / Lender",
+                        fontSize = 12.sp,
+                        fontWeight = if (isHost) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isHost) NavyBlue else TextMuted
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EscrowBalanceCard(
+    profileData: UserProfileData,
+    onDeposit: () -> Unit,
+    onManagePayouts: () -> Unit
+) {
+    val intPart = profileData.managedBalance.toInt()
+    val formattedBalance = "₹%,d".format(intPart)
+
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SoftBluePill),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.AccountBalance,
+                            contentDescription = null,
+                            tint = NavyBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "Escrow Deposit & Balance",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
+                        Text(
+                            "Guaranteed peer-to-peer security vault",
+                            fontSize = 10.sp,
+                            color = TextMuted
+                        )
+                    }
+                }
+
+                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(SuccessGreen))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Active", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Total Managed Balance & Deposit Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        "TOTAL MANAGED BALANCE",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextMuted,
+                        letterSpacing = 0.5.sp
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            formattedBalance,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
+                            color = TextDark
+                        )
+                        Text(
+                            ".00",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextMuted,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onDeposit,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NavyBlue,
+                        contentColor = SurfaceWhite
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.height(38.dp)
+                ) {
+                    Text("Deposit Funds", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Mini-Card 1: Security Escrow
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = LightBg,
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(SoftBluePill),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Outlined.Shield, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(15.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("₹${profileData.escrowDeposit.toInt()} in Security Escrow", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("Contract #PR-88219 (Pixel 8 Pro)", fontSize = 10.sp, color = TextMuted)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Mini-Card 2: Host Payout Ready
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = LightBg,
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(SuccessBadgeBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(15.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("₹${profileData.hostPayout.toInt()} Host Payout Ready", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("Auto-clearing to HDFC on 1st", fontSize = 10.sp, color = TextMuted)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = BorderLight, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Footer Link
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onManagePayouts),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Payment, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Manage Payout Accounts & Instant UPI",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = NavyBlue
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = NavyBlue,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveDevicesSection(
+    selectedRoleTab: String,
+    onViewAll: () -> Unit,
+    onContractClick: () -> Unit,
+    onManageListings: () -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (selectedRoleTab == "Renter Hub") "Rented Devices (Active Lease)" else "Hosted Inventory (Lending)",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Text(
+                "View All",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = BrandBlue,
+                modifier = Modifier.clickable(onClick = onViewAll)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (selectedRoleTab == "Renter Hub") {
+            // Device 1: Rented by You
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onContractClick)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = LightBg,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.size(54.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                var imgErr by remember { mutableStateOf(false) }
+                                if (!imgErr) {
+                                    AsyncImage(
+                                        model = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop",
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        onError = { imgErr = true },
+                                        modifier = Modifier.fillMaxSize().padding(4.dp)
+                                    )
+                                }
+                                if (imgErr) {
+                                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(28.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column {
+                            Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill) {
+                                Text(
+                                    "Rented by You",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SoftBlueText,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "Pixel 8 Pro (128GB)",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                "Month 2 of 5 • ₹1,699/mo",
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Progress Bar: Cycle completion
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Cycle completion", fontSize = 10.sp, color = TextMuted)
+                        Text("40%", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { 0.40f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = NavyBlue,
+                        trackColor = Color(0xFFE2E8F0)
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("In Good Standing", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Pay Rent / Agreement", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
+                        }
+                    }
+                }
+            }
+        } else {
+            // Device 2: You are Hosting
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = LightBg,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.size(54.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                var imgErr by remember { mutableStateOf(false) }
+                                if (!imgErr) {
+                                    AsyncImage(
+                                        model = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=300&auto=format&fit=crop",
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        onError = { imgErr = true },
+                                        modifier = Modifier.fillMaxSize().padding(4.dp)
+                                    )
+                                }
+                                if (imgErr) {
+                                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(28.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column {
+                            Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
+                                Text(
+                                    "You are Hosting",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkGreenText,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "iPhone 15 Pro Titanium",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                "1 Rented • 1 in Audit queue",
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LightBg,
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(13.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Box & IMEI Authenticated", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                            }
+                            Text("₹2,800/mo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Earning ₹4,200 this mo", fontSize = 11.sp, color = TextMuted)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable(onClick = onManageListings)
+                        ) {
+                            Text("Manage Listings", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrustCredentialsCard() {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Institutional Trust & Credentials",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                }
+
+                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                    Text(
+                        "100% Score",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkGreenText,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Item 1: Aadhaar
+            CredentialItem(
+                icon = Icons.Outlined.Fingerprint,
+                title = "Aadhaar Identity Lock",
+                subtitle = "UIDAI Masked: •••• 9104",
+                badgeText = "✓ Verified",
+                badgeBg = SuccessBadgeBg,
+                badgeTextColor = DarkGreenText
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Item 2: Box & IMEI Hardware Audit
+            CredentialItem(
+                icon = Icons.Outlined.Inventory2,
+                title = "Box & IMEI Hardware Audit",
+                subtitle = "3 of 3 devices physical lab tested",
+                badgeText = "✓ Audit Passed",
+                badgeBg = SuccessBadgeBg,
+                badgeTextColor = DarkGreenText
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Item 3: ICICI Escrow Custody
+            CredentialItem(
+                icon = Icons.Outlined.AccountBalance,
+                title = "ICICI Escrow Custody",
+                subtitle = "Tri-party legal P2P security coverage",
+                badgeText = "🛡️ Insured",
+                badgeBg = SoftBluePill,
+                badgeTextColor = SoftBlueText
+            )
+        }
+    }
+}
+
+@Composable
+private fun CredentialItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    badgeBg: Color,
+    badgeTextColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = LightBg,
+        border = BorderStroke(1.dp, BorderLight),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SoftBluePill),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(17.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(subtitle, fontSize = 10.sp, color = TextMuted)
+                }
+            }
+
+            Surface(shape = RoundedCornerShape(6.dp), color = badgeBg) {
+                Text(
+                    badgeText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeTextColor,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSettingsSection(
+    onNavigate: (String) -> Unit,
+    onNotificationSettingsClick: () -> Unit,
+    onPayoutClick: () -> Unit,
+    onThemeClick: () -> Unit,
+    onSupportClick: () -> Unit,
+    onLogoutClick: () -> Unit
+) {
+    val context = LocalContext.current
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                "Account Settings & Legal",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Text(
+                "Rental preferences and payment settings",
+                fontSize = 11.sp,
+                color = TextMuted
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Share,
+                title = "Share App to Download",
+                subtitle = "Invite friends & family to download PhoneRent",
+                onClick = { ShareUtils.shareApp(context) }
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.CreditCard,
+                title = "Payment Methods & UPI IDs",
+                subtitle = "HDFC Bank •••• 4018 & GPay linked",
+                onClick = onPayoutClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Gavel,
+                title = "Rental Contracts & Agreements",
+                subtitle = "Download signed digital stamp papers",
+                onClick = { onNavigate("my_contracts") }
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Notifications,
+                title = "Notification & Inspection Alerts",
+                subtitle = "SMS, WhatsApp & In-app updates (3 Unread)",
+                onClick = onNotificationSettingsClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.WbSunny,
+                title = "App Theme & Display",
+                subtitle = "Light Mode (Corporate Crisp)",
+                onClick = onThemeClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Headphones,
+                title = "Escrow Support & Dispute Desk",
+                subtitle = "24/7 dedicated hardware mediation",
+                onClick = onSupportClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.AutoMirrored.Filled.ExitToApp,
+                title = "Log Out from Session",
+                subtitle = "Active on 2 authorized devices",
+                isDestructive = true,
+                onClick = onLogoutClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingMenuItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isDestructive) Danger.copy(alpha = 0.1f) else SoftBluePill),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (isDestructive) Danger else NavyBlue,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isDestructive) Danger else TextDark
+                )
+                Text(
+                    subtitle,
+                    fontSize = 10.sp,
+                    color = if (isDestructive) Danger.copy(alpha = 0.7f) else TextMuted
+                )
+            }
+        }
+
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = if (isDestructive) Danger else TextMuted,
+            modifier = Modifier.size(15.dp)
+        )
+    }
+}
+
+// Dialog Implementations
+@Composable
+private fun EditProfileDialog(
+    currentData: UserProfileData,
+    onDismiss: () -> Unit,
+    onSave: (UserProfileData) -> Unit
+) {
+    var name by remember { mutableStateOf(currentData.name) }
+    var location by remember { mutableStateOf(currentData.location) }
+    var phone by remember { mutableStateOf(currentData.phone) }
+    var email by remember { mutableStateOf(currentData.email) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Edit Profile Details", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Full Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = { Text("Hub / Location") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Phone Number") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email Address") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        currentData.copy(
+                            name = name,
+                            location = location,
+                            phone = phone,
+                            email = email
+                        )
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Save Changes", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun DepositFundsDialog(
+    currentBalance: Double,
+    onDismiss: () -> Unit,
+    onDepositConfirmed: (Double) -> Unit
+) {
+    var selectedAmount by remember { mutableStateOf(2000.0) }
+    val options = listOf(1000.0, 2000.0, 5000.0, 10000.0)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Deposit to Escrow Vault", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Funds deposited into neutral escrow are held under RBI custodial guidelines for quick instant rentals without deposit friction.",
+                    fontSize = 12.sp,
+                    color = TextMuted
+                )
+                Text("Select Amount", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    options.forEach { amt ->
+                        val isSel = amt == selectedAmount
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSel) SoftBluePill else LightBg,
+                            border = BorderStroke(1.dp, if (isSel) BrandBlue else BorderLight),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedAmount = amt }
+                        ) {
+                            Text(
+                                "₹${amt.toInt()}",
+                                fontSize = 11.sp,
+                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSel) BrandBlue else TextDark,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = LightBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            "New Balance: ₹%,d".format((currentBalance + selectedAmount).toInt()),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onDepositConfirmed(selectedAmount) },
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Confirm Deposit", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun ManagePayoutDialog(
+    profileData: UserProfileData,
+    onDismiss: () -> Unit,
+    onSaveUpi: (String) -> Unit
+) {
+    var upiInput by remember { mutableStateOf(profileData.linkedUpi) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Payout & Banking Methods", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Lender payouts are auto-cleared to this linked UPI or bank account on the 1st of every rental cycle.", fontSize = 12.sp, color = TextMuted)
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = LightBg,
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.AccountBalance, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(profileData.linkedBank, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("Primary Clearing • IFSC: HDFC0000128", fontSize = 10.sp, color = TextMuted)
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = upiInput,
+                    onValueChange = { upiInput = it },
+                    label = { Text("Instant UPI ID (VPA)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSaveUpi(upiInput) },
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Save UPI ID", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun EscrowSupportDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Escrow Support & Mediation", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Dedicated 24/7 legal mediation desk for P2P phone inspections and deposit claims.", fontSize = 12.sp, color = TextMuted)
+
+                Surface(shape = RoundedCornerShape(10.dp), color = LightBg, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("Toll-Free Helpline", fontSize = 10.sp, color = TextMuted)
+                        Text("+91 1800-419-7368 (24/7 Escrow Desk)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+                    }
+                }
+
+                Surface(shape = RoundedCornerShape(10.dp), color = LightBg, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("Instant WhatsApp Mediation", fontSize = 10.sp, color = TextMuted)
+                        Text("+91 98200-ESCROW (Agent on Call)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Done", fontWeight = FontWeight.Bold)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun ThemeDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Theme & Display Settings", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Currently active: Light Mode (Corporate Crisp)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+                Text("Optimized for sunlight legibility during doorstep hardware inspections, IMEI scanning, and KYC verification.", fontSize = 12.sp, color = TextMuted)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("OK", fontWeight = FontWeight.Bold)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun LogoutDialog(
+    onDismiss: () -> Unit,
+    onConfirmLogout: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Log Out from Session?", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        },
+        text = {
+            Text("Are you sure you want to log out? Your biometric session and active escrow contracts will remain safely locked.", fontSize = 12.sp, color = TextMuted)
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmLogout,
+                colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Log Out", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}

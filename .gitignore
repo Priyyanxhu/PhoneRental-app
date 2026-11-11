@@ -1,0 +1,45 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+local.properties
+.local_dev_db.json
+
+# Node.js / Backend runtime
+node_modules/
+logs/
+uploads/
+*.log
+npm-debug.log*
+
+# Android / Gradle build outputs & IDE files
+.gradle/
+.kotlin/
+.idea/
+*.iml
+**/build/
+*.apk
+*.aab
+
+# Workspace-root legacy/duplicate Gradle stubs & unused prototype folders
+/build.gradle.kts
+/settings.gradle.kts
+/gradle.properties
+/gradle/
+/flutter/
+/phone-rental-backend/
+/rephone/
+/rephone_full/
+/prd/
+
+# Personal docs, installers, OS junk
+*.pdf
+*.msi
+*.bat
+!android/gradlew.bat
+.DS_Store
+Thumbs.db

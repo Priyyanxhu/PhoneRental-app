@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">PhoneRent</string>
+    <string name="tagline">P2P Smartphone Rental</string>
+
+    <!-- Auth -->
+    <string name="login">Login</string>
+    <string name="register">Create Account</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="phone">Phone</string>
+    <string name="full_name">Full Name</string>
+    <string name="role_lender">Lender (I own a phone)</string>
+    <string name="role_renter">Renter (I need a phone)</string>
+    <string name="role_both">Both</string>
+
+    <!-- KYC -->
+    <string name="kyc_title">KYC Verification</string>
+    <string name="kyc_subtitle">Verify your identity to prevent fraud</string>
+    <string name="kyc_upload_document">Upload Aadhaar / Government ID</string>
+    <string name="kyc_upload_selfie">Take a selfie</string>
+
+    <!-- Listings -->
+    <string name="browse_phones">Browse Phones</string>
+    <string name="list_phone">List Your Phone</string>
+    <string name="search_phone_hint">Search phone model…</string>
+    <string name="box_verification">Box Verification</string>
+    <string name="box_verification_hint">Upload a clear photo of the original box showing the IMEI</string>
+
+    <!-- Contract -->
+    <string name="my_contracts">My Contracts</string>
+    <string name="lock_in">5-Month Lock-in</string>
+    <string name="monthly_rent">Monthly Rent</string>
+    <string name="buyout_price">Buyout Price</string>
+    <string name="pay_rent">Pay Rent</string>
+
+    <!-- Post-contract -->
+    <string name="post_contract_title">Contract Complete</string>
+    <string name="sell_to_renter">Sell to Renter</string>
+    <string name="request_back">Request Phone Back</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="loading">Loading…</string>
+</resources>
