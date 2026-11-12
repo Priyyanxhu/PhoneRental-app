@@ -70,6 +70,7 @@ enum class BrandLogoType {
 fun SelectBrandScreen(
     onBack: () -> Unit,
     onAppleClick: () -> Unit = {},
+    onOnePlusClick: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
     onProfile: () -> Unit = {},
@@ -306,10 +307,10 @@ fun SelectBrandScreen(
                         brand = pair[0],
                         modifier = Modifier.weight(1f),
                         onClick = {
-                            if (pair[0].id == "apple") {
-                                onAppleClick()
-                            } else {
-                                selectedBrandForDialog = pair[0]
+                            when (pair[0].id) {
+                                "apple" -> onAppleClick()
+                                "oneplus" -> onOnePlusClick()
+                                else -> selectedBrandForDialog = pair[0]
                             }
                         }
                     )
@@ -318,10 +319,10 @@ fun SelectBrandScreen(
                             brand = pair[1],
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                if (pair[1].id == "apple") {
-                                    onAppleClick()
-                                } else {
-                                    selectedBrandForDialog = pair[1]
+                                when (pair[1].id) {
+                                    "apple" -> onAppleClick()
+                                    "oneplus" -> onOnePlusClick()
+                                    else -> selectedBrandForDialog = pair[1]
                                 }
                             }
                         )

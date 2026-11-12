@@ -409,7 +409,88 @@ object DemoCatalog {
             retailPrice = 42999.0,
             launchYear = 2026,
             processor = "Snapdragon 8 Gen 3",
-            camera = "1.5K 120Hz ProXDR + 50MP Sony OIS"
+            camera = "50MP Sony LYT-700 + 4K Dolby Vision"
+        ),
+
+        // OnePlus 12R (Astral Trail)
+        DemoDevice(
+            id = "demo-oneplus-12r",
+            title = "OnePlus 12R • 128 GB",
+            brand = "OnePlus",
+            model = "OnePlus 12R",
+            color = "Cool Blue • ₹39,999 Retail",
+            condition = "Snapdragon 8 Gen 2 • 5500mAh",
+            lender = "Ajay R.",
+            rating = "4.8",
+            rentalsCount = "38 rentals",
+            distance = "Santacruz (3.1 km)",
+            rent = 1450.0,
+            originalRent = 2100.0,
+            discount = "31% Auto-Discount",
+            deposit = 2900.0,
+            audit = "AUDIT #12R",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 39999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8 Gen 2",
+            camera = "50MP Sony IMX890 OIS"
+        ),
+
+        // OnePlus Nord 4
+        DemoDevice(
+            id = "demo-oneplus-nord4",
+            title = "OnePlus Nord 4 • 256 GB",
+            brand = "OnePlus",
+            model = "OnePlus Nord 4",
+            color = "Mercurial Silver • ₹32,999 Retail",
+            condition = "All-Metal Unibody • Snapdragon 7+ Gen 3",
+            lender = "Manish K.",
+            rating = "4.9",
+            rentalsCount = "24 rentals",
+            distance = "Bandra (2.0 km)",
+            rent = 1250.0,
+            originalRent = 1800.0,
+            discount = "30% Auto-Discount",
+            deposit = 2500.0,
+            audit = "AUDIT #NORD4",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 32999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 7+ Gen 3 (4nm)",
+            camera = "50MP Sony LYT-600 OIS"
+        ),
+
+        // OnePlus Nord CE 4
+        DemoDevice(
+            id = "demo-oneplus-nordce4",
+            title = "OnePlus Nord CE 4 • 128 GB",
+            brand = "OnePlus",
+            model = "OnePlus Nord CE 4",
+            color = "Celadon Marble • ₹24,999 Retail",
+            condition = "100W SUPERVOOC • 5500mAh",
+            lender = "Priya N.",
+            rating = "4.7",
+            rentalsCount = "18 rentals",
+            distance = "Andheri (4.2 km)",
+            rent = 950.0,
+            originalRent = 1400.0,
+            discount = "32% Auto-Discount",
+            deposit = 1900.0,
+            audit = "AUDIT #CE4M",
+            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 24999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 7 Gen 3",
+            camera = "50MP Sony LYT-600 with OIS"
         ),
 
         // 14. Google Pixel 9 Pro (2026 Compact Pro)
