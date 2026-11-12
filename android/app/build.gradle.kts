@@ -154,7 +154,7 @@ dependencies {
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-moshi:2.9.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:5.5.1")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.2")
 
     // Coroutines & Lifecycle
