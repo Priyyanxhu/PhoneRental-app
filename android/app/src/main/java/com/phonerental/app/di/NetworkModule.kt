@@ -79,8 +79,9 @@ object NetworkModule {
             .addInterceptor(authInterceptor)
             .addInterceptor(hostFailoverInterceptor)
             .addInterceptor(logging)
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(65, TimeUnit.SECONDS)
+            .writeTimeout(65, TimeUnit.SECONDS)
             .build()
     }
 

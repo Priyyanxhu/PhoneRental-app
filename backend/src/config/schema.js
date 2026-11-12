@@ -46,7 +46,7 @@ async function migrateDatabase(connectionString = process.env.DATABASE_URL) {
   const client = new Client({
     connectionString,
     ssl: resolvePgSsl(connectionString),
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10000,
   });
 
   try {

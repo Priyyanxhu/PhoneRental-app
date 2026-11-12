@@ -25,7 +25,7 @@ function resolvePgSsl(connectionString) {
 const rawPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: resolvePgSsl(process.env.DATABASE_URL),
-  connectionTimeoutMillis: 3000,
+  connectionTimeoutMillis: 10000,
 });
 
 rawPool.on('error', (err) => {
