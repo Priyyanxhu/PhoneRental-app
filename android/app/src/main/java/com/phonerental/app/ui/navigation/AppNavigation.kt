@@ -329,19 +329,12 @@ fun AppNavHost(
             )
         }
         composable(Routes.PHONE_SELECTION) {
-            com.phonerental.app.ui.screens.selection.PhoneSelectionFlowScreen(
-                onBackToMain = { navController.popBackStack() },
-                onConfirmSelection = { model, _, _ ->
-                    val matched = DemoCatalog.devices.find {
-                        it.model.contains(model.name, ignoreCase = true) ||
-                            model.name.contains(it.model, ignoreCase = true)
-                    } ?: DemoCatalog.devices.firstOrNull()
-                    if (matched != null) {
-                        navigateSafe(Routes.listingDetail(matched.id))
-                    } else {
-                        navController.popBackStack()
-                    }
-                }
+            com.phonerental.app.ui.screens.selection.SelectBrandScreen(
+                onBack = { navController.popBackStack() },
+                onListingClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onNavigate = { navigateSafe(it) }
             )
         }
     }
