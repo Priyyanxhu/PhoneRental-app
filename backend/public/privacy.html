@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoneRent — Privacy Policy</title>
+  <style>
+    :root {
+      --navy: #0B1B36;
+      --blue: #2563EB;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 28px 20px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header h1 { margin: 0 0 6px; font-size: 24px; }
+    header p { margin: 0; color: #CBD5E1; font-size: 14px; }
+    main {
+      padding: 24px 20px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    h2 { margin-top: 0; font-size: 18px; color: var(--navy); }
+    ul { padding-left: 20px; margin: 8px 0 0; color: var(--muted); }
+    li { margin-bottom: 6px; }
+    p { color: var(--muted); margin: 8px 0 0; }
+    a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .nav-links { margin-top: 14px; font-size: 13px; }
+    .nav-links a { color: #93C5FD; margin-right: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>PhoneRent Privacy Policy</h1>
+      <p>Effective Date: November 2026 • Applicable to the PhoneRent Android App & Web Portal</p>
+      <div class="nav-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/delete-account">Account Deletion Request</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="card">
+        <h2>1. Information We Collect</h2>
+        <ul>
+          <li><strong>Account & Identity Information:</strong> Full name, email address, mobile phone number, encrypted password hash, and account role (renter, lender, or both).</li>
+          <li><strong>KYC & Verification Data:</strong> Government ID document images, selfie verification captures, and device box/IMEI photos uploaded when verifying identity or listing a smartphone.</li>
+          <li><strong>Rental, Escrow & Payment Records:</strong> Rental contract metadata, transaction IDs, Razorpay payment/escrow state references, and payout status (we do not store full card numbers or UPI PINs on our servers).</li>
+          <li><strong>Device & App Messaging Data:</strong> Optional push notification registration token (Firebase Cloud Messaging), delivery pincode/location text entered by you, and in-app chat messages with contract participants.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. How We Use & Protect Your Data</h2>
+        <ul>
+          <li>Authenticate accounts, process KYC checks, verify hardware box & IMEI authenticity, and manage rental escrow contracts.</li>
+          <li>Send transactional alerts for payment dues, contract handoffs, box verification updates, and dispute resolution.</li>
+          <li>All API traffic in release builds is encrypted over HTTPS/TLS, passwords are hashed with bcrypt, and Android backup extraction is disabled (<code>android:allowBackup="false"</code>).</li>
+          <li>We never sell personal data or KYC documents to third-party advertisers.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. Service Providers</h2>
+        <p>We process service data strictly through infrastructure partners required to operate the platform:</p>
+        <ul>
+          <li><strong>Cloud Hosting & PostgreSQL Database:</strong> Render and Neon PostgreSQL for secure API hosting and relational storage.</li>
+          <li><strong>Payments:</strong> Razorpay for payment checkout, escrow settlement, and webhooks.</li>
+          <li><strong>Notifications:</strong> Google Firebase Cloud Messaging (if configured for push alerts).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>4. Data Retention & Account Deletion</h2>
+        <p>You may permanently delete your account at any time inside the PhoneRent Android app (<strong>Profile → Account Settings & Legal → Delete Account Permanently</strong>) or online via the <a href="/delete-account">Account Deletion Portal</a>.</p>
+        <ul>
+          <li>When you delete your account with no closed rental/financial history, your account row, notifications, device tokens, and inactive listings are permanently erased.</li>
+          <li>If you have completed rental contracts or payouts, personally identifiable profile data (name, email, phone, password, KYC images/document numbers, notifications, and device tokens) is permanently deleted/anonymized, while closed ledger records remain anonymized only as required for statutory accounting and anti-fraud compliance.</li>
+          <li>Accounts with active rental contracts, open disputes, or held escrow funds must finish or settle those obligations before deletion.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>5. Contact & Grievance Support</h2>
+        <p>For privacy inquiries, data access requests, or dispute mediation, contact PhoneRent Support inside the app or write to <strong>support@phonerent.app</strong>.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
+

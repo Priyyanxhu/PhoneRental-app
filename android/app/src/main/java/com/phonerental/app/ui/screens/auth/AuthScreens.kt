@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.viewmodel.AuthViewModel
 
 @Composable
@@ -45,6 +46,7 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
     LaunchedEffect(state.justLoggedIn) {
         if (state.justLoggedIn) {
@@ -168,13 +170,18 @@ fun LoginScreen(
             }
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                "By continuing you agree to our Terms and KYC verification policy.",
+                "By continuing you agree to our Terms and Privacy Policy.",
                 fontSize = 11.sp,
                 color = TextSubtle,
                 textAlign = TextAlign.Center,
                 lineHeight = 16.sp
             )
+            LegalLinksRow(onSelect = { activeLegalDoc = it })
         }
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalDocumentDialog(document = doc, onDismiss = { activeLegalDoc = null })
     }
 }
 
@@ -192,6 +199,7 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("both") }
     var showPassword by remember { mutableStateOf(false) }
+    var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
     LaunchedEffect(state.justLoggedIn) {
         if (state.justLoggedIn) {
@@ -318,6 +326,27 @@ fun RegisterScreen(
                     color = TextMuted
                 )
             }
+            LegalLinksRow(onSelect = { activeLegalDoc = it })
+        }
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalDocumentDialog(document = doc, onDismiss = { activeLegalDoc = null })
+    }
+}
+
+@Composable
+private fun LegalLinksRow(onSelect: (LegalDocument) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(onClick = { onSelect(LegalDocument.TERMS) }) {
+            Text("Terms of Service", fontSize = 12.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+        }
+        Text("•", fontSize = 12.sp, color = TextSubtle)
+        TextButton(onClick = { onSelect(LegalDocument.PRIVACY) }) {
+            Text("Privacy Policy", fontSize = 12.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -132,7 +132,9 @@ async function me(req, res) {
      FROM users WHERE id = $1`,
     [req.user.id]
   );
-  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
+    return res.status(404).json({ error: 'User not found' });
+  }
   return res.json(rows[0]);
 }
 
@@ -151,7 +153,9 @@ async function refresh(req, res) {
     'SELECT id, email, phone, full_name, role, kyc_status, is_admin FROM users WHERE id = $1',
     [decoded.id]
   );
-  if (!rows.length) return res.status(401).json({ error: 'User not found' });
+  if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
+    return res.status(401).json({ error: 'User not found' });
+  }
 
   const user = rows[0];
   const token = jwt.sign(
@@ -164,4 +168,141 @@ async function refresh(req, res) {
   return res.json({ user, token, refresh: refreshNew });
 }
 
-module.exports = { register, login, kycUpload, kycStatus, me, refresh, registerValidation };
+function isDbConnRefused(err) {
+  const code = err && (err.code || (err.cause && err.cause.code));
+  if (code === 'ECONNREFUSED') return true;
+  if (Array.isArray(err && err.errors)) return err.errors.some(isDbConnRefused);
+  return false;
+}
+
+async function deleteAccount(req, res) {
+  const userId = req.user.id;
+  const userRes = await pool.query('SELECT id, email, password_hash FROM users WHERE id = $1', [userId]);
+  const user = userRes.rows[0];
+  if (!user || (user.email && user.email.endsWith('@deleted.local'))) {
+    return res.status(404).json({ error: 'Account not found' });
+  }
+
+  const password = req.body && typeof req.body.password === 'string' ? req.body.password : '';
+  if (password) {
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+  }
+
+  const activeContracts = await pool.query(
+    `SELECT id FROM contracts
+      WHERE (renter_id = $1 OR lender_id = $1)
+        AND status NOT IN ('completed', 'terminated', 'returned', 'sold')
+      LIMIT 1`,
+    [userId]
+  );
+  if (activeContracts.rowCount > 0) {
+    return res.status(409).json({
+      error: 'Cannot delete account while you have active or pending rental contracts. Complete or cancel them first.'
+    });
+  }
+
+  const openDisputes = await pool.query(
+    `SELECT id FROM disputes
+      WHERE (raised_by = $1 OR against_id = $1)
+        AND status NOT IN ('resolved', 'closed', 'dismissed')
+      LIMIT 1`,
+    [userId]
+  );
+  if (openDisputes.rowCount > 0) {
+    return res.status(409).json({
+      error: 'Cannot delete account while an open dispute exists. Please resolve it with support first.'
+    });
+  }
+
+  const heldEscrow = await pool.query(
+    `SELECT e.id FROM escrow e
+      JOIN contracts c ON c.id = e.contract_id
+      WHERE (c.renter_id = $1 OR c.lender_id = $1)
+        AND e.status IN ('held', 'disputed')
+      LIMIT 1`,
+    [userId]
+  );
+  if (heldEscrow.rowCount > 0) {
+    return res.status(409).json({
+      error: 'Cannot delete account while escrow deposits are still held or disputed.'
+    });
+  }
+
+  let mode = 'deleted';
+  let client = null;
+  try {
+    client = await pool.connect();
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'production' && isDbConnRefused(err)) {
+      await pool.query('DELETE FROM users WHERE id = $1', [userId]);
+      return res.json({
+        deleted: true,
+        mode: 'deleted',
+        message: 'Your account and personal data have been permanently deleted.'
+      });
+    }
+    throw err;
+  }
+
+  try {
+    await client.query('BEGIN');
+    const histRes = await client.query(
+      `SELECT (
+         EXISTS (SELECT 1 FROM contracts WHERE renter_id = $1 OR lender_id = $1)
+         OR EXISTS (SELECT 1 FROM transactions WHERE renter_id = $1 OR lender_id = $1)
+         OR EXISTS (SELECT 1 FROM payouts WHERE lender_id = $1)
+       ) AS has_history`,
+      [userId]
+    );
+    const hasHistory = Boolean(histRes.rows[0] && histRes.rows[0].has_history);
+
+    await client.query('DELETE FROM user_devices WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
+    await client.query(`DELETE FROM listings WHERE lender_id = $1 AND status <> 'rented'`, [userId]);
+    await client.query('UPDATE audit_log SET actor_id = NULL WHERE actor_id = $1', [userId]);
+    await client.query('UPDATE disputes SET resolved_by = NULL WHERE resolved_by = $1', [userId]);
+
+    if (!hasHistory) {
+      await client.query('DELETE FROM users WHERE id = $1', [userId]);
+    } else {
+      mode = 'anonymized';
+      const anonymizedEmail = `deleted-${userId}@deleted.local`;
+      const anonymizedPhone = `del_${String(userId).replace(/-/g, '').slice(0, 16)}`;
+      await client.query(
+        `UPDATE users
+            SET full_name = 'Deleted User',
+                email = $2,
+                phone = $3,
+                password_hash = '!DELETED!',
+                kyc_status = 'rejected',
+                kyc_document_no = NULL,
+                kyc_document_url = NULL,
+                kyc_selfie_url = NULL,
+                kyc_verified_at = NULL,
+                kyc_rejection_reason = 'Account deleted by user',
+                updated_at = NOW()
+          WHERE id = $1`,
+        [userId, anonymizedEmail, anonymizedPhone]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  return res.json({
+    deleted: true,
+    mode,
+    message: mode === 'deleted'
+      ? 'Your account and personal data have been permanently deleted.'
+      : 'Your personal data has been deleted and closed ledger records were anonymized for statutory compliance.'
+  });
+}
+
+module.exports = { register, login, kycUpload, kycStatus, me, refresh, deleteAccount, registerValidation };

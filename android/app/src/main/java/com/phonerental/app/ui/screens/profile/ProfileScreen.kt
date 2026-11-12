@@ -26,8 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.phonerental.app.BuildConfig
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.LegalDocument
+import com.phonerental.app.util.LegalUrls
 import com.phonerental.app.util.ShareUtils
 import com.phonerental.app.viewmodel.ProfileViewModel
 import kotlinx.coroutines.launch
@@ -70,6 +73,8 @@ fun ProfileScreen(
     var showSupportDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -167,7 +172,10 @@ fun ProfileScreen(
                     onPayoutClick = { showPayoutDialog = true },
                     onThemeClick = { showThemeDialog = true },
                     onSupportClick = { showSupportDialog = true },
-                    onLogoutClick = { showLogoutDialog = true }
+                    onPrivacyClick = { activeLegalDoc = LegalDocument.PRIVACY },
+                    onTermsClick = { activeLegalDoc = LegalDocument.TERMS },
+                    onLogoutClick = { showLogoutDialog = true },
+                    onDeleteAccountClick = { showDeleteAccountDialog = true }
                 )
             }
 
@@ -196,7 +204,7 @@ fun ProfileScreen(
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        "PhoneRent Direct v3.4.1 • Safe Rental Escrow Protocol",
+                        "PhoneRent v${BuildConfig.VERSION_NAME} • Safe Rental Escrow Protocol",
                         fontSize = 10.sp,
                         color = TextSubtle
                     )
@@ -267,6 +275,29 @@ fun ProfileScreen(
                 viewModel.logout {
                     onNavigate("login")
                 }
+            }
+        )
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalDocumentDialog(document = doc, onDismiss = { activeLegalDoc = null })
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountDialog(
+            loading = loading,
+            onDismiss = { if (!loading) showDeleteAccountDialog = false },
+            onConfirmDelete = {
+                viewModel.deleteAccount(
+                    onSuccess = {
+                        showDeleteAccountDialog = false
+                        onNavigate("login")
+                    },
+                    onError = { msg ->
+                        showDeleteAccountDialog = false
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                    }
+                )
             }
         )
     }
@@ -1164,7 +1195,10 @@ private fun AccountSettingsSection(
     onPayoutClick: () -> Unit,
     onThemeClick: () -> Unit,
     onSupportClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onPrivacyClick: () -> Unit,
+    onTermsClick: () -> Unit,
+    onLogoutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit
 ) {
     val context = LocalContext.current
     Surface(
@@ -1213,7 +1247,7 @@ private fun AccountSettingsSection(
             SettingMenuItem(
                 icon = Icons.Outlined.Notifications,
                 title = "Notification & Inspection Alerts",
-                subtitle = "SMS, WhatsApp & In-app updates (3 Unread)",
+                subtitle = "SMS, Push & In-app updates",
                 onClick = onNotificationSettingsClick
             )
 
@@ -1232,11 +1266,33 @@ private fun AccountSettingsSection(
             )
 
             SettingMenuItem(
+                icon = Icons.Outlined.Security,
+                title = "Privacy Policy",
+                subtitle = "How PhoneRent protects KYC & rental data",
+                onClick = onPrivacyClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Description,
+                title = "Terms of Service",
+                subtitle = "Rental escrow, IMEI & buyout terms",
+                onClick = onTermsClick
+            )
+
+            SettingMenuItem(
                 icon = Icons.AutoMirrored.Filled.ExitToApp,
                 title = "Log Out from Session",
-                subtitle = "Active on 2 authorized devices",
+                subtitle = "Sign out safely on this device",
                 isDestructive = true,
                 onClick = onLogoutClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.DeleteForever,
+                title = "Delete Account Permanently",
+                subtitle = "Erase profile, KYC data & inactive listings",
+                isDestructive = true,
+                onClick = onDeleteAccountClick
             )
         }
     }
@@ -1614,6 +1670,77 @@ private fun LogoutDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun DeleteAccountDialog(
+    loading: Boolean,
+    onDismiss: () -> Unit,
+    onConfirmDelete: () -> Unit
+) {
+    val context = LocalContext.current
+    var confirmText by remember { mutableStateOf("") }
+    val confirmed = confirmText.trim() == "DELETE"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Delete Account Permanently?",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Danger
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "This removes your profile, credentials, KYC images, notifications, and inactive listings. Accounts with active rental contracts, open disputes, or held escrow deposits cannot be deleted until settled.",
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                    lineHeight = 17.sp
+                )
+                OutlinedTextField(
+                    value = confirmText,
+                    onValueChange = { confirmText = it },
+                    label = { Text("Type DELETE to confirm", fontSize = 12.sp) },
+                    singleLine = true,
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(
+                    onClick = {
+                        LegalUrls.openExternalUrl(context, LegalUrls.hostedWebUrl("/delete-account"))
+                    },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        "Or open Web Account Deletion Portal",
+                        fontSize = 12.sp,
+                        color = BrandBlue,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmDelete,
+                enabled = confirmed && !loading,
+                colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = SurfaceWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(if (loading) "Deleting..." else "Delete Account", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !loading) {
                 Text("Cancel", color = TextMuted)
             }
         },

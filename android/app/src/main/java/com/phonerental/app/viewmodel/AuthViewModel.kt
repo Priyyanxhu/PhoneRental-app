@@ -229,4 +229,26 @@ class ProfileViewModel @Inject constructor(
             onDone()
         }
     }
+
+    fun deleteAccount(
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        _loading.value = true
+        _error.value = null
+        viewModelScope.launch {
+            when (val r = repo.deleteAccount()) {
+                is ApiResult.Success -> {
+                    _user.value = null
+                    _loading.value = false
+                    onSuccess(r.data)
+                }
+                is ApiResult.Error -> {
+                    _error.value = r.message
+                    _loading.value = false
+                    onError(r.message)
+                }
+            }
+        }
+    }
 }

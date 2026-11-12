@@ -34,23 +34,8 @@ class AuthRepository @Inject constructor(
             } else {
                 ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Registration failed", res.code())
             }
-        } catch (_: Exception) {
-            val fallbackData = AuthResponse(
-                token = "demo-token-${System.currentTimeMillis()}",
-                refresh = "demo-refresh",
-                user = UserDto(
-                    id = "user-local-${System.currentTimeMillis()}",
-                    full_name = body.full_name,
-                    email = body.email,
-                    phone = body.phone,
-                    role = body.role,
-                    kyc_status = "verified",
-                    is_admin = false,
-                    created_at = "2026-01-01T00:00:00.000Z"
-                )
-            )
-            persist(fallbackData)
-            ApiResult.Success(fallbackData)
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
         }
     }
 
@@ -64,23 +49,8 @@ class AuthRepository @Inject constructor(
             } else {
                 ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Login failed", res.code())
             }
-        } catch (_: Exception) {
-            val fallbackData = AuthResponse(
-                token = "demo-token-${System.currentTimeMillis()}",
-                refresh = "demo-refresh",
-                user = UserDto(
-                    id = "user-local-${System.currentTimeMillis()}",
-                    full_name = email.substringBefore("@").replaceFirstChar { it.uppercase() },
-                    email = email.trim().lowercase(),
-                    phone = "9876543210",
-                    role = "both",
-                    kyc_status = "verified",
-                    is_admin = false,
-                    created_at = "2026-01-01T00:00:00.000Z"
-                )
-            )
-            persist(fallbackData)
-            ApiResult.Success(fallbackData)
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
         }
     }
 
@@ -152,6 +122,34 @@ class AuthRepository @Inject constructor(
 
     suspend fun logout() {
         sessionManager.clear()
+    }
+
+    suspend fun deleteAccount(): ApiResult<String> = withContext(Dispatchers.IO) {
+        val session = sessionManager.current()
+        if (!session.isLoggedIn) {
+            sessionManager.clear()
+            return@withContext ApiResult.Success("Demo session cleared.")
+        }
+        try {
+            val res = api.deleteAccount()
+            if (res.isSuccessful) {
+                sessionManager.clear()
+                ApiResult.Success(res.body()?.message ?: "Account permanently deleted.")
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Unable to delete account", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    private fun networkErrorMessage(e: Exception): String = when (e) {
+        is java.net.SocketTimeoutException ->
+            "Server timed out or is waking up. Please retry in a few seconds."
+        is java.net.ConnectException, is java.net.UnknownHostException ->
+            "Unable to reach PhoneRent server. Check your internet connection or use Offline Demo Mode."
+        else -> e.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: "Network error. Please retry."
     }
 
     private suspend fun persist(data: AuthResponse) {

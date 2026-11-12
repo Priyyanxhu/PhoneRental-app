@@ -106,7 +106,7 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows, rowCount: rows.length };
   }
 
-  if (upper.includes('FROM USERS WHERE ID = $1')) {
+  if (upper.startsWith('SELECT ') && upper.includes('FROM USERS WHERE ID = $1')) {
     const userId = params[0];
     const rows = store.users.filter((u) => u.id === userId);
     return { rows, rowCount: rows.length };
@@ -195,6 +195,19 @@ function executeLocalQuery(rawSql, params = []) {
     store.listings.push(listing);
     saveStore(store);
     return { rows: [listing], rowCount: 1 };
+  }
+
+  if (upper.startsWith('DELETE FROM USERS WHERE ID = $1')) {
+    const userId = params[0];
+    const before = store.users.length;
+    store.users = store.users.filter((u) => u.id !== userId);
+    store.notifications = store.notifications.filter((n) => n.user_id !== userId);
+    store.listings = store.listings.filter((l) => l.lender_id !== userId);
+    if (store.users.length !== before) {
+      saveStore(store);
+      return { rows: [{ id: userId }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
   }
 
   // GENERIC SAFE EMPTY FALLBACK FOR CATALOG / CONTRACTS / PAYMENTS / CONVERSATIONS / GROWTH

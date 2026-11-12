@@ -31,6 +31,9 @@ interface ApiService {
     @GET("users/kyc/status")
     suspend fun kycStatus(): Response<KycStatusDto>
 
+    @DELETE("users/me")
+    suspend fun deleteAccount(): Response<MessageResponse>
+
     // ---------- Notifications ----------
     @GET("notifications")
     suspend fun listNotifications(): Response<List<NotificationDto>>

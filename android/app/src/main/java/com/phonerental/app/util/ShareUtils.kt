@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 
 object ShareUtils {
-    const val DEFAULT_SHARE_MESSAGE = 
-        "📱 Download PhoneRent App - Rent or host premium smartphones with 100% verified escrow protection!\nDownload now: https://phonerental.app/download"
+    const val DEFAULT_SHARE_MESSAGE =
+        "Download PhoneRent App - Rent or host smartphones with verified escrow protection!\nGet it on Google Play: https://play.google.com/store/apps/details?id=com.phonerental.app"
 
     fun shareApp(context: Context, message: String = DEFAULT_SHARE_MESSAGE) {
         try {

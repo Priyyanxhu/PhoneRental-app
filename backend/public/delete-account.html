@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoneRent — Delete Account</title>
+  <style>
+    :root {
+      --navy: #0B1B36;
+      --blue: #2563EB;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 26px 20px;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header p { margin: 0; color: #CBD5E1; font-size: 13px; }
+    main { padding: 24px 20px 48px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    h2 { margin-top: 0; font-size: 17px; color: var(--navy); }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; color: var(--text); }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--red);
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+    }
+    .msg.error { display: block; background: var(--red-bg); color: #991B1B; border: 1px solid #FECACA; }
+    .msg.ok { display: block; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+    ul { padding-left: 18px; color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+    .footer-links { text-align: center; font-size: 13px; color: var(--muted); margin-top: 14px; }
+    .footer-links a { color: var(--blue); text-decoration: none; font-weight: 600; margin: 0 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>PhoneRent Account Deletion</h1>
+      <p>Request permanent deletion of your PhoneRent account and associated personal data.</p>
+    </div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="card">
+        <h2>What happens when you delete your account</h2>
+        <ul>
+          <li>Your profile (name, email, phone number), password, KYC documents/selfie links, push device tokens, notifications, and inactive device listings are permanently deleted.</li>
+          <li>Accounts with active rental contracts, open disputes, or held escrow deposits cannot be deleted until those contracts are closed or settled.</li>
+          <li>If your account has completed financial transactions or closed rental contracts, those closed ledger references remain anonymized for statutory compliance.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Authenticate &amp; Delete Permanently</h2>
+        <form id="deleteForm">
+          <label for="email">Registered Email</label>
+          <input id="email" type="email" required placeholder="you@example.com" autocomplete="email" />
+
+          <label for="password">Password</label>
+          <input id="password" type="password" required placeholder="Enter your password" autocomplete="current-password" />
+
+          <label for="confirmText">Type <strong>DELETE</strong> to confirm</label>
+          <input id="confirmText" type="text" required placeholder="DELETE" />
+
+          <button id="submitBtn" type="submit">Delete My Account Permanently</button>
+          <div id="statusMsg" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="footer-links">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('deleteForm');
+    const msg = document.getElementById('statusMsg');
+    const btn = document.getElementById('submitBtn');
+
+    function showMsg(text, kind) {
+      msg.textContent = text;
+      msg.className = 'msg ' + kind;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirmText = document.getElementById('confirmText').value.trim();
+
+      if (confirmText !== 'DELETE') {
+        showMsg('Please type DELETE in uppercase to confirm permanent account deletion.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      showMsg('Verifying credentials...', 'ok');
+
+      try {
+        const loginRes = await fetch('/api/v1/users/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const loginJson = await loginRes.json().catch(() => ({}));
+        if (!loginRes.ok || !loginJson.token) {
+          showMsg(loginJson.error || 'Invalid email or password.', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        const delRes = await fetch('/api/v1/users/me', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + loginJson.token
+          },
+          body: JSON.stringify({ password })
+        });
+        const delJson = await delRes.json().catch(() => ({}));
+        if (!delRes.ok) {
+          showMsg(delJson.error || 'Could not delete account right now.', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        showMsg(delJson.message || 'Your PhoneRent account has been permanently deleted.', 'ok');
+        form.reset();
+      } catch (err) {
+        showMsg('Network error while contacting PhoneRent server. Please retry.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+

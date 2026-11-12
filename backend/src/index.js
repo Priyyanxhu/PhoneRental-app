@@ -71,6 +71,9 @@ app.get('/health', async (req, res) => {
   });
 });
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'privacy.html')));
+app.get('/terms', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'terms.html')));
+app.get('/delete-account', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'delete-account.html')));
 
 // Core REST API Endpoints requested for Google Play Store Backend Architecture
 app.use('/api/phones', phoneRoutes);
@@ -98,7 +101,16 @@ app.use('/api/v1/notifications', notificationRoutes);
 
 // Fallback to PWA SPA for all non-API web routes
 app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/download') || req.path.startsWith('/health') || req.path.startsWith('/admin')) {
+  if (
+    req.path.startsWith('/api') ||
+    req.path.startsWith('/uploads') ||
+    req.path.startsWith('/download') ||
+    req.path.startsWith('/health') ||
+    req.path.startsWith('/admin') ||
+    req.path === '/privacy' ||
+    req.path === '/terms' ||
+    req.path === '/delete-account'
+  ) {
     return next();
   }
   const indexPath = path.join(__dirname, '..', 'public', 'index.html');
