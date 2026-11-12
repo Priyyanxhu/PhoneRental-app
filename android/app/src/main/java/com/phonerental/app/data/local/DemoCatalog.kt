@@ -970,6 +970,114 @@ object DemoCatalog {
             camera = "Leica Summilux Triple 50MP + 5x Periscope"
         ),
 
+        // Xiaomi 14 Ultra (Leica Quad 50MP)
+        DemoDevice(
+            id = "demo-xiaomi-14u",
+            title = "Xiaomi 14 Ultra • 512 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi 14 Ultra",
+            color = "White • ₹99,999 Retail",
+            condition = "Leica Quad 50MP 1-inch Sensor",
+            lender = "Kunal D.",
+            rating = "4.9",
+            rentalsCount = "33 rentals",
+            distance = "Bandra (2.4 km)",
+            rent = 2950.0,
+            originalRent = 4200.0,
+            discount = "30% Auto-Discount",
+            deposit = 5900.0,
+            audit = "AUDIT #14ULTRA",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 99999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8 Gen 3",
+            camera = "Leica Quad 50MP (1\" LYT-900) + Dual Periscope"
+        ),
+
+        // Xiaomi 14
+        DemoDevice(
+            id = "demo-xiaomi-14",
+            title = "Xiaomi 14 • 256 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi 14",
+            color = "Jade Green • ₹59,999 Retail",
+            condition = "Compact Flagship • Leica Summilux",
+            lender = "Varun P.",
+            rating = "4.8",
+            rentalsCount = "29 rentals",
+            distance = "Andheri (3.0 km)",
+            rent = 1850.0,
+            originalRent = 2600.0,
+            discount = "29% Auto-Discount",
+            deposit = 3700.0,
+            audit = "AUDIT #MI14",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 59999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8 Gen 3",
+            camera = "Leica 50MP Triple Camera with 75mm Floating Telephoto"
+        ),
+
+        // Xiaomi 14 Civi
+        DemoDevice(
+            id = "demo-xiaomi-14civi",
+            title = "Xiaomi 14 Civi • 256 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi 14 Civi",
+            color = "Cruise Blue • ₹42,999 Retail",
+            condition = "Dual 32MP Selfie • Leica Triple Rear",
+            lender = "Aarti M.",
+            rating = "4.7",
+            rentalsCount = "21 rentals",
+            distance = "Powai (4.5 km)",
+            rent = 1450.0,
+            originalRent = 2100.0,
+            discount = "31% Auto-Discount",
+            deposit = 2900.0,
+            audit = "AUDIT #14CIVI",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 42999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8s Gen 3",
+            camera = "Dual 32MP Front + 50MP Leica Main"
+        ),
+
+        // Redmi Note 14 Pro+
+        DemoDevice(
+            id = "demo-redmi-note14p",
+            title = "Redmi Note 14 Pro+ • 256 GB",
+            brand = "Xiaomi",
+            model = "Redmi Note 14 Pro+",
+            color = "Frost White • ₹29,999 Retail",
+            condition = "2026 Flagship Killer • 6200mAh Battery",
+            lender = "Rahul G.",
+            rating = "4.8",
+            rentalsCount = "37 rentals",
+            distance = "Malad (5.2 km)",
+            rent = 1150.0,
+            originalRent = 1700.0,
+            discount = "32% Auto-Discount",
+            deposit = 2300.0,
+            audit = "AUDIT #RN14P",
+            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 29999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 7s Gen 3",
+            camera = "50MP Light Hunter 800 + 50MP Telephoto"
+        ),
+
         // 28. iQOO Neo 10 Pro (2026 Flagship Killer)
         DemoDevice(
             id = "demo-2026-iqneo10",

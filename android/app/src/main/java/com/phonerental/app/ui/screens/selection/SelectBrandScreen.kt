@@ -71,6 +71,7 @@ fun SelectBrandScreen(
     onBack: () -> Unit,
     onAppleClick: () -> Unit = {},
     onOnePlusClick: () -> Unit = {},
+    onXiaomiClick: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
     onProfile: () -> Unit = {},
@@ -310,6 +311,7 @@ fun SelectBrandScreen(
                             when (pair[0].id) {
                                 "apple" -> onAppleClick()
                                 "oneplus" -> onOnePlusClick()
+                                "xiaomi" -> onXiaomiClick()
                                 else -> selectedBrandForDialog = pair[0]
                             }
                         }
@@ -322,6 +324,7 @@ fun SelectBrandScreen(
                                 when (pair[1].id) {
                                     "apple" -> onAppleClick()
                                     "oneplus" -> onOnePlusClick()
+                                    "xiaomi" -> onXiaomiClick()
                                     else -> selectedBrandForDialog = pair[1]
                                 }
                             }
