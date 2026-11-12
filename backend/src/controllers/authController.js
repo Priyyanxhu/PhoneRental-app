@@ -2,7 +2,41 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 const jwtConfig = require('../config/jwt');
+const totp = require('../services/totp');
+const { setSessionCookie, clearSessionCookie } = require('../middleware/auth');
 const { body, validationResult } = require('express-validator');
+
+function toPublicUser(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    phone: user.phone,
+    full_name: user.full_name,
+    role: user.role,
+    kyc_status: user.kyc_status,
+    kyc_rejection_reason: user.kyc_rejection_reason || null,
+    kyc_document_no: user.kyc_document_no || null,
+    kyc_document_url: user.kyc_document_url || null,
+    kyc_selfie_url: user.kyc_selfie_url || null,
+    kyc_verified_at: user.kyc_verified_at || null,
+    is_admin: user.is_admin === true,
+    mfa_enabled: user.mfa_enabled === true,
+    created_at: user.created_at || null,
+  };
+}
+
+function issueSessionTokens(user, req, res) {
+  const token = jwt.sign(
+    { id: user.id, role: user.role, email: user.email },
+    jwtConfig.accessSecret,
+    { expiresIn: jwtConfig.accessExpiresIn }
+  );
+  const refresh = jwt.sign({ id: user.id }, jwtConfig.refreshSecret, { expiresIn: jwtConfig.refreshExpiresIn });
+  if (req && req.body && req.body.useCookie === true) {
+    setSessionCookie(res, req, token);
+  }
+  return { user: toPublicUser(user), token, refresh };
+}
 
 // NOTE: isMobilePhone requires a locale. Calling it with no argument throws
 // "Invalid locale 'undefined'" and turned every registration into a 500.
@@ -43,13 +77,7 @@ async function register(req, res) {
       [email, phone, passwordHash, role, fullName]
     );
     const user = rows[0];
-    const token = jwt.sign(
-      { id: user.id, role: user.role, email: user.email },
-      jwtConfig.accessSecret,
-      { expiresIn: jwtConfig.accessExpiresIn }
-    );
-    const refresh = jwt.sign({ id: user.id }, jwtConfig.refreshSecret, { expiresIn: jwtConfig.refreshExpiresIn });
-    return res.status(201).json({ user, token, refresh });
+    return res.status(201).json(issueSessionTokens(user, req, res));
   } catch (err) {
     // 23505 = unique_violation (race between the pre-check and insert)
     if (err.code === '23505') {
@@ -73,26 +101,23 @@ async function login(req, res) {
   const match = await bcrypt.compare(String(password), user.password_hash);
   if (!match) return res.status(401).json({ error: 'Invalid email or password' });
 
-  const token = jwt.sign(
-    { id: user.id, role: user.role, email: user.email },
-    jwtConfig.accessSecret,
-    { expiresIn: jwtConfig.accessExpiresIn }
-  );
-  const refresh = jwt.sign({ id: user.id }, jwtConfig.refreshSecret, { expiresIn: jwtConfig.refreshExpiresIn });
+  if (user.mfa_enabled) {
+    const providedCode = req.body.totpCode || req.body.code;
+    if (providedCode) {
+      if (!totp.verifyTotp(user.mfa_secret, providedCode)) {
+        return res.status(401).json({ error: 'Invalid verification code' });
+      }
+      return res.json(issueSessionTokens(user, req, res));
+    }
+    const mfaToken = jwt.sign(
+      { id: user.id, purpose: 'mfa_challenge' },
+      jwtConfig.accessSecret,
+      { expiresIn: '5m' }
+    );
+    return res.json({ mfa_required: true, mfa_token: mfaToken });
+  }
 
-  return res.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      phone: user.phone,
-      full_name: user.full_name,
-      role: user.role,
-      kyc_status: user.kyc_status,
-      is_admin: user.is_admin === true,
-    },
-    token,
-    refresh,
-  });
+  return res.json(issueSessionTokens(user, req, res));
 }
 
 async function kycUpload(req, res) {
@@ -128,14 +153,14 @@ async function me(req, res) {
   const { rows } = await pool.query(
     `SELECT id, email, phone, full_name, role, kyc_status, kyc_rejection_reason,
             kyc_document_no, kyc_document_url, kyc_selfie_url, kyc_verified_at,
-            is_admin, created_at
+            is_admin, mfa_enabled, created_at
      FROM users WHERE id = $1`,
     [req.user.id]
   );
   if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
     return res.status(404).json({ error: 'User not found' });
   }
-  return res.json(rows[0]);
+  return res.json(toPublicUser(rows[0]));
 }
 
 async function refresh(req, res) {
@@ -150,22 +175,107 @@ async function refresh(req, res) {
   }
 
   const { rows } = await pool.query(
-    'SELECT id, email, phone, full_name, role, kyc_status, is_admin FROM users WHERE id = $1',
+    'SELECT id, email, phone, full_name, role, kyc_status, is_admin, mfa_enabled, created_at FROM users WHERE id = $1',
     [decoded.id]
   );
   if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
     return res.status(401).json({ error: 'User not found' });
   }
 
+  return res.json(issueSessionTokens(rows[0], req, res));
+}
+
+async function verifyMfaLogin(req, res) {
+  const { mfa_token: mfaToken, code } = req.body;
+  if (!mfaToken || !code) {
+    return res.status(400).json({ error: 'Verification token and 6-digit code are required' });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(mfaToken, jwtConfig.accessSecret);
+  } catch (err) {
+    return res.status(401).json({ error: '2FA challenge expired. Please sign in again.' });
+  }
+  if (decoded.purpose !== 'mfa_challenge' || !decoded.id) {
+    return res.status(401).json({ error: 'Invalid verification token' });
+  }
+
+  const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [decoded.id]);
+  if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
+    return res.status(401).json({ error: 'Account not found' });
+  }
+
   const user = rows[0];
-  const token = jwt.sign(
-    { id: user.id, role: user.role, email: user.email },
-    jwtConfig.accessSecret,
-    { expiresIn: jwtConfig.accessExpiresIn }
+  if (!user.mfa_enabled || !totp.verifyTotp(user.mfa_secret, code)) {
+    return res.status(401).json({ error: 'Invalid verification code' });
+  }
+
+  return res.json(issueSessionTokens(user, req, res));
+}
+
+async function mfaStatus(req, res) {
+  const { rows } = await pool.query('SELECT mfa_enabled FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  return res.json({ mfa_enabled: rows[0].mfa_enabled === true });
+}
+
+async function mfaSetup(req, res) {
+  const { rows } = await pool.query('SELECT id, email, mfa_enabled FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  const secret = totp.generateSecret();
+  await pool.query('UPDATE users SET mfa_temp_secret = $1, updated_at = NOW() WHERE id = $2', [secret, req.user.id]);
+  return res.json({
+    secret,
+    otpauth_url: totp.buildOtpAuthUri({ accountName: rows[0].email, secret }),
+  });
+}
+
+async function mfaEnable(req, res) {
+  const { code } = req.body;
+  if (!code) return res.status(400).json({ error: '6-digit authenticator code is required' });
+
+  const { rows } = await pool.query('SELECT mfa_temp_secret FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length || !rows[0].mfa_temp_secret) {
+    return res.status(400).json({ error: '2FA setup has not been started' });
+  }
+  const secret = rows[0].mfa_temp_secret;
+  if (!totp.verifyTotp(secret, code)) {
+    return res.status(401).json({ error: 'Invalid verification code. Sync device clock and retry.' });
+  }
+
+  await pool.query(
+    'UPDATE users SET mfa_secret = $1, mfa_enabled = TRUE, mfa_temp_secret = NULL, updated_at = NOW() WHERE id = $2',
+    [secret, req.user.id]
   );
-  // Rotation: issue a new refresh token so old ones can be invalidated later.
-  const refreshNew = jwt.sign({ id: user.id }, jwtConfig.refreshSecret, { expiresIn: jwtConfig.refreshExpiresIn });
-  return res.json({ user, token, refresh: refreshNew });
+  return res.json({ mfa_enabled: true, message: 'Two-factor authentication enabled.' });
+}
+
+async function mfaDisable(req, res) {
+  const { password, code } = req.body;
+  if (!password || !code) {
+    return res.status(400).json({ error: 'Password and 6-digit authenticator code are required' });
+  }
+
+  const { rows } = await pool.query('SELECT password_hash, mfa_enabled, mfa_secret FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  const user = rows[0];
+  const validPw = await bcrypt.compare(String(password), user.password_hash);
+  if (!validPw) return res.status(401).json({ error: 'Incorrect password' });
+  if (user.mfa_enabled && !totp.verifyTotp(user.mfa_secret, code)) {
+    return res.status(401).json({ error: 'Invalid verification code' });
+  }
+
+  await pool.query(
+    'UPDATE users SET mfa_enabled = FALSE, mfa_secret = NULL, mfa_temp_secret = NULL, updated_at = NOW() WHERE id = $1',
+    [req.user.id]
+  );
+  return res.json({ mfa_enabled: false, message: 'Two-factor authentication disabled.' });
+}
+
+async function logout(req, res) {
+  clearSessionCookie(res, req);
+  return res.json({ ok: true });
 }
 
 function isDbConnRefused(err) {
@@ -305,4 +415,19 @@ async function deleteAccount(req, res) {
   });
 }
 
-module.exports = { register, login, kycUpload, kycStatus, me, refresh, deleteAccount, registerValidation };
+module.exports = {
+  register,
+  login,
+  verifyMfaLogin,
+  logout,
+  mfaStatus,
+  mfaSetup,
+  mfaEnable,
+  mfaDisable,
+  kycUpload,
+  kycStatus,
+  me,
+  refresh,
+  deleteAccount,
+  registerValidation,
+};

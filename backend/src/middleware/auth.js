@@ -2,14 +2,68 @@ const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 const jwtConfig = require('../config/jwt');
 
+const SESSION_COOKIE = 'phonerent_session';
+
+function parseCookie(cookieHeader, name) {
+  if (!cookieHeader) return null;
+  const parts = String(cookieHeader).split(';');
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const key = part.slice(0, eq).trim();
+    if (key === name) {
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch (_) {
+        return part.slice(eq + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+function shouldUseSecureCookie(req) {
+  return Boolean(
+    process.env.NODE_ENV === 'production' ||
+    (req && (req.secure || req.headers['x-forwarded-proto'] === 'https'))
+  );
+}
+
+function setSessionCookie(res, req, token) {
+  res.cookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: shouldUseSecureCookie(req),
+    maxAge: 15 * 60 * 1000,
+    path: '/',
+  });
+}
+
+function clearSessionCookie(res, req) {
+  res.clearCookie(SESSION_COOKIE, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: shouldUseSecureCookie(req),
+    path: '/',
+  });
+}
+
 function authenticate(req, res, next) {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Missing or invalid Authorization header' });
+  let token = null;
+  if (header && header.startsWith('Bearer ')) {
+    token = header.split(' ')[1];
+  } else {
+    token = parseCookie(req.headers.cookie, SESSION_COOKIE);
   }
-  const token = header.split(' ')[1];
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const decoded = jwt.verify(token, jwtConfig.accessSecret);
+    if (decoded.purpose === 'mfa_challenge') {
+      return res.status(401).json({ error: 'Multi-factor verification required' });
+    }
     req.user = { id: decoded.id, role: decoded.role, email: decoded.email };
     next();
   } catch (err) {
@@ -49,4 +103,11 @@ async function requireBoxVerification(req, res, next) {
   next();
 }
 
-module.exports = { authenticate, authorize, requireKycVerified, requireBoxVerification };
+module.exports = {
+  authenticate,
+  authorize,
+  requireKycVerified,
+  requireBoxVerification,
+  setSessionCookie,
+  clearSessionCookie,
+};

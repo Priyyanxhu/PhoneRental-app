@@ -1,12 +1,18 @@
 package com.phonerental.app.ui.screens.profile
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -20,13 +26,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.phonerental.app.BuildConfig
+import com.phonerental.app.data.remote.dto.MfaSetupDto
+import com.phonerental.app.security.BiometricAuthHelper
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.LegalDocument
@@ -63,6 +76,8 @@ fun ProfileScreen(
 ) {
     val user by viewModel.user.collectAsState()
     val loading by viewModel.loading.collectAsState()
+    val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsState()
+    val mfaEnabled by viewModel.mfaEnabled.collectAsState()
 
     var profileData by remember { mutableStateOf(UserProfileData()) }
     var selectedRoleTab by remember { mutableStateOf("Renter Hub") }
@@ -74,6 +89,7 @@ fun ProfileScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showSecurityDialog by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -172,6 +188,8 @@ fun ProfileScreen(
                     onPayoutClick = { showPayoutDialog = true },
                     onThemeClick = { showThemeDialog = true },
                     onSupportClick = { showSupportDialog = true },
+                    securitySubtitle = "${if (mfaEnabled) "2FA Enabled" else "2FA Off"} • ${if (biometricLockEnabled) "App Lock On" else "App Lock Off"}",
+                    onSecurityClick = { showSecurityDialog = true },
                     onPrivacyClick = { activeLegalDoc = LegalDocument.PRIVACY },
                     onTermsClick = { activeLegalDoc = LegalDocument.TERMS },
                     onLogoutClick = { showLogoutDialog = true },
@@ -299,6 +317,49 @@ fun ProfileScreen(
                     }
                 )
             }
+        )
+    }
+
+    if (showSecurityDialog) {
+        SecuritySettingsDialog(
+            biometricLockEnabled = biometricLockEnabled,
+            mfaEnabled = mfaEnabled,
+            onToggleBiometric = { enabled ->
+                viewModel.setBiometricLock(enabled)
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        if (enabled) "Biometric / PIN app lock enabled" else "App lock disabled"
+                    )
+                }
+            },
+            onStartMfaSetup = { onLoaded, onErr ->
+                viewModel.setupMfa(
+                    onResult = { dto -> if (dto != null) onLoaded(dto) else onErr("Setup data empty") },
+                    onError = onErr
+                )
+            },
+            onEnableMfa = { code, onDone, onErr ->
+                viewModel.enableMfa(
+                    code = code,
+                    onSuccess = { msg ->
+                        onDone()
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                    },
+                    onError = onErr
+                )
+            },
+            onDisableMfa = { pwd, code, onDone, onErr ->
+                viewModel.disableMfa(
+                    password = pwd,
+                    code = code,
+                    onSuccess = { msg ->
+                        onDone()
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                    },
+                    onError = onErr
+                )
+            },
+            onDismiss = { showSecurityDialog = false }
         )
     }
 }
@@ -1195,6 +1256,8 @@ private fun AccountSettingsSection(
     onPayoutClick: () -> Unit,
     onThemeClick: () -> Unit,
     onSupportClick: () -> Unit,
+    securitySubtitle: String,
+    onSecurityClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onTermsClick: () -> Unit,
     onLogoutClick: () -> Unit,
@@ -1263,6 +1326,13 @@ private fun AccountSettingsSection(
                 title = "Escrow Support & Dispute Desk",
                 subtitle = "24/7 dedicated hardware mediation",
                 onClick = onSupportClick
+            )
+
+            SettingMenuItem(
+                icon = Icons.Outlined.Lock,
+                title = "Two-Factor Auth (2FA) & App Lock",
+                subtitle = securitySubtitle,
+                onClick = onSecurityClick
             )
 
             SettingMenuItem(
@@ -1742,6 +1812,311 @@ private fun DeleteAccountDialog(
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !loading) {
                 Text("Cancel", color = TextMuted)
+            }
+        },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun SecuritySettingsDialog(
+    biometricLockEnabled: Boolean,
+    mfaEnabled: Boolean,
+    onToggleBiometric: (Boolean) -> Unit,
+    onStartMfaSetup: (onLoaded: (MfaSetupDto) -> Unit, onErr: (String) -> Unit) -> Unit,
+    onEnableMfa: (code: String, onDone: () -> Unit, onErr: (String) -> Unit) -> Unit,
+    onDisableMfa: (password: String, code: String, onDone: () -> Unit, onErr: (String) -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+
+    var setupData by remember { mutableStateOf<MfaSetupDto?>(null) }
+    var totpInput by remember { mutableStateOf("") }
+    var disablePassword by remember { mutableStateOf("") }
+    var disableCode by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf<String?>(null) }
+    var copiedNotice by remember { mutableStateOf(false) }
+
+    val keyguardLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            onToggleBiometric(true)
+        } else {
+            localError = "Device PIN/biometric verification was cancelled"
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Account Security & 2FA",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = LightBg,
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Biometric / PIN App Lock",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                "Require fingerprint or device PIN when opening PhoneRent",
+                                fontSize = 11.sp,
+                                color = TextMuted,
+                                lineHeight = 15.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = biometricLockEnabled,
+                            onCheckedChange = { wantEnable ->
+                                localError = null
+                                if (!wantEnable) {
+                                    onToggleBiometric(false)
+                                } else if (!BiometricAuthHelper.canAuthenticate(context)) {
+                                    localError = "Enable a fingerprint, face unlock, or screen lock in Android Settings first."
+                                } else {
+                                    BiometricAuthHelper.authenticate(
+                                        context = context,
+                                        title = "Enable PhoneRent App Lock",
+                                        subtitle = "Confirm biometric or device PIN",
+                                        onLaunchKeyguardFallback = { intent -> keyguardLauncher.launch(intent) },
+                                        onSuccess = { onToggleBiometric(true) },
+                                        onError = { msg -> localError = msg }
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = BorderLight)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Authenticator App (TOTP 2FA)",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (mfaEnabled) SuccessLight else Color(0xFFF1F5F9)
+                    ) {
+                        Text(
+                            if (mfaEnabled) "ENABLED" else "OFF",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (mfaEnabled) SuccessGreen else TextMuted,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                if (!mfaEnabled) {
+                    if (setupData == null) {
+                        Text(
+                            "Protect logins with a 6-digit code from Google Authenticator, Authy, or 1Password.",
+                            fontSize = 11.sp,
+                            color = TextMuted,
+                            lineHeight = 16.sp
+                        )
+                        Button(
+                            onClick = {
+                                busy = true
+                                localError = null
+                                onStartMfaSetup(
+                                    { dto ->
+                                        busy = false
+                                        setupData = dto
+                                    },
+                                    { err ->
+                                        busy = false
+                                        localError = err
+                                    }
+                                )
+                            },
+                            enabled = !busy,
+                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (busy) "Generating Key..." else "Set Up Authenticator 2FA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        val dto = setupData!!
+                        Text(
+                            "1. Add this setup key in your authenticator app (Time-based TOTP):",
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFF8FAFC),
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    dto.secret,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(dto.secret))
+                                        copiedNotice = true
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(if (copiedNotice) "Copied" else "Copy", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Text(
+                            "2. Enter the 6-digit verification code generated by the app:",
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
+                        OutlinedTextField(
+                            value = totpInput,
+                            onValueChange = { s -> totpInput = s.filter { it.isDigit() }.take(6) },
+                            label = { Text("6-digit Code", fontSize = 12.sp) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                busy = true
+                                localError = null
+                                onEnableMfa(
+                                    totpInput,
+                                    {
+                                        busy = false
+                                        setupData = null
+                                        totpInput = ""
+                                    },
+                                    { err ->
+                                        busy = false
+                                        localError = err
+                                    }
+                                )
+                            },
+                            enabled = totpInput.length == 6 && !busy,
+                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (busy) "Verifying..." else "Verify & Enable 2FA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                } else {
+                    Text(
+                        "2FA is protecting your account. Confirm your password and current authenticator code if you wish to disable it.",
+                        fontSize = 11.sp,
+                        color = TextMuted,
+                        lineHeight = 16.sp
+                    )
+                    OutlinedTextField(
+                        value = disablePassword,
+                        onValueChange = { disablePassword = it },
+                        label = { Text("Account Password", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = disableCode,
+                        onValueChange = { s -> disableCode = s.filter { it.isDigit() }.take(6) },
+                        label = { Text("6-digit Authenticator Code", fontSize = 12.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            busy = true
+                            localError = null
+                            onDisableMfa(
+                                disablePassword,
+                                disableCode,
+                                {
+                                    busy = false
+                                    disablePassword = ""
+                                    disableCode = ""
+                                },
+                                { err ->
+                                    busy = false
+                                    localError = err
+                                }
+                            )
+                        },
+                        enabled = disablePassword.isNotBlank() && disableCode.length == 6 && !busy,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger),
+                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.45f)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (busy) "Disabling..." else "Disable 2FA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                localError?.let { err ->
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Danger.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(err, fontSize = 11.sp, color = Danger, modifier = Modifier.padding(10.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = NavyBlue, fontWeight = FontWeight.Bold)
             }
         },
         containerColor = SurfaceWhite,

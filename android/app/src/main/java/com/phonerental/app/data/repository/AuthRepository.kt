@@ -29,7 +29,9 @@ class AuthRepository @Inject constructor(
             val res = api.register(body)
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
-                persist(data)
+                if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
+                    persist(data)
+                }
                 ApiResult.Success(data)
             } else {
                 ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Registration failed", res.code())
@@ -44,7 +46,9 @@ class AuthRepository @Inject constructor(
             val res = api.login(LoginRequest(email.trim().lowercase(), password))
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
-                persist(data)
+                if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
+                    persist(data)
+                }
                 ApiResult.Success(data)
             } else {
                 ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Login failed", res.code())
@@ -52,6 +56,67 @@ class AuthRepository @Inject constructor(
         } catch (e: Exception) {
             ApiResult.Error(networkErrorMessage(e))
         }
+    }
+
+    suspend fun verifyMfaLogin(mfaToken: String, code: String): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.verifyMfaLogin(MfaVerifyLoginRequest(mfaToken, code.trim()))
+            if (res.isSuccessful && res.body() != null) {
+                val data = res.body()!!
+                if (!data.token.isNullOrBlank() && data.user != null) {
+                    persist(data)
+                }
+                ApiResult.Success(data)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Invalid verification code", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun mfaStatus(): ApiResult<MfaStatusDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.mfaStatus()
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Unable to fetch MFA status", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun mfaSetup(): ApiResult<MfaSetupDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.mfaSetup()
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Unable to start MFA setup", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun mfaEnable(code: String): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.mfaEnable(MfaEnableRequest(code.trim()))
+            if (res.isSuccessful) ApiResult.Success(res.body()?.message ?: "2FA enabled.")
+            else ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Failed to enable 2FA", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun mfaDisable(password: String, code: String): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.mfaDisable(MfaDisableRequest(password, code.trim()))
+            if (res.isSuccessful) ApiResult.Success(res.body()?.message ?: "2FA disabled.")
+            else ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Failed to disable 2FA", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun setBiometricLock(enabled: Boolean) {
+        sessionManager.setBiometricLock(enabled)
     }
 
     suspend fun me(): ApiResult<UserDto> = withContext(Dispatchers.IO) {
@@ -153,15 +218,17 @@ class AuthRepository @Inject constructor(
     }
 
     private suspend fun persist(data: AuthResponse) {
+        val token = data.token?.takeIf { it.isNotBlank() } ?: return
+        val user = data.user ?: return
         sessionManager.save(
-            accessToken = data.token,
+            accessToken = token,
             refreshToken = data.refresh,
-            userId = data.user.id,
-            email = data.user.email,
-            fullName = data.user.full_name,
-            role = data.user.role,
-            kycStatus = data.user.kyc_status,
-            isAdmin = data.user.is_admin
+            userId = user.id,
+            email = user.email,
+            fullName = user.full_name,
+            role = user.role,
+            kycStatus = user.kyc_status,
+            isAdmin = user.is_admin
         )
     }
 

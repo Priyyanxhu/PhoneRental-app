@@ -1,13 +1,37 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
-const { register, login, kycUpload, kycStatus, me, refresh, deleteAccount, registerValidation } = require('../controllers/authController');
+const { authLimiter, mfaLimiter } = require('../middleware/rateLimiter');
+const {
+  register,
+  login,
+  verifyMfaLogin,
+  logout,
+  mfaStatus,
+  mfaSetup,
+  mfaEnable,
+  mfaDisable,
+  kycUpload,
+  kycStatus,
+  me,
+  refresh,
+  deleteAccount,
+  registerValidation,
+} = require('../controllers/authController');
 const upload = require('../middleware/upload');
 const asyncHandler = require('../middleware/asyncHandler');
 
-router.post('/register', registerValidation, asyncHandler(register));
-router.post('/login', asyncHandler(login));
-router.post('/refresh', asyncHandler(refresh));
+router.post('/register', authLimiter, registerValidation, asyncHandler(register));
+router.post('/login', authLimiter, asyncHandler(login));
+router.post('/refresh', authLimiter, asyncHandler(refresh));
+router.post('/logout', asyncHandler(logout));
+router.post('/mfa/verify-login', mfaLimiter, asyncHandler(verifyMfaLogin));
+
+router.get('/mfa/status', authenticate, asyncHandler(mfaStatus));
+router.post('/mfa/setup', authenticate, mfaLimiter, asyncHandler(mfaSetup));
+router.post('/mfa/enable', authenticate, mfaLimiter, asyncHandler(mfaEnable));
+router.post('/mfa/disable', authenticate, mfaLimiter, asyncHandler(mfaDisable));
+
 router.get('/me', authenticate, asyncHandler(me));
 router.delete('/me', authenticate, asyncHandler(deleteAccount));
 

@@ -17,6 +17,21 @@ interface ApiService {
     @POST("users/refresh")
     suspend fun refresh(@Body body: RefreshRequest): Response<AuthResponse>
 
+    @POST("users/mfa/verify-login")
+    suspend fun verifyMfaLogin(@Body body: MfaVerifyLoginRequest): Response<AuthResponse>
+
+    @GET("users/mfa/status")
+    suspend fun mfaStatus(): Response<MfaStatusDto>
+
+    @POST("users/mfa/setup")
+    suspend fun mfaSetup(): Response<MfaSetupDto>
+
+    @POST("users/mfa/enable")
+    suspend fun mfaEnable(@Body body: MfaEnableRequest): Response<MessageResponse>
+
+    @POST("users/mfa/disable")
+    suspend fun mfaDisable(@Body body: MfaDisableRequest): Response<MessageResponse>
+
     @GET("users/me")
     suspend fun me(): Response<UserDto>
 

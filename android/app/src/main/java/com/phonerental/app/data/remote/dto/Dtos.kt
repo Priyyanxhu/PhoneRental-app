@@ -288,17 +288,41 @@ data class RegisterRequest(
 @JsonClass(generateAdapter = true)
 data class LoginRequest(
     val email: String,
-    val password: String
+    val password: String,
+    val totpCode: String? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class MfaVerifyLoginRequest(
+    val mfa_token: String,
+    val code: String
+)
+
+@JsonClass(generateAdapter = true)
+data class MfaStatusDto(val mfa_enabled: Boolean = false)
+
+@JsonClass(generateAdapter = true)
+data class MfaSetupDto(
+    val secret: String,
+    val otpauth_url: String
+)
+
+@JsonClass(generateAdapter = true)
+data class MfaEnableRequest(val code: String)
+
+@JsonClass(generateAdapter = true)
+data class MfaDisableRequest(val password: String, val code: String)
 
 @JsonClass(generateAdapter = true)
 data class RefreshRequest(val refreshToken: String)
 
 @JsonClass(generateAdapter = true)
 data class AuthResponse(
-    val user: UserDto,
-    val token: String,
-    val refresh: String? = null
+    val user: UserDto? = null,
+    val token: String? = null,
+    val refresh: String? = null,
+    val mfa_required: Boolean = false,
+    val mfa_token: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -315,6 +339,7 @@ data class UserDto(
     val kyc_selfie_url: String? = null,
     val kyc_verified_at: String? = null,
     val is_admin: Boolean = false,
+    val mfa_enabled: Boolean = false,
     val created_at: String? = null
 )
 

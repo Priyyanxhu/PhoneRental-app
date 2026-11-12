@@ -10,6 +10,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.CertificatePinner
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -75,14 +76,27 @@ object NetworkModule {
                 }
             }
         }
-        return OkHttpClient.Builder()
+        val clientBuilder = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(hostFailoverInterceptor)
             .addInterceptor(logging)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(65, TimeUnit.SECONDS)
             .writeTimeout(65, TimeUnit.SECONDS)
-            .build()
+
+        if (BuildConfig.TLS_PIN_HOST.isNotBlank() && BuildConfig.TLS_PIN_SHA256.isNotBlank()) {
+            val pinner = CertificatePinner.Builder()
+            BuildConfig.TLS_PIN_SHA256.split(",")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .forEach { rawPin ->
+                    val pin = if (rawPin.startsWith("sha256/")) rawPin else "sha256/$rawPin"
+                    pinner.add(BuildConfig.TLS_PIN_HOST.trim(), pin)
+                }
+            clientBuilder.certificatePinner(pinner.build())
+        }
+
+        return clientBuilder.build()
     }
 
     /**

@@ -45,6 +45,11 @@ android {
         val apiLanUrl = (project.findProperty("apiLanUrl") as String?)
             ?: "http://$detectedLanIp:4000/api/v1/"
         buildConfigField("String", "LAN_BASE_URL", "\"$apiLanUrl\"")
+
+        val tlsPinHost = (project.findProperty("tlsPinHost") as String?) ?: ""
+        val tlsPinSha256 = (project.findProperty("tlsPinSha256") as String?) ?: ""
+        buildConfigField("String", "TLS_PIN_HOST", "\"$tlsPinHost\"")
+        buildConfigField("String", "TLS_PIN_SHA256", "\"$tlsPinSha256\"")
     }
 
     signingConfigs {

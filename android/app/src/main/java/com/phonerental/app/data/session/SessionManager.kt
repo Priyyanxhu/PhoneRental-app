@@ -1,6 +1,7 @@
 package com.phonerental.app.data.session
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,7 +22,8 @@ data class Session(
     val fullName: String? = null,
     val role: String? = null,
     val kycStatus: String? = null,
-    val isAdmin: Boolean = false
+    val isAdmin: Boolean = false,
+    val biometricLockEnabled: Boolean = false
 ) {
     val isLoggedIn: Boolean get() = !accessToken.isNullOrBlank()
 }
@@ -38,17 +40,19 @@ class SessionManager @Inject constructor(
     private val keyRole = stringPreferencesKey("role")
     private val keyKyc = stringPreferencesKey("kyc_status")
     private val keyAdmin = stringPreferencesKey("is_admin")
+    private val keyBiometric = booleanPreferencesKey("biometric_lock")
 
     val session: Flow<Session> = context.dataStore.data.map { p ->
         Session(
-            accessToken = p[keyToken],
-            refreshToken = p[keyRefresh],
-            userId = p[keyUserId],
-            email = p[keyEmail],
+            accessToken = TokenCipher.decrypt(p[keyToken]),
+            refreshToken = TokenCipher.decrypt(p[keyRefresh]),
+            userId = TokenCipher.decrypt(p[keyUserId]),
+            email = TokenCipher.decrypt(p[keyEmail]),
             fullName = p[keyName],
             role = p[keyRole],
             kycStatus = p[keyKyc],
-            isAdmin = p[keyAdmin] == "true"
+            isAdmin = p[keyAdmin] == "true",
+            biometricLockEnabled = p[keyBiometric] == true
         )
     }
 
@@ -65,10 +69,10 @@ class SessionManager @Inject constructor(
         isAdmin: Boolean
     ) {
         context.dataStore.edit { p ->
-            p[keyToken] = accessToken
-            if (refreshToken != null) p[keyRefresh] = refreshToken
-            p[keyUserId] = userId
-            if (email != null) p[keyEmail] = email
+            p[keyToken] = TokenCipher.encrypt(accessToken)
+            if (refreshToken != null) p[keyRefresh] = TokenCipher.encrypt(refreshToken)
+            p[keyUserId] = TokenCipher.encrypt(userId)
+            if (email != null) p[keyEmail] = TokenCipher.encrypt(email)
             if (fullName != null) p[keyName] = fullName
             if (role != null) p[keyRole] = role
             if (kycStatus != null) p[keyKyc] = kycStatus
@@ -78,8 +82,8 @@ class SessionManager @Inject constructor(
 
     suspend fun updateTokens(accessToken: String, refreshToken: String?) {
         context.dataStore.edit { p ->
-            p[keyToken] = accessToken
-            if (refreshToken != null) p[keyRefresh] = refreshToken
+            p[keyToken] = TokenCipher.encrypt(accessToken)
+            if (refreshToken != null) p[keyRefresh] = TokenCipher.encrypt(refreshToken)
         }
     }
 
@@ -87,7 +91,15 @@ class SessionManager @Inject constructor(
         context.dataStore.edit { p -> p[keyKyc] = status }
     }
 
+    suspend fun setBiometricLock(enabled: Boolean) {
+        context.dataStore.edit { p -> p[keyBiometric] = enabled }
+    }
+
     suspend fun clear() {
-        context.dataStore.edit { it.clear() }
+        context.dataStore.edit { p ->
+            val bio = p[keyBiometric] ?: false
+            p.clear()
+            if (bio) p[keyBiometric] = true
+        }
     }
 }

@@ -16,6 +16,9 @@ function loadStore() {
         role: 'both',
         kyc_status: 'verified',
         is_admin: false,
+        mfa_enabled: false,
+        mfa_secret: null,
+        mfa_temp_secret: null,
         kyc_document_no: null,
         kyc_document_url: null,
         kyc_selfie_url: null,
@@ -76,6 +79,9 @@ function executeLocalQuery(rawSql, params = []) {
       role: role || 'both',
       kyc_status: 'pending',
       is_admin: false,
+      mfa_enabled: false,
+      mfa_secret: null,
+      mfa_temp_secret: null,
       kyc_document_no: null,
       kyc_document_url: null,
       kyc_selfie_url: null,
@@ -110,6 +116,40 @@ function executeLocalQuery(rawSql, params = []) {
     const userId = params[0];
     const rows = store.users.filter((u) => u.id === userId);
     return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET MFA_TEMP_SECRET')) {
+    const [tempSecret, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (!u) return { rows: [], rowCount: 0 };
+    u.mfa_temp_secret = tempSecret;
+    u.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [{ id: u.id }], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET MFA_SECRET')) {
+    const [secret, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (!u) return { rows: [], rowCount: 0 };
+    u.mfa_secret = secret;
+    u.mfa_temp_secret = null;
+    u.mfa_enabled = true;
+    u.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [{ id: u.id, mfa_enabled: true }], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET MFA_ENABLED = FALSE')) {
+    const [userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (!u) return { rows: [], rowCount: 0 };
+    u.mfa_enabled = false;
+    u.mfa_secret = null;
+    u.mfa_temp_secret = null;
+    u.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [{ id: u.id, mfa_enabled: false }], rowCount: 1 };
   }
 
   if (upper.startsWith('UPDATE USERS SET KYC_DOCUMENT_NO')) {

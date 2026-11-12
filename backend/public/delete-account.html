@@ -104,6 +104,11 @@
           <label for="password">Password</label>
           <input id="password" type="password" required placeholder="Enter your password" autocomplete="current-password" />
 
+          <div id="totpRow" style="display:none">
+            <label for="totpCode">6-Digit Authenticator Code (2FA)</label>
+            <input id="totpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+          </div>
+
           <label for="confirmText">Type <strong>DELETE</strong> to confirm</label>
           <input id="confirmText" type="text" required placeholder="DELETE" />
 
@@ -119,67 +124,7 @@
     </div>
   </main>
 
-  <script>
-    const form = document.getElementById('deleteForm');
-    const msg = document.getElementById('statusMsg');
-    const btn = document.getElementById('submitBtn');
-
-    function showMsg(text, kind) {
-      msg.textContent = text;
-      msg.className = 'msg ' + kind;
-    }
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const confirmText = document.getElementById('confirmText').value.trim();
-
-      if (confirmText !== 'DELETE') {
-        showMsg('Please type DELETE in uppercase to confirm permanent account deletion.', 'error');
-        return;
-      }
-
-      btn.disabled = true;
-      showMsg('Verifying credentials...', 'ok');
-
-      try {
-        const loginRes = await fetch('/api/v1/users/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
-        });
-        const loginJson = await loginRes.json().catch(() => ({}));
-        if (!loginRes.ok || !loginJson.token) {
-          showMsg(loginJson.error || 'Invalid email or password.', 'error');
-          btn.disabled = false;
-          return;
-        }
-
-        const delRes = await fetch('/api/v1/users/me', {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + loginJson.token
-          },
-          body: JSON.stringify({ password })
-        });
-        const delJson = await delRes.json().catch(() => ({}));
-        if (!delRes.ok) {
-          showMsg(delJson.error || 'Could not delete account right now.', 'error');
-          btn.disabled = false;
-          return;
-        }
-
-        showMsg(delJson.message || 'Your PhoneRent account has been permanently deleted.', 'ok');
-        form.reset();
-      } catch (err) {
-        showMsg('Network error while contacting PhoneRent server. Please retry.', 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  </script>
+  <script src="/delete-account.js"></script>
 </body>
 </html>
 

@@ -45,6 +45,7 @@ fun LoginScreen(
     val state by viewModel.state.collectAsState()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var totpCode by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
@@ -94,58 +95,136 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(28.dp))
 
-            AuthTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = "Email",
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
-                keyboardType = KeyboardType.Email
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            AuthTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = "Password",
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
-                keyboardType = KeyboardType.Password,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { showPassword = !showPassword }) {
-                        Icon(
-                            if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(18.dp)
+            if (state.mfaRequired) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Two-Factor Verification",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Enter the 6-digit code from your authenticator app to complete sign in.",
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                            lineHeight = 17.sp
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        AuthTextField(
+                            value = totpCode,
+                            onValueChange = { input ->
+                                totpCode = input.filter { it.isDigit() }.take(6)
+                            },
+                            label = "6-digit Authenticator Code",
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            keyboardType = KeyboardType.Number
+                        )
+
+                        state.error?.let { err ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Danger.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    err,
+                                    fontSize = 12.sp,
+                                    color = Danger,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+                        PrimaryNavyButton(
+                            text = "Verify & Sign In",
+                            onClick = { viewModel.verifyMfaLogin(totpCode) },
+                            loading = state.loading,
+                            enabled = totpCode.trim().length == 6
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(
+                            onClick = {
+                                totpCode = ""
+                                viewModel.cancelMfa()
+                            },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text("Use a different account", fontSize = 12.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            } else {
+                AuthTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = "Email",
+                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                    keyboardType = KeyboardType.Email
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                AuthTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = "Password",
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                    keyboardType = KeyboardType.Password,
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                )
+
+                state.error?.let { err ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Danger.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            err,
+                            fontSize = 12.sp,
+                            color = Danger,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
-            )
 
-            state.error?.let { err ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Danger.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        err,
-                        fontSize = 12.sp,
-                        color = Danger,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.height(24.dp))
+                PrimaryNavyButton(
+                    text = "Sign In",
+                    onClick = { viewModel.login(email, password) },
+                    loading = state.loading,
+                    enabled = email.isNotBlank() && password.isNotBlank()
+                )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            PrimaryNavyButton(
-                text = "Sign In",
-                onClick = { viewModel.login(email, password) },
-                loading = state.loading,
-                enabled = email.isNotBlank() && password.isNotBlank()
-            )
 
             Spacer(modifier = Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

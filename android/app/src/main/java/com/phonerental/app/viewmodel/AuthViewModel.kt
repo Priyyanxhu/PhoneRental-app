@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonerental.app.data.remote.dto.AuthResponse
 import com.phonerental.app.data.remote.dto.KycStatusDto
+import com.phonerental.app.data.remote.dto.MfaSetupDto
 import com.phonerental.app.data.remote.dto.RegisterRequest
 import com.phonerental.app.data.remote.dto.UserDto
 import com.phonerental.app.data.repository.ApiResult
@@ -14,8 +15,11 @@ import com.phonerental.app.data.session.Session
 import com.phonerental.app.util.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
@@ -24,8 +28,11 @@ data class AuthUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val registered: Boolean = false,
-    val justLoggedIn: Boolean = false
-)
+    val justLoggedIn: Boolean = false,
+    val mfaToken: String? = null
+) {
+    val mfaRequired: Boolean get() = !mfaToken.isNullOrBlank()
+}
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -54,6 +61,33 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = repo.login(email, password)) {
                 is ApiResult.Success -> {
+                    if (r.data.mfa_required && !r.data.mfa_token.isNullOrBlank()) {
+                        _state.value = AuthUiState(loading = false, mfaToken = r.data.mfa_token)
+                    } else {
+                        _state.value = AuthUiState(loading = false, justLoggedIn = true)
+                        refreshProfile()
+                    }
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun verifyMfaLogin(code: String) {
+        val mfaToken = _state.value.mfaToken
+        if (mfaToken.isNullOrBlank()) {
+            _state.value = _state.value.copy(error = "MFA session expired. Please sign in again.")
+            return
+        }
+        val clean = code.trim()
+        if (clean.length < 6) {
+            _state.value = _state.value.copy(error = "Enter the 6-digit authenticator code")
+            return
+        }
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.verifyMfaLogin(mfaToken, clean)) {
+                is ApiResult.Success -> {
                     _state.value = AuthUiState(loading = false, justLoggedIn = true)
                     refreshProfile()
                 }
@@ -62,13 +96,17 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun cancelMfa() {
+        _state.value = AuthUiState()
+    }
+
     fun register(fullName: String, email: String, phone: String, password: String, role: String) {
         if (fullName.isBlank() || email.isBlank() || phone.isBlank() || password.isBlank()) {
             _state.value = _state.value.copy(error = "All fields are required")
             return
         }
-        if (password.length < 6) {
-            _state.value = _state.value.copy(error = "Password must be at least 6 characters")
+        if (password.length < 8) {
+            _state.value = _state.value.copy(error = "Password must be at least 8 characters")
             return
         }
         _state.value = _state.value.copy(loading = true, error = null)
@@ -200,6 +238,13 @@ class ProfileViewModel @Inject constructor(
     private val _user = MutableStateFlow<UserDto?>(null)
     val user: StateFlow<UserDto?> = _user.asStateFlow()
 
+    val biometricLockEnabled: StateFlow<Boolean> = repo.session
+        .map { it.biometricLockEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _mfaEnabled = MutableStateFlow(false)
+    val mfaEnabled: StateFlow<Boolean> = _mfaEnabled.asStateFlow()
+
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
@@ -213,12 +258,62 @@ class ProfileViewModel @Inject constructor(
             when (val r = repo.me()) {
                 is ApiResult.Success -> {
                     _user.value = r.data
+                    _mfaEnabled.value = r.data.mfa_enabled
                     _loading.value = false
                 }
                 is ApiResult.Error -> {
                     _error.value = r.message
                     _loading.value = false
                 }
+            }
+        }
+        loadMfaStatus()
+    }
+
+    fun loadMfaStatus() {
+        viewModelScope.launch {
+            when (val r = repo.mfaStatus()) {
+                is ApiResult.Success -> _mfaEnabled.value = r.data.mfa_enabled
+                is ApiResult.Error -> { /* keep current state */ }
+            }
+        }
+    }
+
+    fun setBiometricLock(enabled: Boolean) {
+        viewModelScope.launch {
+            repo.setBiometricLock(enabled)
+        }
+    }
+
+    fun setupMfa(onResult: (MfaSetupDto?) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = repo.mfaSetup()) {
+                is ApiResult.Success -> onResult(r.data)
+                is ApiResult.Error -> onError(r.message)
+            }
+        }
+    }
+
+    fun enableMfa(code: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = repo.mfaEnable(code)) {
+                is ApiResult.Success -> {
+                    _mfaEnabled.value = true
+                    onSuccess(r.data)
+                }
+                is ApiResult.Error -> onError(r.message)
+            }
+        }
+    }
+
+    fun disableMfa(password: String, code: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            when (val r = repo.mfaDisable(password, code)) {
+                is ApiResult.Success -> {
+                    _mfaEnabled.value = false
+                    onSuccess(r.data)
+                }
+                is ApiResult.Error -> onError(r.message)
             }
         }
     }

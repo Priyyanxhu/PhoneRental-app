@@ -57,19 +57,7 @@ CREATE TABLE users (
 CREATE INDEX idx_users_kyc_status ON users(kyc_status);
 CREATE INDEX idx_users_role ON users(role);
 
--- ------------------------------------------------------------
--- DEFAULT DEMO USER (used while auth/login is not yet implemented)
--- ------------------------------------------------------------
-INSERT INTO users (id, email, phone, password_hash, full_name, role, kyc_status)
-VALUES (
-  '11111111-1111-1111-1111-111111111111',
-  'demo@phonerent.app',
-  '9999999999',
-  '$2b$10$demohashedpasswordplaceholder',
-  'Demo User',
-  'both',
-  'verified'
-) ON CONFLICT (id) DO NOTHING;
+-- No pre-seeded demo account with verified KYC or placeholder password in production schemas.
 
 -- ------------------------------------------------------------
 -- TABLE: user_devices (FCM / push tokens)
@@ -361,8 +349,11 @@ CREATE INDEX idx_payout_requests_lender ON payout_requests(lender_id, status);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS insurance_covered BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS insurance_premium DECIMAL(10,2);
 
--- Feature additions: admin flag, geo discovery, handoff + inspection, webhook events
+-- Feature additions: admin flag, MFA columns, geo discovery, handoff + inspection, webhook events
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_temp_secret TEXT;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS storage_gb INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;

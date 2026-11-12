@@ -8,7 +8,10 @@ const { verifyVariantAvailability } = require('../services/availability.service'
  */
 async function createRentalBooking(req, res, next) {
   try {
-    const userId = req.user ? req.user.id : (req.body.userId || '11111111-1111-1111-1111-111111111111');
+    const userId = req.user && req.user.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
     const { variantId, phoneId, startDate, endDate, pickupAddress, pickupPincode } = req.body;
     const targetId = variantId || phoneId;
 
@@ -130,10 +133,15 @@ async function createRentalBooking(req, res, next) {
 async function getUserRentals(req, res, next) {
   try {
     const targetUserId = req.params.id;
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
 
-    // Authorization check: User can only see their own rentals, Admin can view any
-    if (req.user && req.user.role !== 'ADMIN' && req.user.id !== targetUserId) {
-      return res.status(403).json({ success: false, error: 'Unauthorized to view these rental records' });
+    if (req.user.id !== targetUserId) {
+      const { rows: adminRows } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+      if (!adminRows.length || !adminRows[0].is_admin) {
+        return res.status(403).json({ success: false, error: 'Unauthorized to view these rental records' });
+      }
     }
 
     if (!prisma.$isFallback && prisma.rentalBooking) {
