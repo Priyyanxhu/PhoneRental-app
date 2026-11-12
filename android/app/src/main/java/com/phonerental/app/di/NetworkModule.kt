@@ -47,13 +47,13 @@ object NetworkModule {
         val lanHost = BuildConfig.LAN_BASE_URL.toHttpUrlOrNull()?.host
         val hostFailoverInterceptor = Interceptor { chain ->
             val original = chain.request()
-            if (isEmulator() || lanHost.isNullOrBlank()) {
+            val isLocalDevRequest = original.url.host == "127.0.0.1" ||
+                (!lanHost.isNullOrBlank() && original.url.host == lanHost)
+            if (!isLocalDevRequest || isEmulator() || lanHost.isNullOrBlank()) {
                 return@Interceptor chain.proceed(original)
             }
             val targetHost = activePhysicalHost
-            val firstReq = if (original.url.host != targetHost &&
-                (original.url.host == "127.0.0.1" || original.url.host == lanHost)
-            ) {
+            val firstReq = if (original.url.host != targetHost) {
                 original.newBuilder()
                     .url(original.url.newBuilder().host(targetHost).build())
                     .build()

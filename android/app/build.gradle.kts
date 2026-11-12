@@ -23,12 +23,11 @@ android {
         versionName = "1.1"
 
         // Base URL of the Node.js backend.
-        // - Emulator: 10.0.2.2 is the host loopback alias.
-        // - Physical device over USB: run `adb reverse tcp:4000 tcp:4000`; NetworkModule
-        //   swaps 10.0.2.2 -> 127.0.0.1 automatically on real devices.
-        // Override with -PapiBaseUrl=... (e.g. your LAN IP for a Wi-Fi device).
+        // Defaults to the live Render HTTPS backend so Android Studio Run and release builds
+        // connect out of the box without cleartext HTTP.
+        // For local development override with -PapiBaseUrl=http://10.0.2.2:4000/api/v1/
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?)
-            ?: "http://10.0.2.2:4000/api/v1/"
+            ?: "https://phonerent-api.onrender.com/api/v1/"
         buildConfigField("String", "BASE_URL", "\"$apiBaseUrl\"")
 
         val detectedLanIp = NetworkInterface.getNetworkInterfaces()
@@ -41,13 +40,20 @@ android {
             ?.flatMap { it.inetAddresses.toList() }
             ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress }
             ?.hostAddress
-            ?: "192.168.1.104"
+            ?: "127.0.0.1"
         val apiLanUrl = (project.findProperty("apiLanUrl") as String?)
             ?: "http://$detectedLanIp:4000/api/v1/"
         buildConfigField("String", "LAN_BASE_URL", "\"$apiLanUrl\"")
 
-        val tlsPinHost = (project.findProperty("tlsPinHost") as String?) ?: ""
-        val tlsPinSha256 = (project.findProperty("tlsPinSha256") as String?) ?: ""
+        val usesDefaultRenderHost = apiBaseUrl.contains("phonerent-api.onrender.com")
+        val tlsPinHost = (project.findProperty("tlsPinHost") as String?)
+            ?: if (usesDefaultRenderHost) "phonerent-api.onrender.com" else ""
+        val tlsPinSha256 = (project.findProperty("tlsPinSha256") as String?)
+            ?: if (usesDefaultRenderHost) {
+                "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=,sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=,sha256/K87oWBWM9UZfyddvDfoxL+8lpNyoUB2ptGtn0fv6G2Q="
+            } else {
+                ""
+            }
         buildConfigField("String", "TLS_PIN_HOST", "\"$tlsPinHost\"")
         buildConfigField("String", "TLS_PIN_SHA256", "\"$tlsPinSha256\"")
     }

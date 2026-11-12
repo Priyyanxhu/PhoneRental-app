@@ -346,7 +346,7 @@ fun RegisterScreen(
             AuthTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = "Password (min 6 chars)",
+                label = "Password (min 8 chars)",
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
                 keyboardType = KeyboardType.Password,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
