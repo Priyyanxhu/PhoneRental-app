@@ -69,6 +69,7 @@ enum class BrandLogoType {
 @Composable
 fun SelectBrandScreen(
     onBack: () -> Unit,
+    onAppleClick: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
     onProfile: () -> Unit = {},
@@ -304,13 +305,25 @@ fun SelectBrandScreen(
                     BrandCard(
                         brand = pair[0],
                         modifier = Modifier.weight(1f),
-                        onClick = { selectedBrandForDialog = pair[0] }
+                        onClick = {
+                            if (pair[0].id == "apple") {
+                                onAppleClick()
+                            } else {
+                                selectedBrandForDialog = pair[0]
+                            }
+                        }
                     )
                     if (pair.size > 1) {
                         BrandCard(
                             brand = pair[1],
                             modifier = Modifier.weight(1f),
-                            onClick = { selectedBrandForDialog = pair[1] }
+                            onClick = {
+                                if (pair[1].id == "apple") {
+                                    onAppleClick()
+                                } else {
+                                    selectedBrandForDialog = pair[1]
+                                }
+                            }
                         )
                     } else {
                         Spacer(modifier = Modifier.weight(1f))

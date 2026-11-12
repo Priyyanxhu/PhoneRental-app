@@ -617,7 +617,7 @@ object DemoCatalog {
 
         // 21. Apple iPhone 16 Plus (2026 Flagship)
         DemoDevice(
-            id = "demo-2026-ip16p",
+            id = "demo-2026-ip16plus",
             title = "iPhone 16 Plus • 256 GB",
             brand = "Apple",
             model = "iPhone 16 Plus",
@@ -641,6 +641,87 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Apple A18 (3nm) • 6-Core CPU",
             camera = "48MP Fusion 2x Telephoto + 6.7\" Super Retina"
+        ),
+
+        // Apple iPhone 15 Pro
+        DemoDevice(
+            id = "demo-apple-15p",
+            title = "iPhone 15 Pro • 128 GB",
+            brand = "Apple",
+            model = "iPhone 15 Pro",
+            color = "Blue Titanium • ₹1,09,900 Retail",
+            condition = "A17 Pro • ProMotion 120Hz",
+            lender = "Vikram S.",
+            rating = "4.9",
+            rentalsCount = "52 rentals",
+            distance = "Andheri (2.8 km)",
+            rent = 2850.0,
+            originalRent = 3900.0,
+            discount = "27% Auto-Discount",
+            deposit = 5700.0,
+            audit = "AUDIT #15PRO",
+            imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 109900.0,
+            launchYear = 2025,
+            processor = "Apple A17 Pro (3nm)",
+            camera = "48MP Main + 3x Telephoto"
+        ),
+
+        // Apple iPhone 15
+        DemoDevice(
+            id = "demo-apple-15",
+            title = "iPhone 15 • 128 GB",
+            brand = "Apple",
+            model = "iPhone 15",
+            color = "Black • ₹69,900 Retail",
+            condition = "Dynamic Island • 48MP Main",
+            lender = "Sneha K.",
+            rating = "4.8",
+            rentalsCount = "40 rentals",
+            distance = "Powai (3.5 km)",
+            rent = 2150.0,
+            originalRent = 3000.0,
+            discount = "28% Auto-Discount",
+            deposit = 4300.0,
+            audit = "AUDIT #IP15B",
+            imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 69900.0,
+            launchYear = 2025,
+            processor = "Apple A16 Bionic",
+            camera = "48MP Main + 2x Telephoto"
+        ),
+
+        // Apple iPhone SE 4 (2026 Launch)
+        DemoDevice(
+            id = "demo-apple-se4",
+            title = "iPhone SE 4 • 128 GB",
+            brand = "Apple",
+            model = "iPhone SE 4",
+            color = "Midnight • ₹49,900 Retail",
+            condition = "2026 Launch • Apple A18 & OLED",
+            lender = "Rohan P.",
+            rating = "5.0",
+            rentalsCount = "19 rentals",
+            distance = "Dadar (1.2 km)",
+            rent = 1650.0,
+            originalRent = 2400.0,
+            discount = "31% Auto-Discount",
+            deposit = 3300.0,
+            audit = "AUDIT #SE4N",
+            imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49900.0,
+            launchYear = 2026,
+            processor = "Apple A18 • Apple Intelligence",
+            camera = "48MP Single Fusion Camera"
         ),
 
         // 22. Google Pixel 9 Pro Fold (2026 Foldable Flagship)

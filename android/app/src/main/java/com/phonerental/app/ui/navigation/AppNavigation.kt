@@ -61,6 +61,7 @@ object Routes {
     const val GROWTH = "growth"
     const val DELIVERY_TRACKING = "delivery_tracking?waybill={waybill}&model={model}&pincode={pincode}"
     const val PHONE_SELECTION = "phone_selection"
+    const val APPLE_MODELS = "apple_models"
 
     fun deliveryTracking(waybill: String = "DLHV893472195", model: String = "Galaxy S25 Ultra", pincode: String = "400050") =
         "delivery_tracking?waybill=${Uri.encode(waybill)}&model=${Uri.encode(model)}&pincode=${Uri.encode(pincode)}"
@@ -331,7 +332,17 @@ fun AppNavHost(
         composable(Routes.PHONE_SELECTION) {
             com.phonerental.app.ui.screens.selection.SelectBrandScreen(
                 onBack = { navController.popBackStack() },
+                onAppleClick = { navController.navigate(Routes.APPLE_MODELS) },
                 onListingClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.APPLE_MODELS) {
+            com.phonerental.app.ui.screens.selection.AppleModelsScreen(
+                onBack = { navController.popBackStack() },
+                onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onProfile = { navController.navigate(Routes.PROFILE) },
                 onNavigate = { navigateSafe(it) }
