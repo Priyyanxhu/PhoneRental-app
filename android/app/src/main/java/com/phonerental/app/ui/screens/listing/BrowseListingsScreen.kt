@@ -55,9 +55,6 @@ fun BrowseListingsScreen(
 
     // Dialog States
     var showRentToCompanyDialog by remember { mutableStateOf(false) }
-    var showSellPhoneDialog by remember { mutableStateOf(false) }
-    var showRefurbishedInfoDialog by remember { mutableStateOf(false) }
-    var showRepairDialog by remember { mutableStateOf(false) }
 
     // Calculator States
     var calcBrand by remember { mutableStateOf("Apple") }
@@ -87,7 +84,7 @@ fun BrowseListingsScreen(
     )
 
     // Calculate dynamic payouts based on model and condition
-    val (monthlyRentPayout, sellInstantCash) = remember(calcBrand, calcModel, calcCondition) {
+    val monthlyRentPayout = remember(calcBrand, calcModel, calcCondition) {
         val baseRent = when {
             calcModel.contains("15 Pro", ignoreCase = true) || calcModel.contains(
                 "S24 Ultra",
@@ -144,9 +141,7 @@ fun BrowseListingsScreen(
             calcCondition.startsWith("Good") -> 0.88
             else -> 0.75
         }
-        val rent = (baseRent * conditionMultiplier).toInt()
-        val sellCash = (rent * 18.5).toInt()
-        Pair(rent, sellCash)
+        (baseRent * conditionMultiplier).toInt()
     }
 
     // Filtered device catalog dynamically responding to user's search and category
@@ -412,37 +407,7 @@ fun BrowseListingsScreen(
                             onClick = { showRentToCompanyDialog = true }
                         )
 
-                        // 2. Sell Old Phone
-                        CashifyServicePill(
-                            title = "Sell Old Phone",
-                            subtitle = "Instant Bank Cash",
-                            badge = "BEST PRICE",
-                            icon = Icons.Outlined.CurrencyRupee,
-                            isHighlighted = false,
-                            onClick = { showSellPhoneDialog = true }
-                        )
-
-                        // 3. Buy Refurbished
-                        CashifyServicePill(
-                            title = "Buy Refurbished",
-                            subtitle = "32-Point Inspected",
-                            badge = "6M WARRANTY",
-                            icon = Icons.Outlined.PhoneAndroid,
-                            isHighlighted = false,
-                            onClick = { showRefurbishedInfoDialog = true }
-                        )
-
-                        // 4. Doorstep Repair
-                        CashifyServicePill(
-                            title = "Phone Repair",
-                            subtitle = "Doorstep Service",
-                            badge = "GENUINE",
-                            icon = Icons.Outlined.Build,
-                            isHighlighted = false,
-                            onClick = { showRepairDialog = true }
-                        )
-
-                        // 5. Track Courier / Delhivery Express
+                        // 2. Track Courier / Delhivery Express
                         CashifyServicePill(
                             title = "Track Delivery",
                             subtitle = "Delhivery Courier",
@@ -488,13 +453,13 @@ fun BrowseListingsScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        "Earnings & Valuation Calculator",
+                                        "Rental Earnings Calculator",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = TextDark
                                     )
                                     Text(
-                                        "Rent your phone to us or sell for instant cash",
+                                        "Estimate monthly passive income from your idle phone",
                                         fontSize = 11.sp,
                                         color = TextMuted
                                     )
@@ -618,124 +583,71 @@ fun BrowseListingsScreen(
                             HorizontalDivider(color = BorderLight, thickness = 1.dp)
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            // Comparison Results (Rent to Us vs Sell Cash)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            // Rental Payout Card
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = SuccessBadgeBg,
+                                border = BorderStroke(1.5.dp, SuccessGreen),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showRentToCompanyDialog = true }
                             ) {
-                                // OPTION A: Rent to Company (Passive Income)
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = SuccessBadgeBg,
-                                    border = BorderStroke(1.5.dp, SuccessGreen),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { showRentToCompanyDialog = true }
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                "RENT TO US",
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Black,
-                                                color = DarkGreenText
-                                            )
-                                            Surface(
-                                                color = DarkGreenPill,
-                                                shape = RoundedCornerShape(6.dp)
-                                            ) {
-                                                Text(
-                                                    "RECOMMENDED",
-                                                    fontSize = 7.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = SurfaceWhite,
-                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Text(
-                                            "₹$monthlyRentPayout",
-                                            fontSize = 20.sp,
+                                            "RENT PHONE TO US",
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Black,
                                             color = DarkGreenText
                                         )
-                                        Text("/ month passive income", fontSize = 10.sp, color = DarkGreenText)
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            "₹${monthlyRentPayout * 12}/yr • Keep device",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextDark
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Button(
-                                            onClick = { showRentToCompanyDialog = true },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(vertical = 6.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(34.dp)
+                                        Surface(
+                                            color = DarkGreenPill,
+                                            shape = RoundedCornerShape(6.dp)
                                         ) {
                                             Text(
-                                                "Rent to Us",
-                                                fontSize = 11.sp,
+                                                "GUARANTEED PAYOUT",
+                                                fontSize = 8.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = SurfaceWhite
+                                                color = SurfaceWhite,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
-                                }
-
-                                // OPTION B: Sell Phone (Instant Cash)
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = SoftBluePill,
-                                    border = BorderStroke(1.dp, BorderLight),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { showSellPhoneDialog = true }
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            "SELL OLD PHONE",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = SoftBlueText
-                                        )
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            "₹$sellInstantCash",
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = NavyBlue
-                                        )
-                                        Text("instant cash payout", fontSize = 10.sp, color = TextMuted)
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            "One-time UPI bank credit",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextDark
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Bottom
+                                    ) {
+                                        Column {
+                                            Text(
+                                                "₹$monthlyRentPayout",
+                                                fontSize = 22.sp,
+                                                fontWeight = FontWeight.Black,
+                                                color = DarkGreenText
+                                            )
+                                            Text("/ month passive income", fontSize = 11.sp, color = DarkGreenText)
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                "₹${monthlyRentPayout * 12}/yr • You retain 100% ownership",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = TextDark
+                                            )
+                                        }
                                         Button(
-                                            onClick = { showSellPhoneDialog = true },
+                                            onClick = { showRentToCompanyDialog = true },
                                             shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(vertical = 6.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(34.dp)
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
                                         ) {
                                             Text(
-                                                "Sell Phone",
-                                                fontSize = 11.sp,
+                                                "Rent to Us",
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = SurfaceWhite
                                             )
@@ -783,7 +695,7 @@ fun BrowseListingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (searchQuery.isNotEmpty()) "Search Results" else "Available Refurbished & Rentals",
+                            text = if (searchQuery.isNotEmpty()) "Search Results" else "Available Rental Phones",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextDark
@@ -886,33 +798,6 @@ fun BrowseListingsScreen(
                 condition = calcCondition,
                 monthlyPayout = monthlyRentPayout,
                 onDismiss = { showRentToCompanyDialog = false }
-            )
-        }
-
-        // DIALOG 2: SELL OLD PHONE
-        if (showSellPhoneDialog) {
-            SellPhoneDialog(
-                phoneTitle = "$calcBrand $calcModel",
-                instantCash = sellInstantCash,
-                onDismiss = { showSellPhoneDialog = false }
-            )
-        }
-
-        // DIALOG 3: REFURBISHED INFO
-        if (showRefurbishedInfoDialog) {
-            RefurbishedInfoDialog(
-                onDismiss = { showRefurbishedInfoDialog = false },
-                onExploreCatalog = {
-                    showRefurbishedInfoDialog = false
-                    selectedCategory = "All Devices"
-                }
-            )
-        }
-
-        // DIALOG 4: DOORSTEP REPAIR
-        if (showRepairDialog) {
-            RepairServiceDialog(
-                onDismiss = { showRepairDialog = false }
             )
         }
     }
@@ -1235,365 +1120,6 @@ fun BrowseListingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(42.dp)
-                            ) {
-                                Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // DIALOG: SELL OLD PHONE
-    @Composable
-    fun SellPhoneDialog(
-        phoneTitle: String,
-        instantCash: Int,
-        onDismiss: () -> Unit
-    ) {
-        var upiId by remember { mutableStateOf("") }
-        var address by remember { mutableStateOf("") }
-        var isSubmitted by remember { mutableStateOf(false) }
-
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceWhite,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(20.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (!isSubmitted) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text("Sell Old Phone", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Text("Instant cash pickup at your doorstep", fontSize = 11.sp, color = TextMuted)
-                            }
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = TextMuted)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SoftBluePill,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(phoneTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
-                                        "₹$instantCash",
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = NavyBlue
-                                    )
-                                    Text(
-                                        " instant bank transfer",
-                                        fontSize = 11.sp,
-                                        color = TextMuted,
-                                        modifier = Modifier.padding(bottom = 3.dp, start = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            "Instant UPI ID for Payment",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = upiId,
-                            onValueChange = { upiId = it },
-                            placeholder = { Text("e.g. name@paytm", fontSize = 12.sp, color = TextSubtle) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            "Doorstep Pickup Address",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = address,
-                            onValueChange = { address = it },
-                            placeholder = {
-                                Text(
-                                    "Flat / House No, Street, Area",
-                                    fontSize = 12.sp,
-                                    color = TextSubtle
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(
-                            onClick = { isSubmitted = true },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Text(
-                                "Book Instant Cash Pickup",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SurfaceWhite
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessBadgeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = SuccessGreen,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text("Pickup Scheduled!", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                "Order #SELL-9821.\nCashify agent will arrive in 2 hours for physical check. ₹$instantCash will be credited directly to your UPI instantly.",
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 16.sp
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = onDismiss,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(42.dp)
-                            ) {
-                                Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // DIALOG: REFURBISHED INFO
-    @Composable
-    fun RefurbishedInfoDialog(
-        onDismiss: () -> Unit,
-        onExploreCatalog: () -> Unit
-    ) {
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceWhite,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Refurbished Phones", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = TextMuted)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        "Every refurbished phone undergoes our 32-point rigorous diagnostic test, battery health > 85%, and comes with a 6-month comprehensive warranty & 7-day money-back guarantee.",
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                        lineHeight = 16.sp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = onExploreCatalog,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                    ) {
-                        Text(
-                            "Browse Certified Phones",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = SurfaceWhite
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    // DIALOG: REPAIR SERVICE
-    @Composable
-    fun RepairServiceDialog(
-        onDismiss: () -> Unit
-    ) {
-        var deviceModel by remember { mutableStateOf("iPhone 13") }
-        var issue by remember { mutableStateOf("Screen Replacement") }
-        var isBooked by remember { mutableStateOf(false) }
-
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceWhite,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    if (!isBooked) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    "Doorstep Phone Repair",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Text("Certified technician comes to your location", fontSize = 11.sp, color = TextMuted)
-                            }
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = TextMuted)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text("Device Model", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = deviceModel,
-                            onValueChange = { deviceModel = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text("Issue Type", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = issue,
-                            onValueChange = { issue = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = SoftBluePill,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                "Includes 6-month screen warranty and 100% genuine parts.",
-                                fontSize = 11.sp,
-                                color = SoftBlueText,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(
-                            onClick = { isBooked = true },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                        ) {
-                            Text(
-                                "Book Doorstep Repair",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SurfaceWhite
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessBadgeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = SuccessGreen,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text("Repair Booked!", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                "Technician assigned. You will receive a call within 30 minutes to confirm your appointment slot.",
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = onDismiss,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
                             }

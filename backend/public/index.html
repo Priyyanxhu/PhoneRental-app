@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>PhoneRent Cashify - Sell, Rent Phone to Us & Buy</title>
+  <title>PhoneRent - Rent Smartphones & Earn Guaranteed Monthly Income</title>
   
   <!-- PWA & iOS Meta Tags -->
-  <meta name="description" content="Sell your old phone for instant cash or give your phone on rent to the company for guaranteed monthly income. Download on Android and iOS.">
+  <meta name="description" content="Rent smartphones at affordable monthly rates or lease your idle phone for guaranteed monthly income. 100% insured with doorstep delivery.">
   <meta name="theme-color" content="#0A1E4A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -444,10 +444,6 @@
       border: 2px solid var(--brand-blue);
       background: linear-gradient(180deg, #F0F7FF 0%, #FFFFFF 100%);
     }
-    .offer-card.sell-offer {
-      border: 1px solid var(--border);
-      background: #FAFAFA;
-    }
     .offer-header {
       display: flex;
       justify-content: space-between;
@@ -770,7 +766,7 @@
     <div class="search-container">
       <div class="search-input-box">
         🔍
-        <input type="text" id="searchInput" placeholder="Search phone to Sell, Rent to Us, or Buy..." oninput="handleSearch(this.value)">
+        <input type="text" id="searchInput" placeholder="Search smartphones to rent or lease to us..." oninput="handleSearch(this.value)">
       </div>
     </div>
 
@@ -779,7 +775,7 @@
       <div class="hero-pill">💎 EXCLUSIVE PASSIVE INCOME</div>
       <div class="hero-title">Give Your Phone on Rent <br>to <span>the Company</span></div>
       <div class="hero-desc">
-        Don't want to sell at a cheap price? Lease your idle phone directly to us. We guarantee fixed monthly payouts into your bank/UPI while you retain 100% ownership!
+        Lease your idle smartphone directly to us. We guarantee fixed monthly payouts into your bank/UPI while you retain 100% ownership!
       </div>
       <div class="hero-stats">
         <div class="stat-item">
@@ -800,9 +796,9 @@
       </button>
     </section>
 
-    <!-- Cashify 4-Core Service Pillars -->
+    <!-- PhoneRent Core Services -->
     <div class="section-title">
-      <span>Our Core Services</span>
+      <span>Our Services</span>
     </div>
     <div class="services-grid">
       <!-- 1. Rent to Us -->
@@ -815,41 +811,32 @@
         </div>
       </div>
 
-      <!-- 2. Sell Old Phone -->
-      <div class="service-card" onclick="scrollToCalculator('sell')">
-        <div class="service-tag tag-hot">Instant Cash</div>
+      <!-- 2. Rent a Phone -->
+      <div class="service-card" onclick="scrollToSection('rentalStore')">
+        <div class="service-tag tag-hot">Affordable</div>
         <div>
-          <div class="service-icon-box" style="background: #ECFDF5;">💰</div>
-          <div class="service-name">Sell Old Phone</div>
-          <div class="service-sub">Free doorstep pickup & instant UPI payment.</div>
+          <div class="service-icon-box" style="background: #ECFDF5;">📱</div>
+          <div class="service-name">Rent a Phone</div>
+          <div class="service-sub">Flagships starting ₹1,399/mo. Zero lock-in.</div>
         </div>
       </div>
 
-      <!-- 3. Buy Refurbished -->
-      <div class="service-card" onclick="scrollToSection('refurbishedStore')">
-        <div class="service-tag tag-assured">32-Pt Check</div>
+      <!-- 3. Track Courier -->
+      <div class="service-card" onclick="showToast('Track Delhivery Courier: In Transit to your doorstep')">
+        <div class="service-tag tag-assured">Live AWB</div>
         <div>
-          <div class="service-icon-box" style="background: #FEF3C7;">🛒</div>
-          <div class="service-name">Buy Refurbished</div>
-          <div class="service-sub">1-Year Warranty & 7-day replacement.</div>
-        </div>
-      </div>
-
-      <!-- 4. Repair Phone -->
-      <div class="service-card" onclick="openRepairModal()">
-        <div>
-          <div class="service-icon-box" style="background: #F3E8FF;">🔧</div>
-          <div class="service-name">Doorstep Repair</div>
-          <div class="service-sub">Screen & battery replacement with warranty.</div>
+          <div class="service-icon-box" style="background: #FEF3C7;">🚚</div>
+          <div class="service-name">Track Delivery</div>
+          <div class="service-sub">Doorstep handover & real-time tracking.</div>
         </div>
       </div>
     </div>
 
-    <!-- Interactive Calculator: Rent to Company VS Sell -->
+    <!-- Interactive Calculator: Rent to Company Payout -->
     <section class="calculator-box" id="calcSection">
       <div class="step-indicator">
-        <div style="font-weight: 800; font-size: 15px;" id="calcTitle">📱 Rent to Company vs Sell Calculator</div>
-        <div class="step-pill">Instant Valuation</div>
+        <div style="font-weight: 800; font-size: 15px;" id="calcTitle">📱 Rental Earnings Calculator</div>
+        <div class="step-pill">Guaranteed Payout</div>
       </div>
 
       <!-- Step 1: Select Brand -->
@@ -864,9 +851,9 @@
       <!-- Step 2: Select Model -->
       <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px;">2. Select Model & Storage</div>
       <div class="chip-group" id="modelChips">
-        <div class="chip selected" onclick="selectModel('iPhone 15 Pro (256GB)', 2450, 38500, this)">iPhone 15 Pro (256GB)</div>
-        <div class="chip" onclick="selectModel('iPhone 14 (128GB)', 1699, 27000, this)">iPhone 14 (128GB)</div>
-        <div class="chip" onclick="selectModel('iPhone 13 (128GB)', 1399, 21500, this)">iPhone 13 (128GB)</div>
+        <div class="chip selected" onclick="selectModel('iPhone 15 Pro (256GB)', 2450, this)">iPhone 15 Pro (256GB)</div>
+        <div class="chip" onclick="selectModel('iPhone 14 (128GB)', 1699, this)">iPhone 14 (128GB)</div>
+        <div class="chip" onclick="selectModel('iPhone 13 (128GB)', 1399, this)">iPhone 13 (128GB)</div>
       </div>
 
       <!-- Step 3: Condition -->
@@ -877,19 +864,19 @@
         <div class="chip" onclick="selectCondition('Average (Scuffed)', 0.75, this)">Average (Heavy Dents)</div>
       </div>
 
-      <!-- Side-by-Side Dual Offers -->
-      <div class="offer-comparison">
+      <!-- Rental Payout Offer -->
+      <div class="offer-comparison" style="grid-template-columns: 1fr;">
         <!-- Offer 1: RENT TO COMPANY -->
         <div class="offer-card rent-offer">
           <div class="offer-header">
-            <div class="offer-title">💎 Option A: Give on Rent to Company</div>
-            <span class="badge-grade">Recommended</span>
+            <div class="offer-title">💎 Guaranteed Monthly Rental Payout</div>
+            <span class="badge-grade">Passive Income</span>
           </div>
           <div class="offer-price" id="rentPriceDisplay">₹2,450 <span>/ month</span></div>
           <ul class="offer-perks">
             <li>✓ <strong>₹14,700 total guaranteed</strong> for 6-month lease</li>
             <li>✓ Direct UPI transfer on the 1st of every month</li>
-            <li>✓ You <strong>retain ownership</strong> of your phone</li>
+            <li>✓ You <strong>retain 100% ownership</strong> of your smartphone</li>
             <li>✓ 100% Insured by ICICI Custodial Escrow</li>
             <li>✓ Free doorstep verification & courier pickup</li>
           </ul>
@@ -897,30 +884,13 @@
             Lease to Company & Start Earning →
           </button>
         </div>
-
-        <!-- Offer 2: SELL OLD PHONE -->
-        <div class="offer-card sell-offer">
-          <div class="offer-header">
-            <div class="offer-title">💵 Option B: Sell Instantly for Cash</div>
-            <span style="font-size: 10px; color: var(--text-muted);">One-time Payout</span>
-          </div>
-          <div class="offer-price" id="sellPriceDisplay">₹38,500 <span>instant</span></div>
-          <ul class="offer-perks">
-            <li>✓ Instant cash payment directly via UPI / Bank</li>
-            <li>✓ Free doorstep diagnostic inspection</li>
-            <li>✓ Safe data wiping certificate issued</li>
-          </ul>
-          <button class="offer-btn secondary" onclick="bookAgreement('Sell for Cash')">
-            Sell Phone for Instant Cash →
-          </button>
-        </div>
       </div>
     </section>
 
-    <!-- Buy Refurbished Phones Store Section -->
-    <div class="section-title" id="refurbishedStore">
-      <span>Refurbished Phones with Warranty</span>
-      <span style="font-size: 12px; color: var(--brand-blue); font-weight: 700; cursor: pointer;">View All 10+</span>
+    <!-- Available Rental Phones Store Section -->
+    <div class="section-title" id="rentalStore">
+      <span>Available Rental Smartphones</span>
+      <span style="font-size: 12px; color: var(--brand-blue); font-weight: 700; cursor: pointer;">View All</span>
     </div>
     <div class="phone-cards-list">
 
@@ -937,12 +907,11 @@
           </div>
           <div>
             <div class="pricing-row">
-              <div class="current-price">₹89,900</div>
-              <div class="retail-price">₹1,34,900</div>
+              <div class="current-price">₹2,450 / mo</div>
+              <div class="retail-price">Deposit: ₹4,900</div>
             </div>
             <div class="btn-row">
-              <button class="btn-sm action" onclick="orderRefurbished('iPhone 15 Pro', 89900)">Buy Refurbished</button>
-              <button class="btn-sm" onclick="orderRent('iPhone 15 Pro', 2450)">Rent ₹2,450/mo</button>
+              <button class="btn-sm action" style="width: 100%;" onclick="orderRent('iPhone 15 Pro', 2450)">Rent Now →</button>
             </div>
           </div>
         </div>
@@ -961,12 +930,11 @@
           </div>
           <div>
             <div class="pricing-row">
-              <div class="current-price">₹94,500</div>
-              <div class="retail-price">₹1,39,999</div>
+              <div class="current-price">₹2,800 / mo</div>
+              <div class="retail-price">Deposit: ₹5,600</div>
             </div>
             <div class="btn-row">
-              <button class="btn-sm action" onclick="orderRefurbished('Galaxy S24 Ultra', 94500)">Buy Refurbished</button>
-              <button class="btn-sm" onclick="orderRent('Galaxy S24 Ultra', 2800)">Rent ₹2,800/mo</button>
+              <button class="btn-sm action" style="width: 100%;" onclick="orderRent('Galaxy S24 Ultra', 2800)">Rent Now →</button>
             </div>
           </div>
         </div>
@@ -985,12 +953,11 @@
           </div>
           <div>
             <div class="pricing-row">
-              <div class="current-price">₹54,000</div>
-              <div class="retail-price">₹1,06,999</div>
+              <div class="current-price">₹2,100 / mo</div>
+              <div class="retail-price">Deposit: ₹4,200</div>
             </div>
             <div class="btn-row">
-              <button class="btn-sm action" onclick="orderRefurbished('Pixel 8 Pro', 54000)">Buy Refurbished</button>
-              <button class="btn-sm" onclick="orderRent('Pixel 8 Pro', 2100)">Rent ₹2,100/mo</button>
+              <button class="btn-sm action" style="width: 100%;" onclick="orderRent('Pixel 8 Pro', 2100)">Rent Now →</button>
             </div>
           </div>
         </div>
@@ -1010,13 +977,9 @@
       <div class="nav-icon">💎</div>
       <span>Rent to Us</span>
     </div>
-    <div class="nav-item" onclick="scrollToCalculator('sell')">
-      <div class="nav-icon">💰</div>
-      <span>Sell Phone</span>
-    </div>
-    <div class="nav-item" onclick="scrollToSection('refurbishedStore')">
-      <div class="nav-icon">🛒</div>
-      <span>Buy Store</span>
+    <div class="nav-item" onclick="scrollToSection('rentalStore')">
+      <div class="nav-icon">📱</div>
+      <span>Rent Phones</span>
     </div>
     <div class="nav-item" onclick="openProfile()">
       <div class="nav-icon">👤</div>
@@ -1126,27 +1089,26 @@
     let currentBrand = 'Apple';
     let currentModel = 'iPhone 15 Pro (256GB)';
     let currentRentBase = 2450;
-    let currentSellBase = 38500;
     let currentConditionMultiplier = 1.0;
 
     const modelsData = {
       'Apple': [
-        { name: 'iPhone 15 Pro (256GB)', rent: 2450, sell: 38500 },
-        { name: 'iPhone 14 (128GB)', rent: 1699, sell: 27000 },
-        { name: 'iPhone 13 (128GB)', rent: 1399, sell: 21500 }
+        { name: 'iPhone 15 Pro (256GB)', rent: 2450 },
+        { name: 'iPhone 14 (128GB)', rent: 1699 },
+        { name: 'iPhone 13 (128GB)', rent: 1399 }
       ],
       'Samsung': [
-        { name: 'Galaxy S24 Ultra (512GB)', rent: 2800, sell: 42000 },
-        { name: 'Galaxy S23 (256GB)', rent: 1800, sell: 26000 },
-        { name: 'Galaxy Z Flip 5 (256GB)', rent: 2200, sell: 31000 }
+        { name: 'Galaxy S24 Ultra (512GB)', rent: 2800 },
+        { name: 'Galaxy S23 (256GB)', rent: 1800 },
+        { name: 'Galaxy Z Flip 5 (256GB)', rent: 2200 }
       ],
       'Google Pixel': [
-        { name: 'Pixel 8 Pro (128GB)', rent: 2100, sell: 32000 },
-        { name: 'Pixel 7 (128GB)', rent: 1400, sell: 18500 }
+        { name: 'Pixel 8 Pro (128GB)', rent: 2100 },
+        { name: 'Pixel 7 (128GB)', rent: 1400 }
       ],
       'OnePlus': [
-        { name: 'OnePlus 12 (256GB)', rent: 1950, sell: 29000 },
-        { name: 'OnePlus 11 (128GB)', rent: 1500, sell: 22000 }
+        { name: 'OnePlus 12 (256GB)', rent: 1950 },
+        { name: 'OnePlus 11 (128GB)', rent: 1500 }
       ]
     };
 
@@ -1164,20 +1126,19 @@
         chip.className = 'chip' + (idx === 0 ? ' selected' : '');
         chip.textContent = m.name;
         chip.onclick = function() {
-          selectModel(m.name, m.rent, m.sell, this);
+          selectModel(m.name, m.rent, this);
         };
         modelChipsContainer.appendChild(chip);
       });
 
       if (modelList.length > 0) {
-        selectModel(modelList[0].name, modelList[0].rent, modelList[0].sell, modelChipsContainer.firstChild);
+        selectModel(modelList[0].name, modelList[0].rent, modelChipsContainer.firstChild);
       }
     }
 
-    function selectModel(name, rent, sell, el) {
+    function selectModel(name, rent, el) {
       currentModel = name;
       currentRentBase = rent;
-      currentSellBase = sell;
       document.querySelectorAll('#modelChips .chip').forEach(c => c.classList.remove('selected'));
       if (el) el.classList.add('selected');
       updatePriceDisplay();
@@ -1192,10 +1153,10 @@
 
     function updatePriceDisplay() {
       const finalRent = Math.round(currentRentBase * currentConditionMultiplier);
-      const finalSell = Math.round(currentSellBase * currentConditionMultiplier);
-
-      document.getElementById('rentPriceDisplay').innerHTML = `₹${finalRent.toLocaleString('en-IN')} <span>/ month</span>`;
-      document.getElementById('sellPriceDisplay').innerHTML = `₹${finalSell.toLocaleString('en-IN')} <span>instant</span>`;
+      const rentDisplay = document.getElementById('rentPriceDisplay');
+      if (rentDisplay) {
+        rentDisplay.innerHTML = `₹${finalRent.toLocaleString('en-IN')} <span>/ month</span>`;
+      }
     }
 
     function scrollToCalculator(mode) {
@@ -1203,7 +1164,8 @@
     }
 
     function scrollToSection(id) {
-      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
 
     function openIosModal() {
@@ -1216,14 +1178,13 @@
 
     function bookAgreement(type) {
       const modal = document.getElementById('bookingModal');
-      document.getElementById('bookingModalTitle').textContent = type === 'Rent to Company' ? '💎 Confirm Phone Rental to Company' : '💵 Sell Phone for Instant Cash';
+      document.getElementById('bookingModalTitle').textContent = '💎 Confirm Phone Rental to Company';
       const rentAmt = Math.round(currentRentBase * currentConditionMultiplier);
-      const sellAmt = Math.round(currentSellBase * currentConditionMultiplier);
       
       document.getElementById('bookingSummary').innerHTML = `
         <strong>Selected:</strong> ${currentModel}<br>
-        <strong>Plan:</strong> ${type}<br>
-        <strong>Payout:</strong> ${type === 'Rent to Company' ? `₹${rentAmt.toLocaleString('en-IN')}/month guaranteed` : `₹${sellAmt.toLocaleString('en-IN')} instant cash`}
+        <strong>Plan:</strong> Lease to Company<br>
+        <strong>Payout:</strong> ₹${rentAmt.toLocaleString('en-IN')}/month guaranteed
       `;
       modal.classList.add('active');
     }
@@ -1233,16 +1194,8 @@
       showToast('Order scheduled! Free doorstep pickup executive assigned.');
     }
 
-    function orderRefurbished(phone, price) {
-      showToast(`Added ${phone} to cart (₹${price.toLocaleString('en-IN')}). 1-Year Warranty applied!`);
-    }
-
     function orderRent(phone, rent) {
       showToast(`Selected ${phone} for lease at ₹${rent.toLocaleString('en-IN')}/month.`);
-    }
-
-    function openRepairModal() {
-      showToast('Doorstep Screen & Battery Repair: Executive visits in 2 hours!');
     }
 
     function openNotifications() {
@@ -1272,12 +1225,14 @@
       if (!val) return;
       const q = val.toLowerCase();
       if (q.includes('rent')) scrollToCalculator('rent');
-      else if (q.includes('sell')) scrollToCalculator('sell');
-      else if (q.includes('buy')) scrollToSection('refurbishedStore');
+      else scrollToSection('rentalStore');
     }
 
     function navigateTab(tab) {
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
       event.currentTarget.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
