@@ -149,7 +149,7 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.60.1")
     kapt("com.google.dagger:hilt-android-compiler:2.60.1")
     kapt("org.jetbrains.kotlinx:kotlinx-metadata-jvm:0.9.0")
-    implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
+    implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
 
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
