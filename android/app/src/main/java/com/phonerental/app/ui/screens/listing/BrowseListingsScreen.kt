@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.listing
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.local.DemoDevice
 import com.phonerental.app.ui.components.*
@@ -55,6 +63,8 @@ fun BrowseListingsScreen(
 
     // Dialog States
     var showRentToCompanyDialog by remember { mutableStateOf(false) }
+    var showTabletDialog by remember { mutableStateOf(false) }
+    var showLaptopDialog by remember { mutableStateOf(false) }
 
     // Calculator States
     var calcBrand by remember { mutableStateOf("Apple") }
@@ -248,11 +258,72 @@ fun BrowseListingsScreen(
 
     Scaffold(
         topBar = {
-            PhoneRentTopBar(
-                location = "Mumbai, IN",
-                onNotificationClick = onNotifications,
-                onProfileClick = onProfile
-            )
+            Surface(
+                color = SurfaceWhite,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left: Logo & Brand Name (Stitch Design)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF0F172A)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Smartphone,
+                                contentDescription = "PhoneRent Logo",
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "PhoneRent",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+
+                    // Right: Notification Bell & Profile Avatar Icons
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onNotifications,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        IconButton(
+                            onClick = onProfile,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Person,
+                                contentDescription = "Profile",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            }
         },
         bottomBar = {
             PhoneRentBottomNav(
@@ -278,7 +349,7 @@ fun BrowseListingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Structured Search & Filter Bar
+            // 1. Structured Search & Filter Bar (Matching Stitch UI)
             item {
                 OutlinedTextField(
                     value = searchQuery,
@@ -288,7 +359,7 @@ fun BrowseListingsScreen(
                             text = "Search iPhone, Samsung Galaxy, Pixel...",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
-                            color = TextSubtle,
+                            color = Color(0xFF94A3B8),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -296,49 +367,50 @@ fun BrowseListingsScreen(
                     textStyle = TextStyle(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextDark
+                        color = Color(0xFF0F172A)
                     ),
                     leadingIcon = {
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = "Search",
-                            tint = NavyBlue,
+                            tint = Color(0xFF94A3B8),
                             modifier = Modifier.size(20.dp)
                         )
                     },
                     trailingIcon = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.padding(end = 8.dp)
                         ) {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(
                                     onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(28.dp)
                                 ) {
                                     Icon(
                                         Icons.Default.Clear,
                                         contentDescription = "Clear search",
-                                        tint = TextMuted,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = Color(0xFF94A3B8),
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .height(18.dp)
-                                        .width(1.dp)
-                                        .background(BorderLight)
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                             }
+                            Box(
+                                modifier = Modifier
+                                    .height(20.dp)
+                                    .width(1.dp)
+                                    .background(Color(0xFFE2E8F0))
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             IconButton(
                                 onClick = { },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
                                     Icons.Outlined.Tune,
                                     contentDescription = "Filter",
-                                    tint = NavyBlue,
+                                    tint = Color(0xFF64748B),
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -353,74 +425,73 @@ fun BrowseListingsScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceWhite,
                         unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = NavyBlue,
-                        unfocusedBorderColor = BorderLight
+                        focusedBorderColor = Color(0xFFCBD5E1),
+                        unfocusedBorderColor = Color(0xFFE2E8F0)
                     )
                 )
             }
 
-            // 2. CASHIFY 4-SERVICE QUICK HUB
+            // 2. RENTAL CATEGORIES HEADER (Matching Stitch UI)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Rental Categories",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A),
+                    modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                )
+            }
+
+            // 3. 2x2 RENTAL CATEGORIES GRID (Phone, Tablet, Laptop, Delivery Tracking)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text(
-                            text = "Cashify Services",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        Text(
-                            text = "100% Escrow Protected",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SuccessGreen
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // 0. Guided Multi-Step Phone Selection Wizard
-                        CashifyServicePill(
+                        RentalCategoryCard(
+                            modifier = Modifier.weight(1f),
                             title = "Phone",
-                            subtitle = "Brand → Series → Specs",
-                            badge = "STEP-BY-STEP",
-                            icon = Icons.Outlined.Devices,
-                            isHighlighted = true,
+                            subtitle = "Rent latest smartphones, iPhones & Androids.",
+                            imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&auto=format&fit=crop&q=80",
+                            imageRes = R.drawable.phone_apple,
+                            iconFallback = Icons.Outlined.Smartphone,
                             onClick = { onPhoneSelection() }
                         )
-
-                        // 1. Give Phone on Rent to Company (Primary Star Feature)
-                        CashifyServicePill(
-                            title = "Rent Phone to Us",
-                            subtitle = "Earn ₹2,850/mo",
-                            badge = "POPULAR",
-                            icon = Icons.Outlined.AccountBalanceWallet,
-                            isHighlighted = true,
-                            onClick = { showRentToCompanyDialog = true }
+                        RentalCategoryCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Tablet",
+                            subtitle = "iPads, Android tablets & stylus accessories.",
+                            imageUrl = "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=400&auto=format&fit=crop&q=80",
+                            iconFallback = Icons.Outlined.TabletMac,
+                            onClick = { showTabletDialog = true }
                         )
-
-                        // 2. Track Courier / Delhivery Express
-                        CashifyServicePill(
-                            title = "Track Delivery",
-                            subtitle = "Delhivery Courier",
-                            badge = "LIVE AWB",
-                            icon = Icons.Outlined.LocalShipping,
-                            isHighlighted = false,
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        RentalCategoryCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Laptop",
+                            subtitle = "MacBooks, high-end gaming & work laptops.",
+                            imageUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop&q=80",
+                            iconFallback = Icons.Outlined.LaptopMac,
+                            onClick = { showLaptopDialog = true }
+                        )
+                        RentalCategoryCard(
+                            modifier = Modifier.weight(1f),
+                            title = "Delivery Tracking",
+                            subtitle = "Track active rental dispatch & doorstep returns.",
+                            imageUrl = "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=400&auto=format&fit=crop&q=80",
+                            iconFallback = Icons.Outlined.LocalShipping,
                             onClick = { onTrackDelivery() }
                         )
                     }
                 }
             }
 
-            // 3. INTERACTIVE "RENT TO COMPANY VS SELL" VALUATION CALCULATOR
+            // 4. INTERACTIVE "RENT TO COMPANY VS SELL" VALUATION CALCULATOR
             item {
                 Surface(
                     color = SurfaceWhite,
@@ -799,6 +870,236 @@ fun BrowseListingsScreen(
                 monthlyPayout = monthlyRentPayout,
                 onDismiss = { showRentToCompanyDialog = false }
             )
+        }
+
+        // DIALOG 2: TABLET RENTALS
+        if (showTabletDialog) {
+            Dialog(onDismissRequest = { showTabletDialog = false }) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(SoftBluePill),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.TabletMac,
+                                contentDescription = null,
+                                tint = SoftBlueText,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            "Tablet Rentals",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "iPads, Android tablets & stylus accessories",
+                            fontSize = 12.sp,
+                            color = Color(0xFF64748B),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "Rent Apple iPad Pro M4, iPad Air 13\", and Samsung Galaxy Tab S10 Ultra with genuine Apple Pencil or S-Pen. Protected by PhoneRent Escrow & Doorstep Delhivery delivery.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF334155),
+                            textAlign = TextAlign.Center,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        PrimaryNavyButton(
+                            text = "Explore Tablets",
+                            onClick = { showTabletDialog = false }
+                        )
+                    }
+                }
+            }
+        }
+
+        // DIALOG 3: LAPTOP RENTALS
+        if (showLaptopDialog) {
+            Dialog(onDismissRequest = { showLaptopDialog = false }) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(SoftBluePill),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.LaptopMac,
+                                contentDescription = null,
+                                tint = SoftBlueText,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            "Laptop Rentals",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "MacBooks, high-end gaming & work laptops",
+                            fontSize = 12.sp,
+                            color = Color(0xFF64748B),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "MacBook Pro M3 Max, Dell XPS 16, and Asus ROG Gaming laptops available for rent with zero-deposit verified corporate terms and full transit insurance.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF334155),
+                            textAlign = TextAlign.Center,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        PrimaryNavyButton(
+                            text = "Explore Laptops",
+                            onClick = { showLaptopDialog = false }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // STITCH 2x2 RENTAL CATEGORY CARD COMPONENT
+    @Composable
+    fun RentalCategoryCard(
+        title: String,
+        subtitle: String,
+        modifier: Modifier = Modifier,
+        imageUrl: String? = null,
+        imageRes: Int? = null,
+        iconFallback: ImageVector,
+        onClick: () -> Unit
+    ) {
+        var imageLoadFailed by remember { mutableStateOf(false) }
+
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
+            shape = RoundedCornerShape(20.dp),
+            color = SurfaceWhite,
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            shadowElevation = 0.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp)
+            ) {
+                // Top Image / Icon Container (matching Stitch UI card layout)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF8FAFC)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (imageLoadFailed || (imageUrl.isNullOrBlank() && imageRes == null)) {
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE2E8F0)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                iconFallback,
+                                contentDescription = title,
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    } else if (imageRes != null && imageUrl.isNullOrBlank()) {
+                        Image(
+                            painter = painterResource(id = imageRes),
+                            contentDescription = title,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(6.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(imageUrl)
+                                .crossfade(true)
+                                .listener(
+                                    onError = { _, _ ->
+                                        if (imageRes == null) {
+                                            imageLoadFailed = true
+                                        }
+                                    }
+                                )
+                                .apply {
+                                    if (imageRes != null) {
+                                        placeholder(imageRes)
+                                        error(imageRes)
+                                    }
+                                }
+                                .build(),
+                            contentDescription = title,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(4.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = subtitle,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = Color(0xFF64748B),
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 

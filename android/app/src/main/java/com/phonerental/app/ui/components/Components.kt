@@ -310,7 +310,7 @@ fun PhoneRentBottomNav(
     Surface(
         color = SurfaceWhite,
         modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, BorderLight),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 8.dp
     ) {
         Row(
@@ -322,10 +322,11 @@ fun PhoneRentBottomNav(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
-                icon = Icons.Outlined.Storefront,
-                selectedIcon = Icons.Filled.Storefront,
+                icon = Icons.Outlined.Home,
+                selectedIcon = Icons.Filled.Home,
                 label = "Explore",
                 isSelected = currentRoute == "browse",
+                activeColor = SuccessGreen,
                 onClick = { onNavigate("browse") }
             )
 
@@ -341,22 +342,22 @@ fun PhoneRentBottomNav(
                         .size(46.dp)
                         .shadow(4.dp, CircleShape)
                         .clip(CircleShape)
-                        .background(NavyBlue),
+                        .background(Color(0xFF0F172A)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.Add,
                         contentDescription = "List Phone",
                         tint = SurfaceWhite,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "List Phone",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (currentRoute == "create_listing") NavyBlue else TextMuted
+                    fontWeight = FontWeight.Medium,
+                    color = if (currentRoute == "create_listing") Color(0xFF0F172A) else Color(0xFF64748B)
                 )
             }
 
@@ -365,23 +366,17 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Description,
                 label = "Contracts",
                 isSelected = currentRoute == "my_contracts",
+                activeColor = SuccessGreen,
                 onClick = { onNavigate("my_contracts") }
             )
 
             NavItem(
-                icon = Icons.Outlined.AccountBalanceWallet,
-                selectedIcon = Icons.Filled.AccountBalanceWallet,
+                icon = Icons.Outlined.CreditCard,
+                selectedIcon = Icons.Filled.CreditCard,
                 label = "Payments",
                 isSelected = currentRoute == "payments",
+                activeColor = SuccessGreen,
                 onClick = { onNavigate("payments") }
-            )
-
-            NavItem(
-                icon = Icons.Outlined.Person,
-                selectedIcon = Icons.Filled.Person,
-                label = "Profile",
-                isSelected = currentRoute == "dashboard" || currentRoute == "profile",
-                onClick = { onNavigate("profile") }
             )
         }
     }
@@ -393,6 +388,8 @@ private fun NavItem(
     selectedIcon: ImageVector,
     label: String,
     isSelected: Boolean,
+    activeColor: Color = SuccessGreen,
+    inactiveColor: Color = Color(0xFF94A3B8),
     onClick: () -> Unit
 ) {
     Column(
@@ -404,15 +401,15 @@ private fun NavItem(
         Icon(
             if (isSelected) selectedIcon else icon,
             contentDescription = label,
-            tint = if (isSelected) NavyBlue else TextMuted,
+            tint = if (isSelected) activeColor else inactiveColor,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             label,
             fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) NavyBlue else TextMuted
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isSelected) activeColor else inactiveColor
         )
     }
 }
