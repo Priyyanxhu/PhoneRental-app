@@ -519,13 +519,13 @@ fun ListingDetailScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Aadhaar KYC Verified & Escrow Backed", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                            Text("Escrow Backed & Box Verified", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = SoftBluePill
                         ) {
-                            Text("Level 4 Lender", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("Verified Host", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
                 }

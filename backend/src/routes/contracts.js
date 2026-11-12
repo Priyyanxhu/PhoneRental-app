@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticate, requireKycVerified } = require('../middleware/auth');
+const { authenticate } = require('../middleware/auth');
 const asyncHandler = require('../middleware/asyncHandler');
 const {
   requestRental, acceptContract, getMyContracts, getContract, contractEligibility,
@@ -8,7 +8,7 @@ const {
   returnInspection, contractValidation, extendValidation,
 } = require('../controllers/contractController');
 
-router.post('/', authenticate, requireKycVerified, contractValidation, asyncHandler(requestRental));
+router.post('/', authenticate, contractValidation, asyncHandler(requestRental));
 router.post('/:id/accept', authenticate, asyncHandler(acceptContract));
 router.get('/', authenticate, asyncHandler(getMyContracts));
 router.get('/:id', authenticate, asyncHandler(getContract));

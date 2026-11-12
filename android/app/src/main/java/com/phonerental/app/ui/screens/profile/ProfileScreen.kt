@@ -102,7 +102,7 @@ fun ProfileScreen(
             val created = u.created_at?.take(10)?.replace("-", " ") ?: ""
             profileData = UserProfileData(
                 name = u.full_name?.ifBlank { null } ?: u.email ?: "PhoneRent User",
-                level = if (u.kyc_status == "verified") "Lvl 4" else "Lvl 1",
+                level = "Active",
                 roleTitle = when (u.role) {
                     "lender" -> "Verified Host"
                     "renter" -> "Verified Renter"
@@ -111,7 +111,7 @@ fun ProfileScreen(
                 memberSince = if (created.isNotBlank()) "Member since $created" else "Member",
                 phone = u.phone ?: "",
                 email = u.email ?: "",
-                kycStatus = u.kyc_status ?: "pending"
+                kycStatus = u.kyc_status ?: "verified"
             )
         }
     }
@@ -487,35 +487,19 @@ private fun UserProfileHeaderCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Verification Pills Row
+            // Role & Verification Pill Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (profileData.kycStatus == "verified") {
-                    Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text("KYC Verified", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
-                        }
-                    }
-                } else {
-                    Surface(shape = RoundedCornerShape(20.dp), color = AlertDark.copy(alpha = 0.12f)) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Outlined.Pending, contentDescription = null, tint = AlertDark, modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                if (profileData.kycStatus == "rejected") "KYC Rejected" else "KYC Pending",
-                                fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AlertDark
-                            )
-                        }
+                Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Active Account", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
                     }
                 }
 
@@ -1338,7 +1322,7 @@ private fun AccountSettingsSection(
             SettingMenuItem(
                 icon = Icons.Outlined.Security,
                 title = "Privacy Policy",
-                subtitle = "How PhoneRent protects KYC & rental data",
+                subtitle = "How PhoneRent protects account & rental data",
                 onClick = onPrivacyClick
             )
 
@@ -1360,7 +1344,7 @@ private fun AccountSettingsSection(
             SettingMenuItem(
                 icon = Icons.Outlined.DeleteForever,
                 title = "Delete Account Permanently",
-                subtitle = "Erase profile, KYC data & inactive listings",
+                subtitle = "Erase profile, credentials & inactive listings",
                 isDestructive = true,
                 onClick = onDeleteAccountClick
             )
@@ -1699,7 +1683,7 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Currently active: Light Mode (Corporate Crisp)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
-                Text("Optimized for sunlight legibility during doorstep hardware inspections, IMEI scanning, and KYC verification.", fontSize = 12.sp, color = TextMuted)
+                Text("Optimized for sunlight legibility during doorstep hardware inspections and IMEI scanning.", fontSize = 12.sp, color = TextMuted)
             }
         },
         confirmButton = {
@@ -1771,7 +1755,7 @@ private fun DeleteAccountDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "This removes your profile, credentials, KYC images, notifications, and inactive listings. Accounts with active rental contracts, open disputes, or held escrow deposits cannot be deleted until settled.",
+                    "This removes your profile, credentials, notifications, and inactive listings. Accounts with active rental contracts, open disputes, or held escrow deposits cannot be deleted until settled.",
                     fontSize = 12.sp,
                     color = TextMuted,
                     lineHeight = 17.sp

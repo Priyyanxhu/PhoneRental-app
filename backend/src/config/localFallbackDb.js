@@ -96,7 +96,7 @@ function executeLocalQuery(rawSql, params = []) {
       id: uuidv4(),
       user_id: user.id,
       title: 'Welcome to PhoneRent!',
-      body: 'Account created! Complete KYC verification to start renting or hosting smartphones.',
+      body: 'Account created! Start renting or listing smartphones right away.',
       type: 'system',
       read_at: null,
       created_at: now,

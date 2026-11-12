@@ -80,13 +80,9 @@ function authorize(...roles) {
   };
 }
 
-async function requireKycVerified(req, res, next) {
-  const { rows } = await pool.query('SELECT kyc_status FROM users WHERE id = $1', [req.user.id]);
-  if (!rows.length) return res.status(404).json({ error: 'User not found' });
-  if (rows[0].kyc_status !== 'verified') {
-    return res.status(403).json({ error: 'KYC verification required' });
-  }
-  next();
+function requireKycVerified(req, res, next) {
+  // KYC verification disabled for now; keep middleware export as pass-through.
+  return next();
 }
 
 async function requireBoxVerification(req, res, next) {

@@ -16,7 +16,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.phonerental.app.ui.screens.auth.KycScreen
 import com.phonerental.app.ui.screens.auth.LoginScreen
 import com.phonerental.app.ui.screens.auth.RegisterScreen
 import com.phonerental.app.ui.screens.catalog.CatalogSearchScreen
@@ -42,7 +41,6 @@ import com.phonerental.app.viewmodel.AuthViewModel
 object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
-    const val KYC = "kyc"
     const val BROWSE = "browse"
     const val CATALOG = "catalog"
     const val CREATE_LISTING = "create_listing"
@@ -136,26 +134,12 @@ fun AppNavHost(
         composable(Routes.REGISTER) {
             RegisterScreen(
                 onRegistered = {
-                    navController.navigate(Routes.KYC) {
+                    navController.navigate(Routes.BROWSE) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
                 },
                 onGoLogin = { navController.popBackStack(Routes.LOGIN, inclusive = false) },
                 onContinueDemo = {
-                    navController.navigate(Routes.BROWSE) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
-                    }
-                }
-            )
-        }
-        composable(Routes.KYC) {
-            KycScreen(
-                onBack = {
-                    if (!navController.popBackStack()) {
-                        navController.navigate(Routes.BROWSE) { popUpTo(Routes.LOGIN) { inclusive = true } }
-                    }
-                },
-                onDone = {
                     navController.navigate(Routes.BROWSE) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }

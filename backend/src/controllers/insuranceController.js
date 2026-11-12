@@ -1,7 +1,5 @@
 const { pool } = require('../config/db');
 const { body, validationResult } = require('express-validator');
-const { authenticate, requireKycVerified } = require('../middleware/auth');
-const asyncHandler = require('../middleware/asyncHandler');
 
 const insuranceValidation = [
   body('covered').isBoolean(),
