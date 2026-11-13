@@ -3,6 +3,7 @@ package com.phonerental.app.ui.screens.selection
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,11 +29,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -54,13 +53,13 @@ fun OppoModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 5 Oppo models with authentic front-facing device photos
+    // Exactly 5 Oppo models matching the Stitch UI specification
     val oppoModels = remember {
         listOf(
             OppoModelCardItem(
                 id = "fx8pro",
                 name = "Oppo Find X8 Pro",
-                imageRes = R.drawable.phone_oppo,
+                imageRes = R.drawable.phone_oppo_findx8_pro,
                 listingId = "demo-2026-fx8pro"
             ),
             OppoModelCardItem(
@@ -84,7 +83,7 @@ fun OppoModelsScreen(
             OppoModelCardItem(
                 id = "fn3flip",
                 name = "Oppo Find N3 Flip",
-                imageRes = R.drawable.phone_flip,
+                imageRes = R.drawable.phone_oppo_findn3flip,
                 listingId = "demo-oppo-findn3flip"
             )
         )
@@ -102,21 +101,26 @@ fun OppoModelsScreen(
     Scaffold(
         topBar = {
             Surface(
-                color = SurfaceWhite,
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                color = Color(0xFFF9F8FE), // Matching Stitch subtle light lavender background
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Left: Back button + OPPO Green Badge + Title & Subtitle
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(36.dp)
+                        ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
@@ -125,12 +129,12 @@ fun OppoModelsScreen(
                             )
                         }
 
-                        // OPPO Green Badge
+                        // OPPO Forest Green Badge
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF008940)),
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF006837)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -142,8 +146,6 @@ fun OppoModelsScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(10.dp))
-
                         Column {
                             Text(
                                 text = "OPPO",
@@ -153,18 +155,21 @@ fun OppoModelsScreen(
                             )
                             Text(
                                 text = "Hasselblad & AI Imaging",
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Normal,
                                 color = Color(0xFF64748B)
                             )
                         }
                     }
 
-                    // Right: Notification Bell + Dark Green User Avatar
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Right: Notification Bell + Solid Forest Green User Avatar
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         IconButton(
                             onClick = onNotifications,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 Icons.Outlined.Notifications,
@@ -174,13 +179,11 @@ fun OppoModelsScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(4.dp))
-
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF047857))
+                                .background(Color(0xFF006837))
                                 .clickable { onProfile() },
                             contentAlignment = Alignment.Center
                         ) {
@@ -201,14 +204,14 @@ fun OppoModelsScreen(
                 onNavigate = onNavigate
             )
         },
-        containerColor = LightBg
+        containerColor = Color(0xFFF9F8FE) // Matching Stitch soft background
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Structured Search & Filter Bar (Matching Stitch UI)
             item {
@@ -234,7 +237,7 @@ fun OppoModelsScreen(
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = "Search",
-                            tint = Color(0xFF94A3B8),
+                            tint = Color(0xFF64748B),
                             modifier = Modifier.size(20.dp)
                         )
                     },
@@ -264,7 +267,7 @@ fun OppoModelsScreen(
                                 Icon(
                                     Icons.Outlined.Tune,
                                     contentDescription = "Filter",
-                                    tint = Color(0xFF059669),
+                                    tint = Color(0xFF00783E), // Green filter icon matching Stitch UI
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -279,31 +282,70 @@ fun OppoModelsScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceWhite,
                         unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = Color(0xFFCBD5E1),
+                        focusedBorderColor = Color(0xFF00783E),
                         unfocusedBorderColor = Color(0xFFE2E8F0)
                     )
                 )
             }
 
             // 2. 2-Column Grid of 5 Oppo Models
-            items(filteredModels.chunked(2)) { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    OppoModelCard(
-                        model = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
+            if (filteredModels.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "No Oppo phones found",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Try searching for Find X8, Reno 13, or N3 Flip",
+                                fontSize = 13.sp,
+                                color = Color(0xFF64748B),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(filteredModels.chunked(2)) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OppoModelCard(
-                            model = pair[1],
+                            model = pair[0],
                             modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
+                            onClick = { onModelClick(pair[0].listingId) }
                         )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                        if (pair.size > 1) {
+                            OppoModelCard(
+                                model = pair[1],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onModelClick(pair[1].listingId) }
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -323,20 +365,21 @@ private fun OppoModelCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = SurfaceWhite,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        border = BorderStroke(1.dp, Color(0xFFEDEEF6)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Soft Light Container with real Oppo front-facing device photo
+            // Inner Box with real studio phone photo matching Stitch UI
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .border(1.dp, Color(0xFFEAEFF7), RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -344,23 +387,38 @@ private fun OppoModelCard(
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
-                    contentScale = ContentScale.Fit
+                        .clip(RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Crop
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = model.name,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(2.dp))
         }
     }
 }
 
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun PreviewOppoModelsScreen() {
+    PhoneRentalTheme {
+        OppoModelsScreen(
+            onBack = {},
+            onModelClick = {},
+            onNotifications = {},
+            onProfile = {},
+            onNavigate = {}
+        )
+    }
+}

@@ -28,11 +28,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -54,32 +52,32 @@ fun OnePlusModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 6 OnePlus models with authentic front-facing device photos
+    // Exactly 6 OnePlus models matching the Stitch UI specification
     val onePlusModels = remember {
         listOf(
             OnePlusModelCardItem(
                 id = "opopen",
                 name = "OnePlus Open",
-                imageRes = R.drawable.phone_foldable,
+                imageRes = R.drawable.phone_oneplus_open,
                 listingId = "demo-2026-opopenapex"
             ),
             OnePlusModelCardItem(
-                id = "op13",
-                name = "OnePlus 13",
-                imageRes = R.drawable.phone_oneplus,
+                id = "op12",
+                name = "OnePlus 12",
+                imageRes = R.drawable.phone_oneplus_12,
                 listingId = "demo-2026-op13"
-            ),
-            OnePlusModelCardItem(
-                id = "op13r",
-                name = "OnePlus 13R",
-                imageRes = R.drawable.phone_oneplus13r,
-                listingId = "demo-2026-op13r"
             ),
             OnePlusModelCardItem(
                 id = "op12r",
                 name = "OnePlus 12R",
-                imageRes = R.drawable.phone_oneplus12r,
+                imageRes = R.drawable.phone_oneplus_12r,
                 listingId = "demo-oneplus-12r"
+            ),
+            OnePlusModelCardItem(
+                id = "op11r",
+                name = "OnePlus 11R",
+                imageRes = R.drawable.phone_oneplus_11r,
+                listingId = "demo-2026-op13r"
             ),
             OnePlusModelCardItem(
                 id = "opnord4",
@@ -108,25 +106,27 @@ fun OnePlusModelsScreen(
     Scaffold(
         topBar = {
             Surface(
-                color = SurfaceWhite,
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                color = Color(0xFFF9FAFC),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Left: Rounded back button + 1+ Red Badge + Title & Subtitle
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                                 .background(SurfaceWhite)
                                 .clickable { onBack() },
                             contentAlignment = Alignment.Center
@@ -135,11 +135,9 @@ fun OnePlusModelsScreen(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
                                 tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
 
                         // OnePlus 1+ Red Badge
                         Box(
@@ -157,8 +155,6 @@ fun OnePlusModelsScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(10.dp))
-
                         Column {
                             Text(
                                 text = "OnePlus",
@@ -168,7 +164,7 @@ fun OnePlusModelsScreen(
                             )
                             Text(
                                 text = "Never Settle Catalog",
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Normal,
                                 color = Color(0xFF64748B)
                             )
@@ -176,12 +172,15 @@ fun OnePlusModelsScreen(
                     }
 
                     // Right: Notifications Button + "JD" Avatar Pill
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                                 .background(SurfaceWhite)
                                 .clickable { onNotifications() },
                             contentAlignment = Alignment.Center
@@ -189,7 +188,7 @@ fun OnePlusModelsScreen(
                             Icon(
                                 Icons.Outlined.Notifications,
                                 contentDescription = "Notifications",
-                                tint = Color(0xFF0F172A),
+                                tint = Color(0xFF475569),
                                 modifier = Modifier.size(20.dp)
                             )
                             // Notification indicator dot
@@ -197,25 +196,24 @@ fun OnePlusModelsScreen(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .align(Alignment.TopEnd)
-                                    .offset(x = (-6).dp, y = 6.dp)
+                                    .offset(x = (-5).dp, y = 5.dp)
                                     .clip(CircleShape)
-                                    .background(SuccessGreen)
+                                    .background(Color(0xFF10B981))
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
-
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(36.dp)
                                 .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
                                 .background(Color(0xFFDCFCE7))
                                 .clickable { onProfile() },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "JD",
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF166534)
                             )
@@ -230,14 +228,14 @@ fun OnePlusModelsScreen(
                 onNavigate = onNavigate
             )
         },
-        containerColor = LightBg
+        containerColor = Color(0xFFF9FAFC)
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Structured Search & Filter Bar (Matching Stitch UI)
             item {
@@ -246,7 +244,7 @@ fun OnePlusModelsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search OnePlus model, series, specs...",
+                            text = "Search OnePlus model, series, specs..",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8),
@@ -288,7 +286,7 @@ fun OnePlusModelsScreen(
                             }
                             Box(
                                 modifier = Modifier
-                                    .height(20.dp)
+                                    .height(18.dp)
                                     .width(1.dp)
                                     .background(Color(0xFFE2E8F0))
                             )
@@ -322,24 +320,63 @@ fun OnePlusModelsScreen(
             }
 
             // 2. 2-Column Grid of 6 OnePlus Models
-            items(filteredModels.chunked(2)) { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    OnePlusModelCard(
-                        model = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
+            if (filteredModels.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "No OnePlus phones found",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Try searching for Open, 12, 12R, or Nord",
+                                fontSize = 13.sp,
+                                color = Color(0xFF64748B),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(filteredModels.chunked(2)) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                         OnePlusModelCard(
-                            model = pair[1],
+                            model = pair[0],
                             modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
+                            onClick = { onModelClick(pair[0].listingId) }
                         )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                        if (pair.size > 1) {
+                            OnePlusModelCard(
+                                model = pair[1],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onModelClick(pair[1].listingId) }
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -357,22 +394,23 @@ private fun OnePlusModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = SurfaceWhite,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        border = BorderStroke(1.dp, Color(0xFFEDEEF6)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Soft Light Container with real OnePlus front-facing device photo
+            // Inner container with real OnePlus studio phone photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .border(1.dp, Color(0xFFEAEFF7), RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -380,8 +418,8 @@ private fun OnePlusModelCard(
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
-                    contentScale = ContentScale.Fit
+                        .clip(RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Crop
                 )
             }
 
@@ -393,10 +431,25 @@ private fun OnePlusModelCard(
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(2.dp))
         }
     }
 }
 
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun PreviewOnePlusModelsScreen() {
+    PhoneRentalTheme {
+        OnePlusModelsScreen(
+            onBack = {},
+            onModelClick = {},
+            onNotifications = {},
+            onProfile = {},
+            onNavigate = {}
+        )
+    }
+}

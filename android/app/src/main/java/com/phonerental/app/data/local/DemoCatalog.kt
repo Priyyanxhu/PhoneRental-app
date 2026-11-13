@@ -1514,11 +1514,14 @@ object DemoCatalog {
             s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
 
             // OnePlus Lineup
+            (s.contains("oneplus") && s.contains("open")) || s.contains("open apex") -> R.drawable.phone_oneplus_open
             s.contains("13r") -> R.drawable.phone_oneplus13r
-            s.contains("12r") -> R.drawable.phone_oneplus12r
+            s.contains("12r") -> R.drawable.phone_oneplus_12r
+            s.contains("11r") -> R.drawable.phone_oneplus_11r
+            s.contains("oneplus 12") -> R.drawable.phone_oneplus_12
             s.contains("nord 4") -> R.drawable.phone_oneplus_nord4
             s.contains("nord ce") -> R.drawable.phone_oneplus_nordce4
-            s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus
+            s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus_12
 
             // Xiaomi & Redmi Lineup
             s.contains("redmi") || s.contains("note") -> R.drawable.phone_redmi_note
@@ -1536,9 +1539,10 @@ object DemoCatalog {
             // Oppo Lineup
             s.contains("reno 13") -> R.drawable.phone_oppo_reno13pro
             s.contains("reno 12") -> R.drawable.phone_oppo_reno12pro
-            s.contains("find x8 pro") -> R.drawable.phone_oppo
+            s.contains("find x8 pro") -> R.drawable.phone_oppo_findx8_pro
             s.contains("find x8") -> R.drawable.phone_oppo_findx8
-            s.contains("oppo") || s.contains("reno") || s.contains("find") -> R.drawable.phone_oppo
+            s.contains("n3 flip") || s.contains("find n3") || (s.contains("oppo") && s.contains("flip")) -> R.drawable.phone_oppo_findn3flip
+            s.contains("oppo") || s.contains("reno") || s.contains("find") -> R.drawable.phone_oppo_findx8_pro
 
             // Realme Lineup
             s.contains("gt 7 pro") -> R.drawable.phone_realme
