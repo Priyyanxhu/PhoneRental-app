@@ -26,9 +26,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
@@ -325,7 +328,7 @@ private fun OppoModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Soft Light Container with Oppo Device Image
+            // Soft Light Container with real Oppo Device Image & fallback
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -334,12 +337,23 @@ private fun OppoModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val context = LocalContext.current
+                val fallbackRes = if (model.name.contains("Flip", ignoreCase = true)) {
+                    R.drawable.phone_flip
+                } else {
+                    R.drawable.phone_oppo
+                }
                 AsyncImage(
-                    model = model.imageUrl,
+                    model = ImageRequest.Builder(context)
+                        .data(model.imageUrl.ifBlank { fallbackRes })
+                        .crossfade(true)
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
+                        .padding(10.dp),
                     contentScale = ContentScale.Fit
                 )
             }

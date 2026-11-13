@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.local.DemoDevice
@@ -536,13 +538,19 @@ fun SelectBrandScreen(
                                         modifier = Modifier.padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        val fallbackRes = DemoCatalog.getLocalDrawableRes(device.brand, device.model)
                                         AsyncImage(
-                                            model = device.imageUrl,
+                                            model = ImageRequest.Builder(LocalContext.current)
+                                                .data(device.imageUrl.ifBlank { fallbackRes })
+                                                .crossfade(true)
+                                                .placeholder(fallbackRes)
+                                                .error(fallbackRes)
+                                                .build(),
                                             contentDescription = device.model,
                                             modifier = Modifier
                                                 .size(44.dp)
                                                 .clip(RoundedCornerShape(8.dp)),
-                                            contentScale = ContentScale.Crop
+                                            contentScale = ContentScale.Fit
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Column(modifier = Modifier.weight(1f)) {

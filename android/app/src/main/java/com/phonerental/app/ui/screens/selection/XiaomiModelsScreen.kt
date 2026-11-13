@@ -27,8 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
@@ -36,8 +39,7 @@ data class XiaomiModelCardItem(
     val id: String,
     val name: String,
     val imageUrl: String,
-    val listingId: String,
-    val showImgPlaceholder: Boolean = false
+    val listingId: String
 )
 
 @Composable
@@ -57,43 +59,37 @@ fun XiaomiModelsScreen(
                 id = "mi15p",
                 name = "Xiaomi 15 Pro",
                 imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop",
-                listingId = "demo-2026-mi15p",
-                showImgPlaceholder = false
+                listingId = "demo-2026-mi15p"
             ),
             XiaomiModelCardItem(
                 id = "xm15",
                 name = "Xiaomi 15",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                listingId = "demo-2026-xm15",
-                showImgPlaceholder = false
+                listingId = "demo-2026-xm15"
             ),
             XiaomiModelCardItem(
                 id = "mi14u",
                 name = "Xiaomi 14 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                listingId = "demo-xiaomi-14u",
-                showImgPlaceholder = true
+                listingId = "demo-xiaomi-14u"
             ),
             XiaomiModelCardItem(
                 id = "mi14",
                 name = "Xiaomi 14",
                 imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=600&auto=format&fit=crop",
-                listingId = "demo-xiaomi-14",
-                showImgPlaceholder = true
+                listingId = "demo-xiaomi-14"
             ),
             XiaomiModelCardItem(
                 id = "mi14civi",
                 name = "Xiaomi 14 Civi",
                 imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=600&auto=format&fit=crop",
-                listingId = "demo-xiaomi-14civi",
-                showImgPlaceholder = true
+                listingId = "demo-xiaomi-14civi"
             ),
             XiaomiModelCardItem(
                 id = "rn14p",
                 name = "Redmi Note 14 Pro+",
                 imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&auto=format&fit=crop",
-                listingId = "demo-redmi-note14p",
-                showImgPlaceholder = false
+                listingId = "demo-redmi-note14p"
             )
         )
     }
@@ -337,32 +333,29 @@ private fun XiaomiModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Rounded Image Box (showing photo or "img" placeholder styled after Stitch design)
+            // Rounded Image Box with real Xiaomi device photo & hardware fallback
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (model.showImgPlaceholder) Color(0xFFE2E8F0) else Color(0xFFF8FAFC)),
+                    .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                if (model.showImgPlaceholder) {
-                    Text(
-                        text = "img",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = Color(0xFF64748B)
-                    )
-                } else {
-                    AsyncImage(
-                        model = model.imageUrl,
-                        contentDescription = model.name,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                }
+                val context = LocalContext.current
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(model.imageUrl.ifBlank { R.drawable.phone_xiaomi })
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_xiaomi)
+                        .error(R.drawable.phone_xiaomi)
+                        .build(),
+                    contentDescription = model.name,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp),
+                    contentScale = ContentScale.Fit
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))

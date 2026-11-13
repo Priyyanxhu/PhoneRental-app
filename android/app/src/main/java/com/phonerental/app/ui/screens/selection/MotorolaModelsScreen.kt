@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -28,12 +30,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
 data class MotorolaModelCardItem(
     val id: String,
     val name: String,
+    val imageUrl: String = "",
+    val imageRes: Int = R.drawable.phone_motorola,
     val listingId: String
 )
 
@@ -53,21 +60,29 @@ fun MotorolaModelsScreen(
             MotorolaModelCardItem(
                 id = "razr50u",
                 name = "Motorola Razr 50 Ultra",
+                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_flip,
                 listingId = "demo-2026-motour50"
             ),
             MotorolaModelCardItem(
                 id = "razr50",
                 name = "Motorola Razr 50",
+                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_flip,
                 listingId = "demo-2026-rzr50"
             ),
             MotorolaModelCardItem(
                 id = "edge50u",
                 name = "Motorola Edge 50 Ultra",
+                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_motorola,
                 listingId = "demo-2026-edge50u"
             ),
             MotorolaModelCardItem(
                 id = "edge50p",
                 name = "Motorola Edge 50 Pro",
+                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_motorola,
                 listingId = "demo-2026-edge50p"
             )
         )
@@ -345,21 +360,28 @@ private fun MotorolaModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box (with "img" placeholder matching Stitch design)
+            // Square Image Box with real Motorola device photo & hardware fallback
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFCBD5E1)),
+                    .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "img",
-                    fontSize = 13.5.sp,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Normal,
-                    color = Color(0xFF334155)
+                val context = LocalContext.current
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(model.imageUrl.ifBlank { model.imageRes })
+                        .crossfade(true)
+                        .placeholder(model.imageRes)
+                        .error(model.imageRes)
+                        .build(),
+                    contentDescription = model.name,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp),
+                    contentScale = ContentScale.Fit
                 )
             }
 

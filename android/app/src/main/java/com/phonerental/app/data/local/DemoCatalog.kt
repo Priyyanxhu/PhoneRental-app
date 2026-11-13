@@ -1454,10 +1454,20 @@ object DemoCatalog {
                 "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
             m.contains("x200") || b.contains("vivo") ->
                 "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
-            m.contains("iqoo") ->
+            m.contains("iqoo") || b.contains("iqoo") ->
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            m.contains("realme") || m.contains("gt") ->
+            m.contains("realme") || m.contains("gt") || b.contains("realme") ->
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            m.contains("motorola") || m.contains("moto") || m.contains("edge") || b.contains("motorola") ->
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            m.contains("oppo") || m.contains("reno") || b.contains("oppo") ->
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            m.contains("xiaomi") || m.contains("redmi") || b.contains("xiaomi") ->
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            m.contains("nothing") || b.contains("nothing") ->
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            m.contains("rog") || b.contains("asus") ->
+                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
             else ->
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
         }
