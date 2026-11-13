@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.listing
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,12 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.remote.dto.CreateListingRequest
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
@@ -185,7 +189,12 @@ fun CreateListingScreen(
                                             .background(SurfaceWhite),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                                        Image(
+                                            painter = painterResource(id = DemoCatalog.getLocalDrawableRes(brand, model)),
+                                            contentDescription = "$brand $model",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.padding(3.dp)
+                                        )
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {

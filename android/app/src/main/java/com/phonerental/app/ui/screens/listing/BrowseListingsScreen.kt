@@ -450,19 +450,22 @@ fun BrowseListingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         RentalCategoryCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(185.dp),
                             title = "Phone",
                             subtitle = "Rent latest smartphones, iPhones & Androids.",
-                            imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&auto=format&fit=crop&q=80",
-                            imageRes = R.drawable.phone_apple,
+                            imageRes = R.drawable.category_phone,
                             iconFallback = Icons.Outlined.Smartphone,
                             onClick = { onPhoneSelection() }
                         )
                         RentalCategoryCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(185.dp),
                             title = "Tablet",
                             subtitle = "iPads, Android tablets & stylus accessories.",
-                            imageUrl = "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=400&auto=format&fit=crop&q=80",
+                            imageRes = R.drawable.category_tablet,
                             iconFallback = Icons.Outlined.TabletMac,
                             onClick = { showTabletDialog = true }
                         )
@@ -472,18 +475,22 @@ fun BrowseListingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         RentalCategoryCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(185.dp),
                             title = "Laptop",
                             subtitle = "MacBooks, high-end gaming & work laptops.",
-                            imageUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop&q=80",
+                            imageRes = R.drawable.category_laptop,
                             iconFallback = Icons.Outlined.LaptopMac,
                             onClick = { showLaptopDialog = true }
                         )
                         RentalCategoryCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(185.dp),
                             title = "Delivery Tracking",
                             subtitle = "Track active rental dispatch & doorstep returns.",
-                            imageUrl = "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=400&auto=format&fit=crop&q=80",
+                            imageRes = R.drawable.category_delivery,
                             iconFallback = Icons.Outlined.LocalShipping,
                             onClick = { onTrackDelivery() }
                         )
@@ -491,351 +498,51 @@ fun BrowseListingsScreen(
                 }
             }
 
-            // 4. INTERACTIVE "RENT TO COMPANY VS SELL" VALUATION CALCULATOR
-            item {
-                Surface(
-                    color = SurfaceWhite,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, BorderLight),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(SoftBluePill),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Shield,
-                                        contentDescription = null,
-                                        tint = SoftBlueText,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        "Rental Earnings Calculator",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextDark
-                                    )
-                                    Text(
-                                        "Estimate monthly passive income from your idle phone",
-                                        fontSize = 11.sp,
-                                        color = TextMuted
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Brand Selector
-                        Text("1. Select Brand", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                "Apple",
-                                "Samsung",
-                                "Google",
-                                "OnePlus",
-                                "Vivo & iQOO",
-                                "Oppo & Realme",
-                                "Xiaomi & Moto"
-                            ).forEach { brand ->
-                                val selected = calcBrand == brand
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) NavyBlue else SoftBluePill,
-                                    border = BorderStroke(1.dp, if (selected) NavyBlue else BorderLight),
-                                    modifier = Modifier.clickable {
-                                        calcBrand = brand
-                                        calcModel = modelsMap[brand]?.firstOrNull() ?: "Standard"
-                                    }
-                                ) {
-                                    Text(
-                                        brand,
-                                        color = if (selected) SurfaceWhite else TextDark,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Model Selector
-                            Text(
-                                "2. Select Model",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextDark
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                (modelsMap[calcBrand] ?: emptyList()).forEach { model ->
-                                    val selected = calcModel == model
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (selected) SoftBlueText else SurfaceWhite,
-                                        border = BorderStroke(1.dp, if (selected) SoftBlueText else BorderLight),
-                                        modifier = Modifier.clickable { calcModel = model }
-                                    ) {
-                                        Text(
-                                            model,
-                                            color = if (selected) SurfaceWhite else TextDark,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Condition Selector
-                            Text(
-                                "3. Phone Condition",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextDark
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf("Flawless (Grade A)", "Good (Minor wear)", "Fair").forEach { condition ->
-                                    val selected = calcCondition == condition
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (selected) NavyDark else SurfaceWhite,
-                                        border = BorderStroke(1.dp, if (selected) NavyDark else BorderLight),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clickable { calcCondition = condition }
-                                    ) {
-                                        Text(
-                                            condition.substringBefore(" ("),
-                                            color = if (selected) SurfaceWhite else TextDark,
-                                            fontSize = 11.sp,
-                                            textAlign = TextAlign.Center,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                            modifier = Modifier.padding(vertical = 7.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            // Rental Payout Card
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = SuccessBadgeBg,
-                                border = BorderStroke(1.5.dp, SuccessGreen),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showRentToCompanyDialog = true }
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            "RENT PHONE TO US",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = DarkGreenText
-                                        )
-                                        Surface(
-                                            color = DarkGreenPill,
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) {
-                                            Text(
-                                                "GUARANTEED PAYOUT",
-                                                fontSize = 8.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = SurfaceWhite,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Bottom
-                                    ) {
-                                        Column {
-                                            Text(
-                                                "₹$monthlyRentPayout",
-                                                fontSize = 22.sp,
-                                                fontWeight = FontWeight.Black,
-                                                color = DarkGreenText
-                                            )
-                                            Text("/ month passive income", fontSize = 11.sp, color = DarkGreenText)
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                "₹${monthlyRentPayout * 12}/yr • You retain 100% ownership",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = TextDark
-                                            )
-                                        }
-                                        Button(
-                                            onClick = { showRentToCompanyDialog = true },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                        ) {
-                                            Text(
-                                                "Rent to Us",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = SurfaceWhite
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-            // 4. Category Filter Chips
+            // 4. Dynamic Search Results (Matching Stitch UI search)
+            if (searchQuery.isNotBlank()) {
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        categories.forEach { category ->
-                            val isSelected = category == selectedCategory
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (isSelected) NavyBlue else SurfaceWhite,
-                                border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
-                                modifier = Modifier.clickable { selectedCategory = category }
-                            ) {
-                                Text(
-                                    category,
-                                    color = if (isSelected) SurfaceWhite else TextDark,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = "Search Results (${displayDevices.size} phones found)",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A),
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
 
-                // 5. Section Title: Clean Header without "10 near you" or "sort low deposit"
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (searchQuery.isNotEmpty()) "Search Results" else "Available Rental Phones",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                    }
-                }
-
-                // 6. Device Listings or Empty State
-                if (state.loading && state.listings.isEmpty()) {
-                    item { LoadingBox() }
-                } else if (displayDevices.isEmpty()) {
+                if (displayDevices.isEmpty()) {
                     item {
                         Surface(
+                            shape = RoundedCornerShape(16.dp),
                             color = SurfaceWhite,
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, BorderLight),
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 20.dp)
+                                .padding(vertical = 12.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(28.dp),
+                                modifier = Modifier.padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(60.dp)
-                                        .clip(CircleShape)
-                                        .background(SoftBluePill),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.SearchOff,
-                                        contentDescription = null,
-                                        tint = NavyBlue,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(14.dp))
-                                Text(
-                                    "No devices found",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
+                                Icon(
+                                    Icons.Outlined.SearchOff,
+                                    contentDescription = null,
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(36.dp)
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Text(
-                                    if (searchQuery.isNotEmpty())
-                                        "No smartphones match \"$searchQuery\". Try checking for typos or searching by brand."
-                                    else
-                                        "No devices available under \"$selectedCategory\".",
+                                    "No phones found",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    "No smartphones match \"$searchQuery\". Try checking the spelling or search by brand.",
                                     fontSize = 12.sp,
-                                    color = TextMuted,
+                                    color = Color(0xFF64748B),
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(
-                                    onClick = {
-                                        searchQuery = ""
-                                        selectedCategory = "All Devices"
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = NavyBlue,
-                                        contentColor = SurfaceWhite
-                                    )
-                                ) {
-                                    Text("Clear Search & Filters", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                }
                             }
                         }
                     }
@@ -860,6 +567,7 @@ fun BrowseListingsScreen(
                     }
                 }
             }
+
         }
 
         // DIALOG 1: GIVE PHONE ON RENT TO COMPANY / OWNER
@@ -990,6 +698,8 @@ fun BrowseListingsScreen(
             }
         }
     }
+}
+
 
     // STITCH 2x2 RENTAL CATEGORY CARD COMPONENT
     @Composable
@@ -1002,8 +712,6 @@ fun BrowseListingsScreen(
         iconFallback: ImageVector,
         onClick: () -> Unit
     ) {
-        var imageLoadFailed by remember { mutableStateOf(false) }
-
         Surface(
             modifier = modifier
                 .fillMaxWidth()
@@ -1014,74 +722,52 @@ fun BrowseListingsScreen(
             shadowElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier.padding(14.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
-                // Top Image / Icon Container (matching Stitch UI card layout)
+                // Top 72.dp Image / Icon Container (Matching Stitch UI)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFFF8FAFC)),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (imageLoadFailed || (imageUrl.isNullOrBlank() && imageRes == null)) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFE2E8F0)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                iconFallback,
-                                contentDescription = title,
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    } else if (imageRes != null) {
+                    if (imageRes != null) {
                         Image(
                             painter = painterResource(id = imageRes),
                             contentDescription = title,
                             modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(6.dp),
-                            contentScale = ContentScale.Fit
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(14.dp)),
+                            contentScale = ContentScale.Crop
                         )
-                    } else {
+                    } else if (!imageUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(imageUrl)
                                 .crossfade(true)
-                                .listener(
-                                    onError = { _, _ ->
-                                        if (imageRes == null) {
-                                            imageLoadFailed = true
-                                        }
-                                    }
-                                )
-                                .apply {
-                                    imageRes?.let { resId ->
-                                        placeholder(resId)
-                                        error(resId)
-                                    }
-                                }
                                 .build(),
                             contentDescription = title,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(4.dp),
-                            contentScale = ContentScale.Fit
+                                .clip(RoundedCornerShape(14.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            iconFallback,
+                            contentDescription = title,
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A),
                     maxLines = 1,
@@ -1092,16 +778,17 @@ fun BrowseListingsScreen(
 
                 Text(
                     text = subtitle,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Normal,
                     color = Color(0xFF64748B),
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
     }
+
 
     // CASHIFY SERVICE PILL COMPONENT
     @Composable
@@ -1707,4 +1394,5 @@ fun BrowseListingsScreen(
             }
         }
     }
+
 
