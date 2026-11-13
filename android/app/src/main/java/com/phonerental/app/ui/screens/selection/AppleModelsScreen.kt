@@ -419,7 +419,7 @@ private fun AppleModelCard(
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
+                        .padding(6.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -430,11 +430,11 @@ private fun AppleModelCard(
             // text-xs font-bold text-slate-900 leading-snug
             Text(
                 text = model.name,
-                fontSize = 12.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                lineHeight = 16.sp,
+                lineHeight = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
