@@ -74,6 +74,7 @@ fun SelectBrandScreen(
     onXiaomiClick: () -> Unit = {},
     onOppoClick: () -> Unit = {},
     onRealmeClick: () -> Unit = {},
+    onMotorolaClick: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
     onProfile: () -> Unit = {},
@@ -316,6 +317,7 @@ fun SelectBrandScreen(
                                 "xiaomi" -> onXiaomiClick()
                                 "oppo" -> onOppoClick()
                                 "realme" -> onRealmeClick()
+                                "motorola" -> onMotorolaClick()
                                 else -> selectedBrandForDialog = pair[0]
                             }
                         }
@@ -331,6 +333,7 @@ fun SelectBrandScreen(
                                     "xiaomi" -> onXiaomiClick()
                                     "oppo" -> onOppoClick()
                                     "realme" -> onRealmeClick()
+                                    "motorola" -> onMotorolaClick()
                                     else -> selectedBrandForDialog = pair[1]
                                 }
                             }

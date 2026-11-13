@@ -66,6 +66,7 @@ object Routes {
     const val XIAOMI_MODELS = "xiaomi_models"
     const val OPPO_MODELS = "oppo_models"
     const val REALME_MODELS = "realme_models"
+    const val MOTOROLA_MODELS = "motorola_models"
 
     fun deliveryTracking(waybill: String = "DLHV893472195", model: String = "Galaxy S25 Ultra", pincode: String = "400050") =
         "delivery_tracking?waybill=${Uri.encode(waybill)}&model=${Uri.encode(model)}&pincode=${Uri.encode(pincode)}"
@@ -341,6 +342,7 @@ fun AppNavHost(
                 onXiaomiClick = { navController.navigate(Routes.XIAOMI_MODELS) },
                 onOppoClick = { navController.navigate(Routes.OPPO_MODELS) },
                 onRealmeClick = { navController.navigate(Routes.REALME_MODELS) },
+                onMotorolaClick = { navController.navigate(Routes.MOTOROLA_MODELS) },
                 onListingClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onProfile = { navController.navigate(Routes.PROFILE) },
@@ -385,6 +387,15 @@ fun AppNavHost(
         }
         composable(Routes.REALME_MODELS) {
             com.phonerental.app.ui.screens.selection.RealmeModelsScreen(
+                onBack = { navController.popBackStack() },
+                onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.MOTOROLA_MODELS) {
+            com.phonerental.app.ui.screens.selection.MotorolaModelsScreen(
                 onBack = { navController.popBackStack() },
                 onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
