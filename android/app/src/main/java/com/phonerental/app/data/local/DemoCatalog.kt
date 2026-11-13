@@ -916,6 +916,87 @@ object DemoCatalog {
             camera = "50MP Triple Hasselblad • 5630mAh Battery"
         ),
 
+        // Oppo Reno 13 Pro (2026 Launch)
+        DemoDevice(
+            id = "demo-oppo-reno13p",
+            title = "Oppo Reno 13 Pro • 256 GB",
+            brand = "Oppo",
+            model = "Oppo Reno 13 Pro",
+            color = "Midnight Black • ₹49,999 Retail",
+            condition = "2026 Launch • AI Portrait Studio",
+            lender = "Gaurav S.",
+            rating = "4.8",
+            rentalsCount = "26 rentals",
+            distance = "Andheri (2.8 km)",
+            rent = 1650.0,
+            originalRent = 2400.0,
+            discount = "31% Auto-Discount",
+            deposit = 3300.0,
+            audit = "AUDIT #RN13P",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 8350",
+            camera = "50MP Sony LYT-600 OIS + 50MP 3.5x Periscope"
+        ),
+
+        // Oppo Reno 12 Pro
+        DemoDevice(
+            id = "demo-oppo-reno12p",
+            title = "Oppo Reno 12 Pro • 256 GB",
+            brand = "Oppo",
+            model = "Oppo Reno 12 Pro",
+            color = "Sunset Gold • ₹36,999 Retail",
+            condition = "AI Eraser 2.0 • 50MP Telephoto",
+            lender = "Pooja D.",
+            rating = "4.7",
+            rentalsCount = "34 rentals",
+            distance = "Bandra (1.9 km)",
+            rent = 1350.0,
+            originalRent = 1950.0,
+            discount = "30% Auto-Discount",
+            deposit = 2700.0,
+            audit = "AUDIT #RN12P",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 36999.0,
+            launchYear = 2024,
+            processor = "MediaTek Dimensity 7300-Energy",
+            camera = "50MP Main OIS + 50MP 2x Telephoto"
+        ),
+
+        // Oppo Find N3 Flip (Hasselblad Foldable)
+        DemoDevice(
+            id = "demo-oppo-findn3flip",
+            title = "Oppo Find N3 Flip • 256 GB",
+            brand = "Oppo",
+            model = "Oppo Find N3 Flip",
+            color = "Cream Gold • ₹94,999 Retail",
+            condition = "Triple Hasselblad Camera • Zero Gap Fold",
+            lender = "Alok T.",
+            rating = "4.9",
+            rentalsCount = "41 rentals",
+            distance = "Juhu (2.5 km)",
+            rent = 2850.0,
+            originalRent = 4100.0,
+            discount = "30% Auto-Discount",
+            deposit = 5700.0,
+            audit = "AUDIT #N3FLIP",
+            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 94999.0,
+            launchYear = 2024,
+            processor = "MediaTek Dimensity 9200",
+            camera = "50MP Wide + 32MP 2x Telephoto + 48MP Ultra-wide"
+        ),
+
         // 26. Vivo X200 (2026 Zeiss Flagship)
         DemoDevice(
             id = "demo-2026-vx200",
