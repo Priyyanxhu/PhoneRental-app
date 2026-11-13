@@ -220,12 +220,12 @@ fun AppleModelsScreen(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8),
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     textStyle = TextStyle(
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF0F172A)
                     ),
@@ -280,7 +280,7 @@ fun AppleModelsScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     singleLine = true,
-                    maxLines = 2,
+                    maxLines = 1,
                     shape = RoundedCornerShape(26.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceWhite,

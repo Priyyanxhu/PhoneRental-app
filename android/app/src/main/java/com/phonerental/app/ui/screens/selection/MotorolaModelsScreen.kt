@@ -63,14 +63,14 @@ fun MotorolaModelsScreen(
                 id = "razr50u",
                 name = "Motorola Razr 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_flip,
+                imageRes = R.drawable.phone_moto_razr50u,
                 listingId = "demo-2026-motour50"
             ),
             MotorolaModelCardItem(
                 id = "razr50",
                 name = "Motorola Razr 50",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_flip,
+                imageRes = R.drawable.phone_moto_razr50,
                 listingId = "demo-2026-rzr50"
             ),
             MotorolaModelCardItem(
@@ -84,7 +84,7 @@ fun MotorolaModelsScreen(
                 id = "edge50p",
                 name = "Motorola Edge 50 Pro",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_motorola,
+                imageRes = R.drawable.phone_moto_edge50p,
                 listingId = "demo-2026-edge50p"
             )
         )
@@ -385,11 +385,11 @@ private fun MotorolaModelCard(
 
             Text(
                 text = model.name,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

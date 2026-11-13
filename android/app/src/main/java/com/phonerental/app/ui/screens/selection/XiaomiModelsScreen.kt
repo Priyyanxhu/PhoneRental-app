@@ -1,7 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -66,25 +66,25 @@ fun XiaomiModelsScreen(
             XiaomiModelCardItem(
                 id = "xm15",
                 name = "Xiaomi 15",
-                imageRes = R.drawable.phone_xiaomi,
+                imageRes = R.drawable.phone_xiaomi15,
                 listingId = "demo-2026-xm15"
             ),
             XiaomiModelCardItem(
                 id = "mi14u",
                 name = "Xiaomi 14 Ultra",
-                imageRes = R.drawable.phone_xiaomi,
+                imageRes = R.drawable.phone_xiaomi14u,
                 listingId = "demo-xiaomi-14u"
             ),
             XiaomiModelCardItem(
                 id = "mi14",
                 name = "Xiaomi 14",
-                imageRes = R.drawable.phone_xiaomi,
+                imageRes = R.drawable.phone_xiaomi14,
                 listingId = "demo-xiaomi-14"
             ),
             XiaomiModelCardItem(
                 id = "mi14civi",
                 name = "Xiaomi 14 Civi",
-                imageRes = R.drawable.phone_xiaomi,
+                imageRes = R.drawable.phone_xiaomi14civi,
                 listingId = "demo-xiaomi-14civi"
             ),
             XiaomiModelCardItem(
@@ -335,7 +335,7 @@ private fun XiaomiModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Rounded Image Box with real Xiaomi front-facing device photo
+            // Rounded Image Box with real Xiaomi device photo & hardware fallback
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -368,3 +368,4 @@ private fun XiaomiModelCard(
         }
     }
 }
+

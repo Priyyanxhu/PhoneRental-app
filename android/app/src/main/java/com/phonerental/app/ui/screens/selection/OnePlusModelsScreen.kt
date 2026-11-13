@@ -78,19 +78,19 @@ fun OnePlusModelsScreen(
             OnePlusModelCardItem(
                 id = "op12r",
                 name = "OnePlus 12R",
-                imageRes = R.drawable.phone_oneplus13r,
+                imageRes = R.drawable.phone_oneplus12r,
                 listingId = "demo-oneplus-12r"
             ),
             OnePlusModelCardItem(
                 id = "opnord4",
                 name = "OnePlus Nord 4",
-                imageRes = R.drawable.phone_oneplus,
+                imageRes = R.drawable.phone_oneplus_nord4,
                 listingId = "demo-oneplus-nord4"
             ),
             OnePlusModelCardItem(
                 id = "opnordce4",
                 name = "OnePlus Nord CE 4",
-                imageRes = R.drawable.phone_oneplus,
+                imageRes = R.drawable.phone_oneplus_nordce4,
                 listingId = "demo-oneplus-nordce4"
             )
         )

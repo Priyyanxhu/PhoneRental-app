@@ -67,19 +67,19 @@ fun RealmeModelsScreen(
             RealmeModelCardItem(
                 id = "gt6",
                 name = "Realme GT 6",
-                imageRes = R.drawable.phone_realme,
+                imageRes = R.drawable.phone_realme_gt6,
                 listingId = "demo-2026-gt6"
             ),
             RealmeModelCardItem(
                 id = "gt6t",
                 name = "Realme GT 6T",
-                imageRes = R.drawable.phone_realme,
+                imageRes = R.drawable.phone_realme_gt6t,
                 listingId = "demo-realme-gt6t"
             ),
             RealmeModelCardItem(
                 id = "14proplus",
                 name = "Realme 14 Pro+",
-                imageRes = R.drawable.phone_realme,
+                imageRes = R.drawable.phone_realme_14proplus,
                 listingId = "demo-realme-14proplus"
             )
         )
@@ -362,11 +362,11 @@ private fun RealmeModelCard(
 
             Text(
                 text = model.name,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

@@ -66,19 +66,19 @@ fun OppoModelsScreen(
             OppoModelCardItem(
                 id = "fx8",
                 name = "Oppo Find X8",
-                imageRes = R.drawable.phone_oppo,
+                imageRes = R.drawable.phone_oppo_findx8,
                 listingId = "demo-2026-fx8"
             ),
             OppoModelCardItem(
                 id = "rn13p",
                 name = "Oppo Reno 13 Pro",
-                imageRes = R.drawable.phone_oppo,
+                imageRes = R.drawable.phone_oppo_reno13pro,
                 listingId = "demo-oppo-reno13p"
             ),
             OppoModelCardItem(
                 id = "rn12p",
                 name = "Oppo Reno 12 Pro",
-                imageRes = R.drawable.phone_oppo,
+                imageRes = R.drawable.phone_oppo_reno12pro,
                 listingId = "demo-oppo-reno12p"
             ),
             OppoModelCardItem(

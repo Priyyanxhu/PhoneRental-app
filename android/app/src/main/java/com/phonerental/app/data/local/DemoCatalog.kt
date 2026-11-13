@@ -1440,34 +1440,49 @@ object DemoCatalog {
         return when {
             m.contains("16 pro") || m.contains("18 pro") ->
                 "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+
             m.contains("16") || m.contains("15") || b.contains("apple") ->
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+
             m.contains("s25 ultra") || m.contains("s26 ultra") || (b.contains("samsung") && m.contains("ultra")) ->
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+
             m.contains("s25") || m.contains("s24") || m.contains("s23") ->
                 "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop"
+
             m.contains("fold") || m.contains("flip") || m.contains("razr") ->
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+
             m.contains("pixel") || b.contains("google") ->
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+
             m.contains("oneplus") || b.contains("oneplus") ->
                 "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
+
             m.contains("x200") || b.contains("vivo") ->
                 "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+
             m.contains("iqoo") || b.contains("iqoo") ->
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+
             m.contains("realme") || m.contains("gt") || b.contains("realme") ->
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+
             m.contains("motorola") || m.contains("moto") || m.contains("edge") || b.contains("motorola") ->
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+
             m.contains("oppo") || m.contains("reno") || b.contains("oppo") ->
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+
             m.contains("xiaomi") || m.contains("redmi") || b.contains("xiaomi") ->
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+
             m.contains("nothing") || b.contains("nothing") ->
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+
             m.contains("rog") || b.contains("asus") ->
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+
             else ->
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
         }
@@ -1488,7 +1503,9 @@ object DemoCatalog {
 
             // Foldable & Flip form factors
             s.contains("fold") || s.contains("open") || s.contains("apex") -> R.drawable.phone_foldable
-            s.contains("flip") || s.contains("razr") -> R.drawable.phone_flip
+            s.contains("razr 50 ultra") -> R.drawable.phone_moto_razr50u
+            s.contains("razr 50") || s.contains("razr") -> R.drawable.phone_moto_razr50
+            s.contains("flip") -> R.drawable.phone_flip
 
             // Samsung Galaxy Series
             s.contains("s25") || s.contains("s24") || s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung
@@ -1497,23 +1514,43 @@ object DemoCatalog {
             s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
 
             // OnePlus Lineup
-            s.contains("13r") || s.contains("12r") -> R.drawable.phone_oneplus13r
+            s.contains("13r") -> R.drawable.phone_oneplus13r
+            s.contains("12r") -> R.drawable.phone_oneplus12r
+            s.contains("nord 4") -> R.drawable.phone_oneplus_nord4
+            s.contains("nord ce") -> R.drawable.phone_oneplus_nordce4
             s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus
 
             // Xiaomi & Redmi Lineup
             s.contains("redmi") || s.contains("note") -> R.drawable.phone_redmi_note
+            s.contains("14 ultra") -> R.drawable.phone_xiaomi14u
+            s.contains("14 civi") -> R.drawable.phone_xiaomi14civi
+            s.contains("xiaomi 14") -> R.drawable.phone_xiaomi14
+            s.contains("xiaomi 15 pro") -> R.drawable.phone_xiaomi
+            s.contains("xiaomi 15") -> R.drawable.phone_xiaomi15
             s.contains("xiaomi") || s.contains("poco") -> R.drawable.phone_xiaomi
 
             // Vivo & iQOO Lineup
             s.contains("x200") || s.contains("x100") || s.contains("v40") || s.contains("vivo") -> R.drawable.phone_vivo
             s.contains("iqoo") || s.contains("neo") -> R.drawable.phone_iqoo
 
-            // Oppo & Realme
+            // Oppo Lineup
+            s.contains("reno 13") -> R.drawable.phone_oppo_reno13pro
+            s.contains("reno 12") -> R.drawable.phone_oppo_reno12pro
+            s.contains("find x8 pro") -> R.drawable.phone_oppo
+            s.contains("find x8") -> R.drawable.phone_oppo_findx8
             s.contains("oppo") || s.contains("reno") || s.contains("find") -> R.drawable.phone_oppo
+
+            // Realme Lineup
+            s.contains("gt 7 pro") -> R.drawable.phone_realme
+            s.contains("gt 6t") -> R.drawable.phone_realme_gt6t
+            s.contains("gt 6") -> R.drawable.phone_realme_gt6
+            (s.contains("realme") && (s.contains("14 pro+") || s.contains("14 pro plus"))) -> R.drawable.phone_realme_14proplus
             s.contains("realme") || s.contains("gt") -> R.drawable.phone_realme
 
             // Motorola Edge & Razr
-            s.contains("moto") || s.contains("motorola") || s.contains("edge") -> R.drawable.phone_motorola
+            s.contains("edge 50 pro") -> R.drawable.phone_moto_edge50p
+            s.contains("edge 50") || s.contains("edge") -> R.drawable.phone_motorola
+            s.contains("moto") || s.contains("motorola") -> R.drawable.phone_motorola
 
             // Nothing & Asus ROG
             s.contains("nothing") -> R.drawable.phone_nothing
