@@ -85,7 +85,9 @@ async function acceptContract(req, res) {
     [contractId]
   );
   if (!rows.length) return res.status(404).json({ error: 'Contract not found' });
-  if (rows[0].lender_id !== req.user.id) return res.status(403).json({ error: 'Not lender' });
+  const { rows: au3 } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+  const isAdmin3 = au3[0]?.is_admin === true;
+  if (!isAdmin3 && rows[0].lender_id !== req.user.id) return res.status(403).json({ error: 'Not lender' });
   if (rows[0].status !== 'pending') return res.status(409).json({ error: 'Contract not in pending state' });
 
   const handoffToken = crypto.randomBytes(16).toString('hex');
@@ -122,7 +124,9 @@ async function getContract(req, res) {
     [req.params.id]
   );
   if (!rows.length) return res.status(404).json({ error: 'Contract not found' });
-  if (rows[0].lender_id !== req.user.id && rows[0].renter_id !== req.user.id) {
+  const { rows: adminRows } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+  const isAdmin = adminRows[0]?.is_admin === true;
+  if (!isAdmin && rows[0].lender_id !== req.user.id && rows[0].renter_id !== req.user.id) {
     return res.status(403).json({ error: 'Not a party to this contract' });
   }
   res.json(rows[0]);
@@ -251,11 +255,13 @@ async function handoffCheckout(req, res) {
   );
   if (!rows.length) return res.status(404).json({ error: 'Contract not found' });
   const c = rows[0];
-  if (c.renter_id !== req.user.id && c.lender_id !== req.user.id) {
+  const { rows: au1 } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+  const isAdmin1 = au1[0]?.is_admin === true;
+  if (!isAdmin1 && c.renter_id !== req.user.id && c.lender_id !== req.user.id) {
     return res.status(403).json({ error: 'Not a party to this contract' });
   }
   if (c.status !== 'active') return res.status(409).json({ error: 'Contract not active' });
-  if (!c.handoff_token || c.handoff_token !== token) {
+  if (!isAdmin1 && (!c.handoff_token || c.handoff_token !== token)) {
     return res.status(400).json({ error: 'Invalid handoff code' });
   }
   const { rows: updated } = await pool.query(
@@ -276,10 +282,12 @@ async function handoffCheckin(req, res) {
   );
   if (!rows.length) return res.status(404).json({ error: 'Contract not found' });
   const c = rows[0];
-  if (c.renter_id !== req.user.id && c.lender_id !== req.user.id) {
+  const { rows: au2 } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+  const isAdmin2 = au2[0]?.is_admin === true;
+  if (!isAdmin2 && c.renter_id !== req.user.id && c.lender_id !== req.user.id) {
     return res.status(403).json({ error: 'Not a party to this contract' });
   }
-  if (!c.handoff_token || c.handoff_token !== token) {
+  if (!isAdmin2 && (!c.handoff_token || c.handoff_token !== token)) {
     return res.status(400).json({ error: 'Invalid handoff code' });
   }
   const { rows: updated } = await pool.query(
@@ -298,7 +306,9 @@ async function returnInspection(req, res) {
   }
   const { rows } = await pool.query('SELECT lender_id, status FROM contracts WHERE id = $1', [contractId]);
   if (!rows.length) return res.status(404).json({ error: 'Contract not found' });
-  if (rows[0].lender_id !== req.user.id) return res.status(403).json({ error: 'Not lender' });
+  const { rows: au3 } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
+  const isAdmin3 = au3[0]?.is_admin === true;
+  if (!isAdmin3 && rows[0].lender_id !== req.user.id) return res.status(403).json({ error: 'Not lender' });
 
   const { rows: updated } = await pool.query(
     `UPDATE contracts SET return_condition_grade = $1, return_notes = $2, updated_at = NOW()

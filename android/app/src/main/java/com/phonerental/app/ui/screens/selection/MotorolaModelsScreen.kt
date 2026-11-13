@@ -376,8 +376,8 @@ private fun MotorolaModelCard(
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
-                    contentScale = ContentScale.Fit
+                        .clip(RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Crop
                 )
             }
 
