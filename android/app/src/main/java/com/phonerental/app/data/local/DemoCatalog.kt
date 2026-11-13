@@ -1294,6 +1294,60 @@ object DemoCatalog {
             camera = "Sony LYT-808 OIS + 50MP Telephoto • 120W SuperVOOC"
         ),
 
+        // 32b. Realme GT 6T
+        DemoDevice(
+            id = "demo-realme-gt6t",
+            title = "Realme GT 6T • 256 GB",
+            brand = "Realme",
+            model = "Realme GT 6T",
+            color = "Fluid Silver • ₹30,999 Retail",
+            condition = "Top Performer • 6000 Nits Ultra Display",
+            lender = "Rohan P.",
+            rating = "4.8",
+            rentalsCount = "33 rentals",
+            distance = "Andheri West (3.1 km)",
+            rent = 1190.0,
+            originalRent = 1700.0,
+            discount = "30% Auto-Discount",
+            deposit = 2380.0,
+            audit = "AUDIT #GT6T",
+            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 30999.0,
+            launchYear = 2026,
+            processor = "Snapdragon 7+ Gen 3 (4nm)",
+            camera = "Sony LYT-600 OIS 50MP • 120W SuperVOOC"
+        ),
+
+        // 32c. Realme 14 Pro+
+        DemoDevice(
+            id = "demo-realme-14proplus",
+            title = "Realme 14 Pro+ • 256 GB",
+            brand = "Realme",
+            model = "Realme 14 Pro+",
+            color = "Monet Gold • ₹31,999 Retail",
+            condition = "Periscope Telephoto • 120Hz Curved OLED",
+            lender = "Pooja V.",
+            rating = "4.7",
+            rentalsCount = "29 rentals",
+            distance = "Powai (4.0 km)",
+            rent = 1250.0,
+            originalRent = 1790.0,
+            discount = "30% Auto-Discount",
+            deposit = 2500.0,
+            audit = "AUDIT #14PROP",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 31999.0,
+            launchYear = 2026,
+            processor = "MediaTek Dimensity 7300-Energy (4nm)",
+            camera = "50MP Sony IMX882 OIS + 50MP Periscope Telephoto"
+        ),
+
         // 33. Asus ROG Phone 9 Pro (2026 Ultimate Gaming Flagship)
         DemoDevice(
             id = "demo-2026-rog9p",
