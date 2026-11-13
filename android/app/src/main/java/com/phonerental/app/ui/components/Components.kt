@@ -322,8 +322,8 @@ fun PhoneRentBottomNav(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
-                icon = Icons.Outlined.Home,
-                selectedIcon = Icons.Filled.Home,
+                icon = Icons.Outlined.Explore,
+                selectedIcon = Icons.Filled.Explore,
                 label = "Explore",
                 isSelected = currentRoute == "browse",
                 activeColor = SuccessGreen,
