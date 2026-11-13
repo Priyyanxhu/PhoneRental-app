@@ -494,14 +494,30 @@ fun DevicePhotoCard(
             .background(Color(0xFFF8FAFC)),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(id = localRes),
-            contentDescription = title,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
-        )
+        if (imageUrl.isNotBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .placeholder(localRes)
+                    .error(localRes)
+                    .build(),
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+            )
+        } else {
+            Image(
+                painter = painterResource(id = localRes),
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+            )
+        }
     }
 }
 

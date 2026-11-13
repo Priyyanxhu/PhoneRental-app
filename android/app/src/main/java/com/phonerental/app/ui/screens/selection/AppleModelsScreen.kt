@@ -31,9 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.platform.LocalContext
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -55,7 +52,7 @@ fun AppleModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 7 Apple iPhone models with authentic front-facing device photos
+    // Exactly 7 Apple iPhone models matching the provided HTML specification
     val appleModels = remember {
         listOf(
             AppleModelCardItem(
@@ -115,7 +112,7 @@ fun AppleModelsScreen(
     Scaffold(
         topBar = {
             Surface(
-                color = SurfaceWhite,
+                color = Color(0xFFF8FAFC), // bg-slate-50
                 modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
@@ -127,31 +124,61 @@ fun AppleModelsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: Rounded back button
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
-                            .background(SurfaceWhite)
-                            .clickable { onBack() },
-                        contentAlignment = Alignment.Center
+                    // Left: Back button + Official Apple Logo & Title "iPhone"
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Right: Notifications Button + "JD" Avatar Pill
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Back Navigation Button (rounded-xl bg-white border border-slate-200/80)
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                                .background(SurfaceWhite)
+                                .clickable { onBack() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Go Back",
+                                tint = Color(0xFF334155),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        // Official Apple Logo & Title "iPhone"
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_brand_apple),
+                                contentDescription = "Apple Logo",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "iPhone",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A),
+                                letterSpacing = (-0.3).sp
+                            )
+                        }
+                    }
+
+                    // Right: Notifications Button & JD Profile Avatar
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Notifications Button with Emerald Indicator Dot
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                                 .background(SurfaceWhite)
                                 .clickable { onNotifications() },
                             contentAlignment = Alignment.Center
@@ -159,35 +186,36 @@ fun AppleModelsScreen(
                             Icon(
                                 Icons.Outlined.Notifications,
                                 contentDescription = "Notifications",
-                                tint = Color(0xFF0F172A),
+                                tint = Color(0xFF475569),
                                 modifier = Modifier.size(20.dp)
                             )
                             // Notification indicator dot
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
+                                    .size(8.dp)
                                     .align(Alignment.TopEnd)
-                                    .offset(x = (-6).dp, y = 6.dp)
+                                    .offset(x = (-5).dp, y = 5.dp)
                                     .clip(CircleShape)
-                                    .background(SuccessGreen)
+                                    .background(Color(0xFF10B981))
+                                    .border(1.5.dp, SurfaceWhite, CircleShape)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
-
+                        // User Profile Button ("JD")
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(36.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFDCFCE7))
+                                .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
+                                .background(Color(0xFFD1FAE5))
                                 .clickable { onProfile() },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "JD",
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF166534)
+                                color = Color(0xFF065F46)
                             )
                         }
                     }
@@ -200,16 +228,16 @@ fun AppleModelsScreen(
                 onNavigate = onNavigate
             )
         },
-        containerColor = LightBg
+        containerColor = Color(0xFFF8FAFC) // bg-slate-50
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Structured Search & Filter Bar (Matching Stitch UI)
+            // 1. Structured Search & Filter Bar (Matching HTML search-input-wrapper)
             item {
                 OutlinedTextField(
                     value = searchQuery,
@@ -258,7 +286,7 @@ fun AppleModelsScreen(
                             }
                             Box(
                                 modifier = Modifier
-                                    .height(20.dp)
+                                    .height(18.dp)
                                     .width(1.dp)
                                     .background(Color(0xFFE2E8F0))
                             )
@@ -281,35 +309,74 @@ fun AppleModelsScreen(
                         .height(52.dp),
                     singleLine = true,
                     maxLines = 1,
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceWhite,
                         unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = Color(0xFFCBD5E1),
+                        focusedBorderColor = Color(0xFF059669),
                         unfocusedBorderColor = Color(0xFFE2E8F0)
                     )
                 )
             }
 
-            // 2. 2-Column Grid of 7 iPhone Models
-            items(filteredModels.chunked(2)) { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    AppleModelCard(
-                        model = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
+            // 2. 2-Column Grid of 7 iPhone Models (Matching HTML iphone-models-list)
+            if (filteredModels.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "No Apple iPhones found",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Try searching for 16, Pro, Plus, or SE",
+                                fontSize = 13.sp,
+                                color = Color(0xFF64748B),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(filteredModels.chunked(2)) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         AppleModelCard(
-                            model = pair[1],
+                            model = pair[0],
                             modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
+                            onClick = { onModelClick(pair[0].listingId) }
                         )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                        if (pair.size > 1) {
+                            AppleModelCard(
+                                model = pair[1],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onModelClick(pair[1].listingId) }
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -327,21 +394,23 @@ private fun AppleModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box with real Apple front-facing device photo
+            // Square/Rounded-xl image box matching HTML:
+            // w-full h-44 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center p-2 overflow-hidden
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(176.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(12.dp))
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
@@ -357,13 +426,16 @@ private fun AppleModelCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Text title matching HTML:
+            // text-xs font-bold text-slate-900 leading-snug
             Text(
                 text = model.name,
-                fontSize = 13.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                lineHeight = 16.sp,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -383,5 +455,3 @@ fun PreviewAppleModelsScreen() {
         )
     }
 }
-
-
