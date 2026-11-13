@@ -2,6 +2,7 @@ package com.phonerental.app.ui.screens.contract
 
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,12 +24,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.phonerental.app.R
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.navigation.Routes
 import com.phonerental.app.ui.theme.*
@@ -78,7 +81,8 @@ fun ContractDetailScreen(
             PhoneRentTopBar(
                 location = "Mumbai, IN",
                 onNotificationClick = { onNavigate("notifications") },
-                onProfileClick = { onNavigate("profile") }
+                onProfileClick = { onNavigate("profile") },
+                showProfile = false
             )
         },
         bottomBar = {
@@ -169,93 +173,83 @@ fun ContractDetailScreen(
                 border = BorderStroke(1.dp, BorderLight),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF1F5F9),
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.size(64.dp)
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            var imgErr by remember { mutableStateOf(false) }
-                            if (!imgErr) {
-                                AsyncImage(
-                                    model = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop",
-                                    contentDescription = null,
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F5F9),
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.phone_pixel),
+                                    contentDescription = phoneModel,
                                     contentScale = ContentScale.Fit,
-                                    onError = { imgErr = true },
-                                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                                    modifier = Modifier.fillMaxSize().padding(4.dp)
                                 )
                             }
-                            if (imgErr) {
-                                Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(32.dp))
-                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    Column {
-                        Text(phoneModel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("Obsidian • 128 GB • Physical SIM + eSIM", fontSize = 11.sp, color = TextMuted)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("IMEI: **** 4092", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("• Pristine Condition", fontSize = 11.sp, color = SuccessGreen)
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Lender Info Row
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(SoftBluePill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("RD", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
                         Column {
+                            Text(phoneModel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("Obsidian • 128 GB • Physical SIM + eSIM", fontSize = 11.sp, color = TextMuted)
+                            Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Rohan D.", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
+                                Text("IMEI: **** 4092", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("• Pristine Condition", fontSize = 11.sp, color = SuccessGreen, fontWeight = FontWeight.Medium)
                             }
-                            Text("Doorstep Handover Complete", fontSize = 11.sp, color = TextMuted)
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = { onNavigate("chat_contract/$contractId") },
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.height(32.dp),
-                        border = BorderStroke(1.dp, BorderLight)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Lender Info Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = TextDark, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Chat", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(SoftBluePill),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("RD", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Rohan D.", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
+                                }
+                                Text("Doorstep Handover Complete", fontSize = 11.sp, color = TextMuted)
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { onNavigate("chat_contract/$contractId") },
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(32.dp),
+                            border = BorderStroke(1.dp, BorderLight)
+                        ) {
+                            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = TextDark, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Chat", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
                     }
                 }
             }
@@ -270,7 +264,7 @@ fun ContractDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Contract Actions", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text("CONTRACT ACTIONS", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
@@ -346,7 +340,7 @@ fun ContractDetailScreen(
                         ) { Text("Raise dispute", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     OutlinedButton(
                         onClick = {
@@ -458,7 +452,7 @@ fun ContractDetailScreen(
                                 Text("Due in 3 days (Nov 15, 2026)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AlertDark)
                             }
                             Surface(shape = RoundedCornerShape(4.dp), color = SurfaceWhite) {
-                                Text("Immediate", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = AlertDark, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                Text("IMMEDIATE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = AlertDark, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
                     }
@@ -473,9 +467,9 @@ fun ContractDetailScreen(
                         Column {
                             Text("Monthly Rental Amount", fontSize = 12.sp, color = TextMuted)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Base ₹${baseRent.toInt()}", fontSize = 11.sp, color = TextMuted)
+                                Text("Base: ₹${baseRent.toInt()}", fontSize = 11.sp, color = TextMuted)
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("(30% Age Discount applied)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                                Text("[30% Age Discount applied]", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -583,7 +577,7 @@ fun ContractDetailScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Payment History", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text("PAYMENT HISTORY", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
                 Text("2 Completed", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
             }
 
@@ -614,7 +608,7 @@ fun ContractDetailScreen(
                     HistoryItem(
                         title = "Mandatory Inspection & Courier Fee",
                         amount = "₹250",
-                        subtitle = "Hardware diagnostic scan & insured logistics",
+                        subtitle = "Hardware diagnostic scan & Insured logistics",
                         paidDate = "Paid on Oct 12, 2026",
                         actionLabel = "Receipt",
                         actionIcon = Icons.Outlined.Receipt

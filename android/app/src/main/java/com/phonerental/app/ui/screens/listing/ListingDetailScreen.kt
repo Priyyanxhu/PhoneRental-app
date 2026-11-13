@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -68,34 +69,48 @@ fun ListingDetailScreen(
         DemoCatalog.getDeviceById(listingId)
     }
 
-    // Default demo values if loading a demo id
+    // Default values matching Stitch screen 2a6af16109424bdbacd120450719aa7a
     val activeListing = if (!listingId.startsWith("demo-")) listing else null
     val isDemo = activeListing == null
-    val title = activeListing?.let { "${it.brand} ${it.model} • 256 GB" } ?: demoDevice.title
-    val colorSpec = activeListing?.let { "Natural Titanium • Battery Health 98% • No Scratches" } ?: "${demoDevice.color} • ${demoDevice.condition}"
-    val baseRent = activeListing?.base_monthly_rent ?: demoDevice.originalRent
-    val monthlyRent = activeListing?.let { if (it.base_monthly_rent > 0) it.base_monthly_rent * 0.70 else 2450.0 } ?: demoDevice.rent
-    val discountAmount = baseRent - monthlyRent
-    val deposit = activeListing?.let { monthlyRent * 2 } ?: demoDevice.deposit
-    val buyout = activeListing?.buyout_price ?: (monthlyRent * 16)
 
-    val thumbnails = if (activeListing != null) {
-        listOf(
-            activeListing.box_photo_url ?: DemoCatalog.getPhonePhoto(activeListing.brand, activeListing.model),
-            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-            "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-            "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
-        )
+    val isIPhone16 = activeListing?.let { it.brand.contains("Apple", ignoreCase = true) || it.model.contains("16") }
+        ?: (demoDevice.brand.contains("Apple", ignoreCase = true) || demoDevice.title.contains("16") || listingId.contains("apple", ignoreCase = true))
+
+    val title = if (activeListing != null) {
+        "${activeListing.brand} ${activeListing.model} • 128 GB"
+    } else if (isIPhone16) {
+        "iPhone 16 • 128 GB"
     } else {
-        demoDevice.galleryPhotos.ifEmpty {
-            listOf(
-                demoDevice.imageUrl,
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
-            )
-        }
+        demoDevice.title
     }
+
+    val colorSpec = if (activeListing != null) {
+        if (isIPhone16) "Ultramarine • ₹79,900 Retail • 2026 Launch • Apple A18" else "${activeListing.condition_grade} • Pristine Condition"
+    } else if (isIPhone16) {
+        "Ultramarine • ₹79,900 Retail • 2026 Launch • Apple A18"
+    } else {
+        "${demoDevice.color} • ${demoDevice.condition}"
+    }
+
+    val baseRent = if (activeListing != null && activeListing.base_monthly_rent > 0) {
+        activeListing.base_monthly_rent
+    } else if (isIPhone16) {
+        3400.0
+    } else {
+        demoDevice.originalRent
+    }
+
+    val monthlyRent = if (activeListing != null && activeListing.base_monthly_rent > 0) {
+        activeListing.base_monthly_rent * 0.70
+    } else if (isIPhone16) {
+        2350.0
+    } else {
+        demoDevice.rent
+    }
+
+    val discountAmount = if (isIPhone16 && baseRent == 3400.0) 1050.0 else (baseRent - monthlyRent)
+    val deposit = if (isIPhone16) 4700.0 else (activeListing?.let { monthlyRent * 2 } ?: demoDevice.deposit)
+    val buyout = if (isIPhone16) 37600.0 else (activeListing?.buyout_price ?: (monthlyRent * 16))
 
     Scaffold(
         topBar = {
@@ -193,7 +208,7 @@ fun ListingDetailScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -218,13 +233,19 @@ fun ListingDetailScreen(
 
                 val detailContext = LocalContext.current
                 var isFavorite by remember { mutableStateOf(false) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = {
-                        ShareUtils.shareApp(detailContext, "Rent $title on PhoneRent for ₹${monthlyRent.toInt()}/month!")
-                    }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(
+                        onClick = {
+                            ShareUtils.shareApp(detailContext, "Rent $title on PhoneRent for ₹${monthlyRent.toInt()}/month!")
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(Icons.Outlined.Share, contentDescription = "Share", tint = TextDark, modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = { isFavorite = !isFavorite }) {
+                    IconButton(
+                        onClick = { isFavorite = !isFavorite },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Favorite",
@@ -238,44 +259,251 @@ fun ListingDetailScreen(
             // Hero Gallery Component
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Surface(
-                    color = Color(0xFFF1F5F9),
-                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFFF8FAFC),
+                    shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(1.dp, BorderLight),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
+                        .height(320.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        val localRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
-                        val currentImg = thumbnails.getOrElse(selectedImageIndex) { thumbnails.firstOrNull() ?: "" }
-                        val context = LocalContext.current
+                        // Center phone view depending on selected tab
+                        when (selectedImageIndex) {
+                            0 -> {
+                                // Front-facing phone with screen ON & vibrant gradient lockscreen
+                                Box(
+                                    modifier = Modifier
+                                        .width(175.dp)
+                                        .height(265.dp)
+                                        .shadow(12.dp, RoundedCornerShape(32.dp))
+                                        .clip(RoundedCornerShape(32.dp))
+                                        .background(Color(0xFF1E293B))
+                                        .border(4.dp, Color(0xFF0F172A), RoundedCornerShape(32.dp))
+                                ) {
+                                    // Screen Gradient
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(4.dp)
+                                            .clip(RoundedCornerShape(28.dp))
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color(0xFFFF5E7E), // Vibrant pink/coral
+                                                        Color(0xFF9333EA), // Purple
+                                                        Color(0xFF4F46E5)  // Deep blue
+                                                    )
+                                                )
+                                            )
+                                    ) {
+                                        // Dynamic Island
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 10.dp)
+                                                .width(68.dp)
+                                                .height(18.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(Color.Black)
+                                                .align(Alignment.TopCenter)
+                                        )
 
-                        if (selectedImageIndex == 0 || !currentImg.startsWith("http")) {
-                            Image(
-                                painter = painterResource(id = localRes),
-                                contentDescription = title,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp)
-                            )
-                        } else {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(currentImg)
-                                    .crossfade(true)
-                                    .placeholder(localRes)
-                                    .error(localRes)
-                                    .build(),
-                                contentDescription = title,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp)
-                            )
+                                        // Lockscreen Date & Clock
+                                        Column(
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .offset(y = (-10).dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Text(
+                                                "Friday, September 20",
+                                                color = Color.White.copy(alpha = 0.9f),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                "09:41",
+                                                color = Color.White,
+                                                fontSize = 36.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.5.sp
+                                            )
+                                        }
+
+                                        // Home Indicator Bar
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(bottom = 10.dp)
+                                                .width(72.dp)
+                                                .height(3.5.dp)
+                                                .clip(RoundedCornerShape(2.dp))
+                                                .background(Color.White.copy(alpha = 0.85f))
+                                                .align(Alignment.BottomCenter)
+                                        )
+                                    }
+                                }
+                            }
+                            1 -> {
+                                // Dual-camera Back Module Preview
+                                Box(
+                                    modifier = Modifier
+                                        .width(175.dp)
+                                        .height(265.dp)
+                                        .shadow(12.dp, RoundedCornerShape(32.dp))
+                                        .clip(RoundedCornerShape(32.dp))
+                                        .background(Color(0xFF1E293B))
+                                        .border(4.dp, Color(0xFF0F172A), RoundedCornerShape(32.dp))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(4.dp)
+                                            .clip(RoundedCornerShape(28.dp))
+                                            .background(Color(0xFF1E293B))
+                                    ) {
+                                        // Dual-camera pill module
+                                        Surface(
+                                            shape = RoundedCornerShape(24.dp),
+                                            color = Color(0xFF0F172A),
+                                            border = BorderStroke(1.dp, Color(0xFF334155)),
+                                            modifier = Modifier
+                                                .padding(start = 16.dp, top = 20.dp)
+                                                .width(52.dp)
+                                                .height(104.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.fillMaxSize(),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.SpaceEvenly
+                                            ) {
+                                                // Lens 1
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(38.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF1E293B))
+                                                        .border(2.dp, Color(0xFF475569), CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color.Black)
+                                                    )
+                                                }
+                                                // Lens 2
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(38.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF1E293B))
+                                                        .border(2.dp, Color(0xFF475569), CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color.Black)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // Flash LED
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(start = 80.dp, top = 34.dp)
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFFDE047))
+                                        )
+
+                                        // Apple Logo or device hint
+                                        Icon(
+                                            Icons.Outlined.Verified,
+                                            contentDescription = null,
+                                            tint = Color(0xFF64748B),
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .align(Alignment.Center)
+                                        )
+                                    }
+                                }
+                            }
+                            2 -> {
+                                // Diagnostic Benchmark inspection card
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = SurfaceWhite,
+                                    border = BorderStroke(1.dp, BorderLight),
+                                    shadowElevation = 6.dp,
+                                    modifier = Modifier
+                                        .padding(20.dp)
+                                        .fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Escrow Diagnostics", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                            }
+                                            Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
+                                                Text("100% PASSED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(14.dp))
+
+                                        // 3 Bars
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Battery Health", fontSize = 11.sp, color = TextMuted)
+                                            Text("98% Original Peak", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        LinearProgressIndicator(progress = { 0.98f }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = BrandBlue, trackColor = BorderLight)
+
+                                        Spacer(modifier = Modifier.height(10.dp))
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Display & Dynamic Island", fontSize = 11.sp, color = TextMuted)
+                                            Text("OEM Super Retina", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        LinearProgressIndicator(progress = { 1.0f }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = SuccessGreen, trackColor = BorderLight)
+
+                                        Spacer(modifier = Modifier.height(10.dp))
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("IMEI & Lock Status", fontSize = 11.sp, color = TextMuted)
+                                            Text("Clean Escrow Verified", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        LinearProgressIndicator(progress = { 1.0f }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = SuccessGreen, trackColor = BorderLight)
+                                    }
+                                }
+                            }
                         }
 
-                        // Escrow Inspected pill
+                        // Escrow Inspected pill (Top Start)
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = SurfaceWhite,
@@ -304,16 +532,16 @@ fun ListingDetailScreen(
                             }
                         }
 
-                        // Counter pill (1/4)
+                        // Counter pill (1/3) (Top End)
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = NavyDark.copy(alpha = 0.75f),
+                            color = NavyDark.copy(alpha = 0.85f),
                             modifier = Modifier
                                 .padding(12.dp)
                                 .align(Alignment.TopEnd)
                         ) {
                             Text(
-                                "${selectedImageIndex + 1}/${thumbnails.size}",
+                                "${selectedImageIndex + 1}/3",
                                 color = SurfaceWhite,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -323,57 +551,154 @@ fun ListingDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Thumbnails row
+                // 3 Thumbnails row matching Stitch design
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    thumbnails.forEachIndexed { index, url ->
-                        val isSelected = selectedImageIndex == index
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SurfaceWhite,
-                            border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) NavyBlue else BorderLight),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                                .clickable { selectedImageIndex = index }
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                val localRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
-                                val context = LocalContext.current
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context)
-                                        .data(url)
-                                        .crossfade(true)
-                                        .placeholder(localRes)
-                                        .error(localRes)
-                                        .build(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                // If index == 2 (Box photo), show green checkmark
-                                if (index == 2) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .align(Alignment.BottomEnd)
-                                            .padding(2.dp)
-                                            .clip(CircleShape)
-                                            .background(SuccessGreen),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = SurfaceWhite,
-                                            modifier = Modifier.size(12.dp)
+                    // Thumbnail 0: Front Wallpaper / Screen preview with checkmark
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(
+                            if (selectedImageIndex == 0) 2.dp else 1.dp,
+                            if (selectedImageIndex == 0) NavyBlue else BorderLight
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(68.dp)
+                            .clickable { selectedImageIndex = 0 }
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                            // Mini screen gradient
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xFF38BDF8), Color(0xFF60A5FA), Color(0xFF818CF8))
                                         )
+                                    )
+                            ) {
+                                // Subtle app icon grid
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(6.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
+                                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.5f)))
                                     }
                                 }
+                            }
+
+                            // Green check badge at bottom right
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(SuccessGreen),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = SurfaceWhite,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Thumbnail 1: Back camera module preview
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF1F5F9),
+                        border = BorderStroke(
+                            if (selectedImageIndex == 1) 2.dp else 1.dp,
+                            if (selectedImageIndex == 1) NavyBlue else BorderLight
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(68.dp)
+                            .clickable { selectedImageIndex = 1 }
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFF1E293B),
+                                modifier = Modifier
+                                    .width(28.dp)
+                                    .height(46.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF334155)))
+                                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF334155)))
+                                }
+                            }
+                        }
+                    }
+
+                    // Thumbnail 2: Diagnostic benchmark preview with checkmark
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF1F5F9),
+                        border = BorderStroke(
+                            if (selectedImageIndex == 2) 2.dp else 1.dp,
+                            if (selectedImageIndex == 2) NavyBlue else BorderLight
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(68.dp)
+                            .clickable { selectedImageIndex = 2 }
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                            // 3 Vertical bar chart lines
+                            Row(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Box(modifier = Modifier.width(8.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF94A3B8)))
+                                Box(modifier = Modifier.width(8.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF64748B)))
+                                Box(modifier = Modifier.width(8.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF475569)))
+                            }
+
+                            // Green check badge at bottom right
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(SuccessGreen),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = SurfaceWhite,
+                                    modifier = Modifier.size(10.dp)
+                                )
                             }
                         }
                     }
@@ -382,7 +707,7 @@ fun ListingDetailScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Title & Specs
+            // Badges row: Grade A & Battery Health
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
@@ -427,7 +752,7 @@ fun ListingDetailScreen(
 
                 Text(
                     colorSpec,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     color = TextMuted
                 )
             }

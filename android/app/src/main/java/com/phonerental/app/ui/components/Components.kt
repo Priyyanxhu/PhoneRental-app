@@ -41,7 +41,8 @@ fun PhoneRentTopBar(
     onLocationClick: () -> Unit = {},
     onShareClick: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    showProfile: Boolean = true
 ) {
     val context = LocalContext.current
     Surface(
@@ -166,23 +167,25 @@ fun PhoneRentTopBar(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                if (showProfile) {
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                // User Avatar
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(BrandBlue)
-                        .clickable { onProfileClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "AS",
-                        color = SurfaceWhite,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+                    // User Avatar
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(BrandBlue)
+                            .clickable { onProfileClick() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "AS",
+                            color = SurfaceWhite,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
         }
