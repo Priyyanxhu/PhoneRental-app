@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,7 +40,7 @@ import com.phonerental.app.ui.theme.*
 data class OppoModelCardItem(
     val id: String,
     val name: String,
-    val imageUrl: String,
+    val imageRes: Int,
     val listingId: String
 )
 
@@ -52,37 +54,37 @@ fun OppoModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 5 Oppo models matching the Stitch design
+    // Exactly 5 Oppo models with authentic front-facing device photos
     val oppoModels = remember {
         listOf(
             OppoModelCardItem(
                 id = "fx8pro",
                 name = "Oppo Find X8 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oppo,
                 listingId = "demo-2026-fx8pro"
             ),
             OppoModelCardItem(
                 id = "fx8",
                 name = "Oppo Find X8",
-                imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oppo,
                 listingId = "demo-2026-fx8"
             ),
             OppoModelCardItem(
                 id = "rn13p",
                 name = "Oppo Reno 13 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oppo,
                 listingId = "demo-oppo-reno13p"
             ),
             OppoModelCardItem(
                 id = "rn12p",
                 name = "Oppo Reno 12 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oppo,
                 listingId = "demo-oppo-reno12p"
             ),
             OppoModelCardItem(
                 id = "fn3flip",
                 name = "Oppo Find N3 Flip",
-                imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_flip,
                 listingId = "demo-oppo-findn3flip"
             )
         )
@@ -328,7 +330,7 @@ private fun OppoModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Soft Light Container with real Oppo Device Image & fallback
+            // Soft Light Container with real Oppo front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -337,23 +339,12 @@ private fun OppoModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val context = LocalContext.current
-                val fallbackRes = if (model.name.contains("Flip", ignoreCase = true)) {
-                    R.drawable.phone_flip
-                } else {
-                    R.drawable.phone_oppo
-                }
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(model.imageUrl.ifBlank { fallbackRes })
-                        .crossfade(true)
-                        .placeholder(fallbackRes)
-                        .error(fallbackRes)
-                        .build(),
+                Image(
+                    painter = painterResource(id = model.imageRes),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
+                        .padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -362,11 +353,11 @@ private fun OppoModelCard(
 
             Text(
                 text = model.name,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

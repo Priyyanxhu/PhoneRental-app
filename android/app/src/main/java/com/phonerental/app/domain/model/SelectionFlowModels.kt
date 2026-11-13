@@ -122,20 +122,20 @@ object PhoneCatalogRepository {
 
     fun getModelsForSeries(seriesId: String): List<PhoneModelOption> = when (seriesId) {
         "apple_ip16" -> listOf(
-            PhoneModelOption("m_ip16pm", seriesId, "apple", "iPhone 16 Pro Max", "Apple iPhone 16 Pro Max", "6.9\" Super Retina XDR 120Hz", "A18 Pro (3nm)", "48MP Fusion + 5x Telephoto", 149.0, 4470.0, 15000.0, "Brand New Sealed", R.drawable.phone_apple),
-            PhoneModelOption("m_ip16p", seriesId, "apple", "iPhone 16 Pro", "Apple iPhone 16 Pro", "6.3\" Super Retina XDR 120Hz", "A18 Pro (3nm)", "48MP Fusion + 5x Telephoto", 129.0, 3870.0, 13000.0, "Like New (A+)", R.drawable.phone_apple),
-            PhoneModelOption("m_ip16", seriesId, "apple", "iPhone 16", "Apple iPhone 16", "6.1\" Super Retina XDR", "A18 Bionic", "48MP Dual Fusion", 99.0, 2970.0, 10000.0, "Like New (A+)", R.drawable.phone_apple)
+            PhoneModelOption("m_ip16pm", seriesId, "apple", "iPhone 16 Pro Max", "Apple iPhone 16 Pro Max", "6.9\" Super Retina XDR 120Hz", "A18 Pro (3nm)", "48MP Fusion + 5x Telephoto", 149.0, 4470.0, 15000.0, "Brand New Sealed", R.drawable.phone_iphone16_promax),
+            PhoneModelOption("m_ip16p", seriesId, "apple", "iPhone 16 Pro", "Apple iPhone 16 Pro", "6.3\" Super Retina XDR 120Hz", "A18 Pro (3nm)", "48MP Fusion + 5x Telephoto", 129.0, 3870.0, 13000.0, "Like New (A+)", R.drawable.phone_iphone16_pro),
+            PhoneModelOption("m_ip16", seriesId, "apple", "iPhone 16", "Apple iPhone 16", "6.1\" Super Retina XDR", "A18 Bionic", "48MP Dual Fusion", 99.0, 2970.0, 10000.0, "Like New (A+)", R.drawable.phone_iphone16)
         )
         "apple_ip15" -> listOf(
-            PhoneModelOption("m_ip15pm", seriesId, "apple", "iPhone 15 Pro Max", "Apple iPhone 15 Pro Max", "6.7\" ProMotion Titanium", "A17 Pro", "48MP + 5x Optical", 125.0, 3750.0, 12000.0, "Like New (A+)", R.drawable.phone_apple),
-            PhoneModelOption("m_ip15", seriesId, "apple", "iPhone 15", "Apple iPhone 15", "6.1\" Dynamic Island", "A16 Bionic", "48MP Main", 89.0, 2670.0, 9000.0, "Good Condition", R.drawable.phone_apple)
+            PhoneModelOption("m_ip15pm", seriesId, "apple", "iPhone 15 Pro Max", "Apple iPhone 15 Pro Max", "6.7\" ProMotion Titanium", "A17 Pro", "48MP + 5x Optical", 125.0, 3750.0, 12000.0, "Like New (A+)", R.drawable.phone_iphone15_pro),
+            PhoneModelOption("m_ip15", seriesId, "apple", "iPhone 15", "Apple iPhone 15", "6.1\" Dynamic Island", "A16 Bionic", "48MP Main", 89.0, 2670.0, 9000.0, "Good Condition", R.drawable.phone_iphone15)
         )
         "apple_ip14" -> listOf(
-            PhoneModelOption("m_ip14pm", seriesId, "apple", "iPhone 14 Pro Max", "Apple iPhone 14 Pro Max", "6.7\" Dynamic Island 120Hz", "A16 Bionic", "48MP Main Camera", 109.0, 3270.0, 10000.0, "Like New (A+)", R.drawable.phone_apple),
-            PhoneModelOption("m_ip14", seriesId, "apple", "iPhone 14", "Apple iPhone 14", "6.1\" Super Retina XDR", "A15 Bionic", "12MP Dual Camera", 79.0, 2370.0, 7500.0, "Good Condition", R.drawable.phone_apple)
+            PhoneModelOption("m_ip14pm", seriesId, "apple", "iPhone 14 Pro Max", "Apple iPhone 14 Pro Max", "6.7\" Dynamic Island 120Hz", "A16 Bionic", "48MP Main Camera", 109.0, 3270.0, 10000.0, "Like New (A+)", R.drawable.phone_iphone15_pro),
+            PhoneModelOption("m_ip14", seriesId, "apple", "iPhone 14", "Apple iPhone 14", "6.1\" Super Retina XDR", "A15 Bionic", "12MP Dual Camera", 79.0, 2370.0, 7500.0, "Good Condition", R.drawable.phone_iphone15)
         )
         "apple_ipse" -> listOf(
-            PhoneModelOption("m_ipse", seriesId, "apple", "iPhone SE (3rd Gen)", "Apple iPhone SE 5G Compact", "4.7\" Retina HD", "A15 Bionic", "12MP Wide Camera", 49.0, 1470.0, 5000.0, "Excellent Condition", R.drawable.phone_apple)
+            PhoneModelOption("m_ipse", seriesId, "apple", "iPhone SE (3rd Gen)", "Apple iPhone SE 5G Compact", "4.7\" Retina HD", "A15 Bionic", "12MP Wide Camera", 49.0, 1470.0, 5000.0, "Excellent Condition", R.drawable.phone_iphone_se4)
         )
         "samsung_s25" -> listOf(
             PhoneModelOption("m_s25u", seriesId, "samsung", "Galaxy S25 Ultra", "Samsung Galaxy S25 Ultra", "6.8\" Dynamic AMOLED 2X Flat", "Snapdragon 8 Elite Galaxy", "200MP Quad Telephoto", 139.0, 4170.0, 14000.0, "Brand New Sealed", R.drawable.phone_samsung),
@@ -155,7 +155,7 @@ object PhoneCatalogRepository {
         )
         "oneplus_13" -> listOf(
             PhoneModelOption("m_op13", seriesId, "oneplus", "OnePlus 13", "OnePlus 13 5G", "6.82\" 2K Oriental Screen 120Hz", "Snapdragon 8 Elite", "50MP Triple Hasselblad", 95.0, 2850.0, 9000.0, "Brand New Sealed", R.drawable.phone_oneplus),
-            PhoneModelOption("m_op13r", seriesId, "oneplus", "OnePlus 13R", "OnePlus 13R 5G", "6.78\" 1.5K 120Hz AMOLED", "Snapdragon 8 Gen 3", "50MP Sony LYT-700", 69.0, 2070.0, 6000.0, "Like New (A+)", R.drawable.phone_oneplus)
+            PhoneModelOption("m_op13r", seriesId, "oneplus", "OnePlus 13R", "OnePlus 13R 5G", "6.78\" 1.5K 120Hz AMOLED", "Snapdragon 8 Gen 3", "50MP Sony LYT-700", 69.0, 2070.0, 6000.0, "Like New (A+)", R.drawable.phone_oneplus13r)
         )
         else -> listOf(
             PhoneModelOption("m_gen_${seriesId}", seriesId, "generic", "Flagship Edition", "Flagship Smartphone", "6.7\" 120Hz AMOLED", "Octa-Core Flagship", "50MP Triple OIS", 89.0, 2670.0, 8000.0, "Like New (A+)", R.drawable.phone_apple)

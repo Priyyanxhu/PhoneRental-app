@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -360,7 +362,7 @@ private fun MotorolaModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box with real Motorola device photo & hardware fallback
+            // Square Image Box with real Motorola front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -369,18 +371,12 @@ private fun MotorolaModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val context = LocalContext.current
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(model.imageUrl.ifBlank { model.imageRes })
-                        .crossfade(true)
-                        .placeholder(model.imageRes)
-                        .error(model.imageRes)
-                        .build(),
+                Image(
+                    painter = painterResource(id = model.imageRes),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
+                        .padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
             }

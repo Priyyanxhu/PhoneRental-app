@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,12 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -38,7 +41,7 @@ import com.phonerental.app.ui.theme.*
 data class AppleModelCardItem(
     val id: String,
     val name: String,
-    val imageUrl: String,
+    val imageRes: Int,
     val listingId: String
 )
 
@@ -52,49 +55,49 @@ fun AppleModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 7 Apple iPhone models matching the Stitch design
+    // Exactly 7 Apple iPhone models with authentic front-facing device photos
     val appleModels = remember {
         listOf(
             AppleModelCardItem(
                 id = "ip16pm",
                 name = "iPhone 16 Pro Max",
-                imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone16_promax,
                 listingId = "demo-2026-ip16pm"
             ),
             AppleModelCardItem(
                 id = "ip16p",
                 name = "iPhone 16 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone16_pro,
                 listingId = "demo-2026-ip16p"
             ),
             AppleModelCardItem(
                 id = "ip16plus",
                 name = "iPhone 16 Plus",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone16_plus,
                 listingId = "demo-2026-ip16plus"
             ),
             AppleModelCardItem(
                 id = "ip16",
                 name = "iPhone 16",
-                imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone16,
                 listingId = "demo-2026-ip16"
             ),
             AppleModelCardItem(
                 id = "ip15p",
                 name = "iPhone 15 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone15_pro,
                 listingId = "demo-apple-15p"
             ),
             AppleModelCardItem(
                 id = "ip15",
                 name = "iPhone 15",
-                imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone15,
                 listingId = "demo-apple-15"
             ),
             AppleModelCardItem(
                 id = "ipse4",
                 name = "iPhone SE 4",
-                imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_iphone_se4,
                 listingId = "demo-apple-se4"
             )
         )
@@ -217,12 +220,12 @@ fun AppleModelsScreen(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     textStyle = TextStyle(
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF0F172A)
                     ),
@@ -277,7 +280,7 @@ fun AppleModelsScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     singleLine = true,
-                    maxLines = 1,
+                    maxLines = 2,
                     shape = RoundedCornerShape(26.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceWhite,
@@ -333,7 +336,7 @@ private fun AppleModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box with real Apple device photo & hardware fallback
+            // Square Image Box with real Apple front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -342,18 +345,12 @@ private fun AppleModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val context = LocalContext.current
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(model.imageUrl.ifBlank { R.drawable.phone_apple })
-                        .crossfade(true)
-                        .placeholder(R.drawable.phone_apple)
-                        .error(R.drawable.phone_apple)
-                        .build(),
+                Image(
+                    painter = painterResource(id = model.imageRes),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
+                        .padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -362,14 +359,29 @@ private fun AppleModelCard(
 
             Text(
                 text = model.name,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun PreviewAppleModelsScreen() {
+    PhoneRentalTheme {
+        AppleModelsScreen(
+            onBack = {},
+            onModelClick = {},
+            onNotifications = {},
+            onProfile = {},
+            onNavigate = {}
+        )
+    }
+}
+
 

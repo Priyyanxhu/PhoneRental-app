@@ -539,13 +539,8 @@ fun SelectBrandScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         val fallbackRes = DemoCatalog.getLocalDrawableRes(device.brand, device.model)
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(device.imageUrl.ifBlank { fallbackRes })
-                                                .crossfade(true)
-                                                .placeholder(fallbackRes)
-                                                .error(fallbackRes)
-                                                .build(),
+                                        Image(
+                                            painter = painterResource(id = fallbackRes),
                                             contentDescription = device.model,
                                             modifier = Modifier
                                                 .size(44.dp)

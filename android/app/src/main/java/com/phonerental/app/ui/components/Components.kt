@@ -486,7 +486,6 @@ fun DevicePhotoCard(
     modifier: Modifier = Modifier
 ) {
     val localRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
-    val context = LocalContext.current
 
     Box(
         modifier = modifier
@@ -495,30 +494,14 @@ fun DevicePhotoCard(
             .background(Color(0xFFF8FAFC)),
         contentAlignment = Alignment.Center
     ) {
-        if (imageUrl.startsWith("http")) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(imageUrl)
-                    .crossfade(true)
-                    .placeholder(localRes)
-                    .error(localRes)
-                    .build(),
-                contentDescription = title,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(10.dp)
-            )
-        } else {
-            Image(
-                painter = painterResource(id = localRes),
-                contentDescription = title,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(10.dp)
-            )
-        }
+        Image(
+            painter = painterResource(id = localRes),
+            contentDescription = title,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+        )
     }
 }
 

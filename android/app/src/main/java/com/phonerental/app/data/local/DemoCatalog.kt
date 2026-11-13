@@ -1476,20 +1476,49 @@ object DemoCatalog {
     fun getLocalDrawableRes(brand: String, model: String = ""): Int {
         val s = (brand + " " + model).lowercase()
         return when {
-            s.contains("fold") || s.contains("apex") -> R.drawable.phone_foldable
-            s.contains("flip") || s.contains("razr") -> R.drawable.phone_flip
+            // Specific Apple iPhone models
+            s.contains("16 pro max") -> R.drawable.phone_iphone16_promax
+            s.contains("16 pro") -> R.drawable.phone_iphone16_pro
+            s.contains("16 plus") -> R.drawable.phone_iphone16_plus
+            s.contains("16") && (s.contains("iphone") || s.contains("apple")) -> R.drawable.phone_iphone16
+            s.contains("15 pro") -> R.drawable.phone_iphone15_pro
+            s.contains("15") && (s.contains("iphone") || s.contains("apple")) -> R.drawable.phone_iphone15
+            s.contains("se 4") || s.contains("se") -> R.drawable.phone_iphone_se4
             s.contains("iphone") || s.contains("apple") -> R.drawable.phone_apple
+
+            // Foldable & Flip form factors
+            s.contains("fold") || s.contains("open") || s.contains("apex") -> R.drawable.phone_foldable
+            s.contains("flip") || s.contains("razr") -> R.drawable.phone_flip
+
+            // Samsung Galaxy Series
             s.contains("s25") || s.contains("s24") || s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung
+
+            // Google Pixel Series
             s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
+
+            // OnePlus Lineup
+            s.contains("13r") || s.contains("12r") -> R.drawable.phone_oneplus13r
             s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus
-            s.contains("x200") || s.contains("v40") || s.contains("vivo") -> R.drawable.phone_vivo
+
+            // Xiaomi & Redmi Lineup
+            s.contains("redmi") || s.contains("note") -> R.drawable.phone_redmi_note
+            s.contains("xiaomi") || s.contains("poco") -> R.drawable.phone_xiaomi
+
+            // Vivo & iQOO Lineup
+            s.contains("x200") || s.contains("x100") || s.contains("v40") || s.contains("vivo") -> R.drawable.phone_vivo
             s.contains("iqoo") || s.contains("neo") -> R.drawable.phone_iqoo
-            s.contains("xiaomi") -> R.drawable.phone_xiaomi
-            s.contains("oppo") || s.contains("find") -> R.drawable.phone_oppo
-            s.contains("moto") || s.contains("motorola") || s.contains("edge") -> R.drawable.phone_motorola
+
+            // Oppo & Realme
+            s.contains("oppo") || s.contains("reno") || s.contains("find") -> R.drawable.phone_oppo
             s.contains("realme") || s.contains("gt") -> R.drawable.phone_realme
-            s.contains("rog") || s.contains("asus") -> R.drawable.phone_rog
+
+            // Motorola Edge & Razr
+            s.contains("moto") || s.contains("motorola") || s.contains("edge") -> R.drawable.phone_motorola
+
+            // Nothing & Asus ROG
             s.contains("nothing") -> R.drawable.phone_nothing
+            s.contains("rog") || s.contains("asus") -> R.drawable.phone_rog
+
             else -> R.drawable.phone_samsung
         }
     }

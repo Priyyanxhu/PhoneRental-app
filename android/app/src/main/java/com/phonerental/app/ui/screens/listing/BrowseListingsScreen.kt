@@ -1040,7 +1040,7 @@ fun BrowseListingsScreen(
                                 modifier = Modifier.size(26.dp)
                             )
                         }
-                    } else if (imageRes != null && imageUrl.isNullOrBlank()) {
+                    } else if (imageRes != null) {
                         Image(
                             painter = painterResource(id = imageRes),
                             contentDescription = title,
@@ -1062,9 +1062,9 @@ fun BrowseListingsScreen(
                                     }
                                 )
                                 .apply {
-                                    if (imageRes != null) {
-                                        placeholder(imageRes)
-                                        error(imageRes)
+                                    imageRes?.let { resId ->
+                                        placeholder(resId)
+                                        error(resId)
                                     }
                                 }
                                 .build(),

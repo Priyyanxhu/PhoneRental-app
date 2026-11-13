@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,7 +40,7 @@ import com.phonerental.app.ui.theme.*
 data class OnePlusModelCardItem(
     val id: String,
     val name: String,
-    val imageUrl: String,
+    val imageRes: Int,
     val listingId: String
 )
 
@@ -52,43 +54,43 @@ fun OnePlusModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 6 OnePlus models matching the Stitch design
+    // Exactly 6 OnePlus models with authentic front-facing device photos
     val onePlusModels = remember {
         listOf(
             OnePlusModelCardItem(
                 id = "opopen",
                 name = "OnePlus Open",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_foldable,
                 listingId = "demo-2026-opopenapex"
             ),
             OnePlusModelCardItem(
                 id = "op13",
                 name = "OnePlus 13",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oneplus,
                 listingId = "demo-2026-op13"
             ),
             OnePlusModelCardItem(
                 id = "op13r",
                 name = "OnePlus 13R",
-                imageUrl = "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oneplus13r,
                 listingId = "demo-2026-op13r"
             ),
             OnePlusModelCardItem(
                 id = "op12r",
                 name = "OnePlus 12R",
-                imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oneplus13r,
                 listingId = "demo-oneplus-12r"
             ),
             OnePlusModelCardItem(
                 id = "opnord4",
                 name = "OnePlus Nord 4",
-                imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oneplus,
                 listingId = "demo-oneplus-nord4"
             ),
             OnePlusModelCardItem(
                 id = "opnordce4",
                 name = "OnePlus Nord CE 4",
-                imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_oneplus,
                 listingId = "demo-oneplus-nordce4"
             )
         )
@@ -364,7 +366,7 @@ private fun OnePlusModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Soft Light Container with real OnePlus Device Image & fallback
+            // Soft Light Container with real OnePlus front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -373,23 +375,12 @@ private fun OnePlusModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val context = LocalContext.current
-                val fallbackRes = if (model.name.contains("Open", ignoreCase = true)) {
-                    R.drawable.phone_foldable
-                } else {
-                    R.drawable.phone_oneplus
-                }
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(model.imageUrl.ifBlank { fallbackRes })
-                        .crossfade(true)
-                        .placeholder(fallbackRes)
-                        .error(fallbackRes)
-                        .build(),
+                Image(
+                    painter = painterResource(id = model.imageRes),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
+                        .padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -398,11 +389,11 @@ private fun OnePlusModelCard(
 
             Text(
                 text = model.name,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

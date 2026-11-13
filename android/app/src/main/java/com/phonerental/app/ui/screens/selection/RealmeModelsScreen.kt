@@ -1,6 +1,7 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +41,7 @@ import com.phonerental.app.ui.theme.*
 data class RealmeModelCardItem(
     val id: String,
     val name: String,
-    val imageUrl: String = "",
+    val imageRes: Int = R.drawable.phone_realme,
     val listingId: String
 )
 
@@ -53,31 +55,31 @@ fun RealmeModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 4 Realme models matching the Stitch design
+    // Exactly 4 Realme models with authentic front-facing device photos
     val realmeModels = remember {
         listOf(
             RealmeModelCardItem(
                 id = "rmgt7p",
                 name = "Realme GT 7 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_realme,
                 listingId = "demo-2026-rmgt7p"
             ),
             RealmeModelCardItem(
                 id = "gt6",
                 name = "Realme GT 6",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_realme,
                 listingId = "demo-2026-gt6"
             ),
             RealmeModelCardItem(
                 id = "gt6t",
                 name = "Realme GT 6T",
-                imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_realme,
                 listingId = "demo-realme-gt6t"
             ),
             RealmeModelCardItem(
                 id = "14proplus",
                 name = "Realme 14 Pro+",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_realme,
                 listingId = "demo-realme-14proplus"
             )
         )
@@ -337,7 +339,7 @@ private fun RealmeModelCard(
             modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box with real Realme device photo & hardware fallback
+            // Square Image Box with real Realme front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -346,18 +348,12 @@ private fun RealmeModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val context = LocalContext.current
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(model.imageUrl.ifBlank { R.drawable.phone_realme })
-                        .crossfade(true)
-                        .placeholder(R.drawable.phone_realme)
-                        .error(R.drawable.phone_realme)
-                        .build(),
+                Image(
+                    painter = painterResource(id = model.imageRes),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
+                        .padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
             }

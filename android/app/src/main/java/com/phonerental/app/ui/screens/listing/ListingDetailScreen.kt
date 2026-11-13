@@ -250,14 +250,9 @@ fun ListingDetailScreen(
                         val currentImg = thumbnails.getOrElse(selectedImageIndex) { thumbnails.firstOrNull() ?: "" }
                         val context = LocalContext.current
 
-                        if (currentImg.startsWith("http")) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(currentImg)
-                                    .crossfade(true)
-                                    .placeholder(localRes)
-                                    .error(localRes)
-                                    .build(),
+                        if (selectedImageIndex == 0 || !currentImg.startsWith("http")) {
+                            Image(
+                                painter = painterResource(id = localRes),
                                 contentDescription = title,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
@@ -265,8 +260,13 @@ fun ListingDetailScreen(
                                     .padding(16.dp)
                             )
                         } else {
-                            Image(
-                                painter = painterResource(id = localRes),
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(currentImg)
+                                    .crossfade(true)
+                                    .placeholder(localRes)
+                                    .error(localRes)
+                                    .build(),
                                 contentDescription = title,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
