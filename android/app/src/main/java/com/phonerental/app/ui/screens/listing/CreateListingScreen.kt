@@ -1,9 +1,7 @@
 package com.phonerental.app.ui.screens.listing
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -21,48 +19,110 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.remote.dto.CreateListingRequest
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
-import com.phonerental.app.util.DateUtils
 import com.phonerental.app.viewmodel.ListingViewModel
+import java.util.Calendar
+
+data class PresetPhoneModel(
+    val brand: String,
+    val model: String,
+    val specs: String,
+    val ram: String,
+    val storage: String,
+    val price: String
+)
 
 @Composable
 fun CreateListingScreen(
     onCreated: (String) -> Unit,
     onBack: () -> Unit,
     onNavigate: (String) -> Unit = {},
-    viewModel: ListingViewModel = hiltViewModel()
+    viewModel: ListingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+
+    // Step state: 1 = Device Specs & Legal 5-Month Agreement, 2 = Physical Condition, Charger/Box & Invoice Upload
+    var currentStep by remember { mutableIntStateOf(1) }
+
+    // Preset catalog phone models (NO photos shown - ONLY model names as requested)
+    val presetModels = listOf(
+        PresetPhoneModel("Apple", "iPhone 15 Pro", "256GB • Titanium (A2848)", "8 GB", "256 GB", "45000"),
+        PresetPhoneModel("Samsung", "Galaxy S25 Ultra", "512GB • Titanium Silverblue", "12 GB", "512 GB", "55000"),
+        PresetPhoneModel("Google", "Pixel 9 Pro", "256GB • Obsidian Black", "16 GB", "256 GB", "48000"),
+        PresetPhoneModel("OnePlus", "OnePlus 12", "512GB • Emerald Green", "16 GB", "512 GB", "42000"),
+        PresetPhoneModel("Xiaomi", "Xiaomi 14 Ultra", "512GB • Black Leather", "16 GB", "512 GB", "50000")
+    )
 
     var isManual by remember { mutableStateOf(false) }
     var brand by remember { mutableStateOf("Apple") }
     var model by remember { mutableStateOf("iPhone 15 Pro") }
-    var specs by remember { mutableStateOf("256GB • Natural Titanium (A2848)") }
-    var purchaseDate by remember { mutableStateOf("2023-10-15") }
-    var purchasePrice by remember { mutableStateOf("134900") }
+    var specs by remember { mutableStateOf("256GB • Titanium (A2848)") }
+    var ram by remember { mutableStateOf("8 GB") }
+    var storage by remember { mutableStateOf("256 GB") }
+    var colorVariant by remember { mutableStateOf("Natural Titanium") }
+    var batteryHealth by remember { mutableStateOf("98%") }
+    var purchaseDate by remember { mutableStateOf("2024-08-15") }
+    var purchasePrice by remember { mutableStateOf("45000") }
     var cosmeticState by remember { mutableStateOf("Mint / Like New") }
-    var baseRent by remember { mutableStateOf("3500") }
     var imei by remember { mutableStateOf("358921098472910") }
+    var lockInAgreed by remember { mutableStateOf(false) }
+    var lockInError by remember { mutableStateOf<String?>(null) }
 
-    val baseRentVal = baseRent.toDoubleOrNull() ?: 3500.0
-    // Dynamic rent calculation: if purchase date older than 8 months -> 30% discount
+    // Accessories & Verification
+    var hasOriginalBox by remember { mutableStateOf(false) }
+    var hasOriginalCharger by remember { mutableStateOf(false) }
+    var accessoriesError by remember { mutableStateOf<String?>(null) }
+
+    // Physical & Functional Condition Checkpoints
+    var condScreenIntact by remember { mutableStateOf(false) }
+    var condHardwareWorking by remember { mutableStateOf(false) }
+    var condUnlockedNoEmi by remember { mutableStateOf(false) }
+    var conditionCheckError by remember { mutableStateOf<String?>(null) }
+
+    val phoneAgeMonths = remember(purchaseDate) {
+        try {
+            val parts = purchaseDate.trim().split("-")
+            val pYear = parts[0].toInt()
+            val pMonth = parts[1].toInt()
+            val now = Calendar.getInstance()
+            val cYear = now[Calendar.YEAR]
+            val cMonth = now[Calendar.MONTH] + 1
+            val months = ((cYear - pYear) * 12) + (cMonth - pMonth)
+            if (months < 0) 1 else months
+        } catch (_: Exception) {
+            2
+        }
+    }
+    val isAgeEligible = phoneAgeMonths <= 6
+
+    val priceVal = purchasePrice.toDoubleOrNull() ?: 45000.0
+    val autoTieredRent = when (priceVal) {
+        in 30000.0..<40000.0 -> 1500.0
+        in 40000.0..<50000.0 -> 2000.0
+        in 50000.0..60000.0 -> 2500.0
+        in 0.0..<30000.0 -> 1000.0
+        else -> if (priceVal > 60000.0) 3000.0 else 2000.0
+    }
+    var userCustomRent by remember { mutableStateOf<String?>(null) }
+    var baseRentInput by remember(priceVal) { mutableStateOf(autoTieredRent.toInt().toString()) }
+    val baseRentVal = userCustomRent?.toDoubleOrNull() ?: baseRentInput.toDoubleOrNull() ?: autoTieredRent
+
+    // Dynamic 5-Month Lease payout transferred by App Owner to Lender
     val discountPercent = 0.30
     val discountAmount = baseRentVal * discountPercent
     val calculatedRenterRent = baseRentVal - discountAmount
     val netPayout = calculatedRenterRent * 0.90
-    val escrowTotal = netPayout * 5
+    val totalLeasePayout = netPayout * 5
 
     LaunchedEffect(state.createdListingId) {
         state.createdListingId?.let { onCreated(it) }
@@ -78,14 +138,13 @@ fun CreateListingScreen(
         },
         bottomBar = {
             PhoneRentBottomNav(
-                currentRoute = "create_listing",
-                onNavigate = { route ->
-                    when (route) {
-                        "browse" -> onBack()
-                        else -> onNavigate(route)
-                    }
+                currentRoute = "create_listing"
+            ) { route ->
+                when (route) {
+                    "browse" -> onBack()
+                    else -> onNavigate(route)
                 }
-            )
+            }
         },
         containerColor = LightBg
     ) { padding ->
@@ -96,482 +155,852 @@ fun CreateListingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Top badges
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
-                    Text("Institutional Escrow", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                }
-                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
-                    Text("✓ Zero Default Guarantee", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text("Create a Listing", fontSize = 22.sp, fontWeight = FontWeight.Black, color = TextDark)
-            Spacer(modifier = Modifier.height(2.dp))
-            Text("Earn passive income by renting out idle flagship phones under bank-grade escrow.", fontSize = 12.sp, color = TextMuted)
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 3-Step Stepper
-            StepperWidget()
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 1. Hardware Identification Card
+            // Top Lease Payout Guarantee Banner
             Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
+                color = SuccessBadgeBg,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Hardware Identification", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Manual", fontSize = 11.sp, color = TextMuted)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Switch(
-                                checked = isManual,
-                                onCheckedChange = { isManual = it },
-                                modifier = Modifier.scale(0.8f)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    if (!isManual) {
-                        OutlinedTextField(
-                            value = "$brand $model",
-                            onValueChange = {},
-                            placeholder = { Text("Search device catalog...") },
-                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = TextMuted) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = LightBg,
-                                unfocusedContainerColor = LightBg,
-                                focusedBorderColor = BorderLight,
-                                unfocusedBorderColor = BorderLight
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Selected Model Card
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SoftBluePill,
-                            border = BorderStroke(1.dp, BorderLight),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(SurfaceWhite),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Image(
-                                            painter = painterResource(id = DemoCatalog.getLocalDrawableRes(brand, model)),
-                                            contentDescription = "$brand $model",
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier.padding(3.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text("$brand $model", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                        Text(specs, fontSize = 11.sp, color = TextMuted)
-                                    }
-                                }
-                                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
-                                    Text("✓ OEM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                                }
-                            }
-                        }
-                    } else {
-                        LabeledField("Brand", brand, { brand = it }, placeholder = "e.g. Apple")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LabeledField("Model", model, { model = it }, placeholder = "e.g. iPhone 15 Pro")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LabeledField("IMEI", imei, { imei = it }, keyboardType = KeyboardType.Number)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 2. Origination & Acquisition Proof
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Badge, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Origination & Acquisition Proof", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text("Purchase Date (YYYY-MM-DD)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    OutlinedTextField(
-                        value = purchaseDate,
-                        onValueChange = { purchaseDate = it },
-                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = TextMuted) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite,
-                            focusedBorderColor = BorderLight,
-                            unfocusedBorderColor = BorderLight
-                        )
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MonetizationOn,
+                        contentDescription = null,
+                        tint = DarkGreenText,
+                        modifier = Modifier.size(28.dp)
                     )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text("Original Invoice Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    OutlinedTextField(
-                        value = purchasePrice,
-                        onValueChange = { input -> purchasePrice = input.filter { it.isDigit() || it == '.' } },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        trailingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite,
-                            focusedBorderColor = BorderLight,
-                            unfocusedBorderColor = BorderLight
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "💰 App Owner Payout Guarantee — 5-Month Lease",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkGreenText
                         )
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Uploaded Invoice File Card
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = SuccessBadgeBg,
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Description, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text("Invoice_apple_oct23.pdf", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                    Text("Verified by OCR match", fontSize = 10.sp, color = DarkGreenText)
-                                }
-                            }
-                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 3. Physical Cosmetic State
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Diamond, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Physical Cosmetic State", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        }
-                        Text("98/100 Index", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("Mint / Like New", "Excellent", "Good").forEach { stateName ->
-                            val isSelected = cosmeticState == stateName
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) SurfaceWhite else LightBg,
-                                border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) NavyBlue else BorderLight),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { cosmeticState = stateName }
-                            ) {
-                                Text(
-                                    stateName,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) NavyBlue else TextDark,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 10.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Zero visible chassis scuffs, 100% battery health recorded via hardware test.",
-                        fontSize = 10.sp,
-                        color = TextMuted
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4. Base Monthly Ask
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Payments, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Base Monthly Ask", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        }
-                        Text("Avg ask: ₹3,200 - ₹3,900", fontSize = 11.sp, color = TextMuted)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(LightBg, RoundedCornerShape(12.dp))
-                            .border(1.dp, BorderLight, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text("₹ ", fontSize = 22.sp, fontWeight = FontWeight.Black, color = TextDark)
-                        OutlinedTextField(
-                            value = baseRent,
-                            onValueChange = { baseRent = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent
-                            )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Lease your device to the App Owner. The App Owner transfers monthly lease income directly to your bank account. ZERO fees charged to you!",
+                            fontSize = 11.sp,
+                            color = TextDark,
+                            lineHeight = 15.sp
                         )
-                        Text("/ month", fontSize = 13.sp, color = TextMuted)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 5. Dynamic Market Rate Engine (Live Rule)
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Tune, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Dynamic Market Rate Engine", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        }
-                        Surface(shape = RoundedCornerShape(8.dp), color = NavyBlue) {
-                            Text("Live Rule", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Assessment note
-                    Surface(shape = RoundedCornerShape(10.dp), color = SoftBluePill, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Device Age Assessment", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Text("10 Months", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                "Purchased Oct 2023. Age threshold > 8 months applies mandatory dynamic fair-wear discount of 30%.",
-                                fontSize = 10.sp,
-                                color = TextMuted
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Stated Base Ask", fontSize = 12.sp, color = TextMuted)
-                        Text("₹${baseRentVal.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.AutoMirrored.Outlined.TrendingDown, contentDescription = null, tint = Danger, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Age Depreciation Rule (30%)", fontSize = 12.sp, color = Danger)
-                        }
-                        Text("-₹${discountAmount.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Danger)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Calculated Renter Listing", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("₹${calculatedRenterRent.toInt()} / mo", fontSize = 18.sp, fontWeight = FontWeight.Black, color = NavyBlue)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Net Monthly Payout Card
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = LightBg,
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text("YOUR NET MONTHLY PAYOUT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                                    Text("₹${netPayout.toInt()} / month", fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
-                                }
-                                Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
-                                    Text("10% Escrow & Ins. Deducted", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(12.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    "Guaranteed 5-Month Minimum Term (₹${escrowTotal.toInt()} locked in escrow)",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TextDark
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Footer progress & CTA
+            // Step Indicator Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(SuccessGreen))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Step 2 of 3 Complete", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                }
-                Text("Next: Box Verification", fontSize = 11.sp, color = TextMuted)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ErrorBanner(state.error)
-            InfoBanner(state.message)
-            if (state.error != null || state.message != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            PrimaryNavyButton(
-                text = "Continue to Box Verification",
-                onClick = {
-                    viewModel.createListing(
-                        CreateListingRequest(
-                            brand = brand,
-                            model = model,
-                            imei = imei,
-                            purchase_date = purchaseDate,
-                            purchase_price = purchasePrice.toDoubleOrNull() ?: 134900.0,
-                            condition_grade = "excellent",
-                            base_monthly_rent = baseRentVal,
-                            buyout_price = 45000.0,
-                            is_manual_entry = isManual,
-                            manual_brand = brand,
-                            manual_model = model
-                        )
+                Column {
+                    Text(
+                        text = if (currentStep == 1) "Step 1: Device Details & Legal Agreement" else "Step 2: Physical Condition & Verification",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        color = TextDark
                     )
-                },
-                loading = state.loading
-            )
+                    Text(
+                        text = if (currentStep == 1) "Configure RAM/Storage/Color & Sign 5-Month Agreement" else "Report dents, scratches, charger/box, and upload invoice",
+                        fontSize = 12.sp,
+                        color = TextMuted
+                    )
+                }
+                Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
+                    Text(
+                        text = "$currentStep / 2",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandBlue,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // PAGE 1: DEVICE VARIANTS & LEGAL 5-MONTH AGREEMENT FORM
+            if (currentStep == 1) {
+                // 1. Device Name Card (NO PHOTO SHOWN AS REQUESTED)
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Selected Smartphone Model", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Manual Entry", fontSize = 11.sp, color = TextMuted)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Switch(
+                                    checked = isManual,
+                                    onCheckedChange = { isManual = it },
+                                    modifier = Modifier.scale(0.8f)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        if (!isManual) {
+                            Text("Select Phone Model (Name Only Displayed):", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            // Model name text chips (NO PHOTO SHOWN)
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                presetModels.chunked(2).forEach { rowModels ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        rowModels.forEach { preset ->
+                                            val isSelected = brand == preset.brand && model == preset.model
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (isSelected) NavyBlue else LightBg,
+                                                border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clickable {
+                                                        brand = preset.brand
+                                                        model = preset.model
+                                                        specs = preset.specs
+                                                        ram = preset.ram
+                                                        storage = preset.storage
+                                                        purchasePrice = preset.price
+                                                    }
+                                            ) {
+                                                Text(
+                                                    text = preset.model,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) SurfaceWhite else TextDark,
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = 10.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            // Selected Model Name Banner (NO PHOTO)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SoftBluePill,
+                                border = BorderStroke(1.dp, NavyBlue.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column {
+                                            Text("$brand $model", fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
+                                            Text(specs, fontSize = 11.sp, color = TextMuted)
+                                        }
+                                        Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                                            Text("✓ Model Selected", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            LabeledField("Brand", brand, { brand = it }, placeholder = "e.g. Apple")
+                            Spacer(modifier = Modifier.height(8.dp))
+                            LabeledField("Model", model, { model = it }, placeholder = "e.g. iPhone 15 Pro")
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = BorderLight)
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Variant Questions: RAM, Storage, Color & Battery
+                        Text("Device Variant Questions *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // RAM Variant Question
+                        Text("1. Select RAM Capacity Variant", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("4 GB", "6 GB", "8 GB", "12 GB", "16 GB").forEach { rVal ->
+                                val isSelected = ram == rVal
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isSelected) NavyBlue else LightBg,
+                                    border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { ram = rVal }
+                                ) {
+                                    Text(
+                                        text = rVal,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) SurfaceWhite else TextDark,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Storage Variant Question
+                        Text("2. Select Internal Storage Variant", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("128 GB", "256 GB", "512 GB", "1 TB").forEach { sVal ->
+                                val isSelected = storage == sVal
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isSelected) NavyBlue else LightBg,
+                                    border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            storage = sVal
+                                            specs = "$sVal • $colorVariant"
+                                        }
+                                ) {
+                                    Text(
+                                        text = sVal,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) SurfaceWhite else TextDark,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Color Variant Question (Official Color Chips)
+                        Text("3. Select Color Variant", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val colors = listOf(
+                            "Navy Blue", "Titanium Gray", "Midnight Black", "Natural Titanium",
+                            "Desert Titanium", "Ultramarine", "Silver Shadow", "Sparkling Green", "Emerald Green"
+                        )
+                        colors.chunked(3).forEach { rowColors ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                rowColors.forEach { cName ->
+                                    val isSelected = colorVariant == cName
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isSelected) NavyBlue else LightBg,
+                                        border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                colorVariant = cName
+                                                specs = "$storage • $colorVariant"
+                                            }
+                                    ) {
+                                        Text(
+                                            text = cName,
+                                            fontSize = 10.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) SurfaceWhite else TextDark,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp)
+                                        )
+                                    }
+                                }
+                                repeat(3 - rowColors.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Battery Health % Question (MCQ Chips)
+                        Text("4. Battery Health %", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("100%", "98%", "95%", "90%", "85%").forEach { bVal ->
+                                val isSelected = batteryHealth == bVal
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isSelected) NavyBlue else LightBg,
+                                    border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { batteryHealth = bVal }
+                                ) {
+                                    Text(
+                                        text = bVal,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) SurfaceWhite else TextDark,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Monthly Lease Payout Preview
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, SuccessGreen.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Monthly Payout Paid to YOU by App Owner", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                            Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                                Text("App Owner Pays You", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Net Monthly Lease Payout:", fontSize = 12.sp, color = TextMuted)
+                            Text("₹${netPayout.toInt()} / month", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
+                        }
+                        Text("Total 5-Month Guaranteed Earnings: ₹${totalLeasePayout.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // LEGAL 5-MONTH PHONE LENDING AGREEMENT FORM (TICK / SIGN REQUIRED)
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, if (lockInAgreed) NavyBlue else (if (lockInError != null) Danger else BorderLight)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Gavel, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("📜 5-MONTH BINDING LEGAL PHONE LEASE AGREEMENT", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Legal Document Scrollable Container
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SoftBluePill,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = "LEGAL BINDING CONTRACT TERMS:",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BrandBlue
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a mandatory 5-month minimum lock-in period.\n\n1. The App Owner guarantees monthly lease payments of ₹${netPayout.toInt()}/month directly to the Owner's bank account.\n2. The Phone Owner cannot recall or withdraw the phone before the 5-month term ends.\n3. The App Owner holds zero default escrow security for full device value.",
+                                    fontSize = 11.sp,
+                                    color = TextDark,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Legal Tick / Sign Checkbox
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    lockInAgreed = !lockInAgreed
+                                    if (lockInAgreed) lockInError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = lockInAgreed,
+                                onCheckedChange = {
+                                    lockInAgreed = it
+                                    if (it) lockInError = null
+                                },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = NavyBlue,
+                                    uncheckedColor = if (lockInError != null) Danger else TextMuted
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "I have read, understood, and digitally sign & accept this 5-Month Legal Lease Agreement *",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (lockInError != null) Danger else TextDark,
+                                lineHeight = 15.sp
+                            )
+                        }
+
+                        if (lockInError != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = lockInError!!,
+                                fontSize = 11.sp,
+                                color = Danger,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(start = 36.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Continue to Step 2 Button
+                PrimaryNavyButton(
+                    text = "Continue to Physical Condition & Proof →",
+                    onClick = {
+                        if (!lockInAgreed) {
+                            lockInError = "You must tick and accept the legal 5-month lending agreement to proceed."
+                            return@PrimaryNavyButton
+                        }
+                        currentStep = 2
+                    }
+                )
+            } else {
+                // PAGE 2: PHYSICAL CONDITION (DENTS, SCRATCHES, CHARGER/BOX, INVOICE & IMEI)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { currentStep = 1 }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Back to Device Details & Agreement", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 1. Physical Cosmetic & Body Condition (Dents & Scratches Audit)
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, if (conditionCheckError != null) Danger else BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Diamond, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Physical Condition & Body Audit *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            }
+                            Text("Grade Assessment", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text("Are there any dents or scratches on chassis or glass?", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("Mint / Zero Scratches", "Minor Scratches", "Visible Dents").forEach { stateName ->
+                                val isSelected = cosmeticState == stateName
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isSelected) SurfaceWhite else LightBg,
+                                    border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) NavyBlue else BorderLight),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { cosmeticState = stateName }
+                                ) {
+                                    Text(
+                                        stateName,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) NavyBlue else TextDark,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 10.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(color = BorderLight)
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text("Confirm Physical Checkpoints *", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (conditionCheckError != null) Danger else TextDark)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Checkpoint 1: Display
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    condScreenIntact = !condScreenIntact
+                                    if (condScreenIntact && condHardwareWorking && condUnlockedNoEmi) conditionCheckError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = condScreenIntact,
+                                onCheckedChange = {
+                                    condScreenIntact = it
+                                    if (it && condHardwareWorking && condUnlockedNoEmi) conditionCheckError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = NavyBlue)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Display & Glass: Screen intact, zero glass cracks, or dead pixels", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextDark)
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Checkpoint 2: Hardware
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    condHardwareWorking = !condHardwareWorking
+                                    if (condScreenIntact && condHardwareWorking && condUnlockedNoEmi) conditionCheckError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = condHardwareWorking,
+                                onCheckedChange = {
+                                    condHardwareWorking = it
+                                    if (condScreenIntact && it && condUnlockedNoEmi) conditionCheckError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = NavyBlue)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Hardware Tests: Touch, Camera, Mic, Speaker, & FaceID 100% working", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextDark)
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Checkpoint 3: Locks & EMI
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    condUnlockedNoEmi = !condUnlockedNoEmi
+                                    if (condScreenIntact && condHardwareWorking && condUnlockedNoEmi) conditionCheckError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = condUnlockedNoEmi,
+                                onCheckedChange = {
+                                    condUnlockedNoEmi = it
+                                    if (condScreenIntact && condHardwareWorking && it) conditionCheckError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = NavyBlue)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Lock & Finance Status: Device is iCloud / Google FRP unlocked with zero EMI dues", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextDark)
+                        }
+
+                        if (conditionCheckError != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(conditionCheckError!!, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 2. Mandatory Original Charger & Box Verification Card
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, if (accessoriesError != null) Danger else BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Original Box & Charger Requirement *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (accessoriesError != null) Danger else TextDark)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "PhoneRent requires original factory packaging and charger. Confirm both items below:",
+                            fontSize = 11.sp,
+                            color = TextMuted,
+                            lineHeight = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Box checkbox
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    hasOriginalBox = !hasOriginalBox
+                                    if (hasOriginalBox && hasOriginalCharger) accessoriesError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = hasOriginalBox,
+                                onCheckedChange = {
+                                    hasOriginalBox = it
+                                    if (it && hasOriginalCharger) accessoriesError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = NavyBlue)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("I have the Original Factory Box (with matching IMEI label) *", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Charger checkbox
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    hasOriginalCharger = !hasOriginalCharger
+                                    if (hasOriginalBox && hasOriginalCharger) accessoriesError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = hasOriginalCharger,
+                                onCheckedChange = {
+                                    hasOriginalCharger = it
+                                    if (hasOriginalBox && it) accessoriesError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = NavyBlue)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("I have the Original Fast Charger / Charging Cable *", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+
+                        if (accessoriesError != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(accessoriesError!!, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 3. Invoice Billing Upload & IMEI Entry Card
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Badge, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Origination, IMEI & Invoice Proof *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text("15-Digit IMEI Number *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = imei,
+                            onValueChange = { imei = it.filter { c -> c.isDigit() }.take(15) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            trailingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text("Purchase Date (YYYY-MM-DD)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = purchaseDate,
+                            onValueChange = { purchaseDate = it },
+                            trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = TextMuted) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isAgeEligible) SuccessBadgeBg else AlertLight,
+                            border = BorderStroke(1.dp, if (isAgeEligible) DarkGreenText.copy(alpha = 0.3f) else AlertDark.copy(alpha = 0.3f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (isAgeEligible) Icons.Default.CheckCircle else Icons.Default.Error,
+                                    contentDescription = null,
+                                    tint = if (isAgeEligible) DarkGreenText else AlertDark,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isAgeEligible) "✓ Device Age: $phoneAgeMonths Months (Eligible ≤ 6 Months)" else "❌ Ineligible: Phone is $phoneAgeMonths months old.",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isAgeEligible) DarkGreenText else AlertDark
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text("Original Invoice Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = purchasePrice,
+                            onValueChange = { input -> purchasePrice = input.filter { it.isDigit() || it == '.' } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            trailingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Uploaded Invoice File Card
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SuccessBadgeBg,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.Description, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text("Invoice_apple_oct23.pdf", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                        Text("Verified by OCR match", fontSize = 10.sp, color = DarkGreenText)
+                                    }
+                                }
+                                Icon(Icons.Outlined.Lock, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                ErrorBanner(state.error)
+                InfoBanner(state.message)
+                if (state.error != null || state.message != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                PrimaryNavyButton(
+                    text = "Submit Phone on 5-Month Lease & Proceed to Box Audit",
+                    onClick = {
+                        if (!isAgeEligible) {
+                            accessoriesError = "Device is $phoneAgeMonths months old. PhoneRent accepts phones purchased within the last 6 months only."
+                            return@PrimaryNavyButton
+                        }
+                        if (!condScreenIntact || !condHardwareWorking || !condUnlockedNoEmi) {
+                            conditionCheckError = "You must confirm all physical & hardware condition checkpoints."
+                            return@PrimaryNavyButton
+                        }
+                        if (!hasOriginalBox || !hasOriginalCharger) {
+                            accessoriesError = "Both original factory box and original fast charger are required."
+                            return@PrimaryNavyButton
+                        }
+                        viewModel.createListing(
+                            CreateListingRequest(
+                                brand = brand,
+                                model = model,
+                                imei = imei,
+                                purchase_date = purchaseDate,
+                                purchase_price = purchasePrice.toDoubleOrNull() ?: 45000.0,
+                                condition_grade = "excellent",
+                                base_monthly_rent = baseRentVal,
+                                buyout_price = 45000.0,
+                                is_manual_entry = isManual,
+                                manual_brand = brand,
+                                manual_model = model
+                            )
+                        )
+                    },
+                    loading = state.loading
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -597,12 +1026,12 @@ private fun StepperWidget() {
                 Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(14.dp))
             }
             Spacer(modifier = Modifier.width(6.dp))
-            Text("1. Device", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Text("1. Device & Agreement", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
         }
 
-        Box(modifier = Modifier.width(24.dp).height(2.dp).background(NavyBlue))
+        Box(modifier = Modifier.width(16.dp).height(2.dp).background(NavyBlue))
 
-        // Step 2: Dynamic Rent
+        // Step 2: Physical Condition & Invoice
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -614,10 +1043,10 @@ private fun StepperWidget() {
                 Text("2", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
             }
             Spacer(modifier = Modifier.width(6.dp))
-            Text("2. Dynamic Rent", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+            Text("2. Condition & Proof", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
         }
 
-        Box(modifier = Modifier.width(24.dp).height(2.dp).background(BorderLight))
+        Box(modifier = Modifier.width(16.dp).height(2.dp).background(BorderLight))
 
         // Step 3: Box Audit
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -635,5 +1064,3 @@ private fun StepperWidget() {
         }
     }
 }
-
-private fun Modifier.scale(scale: Float): Modifier = this
