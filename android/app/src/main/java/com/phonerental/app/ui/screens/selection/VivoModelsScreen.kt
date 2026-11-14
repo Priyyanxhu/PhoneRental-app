@@ -60,6 +60,78 @@ fun VivoModelsScreen(
     val vivoModels = remember {
         listOf(
             VivoModelCardItem(
+                id = "vx200t",
+                name = "Vivo X200T",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-x200t"
+            ),
+            VivoModelCardItem(
+                id = "vx300fe",
+                name = "Vivo X300 FE",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-x300-fe"
+            ),
+            VivoModelCardItem(
+                id = "vx300u",
+                name = "Vivo X300 Ultra",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-x300-ultra"
+            ),
+            VivoModelCardItem(
+                id = "vxfold6",
+                name = "Vivo X Fold6",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-x-fold6"
+            ),
+            VivoModelCardItem(
+                id = "vv70",
+                name = "Vivo V70",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-v70"
+            ),
+            VivoModelCardItem(
+                id = "vv70e",
+                name = "Vivo V70 Elite",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-v70-elite"
+            ),
+            VivoModelCardItem(
+                id = "vv70fe",
+                name = "Vivo V70 FE",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-v70-fe"
+            ),
+            VivoModelCardItem(
+                id = "vv80",
+                name = "Vivo V80",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-v80"
+            ),
+            VivoModelCardItem(
+                id = "vs2",
+                name = "Vivo S2",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-s2"
+            ),
+            VivoModelCardItem(
+                id = "vs2fe",
+                name = "Vivo S2 FE",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-s2-fe"
+            ),
+            VivoModelCardItem(
+                id = "vt5",
+                name = "Vivo T5",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-t5"
+            ),
+            VivoModelCardItem(
+                id = "vt5p",
+                name = "Vivo T5 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-vivo-t5-pro-5g"
+            ),
+            VivoModelCardItem(
                 id = "vx200p",
                 name = "Vivo X200 Pro",
                 imageRes = R.drawable.phone_placeholder,

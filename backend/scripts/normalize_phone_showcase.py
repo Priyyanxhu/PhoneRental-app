@@ -48,6 +48,18 @@ DEVICE_BACKGROUNDS = {
     "phone_oneplus": ("#EEF8F3", "#D4EBE1"),          # OnePlus Racing Emerald
 
     # Vivo Series - Zeiss optic sapphire, moonlight & sunset tones
+    "phone_vivo_x200t": ("#F7F3F9", "#DED3EB"),       # Seaside Lilac Shimmer
+    "phone_vivo_x300_fe": ("#F4F6F1", "#D7DFCE"),     # Urban Olive Mist
+    "phone_vivo_x300_ultra": ("#EEF8F4", "#CDECE0"),  # Victory Emerald Titanium
+    "phone_vivo_x_fold6": ("#EEF7F8", "#CEECF0"),     # Nebula Teal Horizon
+    "phone_vivo_v70": ("#FDF8EE", "#F9ECC8"),         # Passion Sunset & Lemon
+    "phone_vivo_v70_elite": ("#FAF5EE", "#EBE0CF"),   # Sand Beige Studio
+    "phone_vivo_v70_fe": ("#EFF5FA", "#D1E3F5"),      # Monsoon Blue
+    "phone_vivo_v80": ("#FDF3EC", "#F9DEC9"),         # Sunrise Anthem
+    "phone_vivo_s2": ("#FAF4EC", "#ECE0CB"),          # Regal Bronze Glow
+    "phone_vivo_s2_fe": ("#EFF8F4", "#D2ECE0"),       # Stellar Mint Horizon
+    "phone_vivo_t5": ("#F1F7F4", "#D7EADB"),          # Silver Green Modern
+    "phone_vivo_t5_pro_5g": ("#EEF8FA", "#CCEBF2"),   # Glacier Cyan Frost
     "phone_vivo_x200pro": ("#EDF3FC", "#CEE0FA"),     # Zeiss Optic Sapphire Blue
     "phone_vivo_x200": ("#F4F5F8", "#DDE0E8"),        # Moonlight White Silver
     "phone_vivo_v40pro": ("#EEF9F8", "#CFEDE9"),      # Ganges Turquoise Aqua
@@ -100,6 +112,17 @@ DEVICE_BACKGROUNDS = {
     "phone_realme": ("#FDF3ED", "#F9E0D0"),           # Realme Dare To Leap Horizon
 
     # Oppo Series - Hasselblad cosmos, pearl & ripple glow
+    "phone_oppo_reno15_pro_5g": ("#FAF3EE", "#ECDDD0"), # Cocoa Sunset Silk
+    "phone_oppo_reno15_pro_mini_5g": ("#EEF4FB", "#D1E1F7"), # Twilight Blue Frost
+    "phone_oppo_reno15_5g": ("#EFF6FA", "#D0E5F5"),     # Aurora Oceanic Glow
+    "phone_oppo_reno15c_5g": ("#FDF2F5", "#F8D5E0"),    # Afterglow Rose Silk
+    "phone_oppo_find_x9s": ("#F6F2F9", "#DFD2EC"),      # Lavender Sky Pastel
+    "phone_oppo_find_x9_ultra": ("#FAF3EE", "#E8D5C2"), # Tundra Canyon Earth
+    "phone_oppo_reno16_5g": ("#F5EEF8", "#DAC7E4"),     # Stellar Purple Twilight
+    "phone_oppo_reno16c_5g": ("#F3EEF9", "#D8C8EC"),    # Starry Violet Radiance
+    "phone_oppo_f33_pro_5g": ("#EFF7F4", "#D0ECE1"),    # Misty Forest Jade
+    "phone_oppo_f33_5g": ("#F1F7F4", "#D5EBDD"),        # Pearl Green Spring
+    "phone_oppo_a6_pro_5g": ("#F8F3EC", "#E7DBC7"),     # Cappuccino Gold Studio
     "phone_oppo_findx8_pro": ("#F6F5F8", "#E0DFE8"),  # Hoshino Black & Pearl Cosmos
     "phone_oppo_findx8": ("#EEF6F8", "#D4E9EE"),      # Wind Chaser Blue
     "phone_oppo_findn3flip": ("#FAF1F5", "#F1D7E4"),  # Sleek Gold Mirror Flip
@@ -246,3 +269,4 @@ def process_all_images():
 
 if __name__ == "__main__":
     process_all_images()
+

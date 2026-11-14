@@ -57,9 +57,75 @@ fun OppoModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 5 Oppo models matching the Stitch UI specification
+    // Oppo models catalog
     val oppoModels = remember {
         listOf(
+            OppoModelCardItem(
+                id = "rn15p",
+                name = "Reno15 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno15-pro-5g"
+            ),
+            OppoModelCardItem(
+                id = "rn15pm",
+                name = "Reno15 Pro Mini 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno15-pro-mini-5g"
+            ),
+            OppoModelCardItem(
+                id = "rn15",
+                name = "Reno15 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno15-5g"
+            ),
+            OppoModelCardItem(
+                id = "rn15c",
+                name = "Reno15c 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno15c-5g"
+            ),
+            OppoModelCardItem(
+                id = "fx9s",
+                name = "Find X9s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-find-x9s"
+            ),
+            OppoModelCardItem(
+                id = "fx9u",
+                name = "Find X9 Ultra",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-find-x9-ultra"
+            ),
+            OppoModelCardItem(
+                id = "rn16",
+                name = "Reno16 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno16-5g"
+            ),
+            OppoModelCardItem(
+                id = "rn16c",
+                name = "Reno16c 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-reno16c-5g"
+            ),
+            OppoModelCardItem(
+                id = "f33p",
+                name = "F33 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-f33-pro-5g"
+            ),
+            OppoModelCardItem(
+                id = "f33",
+                name = "F33 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-f33-5g"
+            ),
+            OppoModelCardItem(
+                id = "a6p",
+                name = "A6 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oppo-a6-pro-5g"
+            ),
             OppoModelCardItem(
                 id = "fx8pro",
                 name = "Oppo Find X8 Pro",

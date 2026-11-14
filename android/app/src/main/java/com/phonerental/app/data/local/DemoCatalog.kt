@@ -28,6 +28,41 @@ data class DemoDevice(
 )
 
 object DemoCatalog {
+    private fun makeDemoDevice(
+        id: String,
+        title: String,
+        brand: String,
+        model: String,
+        color: String,
+        condition: String,
+        rent: Double,
+        deposit: Double,
+        retailPrice: Double,
+        imageFileName: String
+    ): DemoDevice = DemoDevice(
+        id = id,
+        title = title,
+        brand = brand,
+        model = model,
+        color = color,
+        condition = condition,
+        lender = "Official Partner",
+        rating = "4.9",
+        rentalsCount = "25 rentals",
+        distance = "Mumbai Central (2.0 km)",
+        rent = rent,
+        originalRent = rent * 1.4,
+        discount = "30% Auto-Discount",
+        deposit = deposit,
+        audit = "AUDIT #${id.uppercase()}",
+        imageUrl = "/images/phones/$imageFileName",
+        galleryPhotos = listOf("/images/phones/$imageFileName"),
+        retailPrice = retailPrice,
+        launchYear = 2026,
+        processor = "Flagship Octa-Core",
+        camera = "Ultra-Clear Multi-Lens"
+    )
+
     val devices = listOf(
         // 1. Samsung Galaxy S25 Ultra (2026 Flagship)
         DemoDevice(
@@ -1427,7 +1462,32 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "MediaTek Dimensity 7350 Pro 5G",
             camera = "Dual 50MP Cameras + 50MP Front • Nothing OS 2.6"
-        )
+        ),
+
+        // --- 23 USER REQUESTED SMARTPHONES ---
+        makeDemoDevice("demo-vivo-x200t", "Vivo X200T • 256 GB", "Vivo", "Vivo X200T", "Seaside Lilac", "Flagship • MediaTek Dimensity 9400", 2550.0, 5000.0, 59999.0, "phone_vivo_x200t.png"),
+        makeDemoDevice("demo-vivo-x300-fe", "Vivo X300 FE • 256 GB", "Vivo", "Vivo X300 FE", "Urban Olive", "Flagship Fan Edition • Zeiss Telephoto", 2370.0, 4700.0, 54999.0, "phone_vivo_x300_fe.png"),
+        makeDemoDevice("demo-vivo-x300-ultra", "Vivo X300 Ultra • 512 GB", "Vivo", "Vivo X300 Ultra", "Victory Green", "Ultimate Flagship • 200MP Periscope", 5370.0, 10000.0, 129999.0, "phone_vivo_x300_ultra.png"),
+        makeDemoDevice("demo-vivo-x-fold6", "Vivo X Fold6 • 512 GB", "Vivo", "Vivo X Fold6", "Nebula Teal", "Ultra-Slim Foldable • 8.03\" LTPO", 5970.0, 12000.0, 139999.0, "phone_vivo_x_fold6.png"),
+        makeDemoDevice("demo-vivo-v70", "Vivo V70 • 256 GB", "Vivo", "Vivo V70", "Lemon Yellow", "Smart Aura Light • Studio Portrait", 1650.0, 3300.0, 38999.0, "phone_vivo_v70.png"),
+        makeDemoDevice("demo-vivo-v70-elite", "Vivo V70 Elite • 256 GB", "Vivo", "Vivo V70 Elite", "Sand Beige", "Elite Studio Lighting • 1.5K Curved", 1860.0, 3700.0, 44999.0, "phone_vivo_v70_elite.png"),
+        makeDemoDevice("demo-vivo-v70-fe", "Vivo V70 FE • 128 GB", "Vivo", "Vivo V70 FE", "Northern Lights Purple", "50MP OIS Group Selfie", 1440.0, 2900.0, 32999.0, "phone_vivo_v70_fe.png"),
+        makeDemoDevice("demo-vivo-v80", "Vivo V80 • 256 GB", "Vivo", "Vivo V80", "Sunrise Anthem", "4500 nits AMOLED • Cine-Portrait Video", 1770.0, 3500.0, 42999.0, "phone_vivo_v80.png"),
+        makeDemoDevice("demo-vivo-s2", "Vivo S2 • 128 GB", "Vivo", "Vivo S2", "Sapphire Blue", "Silk Touch Anti-Glare • Featherweight", 1260.0, 2500.0, 28999.0, "phone_vivo_s2.png"),
+        makeDemoDevice("demo-vivo-s2-fe", "Vivo S2 FE • 128 GB", "Vivo", "Vivo S2 FE", "Stellar Green", "Eco-Conscious Zen Aesthetic • 44W Fast", 1050.0, 2100.0, 22999.0, "phone_vivo_s2_fe.png"),
+        makeDemoDevice("demo-vivo-t5", "Vivo T5 • 128 GB", "Vivo", "Vivo T5", "Silver Green", "6000 mAh Battery • Turbo Charge", 900.0, 1800.0, 19999.0, "phone_vivo_t5.png"),
+        makeDemoDevice("demo-vivo-t5-pro-5g", "Vivo T5 Pro 5G • 256 GB", "Vivo", "Vivo T5 Pro 5G", "Glacier Blue", "Snapdragon Turbo • 3D Curved 120Hz", 1170.0, 2300.0, 26999.0, "phone_vivo_t5_pro_5g.png"),
+        makeDemoDevice("demo-oppo-reno15-pro-5g", "Reno15 Pro 5G • 256 GB", "Oppo", "Reno15 Pro 5G", "Cocoa Brown", "AI Studio Portrait • Quad-Curved AMOLED", 2850.0, 5700.0, 67999.0, "phone_oppo_reno15_pro_5g.png"),
+        makeDemoDevice("demo-oppo-reno15-pro-mini-5g", "Reno15 Pro Mini 5G • 256 GB", "Oppo", "Reno15 Pro Mini 5G", "Twilight Blue", "Compact Flagship Mini • 6.31\" 1.5K Flat", 2520.0, 5000.0, 59999.0, "phone_oppo_reno15_pro_mini_5g.png"),
+        makeDemoDevice("demo-oppo-reno15-5g", "Reno15 5G • 256 GB", "Oppo", "Reno15 5G", "Aurora Blue", "Underwater Photo • 80W SUPERVOOC", 1950.0, 3900.0, 45999.0, "phone_oppo_reno15_5g.png"),
+        makeDemoDevice("demo-oppo-reno15c-5g", "Reno15c 5G • 256 GB", "Oppo", "Reno15c 5G", "Afterglow Pink", "Splash Touch Display • 120Hz AMOLED", 1470.0, 2900.0, 34999.0, "phone_oppo_reno15c_5g.png"),
+        makeDemoDevice("demo-oppo-find-x9s", "Find X9s • 256 GB", "Oppo", "Find X9s", "Lavender Sky", "Hasselblad Master Camera • LTPO 120Hz", 3300.0, 6600.0, 79999.0, "phone_oppo_find_x9s.png"),
+        makeDemoDevice("demo-oppo-find-x9-ultra", "Find X9 Ultra • 512 GB", "Oppo", "Find X9 Ultra", "Canyon Orange", "Dual Periscope Hasselblad • 2K Curved", 7170.0, 14000.0, 169999.0, "phone_oppo_find_x9_ultra.png"),
+        makeDemoDevice("demo-oppo-reno16-5g", "Reno16 5G • 256 GB", "Oppo", "Reno16 5G", "Stellar Purple", "Next-Gen Quad Curved • 1.5K 120Hz", 2580.0, 5200.0, 61999.0, "phone_oppo_reno16_5g.png"),
+        makeDemoDevice("demo-oppo-reno16c-5g", "Reno16c 5G • 128 GB", "Oppo", "Reno16c 5G", "Starry White", "Ultra Slim 7.1mm • Starry White Glow", 1980.0, 4000.0, 46999.0, "phone_oppo_reno16c_5g.png"),
+        makeDemoDevice("demo-oppo-f33-pro-5g", "F33 Pro 5G • 256 GB", "Oppo", "F33 Pro 5G", "Misty Forest", "Armour-Body Military Shock Resistance", 1590.0, 3200.0, 37999.0, "phone_oppo_f33_pro_5g.png"),
+        makeDemoDevice("demo-oppo-f33-5g", "F33 5G • 128 GB", "Oppo", "F33 5G", "Forest Green", "360-Degree Damage-Proof Body • 120Hz", 1350.0, 2700.0, 31999.0, "phone_oppo_f33_5g.png"),
+        makeDemoDevice("demo-oppo-a6-pro-5g", "A6 Pro 5G • 128 GB", "Oppo", "A6 Pro 5G", "Cappuccino Brown", "300% Ultra Volume • Sunlight Display", 1380.0, 2800.0, 32999.0, "phone_oppo_a6_pro_5g.png")
     )
 
     fun getDeviceById(id: String): DemoDevice {
@@ -1543,6 +1603,18 @@ object DemoCatalog {
             s.contains("xiaomi") || s.contains("poco") -> "phone_xiaomi15.png"
 
             // Vivo & iQOO Lineup
+            s.contains("x200t") -> "phone_vivo_x200t.png"
+            s.contains("x300 ultra") -> "phone_vivo_x300_ultra.png"
+            s.contains("x300 fe") || s.contains("x300") -> "phone_vivo_x300_fe.png"
+            s.contains("x fold6") || s.contains("fold6") -> "phone_vivo_x_fold6.png"
+            s.contains("v70 elite") -> "phone_vivo_v70_elite.png"
+            s.contains("v70 fe") -> "phone_vivo_v70_fe.png"
+            s.contains("v70") -> "phone_vivo_v70.png"
+            s.contains("v80") -> "phone_vivo_v80.png"
+            s.contains("s2 fe") -> "phone_vivo_s2_fe.png"
+            s.contains("s2") -> "phone_vivo_s2.png"
+            s.contains("t5 pro") -> "phone_vivo_t5_pro_5g.png"
+            s.contains("t5") -> "phone_vivo_t5.png"
             s.contains("x200 pro") -> "phone_vivo_x200pro.png"
             s.contains("x200") -> "phone_vivo_x200.png"
             s.contains("v40 pro") -> "phone_vivo_v40pro.png"
@@ -1555,6 +1627,17 @@ object DemoCatalog {
             s.contains("iqoo") || s.contains("neo") -> "phone_iqoo.png"
 
             // Oppo Lineup
+            s.contains("reno15 pro mini") || s.contains("reno 15 pro mini") -> "phone_oppo_reno15_pro_mini_5g.png"
+            s.contains("reno15 pro") || s.contains("reno 15 pro") -> "phone_oppo_reno15_pro_5g.png"
+            s.contains("reno15c") || s.contains("reno 15c") -> "phone_oppo_reno15c_5g.png"
+            s.contains("reno15") || s.contains("reno 15") -> "phone_oppo_reno15_5g.png"
+            s.contains("find x9 ultra") || s.contains("find x9u") -> "phone_oppo_find_x9_ultra.png"
+            s.contains("find x9s") || s.contains("find x9") -> "phone_oppo_find_x9s.png"
+            s.contains("reno16c") || s.contains("reno 16c") -> "phone_oppo_reno16c_5g.png"
+            s.contains("reno16") || s.contains("reno 16") -> "phone_oppo_reno16_5g.png"
+            s.contains("f33 pro") -> "phone_oppo_f33_pro_5g.png"
+            s.contains("f33") -> "phone_oppo_f33_5g.png"
+            s.contains("a6 pro") -> "phone_oppo_a6_pro_5g.png"
             s.contains("reno 13") -> "phone_oppo_reno13pro.png"
             s.contains("reno 12") -> "phone_oppo_reno12pro.png"
             s.contains("find x8 pro") -> "phone_oppo_findx8_pro.png"
@@ -1715,13 +1798,146 @@ object DemoCatalog {
                 colorOptions = listOf("Black Leather", "White Ceramic", "Olive Green", "Titanium Gray")
             )
 
-            b.contains("vivo") || b.contains("iqoo") || m.contains("x200") || m.contains("x100") -> PhoneModelSpecConfig(
+            // --- VIVO NEW & FLAGSHIP MODELS ---
+            b.contains("vivo") -> when {
+                m.contains("x200t") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Stellar Black", "Seaside Lilac")
+                )
+                m.contains("x300 ultra") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("512 GB"),
+                    colorOptions = listOf("Eclipse Black", "Victory Green")
+                )
+                m.contains("x300 fe") || m.contains("x300") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Urban Olive", "Lilac Purple", "Noir Black")
+                )
+                m.contains("x fold6") || m.contains("fold6") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("512 GB"),
+                    colorOptions = listOf("Prism Black", "Nebula Teal")
+                )
+                m.contains("v70 elite") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Passion Red", "Sand Beige", "Authentic Black")
+                )
+                m.contains("v70 fe") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Northern Lights Purple", "Monsoon Blue")
+                )
+                m.contains("v70") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB"),
+                    colorOptions = listOf("Passion Red", "Lemon Yellow")
+                )
+                m.contains("v80") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Stellar Black", "Horizon Blue", "Sunrise Anthem")
+                )
+                m.contains("s2 fe") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("6 GB", "8 GB"),
+                    storageOptions = listOf("128 GB"),
+                    colorOptions = listOf("Stellar Green", "Zen White", "Titan Black")
+                )
+                m.contains("s2") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Silk White", "Sapphire Blue", "Regal Bronze")
+                )
+                m.contains("t5 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Glacier Blue", "Cosmic Black")
+                )
+                m.contains("t5") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("6 GB", "8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Royal Bronze", "Silver Green")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB", "16 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Titanium Blue", "Asteroid Black", "Sunset Orange", "Starlight White")
+                )
+            }
+
+            // --- OPPO NEW & FLAGSHIP MODELS ---
+            b.contains("oppo") -> when {
+                m.contains("reno15 pro mini") || m.contains("reno 15 pro mini") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Glacier White", "Twilight Blue")
+                )
+                m.contains("reno15 pro") || m.contains("reno 15 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Cocoa Brown", "Sunset Gold")
+                )
+                m.contains("reno15c") || m.contains("reno 15c") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB"),
+                    colorOptions = listOf("Afterglow Pink", "Twilight Blue")
+                )
+                m.contains("reno15") || m.contains("reno 15") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Glacier White", "Twilight Blue", "Aurora Blue")
+                )
+                m.contains("find x9 ultra") || m.contains("find x9u") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("512 GB"),
+                    colorOptions = listOf("Tundra Umber", "Canyon Orange")
+                )
+                m.contains("find x9s") || m.contains("find x9") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Sunset Orange", "Lavender Sky", "Midnight Grey")
+                )
+                m.contains("reno16c") || m.contains("reno 16c") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Starry White", "Twilight Violet", "Stellar Purple")
+                )
+                m.contains("reno16") || m.contains("reno 16") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("256 GB"),
+                    colorOptions = listOf("Starry White", "Twilight Violet", "Stellar Purple")
+                )
+                m.contains("f33 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Misty Forest", "Starry Blue", "Passion Red")
+                )
+                m.contains("f33") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("6 GB", "8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Forest Green", "Pearl White")
+                )
+                m.contains("a6 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Cappuccino Brown", "Aurora Gold")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB", "16 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Fluid Silver", "Space Black", "Sunset Gold", "Glacier Blue")
+                )
+            }
+
+            b.contains("iqoo") || m.contains("x200") || m.contains("x100") -> PhoneModelSpecConfig(
                 ramOptions = listOf("12 GB", "16 GB"),
                 storageOptions = listOf("256 GB", "512 GB", "1 TB"),
                 colorOptions = listOf("Titanium Blue", "Asteroid Black", "Sunset Orange", "Starlight White")
             )
 
-            b.contains("oppo") || b.contains("realme") || m.contains("gt") -> PhoneModelSpecConfig(
+            b.contains("realme") || m.contains("gt") -> PhoneModelSpecConfig(
                 ramOptions = listOf("12 GB", "16 GB"),
                 storageOptions = listOf("256 GB", "512 GB"),
                 colorOptions = listOf("Mars Exploration Orange", "Fluid Silver", "Space Black", "Razor Green")
