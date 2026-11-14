@@ -803,3 +803,127 @@ fun LabeledField(
         )
     }
 }
+
+/**
+ * Full-screen or Container No-Internet / Offline State with Retry Action
+ */
+@Composable
+fun NoInternetState(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = Danger.copy(alpha = 0.08f),
+            modifier = Modifier.size(72.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Outlined.WifiOff,
+                    contentDescription = "No Internet",
+                    tint = Danger,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "No Internet Connection",
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Please check your Wi-Fi or mobile data network and try again.",
+            fontSize = 12.5.sp,
+            color = TextMuted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = 16.sp
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = NavyBlue,
+                contentColor = SurfaceWhite
+            )
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Tap to Retry", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * Universal Empty State View for Zero Listings, Empty Contracts, etc.
+ */
+@Composable
+fun EmptyStateView(
+    title: String,
+    subtitle: String,
+    icon: ImageVector = Icons.Outlined.Inbox,
+    actionButtonText: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = SoftBluePill,
+            modifier = Modifier.size(68.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = BrandBlue,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = title,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = subtitle,
+            fontSize = 12.sp,
+            color = TextMuted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = 16.sp
+        )
+        if (actionButtonText != null && onActionClick != null) {
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = onActionClick,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NavyBlue,
+                    contentColor = SurfaceWhite
+                )
+            ) {
+                Text(actionButtonText, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
