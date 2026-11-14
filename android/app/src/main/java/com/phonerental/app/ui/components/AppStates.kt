@@ -575,3 +575,163 @@ fun LeaseStatusCard(
     }
 }
 
+/**
+ * 7. REQUEST TIMEOUT STATE CARD
+ * Displayed when server response exceeds 15-30s or network drops midway.
+ */
+@Composable
+fun TimeoutStateCard(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFFFFFBEB),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFFFEF3C7),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Timer, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(24.dp))
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Request Timed Out",
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF92400E)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "The connection took too long to respond. Your funds and lease requests are safe. Tap retry to reconnect.",
+                fontSize = 11.5.sp,
+                color = Color(0xFFB45309),
+                textAlign = TextAlign.Center,
+                lineHeight = 15.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                modifier = Modifier.height(36.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Retry Request", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * 8. CAMERA PERMISSION REQUIRED CARD
+ * Prompted during 28-point diagnostic box inspection or Aadhaar OCR capture.
+ */
+@Composable
+fun CameraPermissionCard(
+    onGrantPermission: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Surface(
+                    shape = CircleShape,
+                    color = Danger.copy(alpha = 0.08f),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.NoPhotography, contentDescription = null, tint = Danger, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text("Camera Access Required", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text("Needed for live phone diagnostic box scan & Aadhaar verification", fontSize = 11.sp, color = TextMuted)
+                }
+            }
+            Button(
+                onClick = onGrantPermission,
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.height(32.dp)
+            ) {
+                Text("Grant", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * 9. SESSION EXPIRED / UNAUTHORIZED (401) MODAL DIALOG
+ */
+@Composable
+fun SessionExpiredDialog(
+    onLoginClick: () -> Unit
+) {
+    Dialog(onDismissRequest = onLoginClick) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = SurfaceWhite,
+            border = BorderStroke(1.dp, BorderLight),
+            shadowElevation = 16.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Danger.copy(alpha = 0.08f),
+                    modifier = Modifier.size(60.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, tint = Danger, modifier = Modifier.size(28.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text("Session Expired", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Your secure session has expired for security reasons. Please log in again to manage your rentals and escrow wallet.",
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = onLoginClick,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                ) {
+                    Text("Log In Again", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
