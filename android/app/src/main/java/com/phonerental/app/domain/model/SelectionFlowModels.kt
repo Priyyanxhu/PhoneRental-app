@@ -10,7 +10,7 @@ data class PhoneCompany(
     val tagline: String,
     val totalModelsAvailable: Int,
     val primaryColorHex: Long,
-    @DrawableRes val iconDrawableRes: Int = R.drawable.phone_apple
+    @param:DrawableRes val iconDrawableRes: Int = R.drawable.phone_apple
 )
 
 data class PhoneSeries(
@@ -21,7 +21,7 @@ data class PhoneSeries(
     val releaseYear: Int,
     val startingMonthlyRent: Double,
     val badge: String? = null,
-    @DrawableRes val imageDrawableRes: Int
+    @param:DrawableRes val imageDrawableRes: Int
 )
 
 data class PhoneModelOption(
@@ -37,7 +37,7 @@ data class PhoneModelOption(
     val baseMonthlyRent: Double,
     val baseDeposit: Double,
     val conditionGrade: String = "Like New (A+)",
-    @DrawableRes val imageDrawableRes: Int
+    @param:DrawableRes val imageDrawableRes: Int
 )
 
 data class PhoneSpecVariant(

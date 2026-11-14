@@ -30,7 +30,7 @@ data class Session(
 
 @Singleton
 class SessionManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private val keyToken = stringPreferencesKey("access_token")
     private val keyRefresh = stringPreferencesKey("refresh_token")
