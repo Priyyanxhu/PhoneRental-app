@@ -464,11 +464,11 @@ export function CatalogPage() {
                         {/* Device Photo & Name */}
                         <Td>
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-slate-100 border p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
+                            <div className="w-12 h-12 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
                               <img
                                 src={fullImgUrl}
                                 alt={p.model}
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-cover"
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
                                 }}
@@ -678,11 +678,11 @@ export function CatalogPage() {
                 </label>
 
                 <div className="flex gap-3 items-center">
-                  <div className="w-14 h-14 bg-white rounded-lg border p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
+                  <div className="w-14 h-14 bg-white rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
                     <img
                       src={resolveUrl(form.imageUrl) || ''}
                       alt="Preview"
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
                       }}

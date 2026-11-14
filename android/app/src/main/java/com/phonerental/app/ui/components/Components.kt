@@ -511,8 +511,10 @@ fun DevicePhotoCard(
             contentDescription = title,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
+                .fillMaxHeight()
+                .aspectRatio(1f)
+                .padding(vertical = 6.dp)
+                .clip(RoundedCornerShape(14.dp))
         )
     }
 }

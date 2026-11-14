@@ -15,6 +15,7 @@ logs/
 uploads/
 *.log
 npm-debug.log*
+backend/public/images/phones_raw_backup/
 
 # Android / Gradle build outputs & IDE files
 .gradle/
