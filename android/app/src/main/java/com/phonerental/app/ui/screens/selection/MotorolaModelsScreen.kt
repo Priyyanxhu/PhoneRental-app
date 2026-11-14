@@ -61,6 +61,48 @@ fun MotorolaModelsScreen(
     val motorolaModels = remember {
         listOf(
             MotorolaModelCardItem(
+                id = "motsig",
+                name = "Motorola Signature",
+                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-signature"
+            ),
+            MotorolaModelCardItem(
+                id = "motedge70f",
+                name = "Motorola Edge 70 Fusion",
+                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-edge-70-fusion"
+            ),
+            MotorolaModelCardItem(
+                id = "motedge70p",
+                name = "Motorola Edge 70 Pro",
+                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-edge-70-pro"
+            ),
+            MotorolaModelCardItem(
+                id = "motrzrfold",
+                name = "Motorola Razr Fold",
+                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-razr-fold"
+            ),
+            MotorolaModelCardItem(
+                id = "motedge70pp",
+                name = "Motorola Edge 70 Pro+",
+                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-edge-70-pro-plus"
+            ),
+            MotorolaModelCardItem(
+                id = "motedge70max",
+                name = "Motorola Edge 70 Max",
+                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-motorola-edge-70-max"
+            ),
+            MotorolaModelCardItem(
                 id = "razr50u",
                 name = "Motorola Razr 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",

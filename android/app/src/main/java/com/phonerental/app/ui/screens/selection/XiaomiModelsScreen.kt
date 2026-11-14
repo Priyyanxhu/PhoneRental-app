@@ -59,6 +59,54 @@ fun XiaomiModelsScreen(
     val xiaomiModels = remember {
         listOf(
             XiaomiModelCardItem(
+                id = "mi17",
+                name = "Xiaomi 17",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-xiaomi-17"
+            ),
+            XiaomiModelCardItem(
+                id = "mi17u",
+                name = "Xiaomi 17 Ultra",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-xiaomi-17-ultra"
+            ),
+            XiaomiModelCardItem(
+                id = "mi17t",
+                name = "Xiaomi 17T",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-xiaomi-17t"
+            ),
+            XiaomiModelCardItem(
+                id = "redmiturbo5",
+                name = "Redmi Turbo 5",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-redmi-turbo-5"
+            ),
+            XiaomiModelCardItem(
+                id = "rn15pp",
+                name = "Redmi Note 15 Pro+ 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-redmi-note15-pro-plus-5g"
+            ),
+            XiaomiModelCardItem(
+                id = "rn15p",
+                name = "Redmi Note 15 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-redmi-note15-pro-5g"
+            ),
+            XiaomiModelCardItem(
+                id = "rn17pmax",
+                name = "Redmi Note 17 Pro Max 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-redmi-note17-pro-max-5g"
+            ),
+            XiaomiModelCardItem(
+                id = "rn17p",
+                name = "Redmi Note 17 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-redmi-note17-pro-5g"
+            ),
+            XiaomiModelCardItem(
                 id = "mi15p",
                 name = "Xiaomi 15 Pro",
                 imageRes = R.drawable.phone_placeholder,

@@ -60,6 +60,78 @@ fun SamsungModelsScreen(
     val samsungModels = remember {
         listOf(
             SamsungModelCardItem(
+                id = "s26u",
+                name = "Galaxy S26 Ultra",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-s26-ultra"
+            ),
+            SamsungModelCardItem(
+                id = "s26p",
+                name = "Galaxy S26+",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-s26-plus"
+            ),
+            SamsungModelCardItem(
+                id = "s26",
+                name = "Galaxy S26",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-s26"
+            ),
+            SamsungModelCardItem(
+                id = "s26fe",
+                name = "Galaxy S26 FE",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-s26-fe"
+            ),
+            SamsungModelCardItem(
+                id = "zfold8u",
+                name = "Galaxy Z Fold8 Ultra",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-z-fold8-ultra"
+            ),
+            SamsungModelCardItem(
+                id = "zfold8",
+                name = "Galaxy Z Fold8",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-z-fold8"
+            ),
+            SamsungModelCardItem(
+                id = "zflip8",
+                name = "Galaxy Z Flip8",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-z-flip8"
+            ),
+            SamsungModelCardItem(
+                id = "a57",
+                name = "Galaxy A57 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-a57-5g"
+            ),
+            SamsungModelCardItem(
+                id = "a37",
+                name = "Galaxy A37 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-a37-5g"
+            ),
+            SamsungModelCardItem(
+                id = "a27",
+                name = "Galaxy A27 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-a27-5g"
+            ),
+            SamsungModelCardItem(
+                id = "m47",
+                name = "Galaxy M47 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-m47-5g"
+            ),
+            SamsungModelCardItem(
+                id = "f70p",
+                name = "Galaxy F70 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-samsung-f70-pro-5g"
+            ),
+            SamsungModelCardItem(
                 id = "s25u",
                 name = "Galaxy S25 Ultra",
                 imageRes = R.drawable.phone_placeholder,

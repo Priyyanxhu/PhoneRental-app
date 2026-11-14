@@ -60,6 +60,18 @@ fun OnePlusModelsScreen(
     val onePlusModels = remember {
         listOf(
             OnePlusModelCardItem(
+                id = "opnord6",
+                name = "OnePlus Nord 6 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oneplus-nord-6-5g"
+            ),
+            OnePlusModelCardItem(
+                id = "opnordce6",
+                name = "OnePlus Nord CE 6 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-oneplus-nord-ce-6-5g"
+            ),
+            OnePlusModelCardItem(
                 id = "opopen",
                 name = "OnePlus Open",
                 imageRes = R.drawable.phone_placeholder,

@@ -60,6 +60,42 @@ fun RealmeModelsScreen(
     val realmeModels = remember {
         listOf(
             RealmeModelCardItem(
+                id = "rm16pp",
+                name = "Realme 16 Pro+ 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-16-pro-plus-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rm16p",
+                name = "Realme 16 Pro 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-16-pro-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rm16",
+                name = "Realme 16 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-16-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rm16t",
+                name = "Realme 16T 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-16t-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rm16x",
+                name = "Realme 16x 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-16x-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rmp4s",
+                name = "Realme P4s 5G",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "demo-realme-p4s-5g"
+            ),
+            RealmeModelCardItem(
                 id = "rmgt7p",
                 name = "Realme GT 7 Pro",
                 imageRes = R.drawable.phone_placeholder,

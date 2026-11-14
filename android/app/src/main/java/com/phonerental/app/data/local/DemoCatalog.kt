@@ -63,7 +63,7 @@ object DemoCatalog {
         camera = "Ultra-Clear Multi-Lens"
     )
 
-    val devices = listOf(
+    private val baseDevices = listOf(
         // 1. Samsung Galaxy S25 Ultra (2026 Flagship)
         DemoDevice(
             id = "demo-2026-s25u",
@@ -1462,9 +1462,10 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "MediaTek Dimensity 7350 Pro 5G",
             camera = "Dual 50MP Cameras + 50MP Front • Nothing OS 2.6"
-        ),
+        )
+    )
 
-        // --- 23 USER REQUESTED SMARTPHONES ---
+    private val batch1Devices = listOf(
         makeDemoDevice("demo-vivo-x200t", "Vivo X200T • 256 GB", "Vivo", "Vivo X200T", "Seaside Lilac", "Flagship • MediaTek Dimensity 9400", 2550.0, 5000.0, 59999.0, "phone_vivo_x200t.png"),
         makeDemoDevice("demo-vivo-x300-fe", "Vivo X300 FE • 256 GB", "Vivo", "Vivo X300 FE", "Urban Olive", "Flagship Fan Edition • Zeiss Telephoto", 2370.0, 4700.0, 54999.0, "phone_vivo_x300_fe.png"),
         makeDemoDevice("demo-vivo-x300-ultra", "Vivo X300 Ultra • 512 GB", "Vivo", "Vivo X300 Ultra", "Victory Green", "Ultimate Flagship • 200MP Periscope", 5370.0, 10000.0, 129999.0, "phone_vivo_x300_ultra.png"),
@@ -1489,6 +1490,76 @@ object DemoCatalog {
         makeDemoDevice("demo-oppo-f33-5g", "F33 5G • 128 GB", "Oppo", "F33 5G", "Forest Green", "360-Degree Damage-Proof Body • 120Hz", 1350.0, 2700.0, 31999.0, "phone_oppo_f33_5g.png"),
         makeDemoDevice("demo-oppo-a6-pro-5g", "A6 Pro 5G • 128 GB", "Oppo", "A6 Pro 5G", "Cappuccino Brown", "300% Ultra Volume • Sunlight Display", 1380.0, 2800.0, 32999.0, "phone_oppo_a6_pro_5g.png")
     )
+
+    private val batch2Devices = listOf(
+        // Xiaomi / Redmi (8)
+        makeDemoDevice("demo-xiaomi-17", "Xiaomi 17 • 256 GB", "Xiaomi", "Xiaomi 17", "Black", "Leica Flagship • 2K 120Hz", 3750.0, 12500.0, 89999.0, "phone_xiaomi_17.png"),
+        makeDemoDevice("demo-xiaomi-17-ultra", "Xiaomi 17 Ultra • 512 GB", "Xiaomi", "Xiaomi 17 Ultra", "White", "Ultimate Leica Summilux • 1-inch Sensor", 5850.0, 19500.0, 139999.0, "phone_xiaomi_17_ultra.png"),
+        makeDemoDevice("demo-xiaomi-17t", "Xiaomi 17T • 256 GB", "Xiaomi", "Xiaomi 17T", "Violet", "144Hz CrystalRes • Leica Triple Camera", 2550.0, 8500.0, 59999.0, "phone_xiaomi_17t.png"),
+        makeDemoDevice("demo-redmi-turbo-5", "Redmi Turbo 5 • 256 GB", "Xiaomi", "Redmi Turbo 5", "Turbo White", "LiquidCool Flagship Killer", 1770.0, 5900.0, 41999.0, "phone_redmi_turbo_5.png"),
+        makeDemoDevice("demo-redmi-note15-pro-plus-5g", "Redmi Note 15 Pro+ 5G • 256 GB", "Xiaomi", "Redmi Note 15 Pro+ 5G", "Coffee Mocha", "200MP OIS • IP68 Gorilla Glass", 1680.0, 5600.0, 39999.0, "phone_redmi_note_15_pro_plus_5g.png"),
+        makeDemoDevice("demo-redmi-note15-pro-5g", "Redmi Note 15 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 15 Pro 5G", "Silver Ash", "AMOLED 120Hz • Turbo Charge", 1350.0, 4500.0, 31999.0, "phone_redmi_note_15_pro_5g.png"),
+        makeDemoDevice("demo-redmi-note17-pro-max-5g", "Redmi Note 17 Pro Max 5G • 256 GB", "Xiaomi", "Redmi Note 17 Pro Max 5G", "Matcha Green", "Flagship Max Series • Super Fast", 2100.0, 7000.0, 49998.0, "phone_redmi_note_17_pro_max_5g.png"),
+        makeDemoDevice("demo-redmi-note17-pro-5g", "Redmi Note 17 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 17 Pro 5G", "Cloud Blue", "5G Performance • Triple Camera", 1560.0, 5200.0, 36999.0, "phone_redmi_note_17_pro_5g.png"),
+
+        // Realme (6)
+        makeDemoDevice("demo-realme-16-pro-plus-5g", "Realme 16 Pro+ 5G • 256 GB", "Realme", "Realme 16 Pro+ 5G", "Master Gold", "Periscope Telephoto • Luxury Vegan", 1950.0, 6500.0, 44999.0, "phone_realme_16_pro_plus_5g.png"),
+        makeDemoDevice("demo-realme-16-pro-5g", "Realme 16 Pro 5G • 128 GB", "Realme", "Realme 16 Pro 5G", "Pebble Grey", "120Hz Curved AMOLED • OIS Camera", 1800.0, 6000.0, 38999.0, "phone_realme_16_pro_5g.png"),
+        makeDemoDevice("demo-realme-16-5g", "Realme 16 5G • 128 GB", "Realme", "Realme 16 5G", "Air White", "Air Design • All-Day Battery", 1350.0, 4500.0, 26999.0, "phone_realme_16_5g.png"),
+        makeDemoDevice("demo-realme-16t-5g", "Realme 16T 5G • 128 GB", "Realme", "Realme 16T 5G", "Aurora Green", "Turbo Performance • Starlight Finish", 1140.0, 3800.0, 22999.0, "phone_realme_16t_5g.png"),
+        makeDemoDevice("demo-realme-16x-5g", "Realme 16x 5G • 128 GB", "Realme", "Realme 16x 5G", "Glory White", "Endurance Battery Champ", 900.0, 3000.0, 17999.0, "phone_realme_16x_5g.png"),
+        makeDemoDevice("demo-realme-p4s-5g", "Realme P4s 5G • 128 GB", "Realme", "Realme P4s 5G", "Electric Cyan", "Speed Powerhouse • 120Hz Display", 1260.0, 4200.0, 24999.0, "phone_realme_p4s_5g.png"),
+
+        // Samsung (12)
+        makeDemoDevice("demo-samsung-s26", "Galaxy S26 • 256 GB", "Samsung", "Galaxy S26", "Cobalt Violet", "Next-Gen Galaxy AI Flagship", 3660.0, 12200.0, 87999.0, "phone_samsung_s26.png"),
+        makeDemoDevice("demo-samsung-s26-plus", "Galaxy S26+ • 256 GB", "Samsung", "Galaxy S26+", "Black", "QHD+ Dynamic AMOLED 2X 120Hz", 5040.0, 16800.0, 119999.0, "phone_samsung_s26_plus.png"),
+        makeDemoDevice("demo-samsung-s26-ultra", "Galaxy S26 Ultra • 512 GB", "Samsung", "Galaxy S26 Ultra", "Cobalt Violet", "200MP Quad ProVisual • Built-in S-Pen", 5850.0, 19500.0, 139999.0, "phone_samsung_s26_ultra.png"),
+        makeDemoDevice("demo-samsung-s26-fe", "Galaxy S26 FE • 256 GB", "Samsung", "Galaxy S26 FE", "Pistachio", "Fan Edition Flagship Power", 3360.0, 11200.0, 79999.0, "phone_samsung_s26_fe.png"),
+        makeDemoDevice("demo-samsung-z-fold8-ultra", "Galaxy Z Fold8 Ultra • 512 GB", "Samsung", "Galaxy Z Fold8 Ultra", "Graphite", "Ultimate Foldable • Dual Titanium Hinge", 8370.0, 27900.0, 199999.0, "phone_samsung_z_fold8_ultra.png"),
+        makeDemoDevice("demo-samsung-z-fold8", "Galaxy Z Fold8 • 512 GB", "Samsung", "Galaxy Z Fold8", "Cream", "Immersive Multitasking Foldable", 7560.0, 25200.0, 179999.0, "phone_samsung_z_fold8.png"),
+        makeDemoDevice("demo-samsung-z-flip8", "Galaxy Z Flip8 • 256 GB", "Samsung", "Galaxy Z Flip8", "Pink", "Pocket Flip • Full FlexWindow", 5250.0, 17500.0, 124999.0, "phone_samsung_z_flip8.png"),
+        makeDemoDevice("demo-samsung-a57-5g", "Galaxy A57 5G • 256 GB", "Samsung", "Galaxy A57 5G", "Awesome Navy", "Awesome AMOLED • IP68 Water Resistance", 2400.0, 8000.0, 56999.0, "phone_samsung_a57_5g.png"),
+        makeDemoDevice("demo-samsung-a37-5g", "Galaxy A37 5G • 128 GB", "Samsung", "Galaxy A37 5G", "Awesome Lavender", "Awesome Display • 50MP OIS", 1770.0, 5900.0, 41999.0, "phone_samsung_a37_5g.png"),
+        makeDemoDevice("demo-samsung-a27-5g", "Galaxy A27 5G • 128 GB", "Samsung", "Galaxy A27 5G", "Light Green", "5G Speed • 5000 mAh Monster", 1350.0, 4500.0, 31999.0, "phone_samsung_a27_5g.png"),
+        makeDemoDevice("demo-samsung-m47-5g", "Galaxy M47 5G • 256 GB", "Samsung", "Galaxy M47 5G", "Blaze Blue", "6000 mAh Battery Champion", 1440.0, 4800.0, 33999.0, "phone_samsung_m47_5g.png"),
+        makeDemoDevice("demo-samsung-f70-pro-5g", "Galaxy F70 Pro 5G • 256 GB", "Samsung", "Galaxy F70 Pro 5G", "Alpha Black", "Pro Gaming & Nightography", 1470.0, 4900.0, 34999.0, "phone_samsung_f70_pro_5g.png"),
+
+        // OnePlus (2)
+        makeDemoDevice("demo-oneplus-nord-6-5g", "OnePlus Nord 6 5G • 256 GB", "OnePlus", "OnePlus Nord 6 5G", "Fresh Mint", "Nord Power • 100W SUPERVOOC", 1650.0, 5500.0, 38999.0, "phone_oneplus_nord_6_5g.png"),
+        makeDemoDevice("demo-oneplus-nord-ce-6-5g", "OnePlus Nord CE 6 5G • 128 GB", "OnePlus", "OnePlus Nord CE 6 5G", "Lunar Pearl", "Core Edition • Smooth 120Hz", 1260.0, 4200.0, 29999.0, "phone_oneplus_nord_ce_6_5g.png"),
+
+        // Google Pixel (5)
+        makeDemoDevice("demo-google-pixel-10a", "Google Pixel 10a • 256 GB", "Google", "Google Pixel 10a", "Berry", "Tensor G5 • Magic AI Camera", 2100.0, 7000.0, 49999.0, "phone_google_pixel_10a.png"),
+        makeDemoDevice("demo-google-pixel-11", "Google Pixel 11 • 256 GB", "Google", "Google Pixel 11", "Pistachio", "Google Tensor G5 Flagship", 3750.0, 12500.0, 89999.0, "phone_google_pixel_11.png"),
+        makeDemoDevice("demo-google-pixel-11-pro", "Google Pixel 11 Pro • 256 GB", "Google", "Google Pixel 11 Pro", "Canyon", "Pro Triple Telephoto • Super Actua", 5040.0, 16800.0, 119999.0, "phone_google_pixel_11_pro.png"),
+        makeDemoDevice("demo-google-pixel-11-pro-xl", "Google Pixel 11 Pro XL • 256 GB", "Google", "Google Pixel 11 Pro XL", "Olive", "Ultimate Pro Screen • 30x Super Res Zoom", 5670.0, 18900.0, 134999.0, "phone_google_pixel_11_pro_xl.png"),
+        makeDemoDevice("demo-google-pixel-11-pro-fold", "Google Pixel 11 Pro Fold • 512 GB", "Google", "Google Pixel 11 Pro Fold", "Olive", "Thinnest Foldable • Google Gemini Nano", 7860.0, 26200.0, 186999.0, "phone_google_pixel_11_pro_fold.png"),
+
+        // Nothing (3)
+        makeDemoDevice("demo-nothing-4a", "Nothing Phone (4a) • 128 GB", "Nothing", "Nothing Phone (4a)", "Blue", "Transparent Aesthetic • Glyph Interface", 1350.0, 4500.0, 27999.0, "phone_nothing_4a.png"),
+        makeDemoDevice("demo-nothing-4a-pro", "Nothing Phone (4a) Pro • 128 GB", "Nothing", "Nothing Phone (4a) Pro", "Silver", "Glyph 2.0 • 120Hz LTPO AMOLED", 1650.0, 5500.0, 34999.0, "phone_nothing_4a_pro.png"),
+        makeDemoDevice("demo-nothing-4b", "Nothing Phone (4b) • 128 GB", "Nothing", "Nothing Phone (4b)", "White", "Minimalist Glyph Glow • Clean OS", 1050.0, 3500.0, 22999.0, "phone_nothing_4b.png"),
+
+        // iQOO (3)
+        makeDemoDevice("demo-iqoo-15r", "iQOO 15R • 256 GB", "iQOO", "iQOO 15R", "Triumph Silver", "Gaming Performance Monster • 144Hz", 1890.0, 6300.0, 44999.0, "phone_iqoo_15r.png"),
+        makeDemoDevice("demo-iqoo-15", "iQOO 15 • 256 GB", "iQOO", "iQOO 15", "Legend", "Snapdragon Flagship • 120W FlashCharge", 3060.0, 10200.0, 72999.0, "phone_iqoo_15.png"),
+        makeDemoDevice("demo-iqoo-z11-5g", "iQOO Z11 5G • 128 GB", "iQOO", "iQOO Z11 5G", "Aurora Green", "Speed Champ • Ultra Battery", 1470.0, 4900.0, 34999.0, "phone_iqoo_z11_5g.png"),
+
+        // Infinix (3)
+        makeDemoDevice("demo-infinix-gt-50-pro-5g", "Infinix GT 50 Pro 5G • 256 GB", "Infinix", "Infinix GT 50 Pro 5G", "Red Blaze", "Cyber Mecha Design • Cyberpunk LED", 2940.0, 9800.0, 69999.0, "phone_infinix_gt_50_pro_5g.png"),
+        makeDemoDevice("demo-infinix-note-60-pro-pininfarina", "Infinix Note 60 Pro Pininfarina • 256 GB", "Infinix", "Infinix Note 60 Pro Pininfarina Edition", "Torino Black", "Italian Supercar Heritage Design", 1710.0, 5700.0, 40999.0, "phone_infinix_note_60_pro_pininfarina.png"),
+        makeDemoDevice("demo-infinix-note-60-pro-5g", "Infinix Note 60 Pro 5G • 128 GB", "Infinix", "Infinix Note 60 Pro 5G", "Solar Orange", "108MP Camera • 5G Speed", 1350.0, 4500.0, 31999.0, "phone_infinix_note_60_pro_5g.png"),
+
+        // Motorola (6)
+        makeDemoDevice("demo-motorola-signature", "Motorola Signature • 256 GB", "Motorola", "Motorola Signature", "Pantone Martini Olive", "Pantone Signature Flagship • 165Hz pOLED", 2550.0, 8500.0, 59999.0, "phone_motorola_signature.png"),
+        makeDemoDevice("demo-motorola-edge-70-fusion", "Motorola Edge 70 Fusion • 128 GB", "Motorola", "Motorola Edge 70 Fusion", "Blue Surf", "Pantone Fusion • 50MP Sony LYT", 1440.0, 4800.0, 33999.0, "phone_motorola_edge_70_fusion.png"),
+        makeDemoDevice("demo-motorola-edge-70-pro", "Motorola Edge 70 Pro • 256 GB", "Motorola", "Motorola Edge 70 Pro", "Pantone Tea", "Pantone Pro • 125W TurboPower", 1680.0, 5600.0, 39999.0, "phone_motorola_edge_70_pro.png"),
+        makeDemoDevice("demo-motorola-razr-fold", "Motorola Razr Fold • 256 GB", "Motorola", "Motorola Razr Fold", "Pantone Blackened Blue", "Iconic Razr Foldable • FIFA Edition", 6300.0, 21000.0, 149999.0, "phone_motorola_razr_fold.png"),
+        makeDemoDevice("demo-motorola-edge-70-pro-plus", "Motorola Edge 70 Pro+ • 256 GB", "Motorola", "Motorola Edge 70 Pro+", "Pantone Zinfandel", "Pantone Zinfandel • Quad Curved", 2010.0, 6700.0, 47999.0, "phone_motorola_edge_70_pro_plus.png"),
+        makeDemoDevice("demo-motorola-edge-70-max", "Motorola Edge 70 Max • 256 GB", "Motorola", "Motorola Edge 70 Max", "Ice Melt", "Max Screen & Power • Ice Melt Finish", 2310.0, 7700.0, 54999.0, "phone_motorola_edge_70_max.png")
+    )
+
+    val devices: List<DemoDevice> = baseDevices + batch1Devices + batch2Devices
 
     fun getDeviceById(id: String): DemoDevice {
         return devices.find { it.id == id } ?: devices.first()
@@ -1551,6 +1622,73 @@ object DemoCatalog {
     fun getServerImageFileName(brand: String, model: String = ""): String {
         val s = (brand + " " + model).lowercase()
         return when {
+            // --- 48 NEW SMARTPHONES FILENAME MAPPINGS ---
+            // Xiaomi / Redmi
+            s.contains("17 ultra") -> "phone_xiaomi_17_ultra.png"
+            s.contains("17t") -> "phone_xiaomi_17t.png"
+            s.contains("xiaomi 17") -> "phone_xiaomi_17.png"
+            s.contains("turbo 5") -> "phone_redmi_turbo_5.png"
+            s.contains("note 15 pro+") || s.contains("note 15 pro plus") -> "phone_redmi_note_15_pro_plus_5g.png"
+            s.contains("note 15 pro") -> "phone_redmi_note_15_pro_5g.png"
+            s.contains("note 17 pro max") -> "phone_redmi_note_17_pro_max_5g.png"
+            s.contains("note 17 pro") -> "phone_redmi_note_17_pro_5g.png"
+
+            // Realme
+            s.contains("16 pro+") || s.contains("16 pro plus") -> "phone_realme_16_pro_plus_5g.png"
+            s.contains("16 pro") -> "phone_realme_16_pro_5g.png"
+            s.contains("16t") -> "phone_realme_16t_5g.png"
+            s.contains("16x") -> "phone_realme_16x_5g.png"
+            s.contains("realme 16") -> "phone_realme_16_5g.png"
+            s.contains("p4s") -> "phone_realme_p4s_5g.png"
+
+            // Samsung Galaxy S26 & Fold8 & A/M/F Series
+            s.contains("s26 ultra") -> "phone_samsung_s26_ultra.png"
+            s.contains("s26+") || s.contains("s26 plus") -> "phone_samsung_s26_plus.png"
+            s.contains("s26 fe") -> "phone_samsung_s26_fe.png"
+            s.contains("s26") -> "phone_samsung_s26.png"
+            s.contains("fold8 ultra") -> "phone_samsung_z_fold8_ultra.png"
+            s.contains("fold8") || s.contains("fold 8") -> "phone_samsung_z_fold8.png"
+            s.contains("flip8") || s.contains("flip 8") -> "phone_samsung_z_flip8.png"
+            s.contains("a57") -> "phone_samsung_a57_5g.png"
+            s.contains("a37") -> "phone_samsung_a37_5g.png"
+            s.contains("a27") -> "phone_samsung_a27_5g.png"
+            s.contains("m47") -> "phone_samsung_m47_5g.png"
+            s.contains("f70") -> "phone_samsung_f70_pro_5g.png"
+
+            // OnePlus Nord 6
+            s.contains("nord ce 6") -> "phone_oneplus_nord_ce_6_5g.png"
+            s.contains("nord 6") -> "phone_oneplus_nord_6_5g.png"
+
+            // Google Pixel 10a & 11 Series
+            s.contains("pixel 10a") -> "phone_google_pixel_10a.png"
+            s.contains("11 pro fold") -> "phone_google_pixel_11_pro_fold.png"
+            s.contains("11 pro xl") -> "phone_google_pixel_11_pro_xl.png"
+            s.contains("11 pro") -> "phone_google_pixel_11_pro.png"
+            s.contains("pixel 11") -> "phone_google_pixel_11.png"
+
+            // Nothing Phone
+            s.contains("4a pro") -> "phone_nothing_4a_pro.png"
+            s.contains("4a") -> "phone_nothing_4a.png"
+            s.contains("4b") -> "phone_nothing_4b.png"
+
+            // iQOO 15 / Z11
+            s.contains("iqoo 15r") || s.contains("15r") -> "phone_iqoo_15r.png"
+            s.contains("iqoo 15") -> "phone_iqoo_15.png"
+            s.contains("z11") -> "phone_iqoo_z11_5g.png"
+
+            // Infinix
+            s.contains("gt 50") -> "phone_infinix_gt_50_pro_5g.png"
+            s.contains("pininfarina") -> "phone_infinix_note_60_pro_pininfarina.png"
+            s.contains("note 60") -> "phone_infinix_note_60_pro_5g.png"
+
+            // Motorola 70 & Razr Fold
+            s.contains("signature") -> "phone_motorola_signature.png"
+            s.contains("edge 70 fusion") -> "phone_motorola_edge_70_fusion.png"
+            s.contains("edge 70 pro+") || s.contains("edge 70 pro plus") -> "phone_motorola_edge_70_pro_plus.png"
+            s.contains("edge 70 pro") -> "phone_motorola_edge_70_pro.png"
+            s.contains("edge 70 max") -> "phone_motorola_edge_70_max.png"
+            s.contains("razr fold") -> "phone_motorola_razr_fold.png"
+
             // Specific Apple iPhone models
             s.contains("16 pro max") -> "phone_iphone16_promax.png"
             s.contains("16 pro") -> "phone_iphone16_pro.png"
@@ -1680,6 +1818,260 @@ object DemoCatalog {
         val m = model.lowercase()
 
         return when {
+            // --- 48 NEW SMARTPHONES SPEC CONFIGS ---
+            // Xiaomi / Redmi
+            m.contains("17 ultra") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB"),
+                storageOptions = listOf("512 GB"),
+                colorOptions = listOf("White")
+            )
+            m.contains("17t") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Violet", "Blue", "Black")
+            )
+            m.contains("xiaomi 17") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Black", "Blue", "Green")
+            )
+            m.contains("turbo 5") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Turbo White", "Nitro Blue", "Asphalt Black")
+            )
+            m.contains("note 15 pro+") || m.contains("note 15 pro plus") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Carbon Black", "Mirage Blue", "Coffee Mocha")
+            )
+            m.contains("note 15 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Silver Ash", "Mirage Blue", "Carbon Black")
+            )
+            m.contains("note 17 pro max") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Stealth Black", "Matcha Green", "Secret Sunrise")
+            )
+            m.contains("note 17 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Cloud Blue", "Purple Vibe", "Stealth Black")
+            )
+
+            // Realme
+            m.contains("16 pro+") || m.contains("16 pro plus") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Master Gold", "Master Grey", "Camellia Pink", "Orchid Purple")
+            )
+            m.contains("16 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Master Gold", "Pebble Grey", "Orchid Purple")
+            )
+            m.contains("16t") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Aurora Green", "Starlight Black", "Starlight Red")
+            )
+            m.contains("16x") -> PhoneModelSpecConfig(
+                ramOptions = listOf("4 GB", "6 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Endurance Brown", "Glory White")
+            )
+            m.contains("realme 16") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Air White", "Air Black")
+            )
+            m.contains("p4s") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Electric Cyan", "Titanium Grey")
+            )
+
+            // Samsung S26 & Fold8 & A/M/F Series
+            m.contains("s26 ultra") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Cobalt Violet", "Black", "Sky Blue", "White", "Pink Gold", "Silver Shadow")
+            )
+            m.contains("s26+") || m.contains("s26 plus") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Cobalt Violet", "Black", "Pink Gold", "Silver Shadow")
+            )
+            m.contains("s26 fe") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Pistachio", "Blueberry", "Graphite")
+            )
+            m.contains("s26") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Cobalt Violet", "Black", "Sky Blue", "White", "Pink Gold", "Silver Shadow")
+            )
+            m.contains("fold8 ultra") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Graphite", "Cream", "Violet Shadow", "Green Shadow")
+            )
+            m.contains("fold8") || m.contains("fold 8") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Graphite", "Cream", "Lavender", "Pistachio")
+            )
+            m.contains("flip8") || m.contains("flip 8") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Graphite", "Cream", "Pink", "Mint")
+            )
+            m.contains("a57") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Awesome Navy", "Awesome Icyblue", "Awesome Lilac")
+            )
+            m.contains("a37") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Awesome Lavender", "Awesome Charcoal", "Awesome Graygreen")
+            )
+            m.contains("a27") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Black", "Light Green", "Light Pink")
+            )
+            m.contains("m47") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Blaze Blue", "Rogue Red")
+            )
+            m.contains("f70") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Alpha Black", "Aura Green")
+            )
+
+            // OnePlus Nord 6
+            m.contains("nord 6") && !m.contains("ce") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Fresh Mint", "Quick Silver", "Pitch Black")
+            )
+            m.contains("nord ce 6") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Fresh Blue", "Pitch Black", "Lunar Pearl")
+            )
+
+            // Google Pixel 10a & 11 Series
+            m.contains("pixel 10a") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Fog", "Lavender", "Obsidian", "Berry")
+            )
+            m.contains("11 pro fold") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB"),
+                storageOptions = listOf("512 GB"),
+                colorOptions = listOf("Olive")
+            )
+            m.contains("11 pro xl") || m.contains("11 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Canyon", "Fog", "Olive", "Obsidian")
+            )
+            m.contains("pixel 11") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Frost", "Hibiscus", "Pistachio", "Obsidian")
+            )
+
+            // Nothing Phone
+            m.contains("4a pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Silver", "Black", "Pink")
+            )
+            m.contains("4a") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Black", "White", "Blue", "Pink")
+            )
+            m.contains("4b") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Blue", "White", "Black")
+            )
+
+            // iQOO 15 / Z11
+            m.contains("iqoo 15r") || m.contains("15r") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Dark Knight", "Triumph Silver")
+            )
+            m.contains("iqoo 15") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Legend", "Alpha", "Apex")
+            )
+            m.contains("z11") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Aurora Green", "Celestial Blue")
+            )
+
+            // Infinix
+            m.contains("gt 50") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Black Abyss", "Red Blaze")
+            )
+            m.contains("pininfarina") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Torino Black")
+            )
+            m.contains("note 60") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Solar Orange", "Frost Silver", "Mocha Brown", "Mist Titanium", "Deep Ocean Blue")
+            )
+
+            // Motorola 70 & Razr Fold
+            m.contains("signature") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Pantone Martini Olive", "Pantone Carbon")
+            )
+            m.contains("edge 70 fusion") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Pantone Silhouette", "Country Air", "Blue Surf", "Orient Blue")
+            )
+            m.contains("edge 70 pro+") || m.contains("edge 70 pro plus") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Pantone Zinfandel", "Chicory Coffee", "Stormy Sea")
+            )
+            m.contains("edge 70 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Pantone Tea", "Titan", "Lily White")
+            )
+            m.contains("edge 70 max") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Pantone Dark Shadow", "Ice Melt", "Aqua Gray")
+            )
+            m.contains("razr fold") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Pantone Blackened Blue", "Lily White", "FIFA World Cup 26 Edition")
+            )
+
             // --- APPLE IPHONE MODELS ---
             b.contains("apple") || m.contains("iphone") -> when {
                 m.contains("16 pro max") || m.contains("15 pro max") -> PhoneModelSpecConfig(
