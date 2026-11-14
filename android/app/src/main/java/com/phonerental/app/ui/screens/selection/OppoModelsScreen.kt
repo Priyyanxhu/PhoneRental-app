@@ -32,6 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -39,7 +43,7 @@ import com.phonerental.app.ui.theme.*
 data class OppoModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -59,31 +63,31 @@ fun OppoModelsScreen(
             OppoModelCardItem(
                 id = "fx8pro",
                 name = "Oppo Find X8 Pro",
-                imageRes = R.drawable.phone_oppo_findx8_pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-fx8pro"
             ),
             OppoModelCardItem(
                 id = "fx8",
                 name = "Oppo Find X8",
-                imageRes = R.drawable.phone_oppo_findx8,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-fx8"
             ),
             OppoModelCardItem(
                 id = "rn13p",
                 name = "Oppo Reno 13 Pro",
-                imageRes = R.drawable.phone_oppo_reno13pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oppo-reno13p"
             ),
             OppoModelCardItem(
                 id = "rn12p",
                 name = "Oppo Reno 12 Pro",
-                imageRes = R.drawable.phone_oppo_reno12pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oppo-reno12p"
             ),
             OppoModelCardItem(
                 id = "fn3flip",
                 name = "Oppo Find N3 Flip",
-                imageRes = R.drawable.phone_oppo_findn3flip,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oppo-findn3flip"
             )
         )
@@ -382,13 +386,18 @@ private fun OppoModelCard(
                     .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("oppo", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 

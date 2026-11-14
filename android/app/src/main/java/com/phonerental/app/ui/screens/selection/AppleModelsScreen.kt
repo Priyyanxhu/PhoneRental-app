@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -38,7 +42,7 @@ import com.phonerental.app.ui.theme.*
 data class AppleModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -58,43 +62,43 @@ fun AppleModelsScreen(
             AppleModelCardItem(
                 id = "ip16pm",
                 name = "iPhone 16 Pro Max",
-                imageRes = R.drawable.phone_iphone16_promax,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16pm"
             ),
             AppleModelCardItem(
                 id = "ip16p",
                 name = "iPhone 16 Pro",
-                imageRes = R.drawable.phone_iphone16_pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16p"
             ),
             AppleModelCardItem(
                 id = "ip16plus",
                 name = "iPhone 16 Plus",
-                imageRes = R.drawable.phone_iphone16_plus,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16plus"
             ),
             AppleModelCardItem(
                 id = "ip16",
                 name = "iPhone 16",
-                imageRes = R.drawable.phone_iphone16,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16"
             ),
             AppleModelCardItem(
                 id = "ip15p",
                 name = "iPhone 15 Pro",
-                imageRes = R.drawable.phone_iphone15_pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-15p"
             ),
             AppleModelCardItem(
                 id = "ip15",
                 name = "iPhone 15",
-                imageRes = R.drawable.phone_iphone15,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-15"
             ),
             AppleModelCardItem(
                 id = "ipse4",
                 name = "iPhone SE 4",
-                imageRes = R.drawable.phone_iphone_se4,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-se4"
             )
         )
@@ -414,8 +418,13 @@ private fun AppleModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("apple", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()

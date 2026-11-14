@@ -544,9 +544,13 @@ fun SelectBrandScreen(
                                         modifier = Modifier.padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        val fallbackRes = DemoCatalog.getLocalDrawableRes(device.brand, device.model)
-                                        Image(
-                                            painter = painterResource(id = fallbackRes),
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(LocalContext.current)
+                                                .data(device.imageUrl.ifBlank { DemoCatalog.getServerImageUrl(device.brand, device.model) })
+                                                .crossfade(true)
+                                                .placeholder(R.drawable.phone_placeholder)
+                                                .error(R.drawable.phone_placeholder)
+                                                .build(),
                                             contentDescription = device.model,
                                             modifier = Modifier
                                                 .size(44.dp)

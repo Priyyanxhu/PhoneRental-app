@@ -14,21 +14,46 @@ function monthsBetween(dateA, dateB) {
 }
 
 /**
- * Tiered Base Rent Calculation by Purchase Price:
- * - ₹30,000 - ₹40,000: ₹1,500 / month
- * - ₹40,000 - ₹50,000: ₹2,000 / month
- * - ₹50,000 - ₹60,000: ₹2,500 / month
- * - < ₹30,000: ₹1,000 / month
- * - > ₹60,000: ₹3,000 / month
+ * Tiered Base Rent Calculation by Purchase Price with RAM & Storage Variant Bonus:
+ * - ₹30,000 - ₹40,000: ₹1,500 base / month
+ * - ₹40,000 - ₹50,000: ₹2,000 base / month
+ * - ₹50,000 - ₹60,000: ₹2,500 base / month
+ * - < ₹30,000: ₹1,000 base / month
+ * - > ₹60,000: ₹3,000 base / month
+ *
+ * RAM Upgrade Bonus: 12GB (+₹150), 16GB/24GB (+₹300)
+ * Storage Upgrade Bonus: 256GB (+₹200), 512GB (+₹450), 1TB (+₹750)
  */
-function getTieredBaseRent(purchasePrice) {
+function getRamBonus(ram) {
+  if (!ram) return 0;
+  const r = String(ram).toUpperCase();
+  if (r.includes('16GB') || r.includes('16 GB') || r.includes('24GB') || r.includes('24 GB')) return 300;
+  if (r.includes('12GB') || r.includes('12 GB')) return 150;
+  return 0;
+}
+
+function getStorageBonus(storage) {
+  if (!storage) return 0;
+  const s = String(storage).toUpperCase();
+  if (s.includes('1TB') || s.includes('1 TB')) return 750;
+  if (s.includes('512GB') || s.includes('512 GB')) return 450;
+  if (s.includes('256GB') || s.includes('256 GB')) return 200;
+  return 0;
+}
+
+function getTieredBaseRent(purchasePrice, ram = null, storage = null) {
   const price = Number(purchasePrice) || 0;
-  if (price >= 30000 && price < 40000) return 1500;
-  if (price >= 40000 && price < 50000) return 2000;
-  if (price >= 50000 && price <= 60000) return 2500;
-  if (price > 0 && price < 30000) return 1000;
-  if (price > 60000) return 3000;
-  return 1500;
+  let baseTier = 1500;
+  if (price >= 30000 && price < 40000) baseTier = 1500;
+  else if (price >= 40000 && price < 50000) baseTier = 2000;
+  else if (price >= 50000 && price <= 60000) baseTier = 2500;
+  else if (price > 0 && price < 30000) baseTier = 1000;
+  else if (price > 60000) baseTier = 3000;
+
+  const ramBonus = getRamBonus(ram);
+  const storageBonus = getStorageBonus(storage);
+
+  return baseTier + ramBonus + storageBonus;
 }
 
 /**

@@ -35,13 +35,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
 data class RealmeModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int = R.drawable.phone_realme,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -61,25 +62,25 @@ fun RealmeModelsScreen(
             RealmeModelCardItem(
                 id = "rmgt7p",
                 name = "Realme GT 7 Pro",
-                imageRes = R.drawable.phone_realme_gt7p,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-rmgt7p"
             ),
             RealmeModelCardItem(
                 id = "gt6",
                 name = "Realme GT 6",
-                imageRes = R.drawable.phone_realme_gt6,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-gt6"
             ),
             RealmeModelCardItem(
                 id = "gt6t",
                 name = "Realme GT 6T",
-                imageRes = R.drawable.phone_realme_gt6t,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-gt6t"
             ),
             RealmeModelCardItem(
                 id = "14proplus",
                 name = "Realme 14 Pro+",
-                imageRes = R.drawable.phone_realme_14proplus,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-14proplus"
             )
         )
@@ -348,13 +349,18 @@ private fun RealmeModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("realme", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 

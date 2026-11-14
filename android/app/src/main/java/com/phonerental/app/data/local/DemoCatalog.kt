@@ -1488,98 +1488,262 @@ object DemoCatalog {
         }
     }
 
-    fun getLocalDrawableRes(brand: String, model: String = ""): Int {
+    fun getServerImageFileName(brand: String, model: String = ""): String {
         val s = (brand + " " + model).lowercase()
         return when {
             // Specific Apple iPhone models
-            s.contains("16 pro max") -> R.drawable.phone_iphone16_promax
-            s.contains("16 pro") -> R.drawable.phone_iphone16_pro
-            s.contains("16 plus") -> R.drawable.phone_iphone16_plus
-            s.contains("16") && (s.contains("iphone") || s.contains("apple")) -> R.drawable.phone_iphone16
-            s.contains("15 pro") -> R.drawable.phone_iphone15_pro
-            s.contains("15") && (s.contains("iphone") || s.contains("apple")) -> R.drawable.phone_iphone15
-            s.contains("se 4") || s.contains("se") -> R.drawable.phone_iphone_se4
-            s.contains("iphone") || s.contains("apple") -> R.drawable.phone_apple
+            s.contains("16 pro max") -> "phone_iphone16_promax.png"
+            s.contains("16 pro") -> "phone_iphone16_pro.png"
+            s.contains("16 plus") -> "phone_iphone16_plus.png"
+            s.contains("16") && (s.contains("iphone") || s.contains("apple")) -> "phone_iphone16.png"
+            s.contains("15 pro") -> "phone_iphone15_pro.png"
+            s.contains("15") && (s.contains("iphone") || s.contains("apple")) -> "phone_iphone15.png"
+            s.contains("se 4") || s.contains("se") -> "phone_iphone_se4.png"
+            s.contains("iphone") || s.contains("apple") -> "phone_apple.png"
 
             // Foldable & Flip form factors
-            s.contains("z fold") -> R.drawable.phone_samsung_zfold6
-            s.contains("z flip") -> R.drawable.phone_samsung_zflip6
-            s.contains("fold") || s.contains("open") || s.contains("apex") -> R.drawable.phone_foldable
-            s.contains("razr 50 ultra") -> R.drawable.phone_moto_razr50u
-            s.contains("razr 50") || s.contains("razr") -> R.drawable.phone_moto_razr50
-            s.contains("flip") -> R.drawable.phone_samsung_zflip6
+            s.contains("z fold") -> "phone_samsung_zfold6.png"
+            s.contains("z flip") -> "phone_samsung_zflip6.png"
+            s.contains("fold") || s.contains("open") || s.contains("apex") -> "phone_foldable.png"
+            s.contains("razr 50 ultra") -> "phone_moto_razr50u.png"
+            s.contains("razr 50") || s.contains("razr") -> "phone_moto_razr50.png"
+            s.contains("flip") -> "phone_samsung_zflip6.png"
 
             // Samsung Galaxy Series
-            s.contains("s25 ultra") -> R.drawable.phone_samsung_s25u
-            s.contains("s25+") || s.contains("s25 plus") -> R.drawable.phone_samsung_s25plus
-            s.contains("s25") -> R.drawable.phone_samsung_s25
-            s.contains("s24 ultra") -> R.drawable.phone_samsung_s24u
-            s.contains("s24 fe") || s.contains("s24fe") -> R.drawable.phone_samsung_s24fe
-            s.contains("a55") -> R.drawable.phone_samsung_a55
-            s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung_s25u
+            s.contains("s25 ultra") -> "phone_samsung_s25u.png"
+            s.contains("s25+") || s.contains("s25 plus") -> "phone_samsung_s25plus.png"
+            s.contains("s25") -> "phone_samsung_s25.png"
+            s.contains("s24 ultra") -> "phone_samsung_s24u.png"
+            s.contains("s24 fe") || s.contains("s24fe") -> "phone_samsung_s24fe.png"
+            s.contains("a55") -> "phone_samsung_a55.png"
+            s.contains("samsung") || s.contains("galaxy") -> "phone_samsung_s25u.png"
 
             // Google Pixel Series
-            s.contains("pixel 9 pro fold") -> R.drawable.phone_pixel_9pro_fold
-            s.contains("pixel 9 pro xl") || s.contains("pixel 9 pro") || s.contains("pixel 9") -> R.drawable.phone_pixel_9pro_xl
-            s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
+            s.contains("pixel 9 pro fold") -> "phone_pixel_9pro_fold.png"
+            s.contains("pixel 9 pro xl") || s.contains("pixel 9 pro") || s.contains("pixel 9") -> "phone_pixel_9pro_xl.png"
+            s.contains("pixel") || s.contains("google") -> "phone_pixel.png"
 
             // OnePlus Lineup
-            (s.contains("oneplus") && s.contains("open")) || s.contains("open apex") -> R.drawable.phone_oneplus_open
-            s.contains("13r") -> R.drawable.phone_oneplus13r
-            s.contains("12r") -> R.drawable.phone_oneplus_12r
-            s.contains("11r") -> R.drawable.phone_oneplus_11r
-            s.contains("oneplus 12") || s.contains("oneplus 13") -> R.drawable.phone_oneplus_12
-            s.contains("nord 4") -> R.drawable.phone_oneplus_nord4
-            s.contains("nord ce") -> R.drawable.phone_oneplus_nordce4
-            s.contains("oneplus") || s.contains("nord") -> R.drawable.phone_oneplus_12
+            (s.contains("oneplus") && s.contains("open")) || s.contains("open apex") -> "phone_oneplus_open.png"
+            s.contains("13r") -> "phone_oneplus13r.png"
+            s.contains("12r") -> "phone_oneplus_12r.png"
+            s.contains("11r") -> "phone_oneplus_11r.png"
+            s.contains("oneplus 12") || s.contains("oneplus 13") -> "phone_oneplus_12.png"
+            s.contains("nord 4") -> "phone_oneplus_nord4.png"
+            s.contains("nord ce") -> "phone_oneplus_nordce4.png"
+            s.contains("oneplus") || s.contains("nord") -> "phone_oneplus_12.png"
 
             // Xiaomi & Redmi Lineup
-            s.contains("redmi") || s.contains("note") -> R.drawable.phone_redmi_note
-            s.contains("14 ultra") -> R.drawable.phone_xiaomi14u
-            s.contains("14 civi") -> R.drawable.phone_xiaomi14civi
-            s.contains("xiaomi 14") -> R.drawable.phone_xiaomi14
-            s.contains("xiaomi 15 pro") -> R.drawable.phone_xiaomi15pro
-            s.contains("xiaomi 15") -> R.drawable.phone_xiaomi15
-            s.contains("xiaomi") || s.contains("poco") -> R.drawable.phone_xiaomi15
+            s.contains("redmi") || s.contains("note") -> "phone_redmi_note.png"
+            s.contains("14 ultra") -> "phone_xiaomi14u.png"
+            s.contains("14 civi") -> "phone_xiaomi14civi.png"
+            s.contains("xiaomi 14") -> "phone_xiaomi14.png"
+            s.contains("xiaomi 15 pro") -> "phone_xiaomi15pro.png"
+            s.contains("xiaomi 15") -> "phone_xiaomi15.png"
+            s.contains("xiaomi") || s.contains("poco") -> "phone_xiaomi15.png"
 
             // Vivo & iQOO Lineup
-            s.contains("x200 pro") -> R.drawable.phone_vivo_x200pro
-            s.contains("x200") -> R.drawable.phone_vivo_x200
-            s.contains("v40 pro") -> R.drawable.phone_vivo_v40pro
-            s.contains("v40") -> R.drawable.phone_vivo_v40
-            s.contains("x100 pro") || s.contains("x100") -> R.drawable.phone_vivo_x100pro
-            s.contains("t3 ultra") || s.contains("t3") -> R.drawable.phone_vivo_t3ultra
-            s.contains("v30 pro") || s.contains("v30") -> R.drawable.phone_vivo_v30pro
-            s.contains("y200") -> R.drawable.phone_vivo_y200
-            s.contains("vivo") -> R.drawable.phone_vivo_x200pro
-            s.contains("iqoo") || s.contains("neo") -> R.drawable.phone_iqoo
+            s.contains("x200 pro") -> "phone_vivo_x200pro.png"
+            s.contains("x200") -> "phone_vivo_x200.png"
+            s.contains("v40 pro") -> "phone_vivo_v40pro.png"
+            s.contains("v40") -> "phone_vivo_v40.png"
+            s.contains("x100 pro") || s.contains("x100") -> "phone_vivo_x100pro.png"
+            s.contains("t3 ultra") || s.contains("t3") -> "phone_vivo_t3ultra.png"
+            s.contains("v30 pro") || s.contains("v30") -> "phone_vivo_v30pro.png"
+            s.contains("y200") -> "phone_vivo_y200.png"
+            s.contains("vivo") -> "phone_vivo_x200pro.png"
+            s.contains("iqoo") || s.contains("neo") -> "phone_iqoo.png"
 
             // Oppo Lineup
-            s.contains("reno 13") -> R.drawable.phone_oppo_reno13pro
-            s.contains("reno 12") -> R.drawable.phone_oppo_reno12pro
-            s.contains("find x8 pro") -> R.drawable.phone_oppo_findx8_pro
-            s.contains("find x8") -> R.drawable.phone_oppo_findx8
-            s.contains("n3 flip") || s.contains("find n3") || (s.contains("oppo") && s.contains("flip")) -> R.drawable.phone_oppo_findn3flip
-            s.contains("oppo") || s.contains("reno") || s.contains("find") -> R.drawable.phone_oppo_findx8_pro
+            s.contains("reno 13") -> "phone_oppo_reno13pro.png"
+            s.contains("reno 12") -> "phone_oppo_reno12pro.png"
+            s.contains("find x8 pro") -> "phone_oppo_findx8_pro.png"
+            s.contains("find x8") -> "phone_oppo_findx8.png"
+            s.contains("n3 flip") || s.contains("find n3") || (s.contains("oppo") && s.contains("flip")) -> "phone_oppo_findn3flip.png"
+            s.contains("oppo") || s.contains("reno") || s.contains("find") -> "phone_oppo_findx8_pro.png"
 
             // Realme Lineup
-            s.contains("gt 7 pro") || s.contains("gt7") -> R.drawable.phone_realme_gt7p
-            s.contains("gt 6t") -> R.drawable.phone_realme_gt6t
-            s.contains("gt 6") -> R.drawable.phone_realme_gt6
-            (s.contains("realme") && (s.contains("14 pro+") || s.contains("14 pro plus"))) -> R.drawable.phone_realme_14proplus
-            s.contains("realme") || s.contains("gt") -> R.drawable.phone_realme_gt7p
+            s.contains("gt 7 pro") || s.contains("gt7") -> "phone_realme_gt7p.png"
+            s.contains("gt 6t") -> "phone_realme_gt6t.png"
+            s.contains("gt 6") -> "phone_realme_gt6.png"
+            (s.contains("realme") && (s.contains("14 pro+") || s.contains("14 pro plus"))) -> "phone_realme_14proplus.png"
+            s.contains("realme") || s.contains("gt") -> "phone_realme_gt7p.png"
 
             // Motorola Edge & Razr
-            s.contains("edge 50 ultra") -> R.drawable.phone_moto_edge50u
-            s.contains("edge 50 pro") -> R.drawable.phone_moto_edge50p
-            s.contains("edge 50") || s.contains("edge") -> R.drawable.phone_moto_edge50u
-            s.contains("moto") || s.contains("motorola") -> R.drawable.phone_moto_edge50u
+            s.contains("edge 50 ultra") -> "phone_moto_edge50u.png"
+            s.contains("edge 50 pro") -> "phone_moto_edge50p.png"
+            s.contains("edge 50") || s.contains("edge") -> "phone_moto_edge50u.png"
+            s.contains("moto") || s.contains("motorola") -> "phone_moto_edge50u.png"
 
             // Nothing & Asus ROG
-            s.contains("nothing") -> R.drawable.phone_nothing
-            s.contains("rog") || s.contains("asus") -> R.drawable.phone_rog
+            s.contains("nothing") -> "phone_nothing.png"
+            s.contains("rog") || s.contains("asus") -> "phone_rog.png"
 
-            else -> R.drawable.phone_samsung_s25u
+            else -> "phone_samsung_s25u.png"
+        }
+    }
+
+    fun getServerImageUrl(brand: String, model: String = ""): String {
+        val fileName = getServerImageFileName(brand, model)
+        return com.phonerental.app.util.ImageUrlResolver.resolve("/images/phones/$fileName")
+    }
+
+    fun getLocalDrawableRes(brand: String, model: String = ""): Int {
+        return R.drawable.phone_placeholder
+    }
+
+    fun getPhoneSpecsForModel(brand: String, model: String): PhoneModelSpecConfig {
+        val b = brand.lowercase()
+        val m = model.lowercase()
+
+        return when {
+            // --- APPLE IPHONE MODELS ---
+            b.contains("apple") || m.contains("iphone") -> when {
+                m.contains("16 pro max") || m.contains("15 pro max") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                    colorOptions = if (m.contains("16")) listOf("Desert Titanium", "Natural Titanium", "White Titanium", "Black Titanium") else listOf("Natural Titanium", "Blue Titanium", "White Titanium", "Black Titanium")
+                )
+                m.contains("16 pro") || m.contains("15 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB", "1 TB"),
+                    colorOptions = if (m.contains("16")) listOf("Desert Titanium", "Natural Titanium", "White Titanium", "Black Titanium") else listOf("Natural Titanium", "Blue Titanium", "White Titanium", "Black Titanium")
+                )
+                m.contains("16") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Ultramarine", "Teal", "Pink", "White", "Black")
+                )
+                m.contains("15") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("6 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Pink", "Yellow", "Green", "Blue", "Black")
+                )
+                m.contains("se") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("4 GB", "6 GB"),
+                    storageOptions = listOf("64 GB", "128 GB", "256 GB"),
+                    colorOptions = listOf("Starlight Silver", "Midnight Black", "Product RED")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("6 GB", "8 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Space Black", "Silver", "Gold", "Deep Purple")
+                )
+            }
+
+            // --- SAMSUNG GALAXY MODELS ---
+            b.contains("samsung") || m.contains("galaxy") || m.contains("s25") || m.contains("s24") || m.contains("z fold") || m.contains("z flip") -> when {
+                m.contains("ultra") || m.contains("s25u") || m.contains("s24u") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB", "16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                    colorOptions = listOf("Titanium Silverblue", "Titanium Black", "Titanium Gray", "Titanium Violet")
+                )
+                m.contains("z fold") || m.contains("fold6") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB", "16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                    colorOptions = listOf("Silver Shadow", "Pink", "Navy", "Crafted Black")
+                )
+                m.contains("z flip") || m.contains("flip6") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Yellow", "Silver Shadow", "Mint", "Blue")
+                )
+                m.contains("s25+") || m.contains("s24+") || m.contains("plus") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Navy Blue", "Amber Yellow", "Cobalt Violet", "Onyx Black")
+                )
+                m.contains("fe") || m.contains("a55") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Blue", "Graphite", "Mint", "Awesome Iceblue")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                    colorOptions = listOf("Onyx Black", "Marble Gray", "Cobalt Violet", "Amber Yellow")
+                )
+            }
+
+            // --- GOOGLE PIXEL MODELS ---
+            b.contains("google") || m.contains("pixel") -> when {
+                m.contains("xl") || m.contains("pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("128 GB", "256 GB", "512 GB", "1 TB"),
+                    colorOptions = listOf("Obsidian Black", "Porcelain White", "Hazel Green", "Rose Quartz")
+                )
+                m.contains("fold") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Obsidian Black", "Porcelain White")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Peony", "Wintergreen", "Porcelain", "Obsidian")
+                )
+            }
+
+            // --- ONEPLUS MODELS ---
+            b.contains("oneplus") || m.contains("nord") -> when {
+                m.contains("13r") || m.contains("12r") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB", "16 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Cool Blue", "Iron Gray", "Nebula Noir")
+                )
+                m.contains("13") || m.contains("12") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB", "16 GB", "24 GB"),
+                    storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                    colorOptions = listOf("Midnight Ocean", "Emerald Green", "Silky Black", "Pure White")
+                )
+                m.contains("open") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("512 GB", "1 TB"),
+                    colorOptions = listOf("Crimson Shadow (Leather)", "Emerald Dusk")
+                )
+                else -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Celadon Marble", "Dark Chrome", "Mercurial Silver")
+                )
+            }
+
+            // --- XIAOMI / VIVO / OPPO / REALME / MOTOROLA MODELS ---
+            b.contains("xiaomi") || b.contains("redmi") || m.contains("xiaomi") || m.contains("mi") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Black Leather", "White Ceramic", "Olive Green", "Titanium Gray")
+            )
+
+            b.contains("vivo") || b.contains("iqoo") || m.contains("x200") || m.contains("x100") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Titanium Blue", "Asteroid Black", "Sunset Orange", "Starlight White")
+            )
+
+            b.contains("oppo") || b.contains("realme") || m.contains("gt") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Mars Exploration Orange", "Fluid Silver", "Space Black", "Razor Green")
+            )
+
+            b.contains("motorola") || b.contains("moto") || m.contains("razr") || m.contains("edge") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Peach Fuzz", "Midnight Blue", "Forest Grey", "Nordic Wood")
+            )
+
+            else -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB", "12 GB", "16 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Midnight Black", "Natural Silver", "Ocean Blue", "Emerald Green")
+            )
         }
     }
 }
+
+data class PhoneModelSpecConfig(
+    val ramOptions: List<String>,
+    val storageOptions: List<String>,
+    val colorOptions: List<String>
+)

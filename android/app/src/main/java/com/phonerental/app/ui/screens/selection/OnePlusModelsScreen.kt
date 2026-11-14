@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -38,7 +42,7 @@ import com.phonerental.app.ui.theme.*
 data class OnePlusModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -58,37 +62,37 @@ fun OnePlusModelsScreen(
             OnePlusModelCardItem(
                 id = "opopen",
                 name = "OnePlus Open",
-                imageRes = R.drawable.phone_oneplus_open,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-opopenapex"
             ),
             OnePlusModelCardItem(
                 id = "op12",
                 name = "OnePlus 12",
-                imageRes = R.drawable.phone_oneplus_12,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-op13"
             ),
             OnePlusModelCardItem(
                 id = "op12r",
                 name = "OnePlus 12R",
-                imageRes = R.drawable.phone_oneplus_12r,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-12r"
             ),
             OnePlusModelCardItem(
                 id = "op11r",
                 name = "OnePlus 11R",
-                imageRes = R.drawable.phone_oneplus_11r,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-op13r"
             ),
             OnePlusModelCardItem(
                 id = "opnord4",
                 name = "OnePlus Nord 4",
-                imageRes = R.drawable.phone_oneplus_nord4,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nord4"
             ),
             OnePlusModelCardItem(
                 id = "opnordce4",
                 name = "OnePlus Nord CE 4",
-                imageRes = R.drawable.phone_oneplus_nordce4,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nordce4"
             )
         )
@@ -413,13 +417,18 @@ private fun OnePlusModelCard(
                     .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("oneplus", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 

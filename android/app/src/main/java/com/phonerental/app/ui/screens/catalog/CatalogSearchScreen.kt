@@ -17,6 +17,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.remote.dto.PhoneModelDto
 import com.phonerental.app.ui.components.AppTopBar
@@ -57,12 +61,15 @@ fun CatalogSearchScreen(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Image(
-                                    painter = painterResource(
-                                        id = DemoCatalog.getLocalDrawableRes(model.brand, model.model)
-                                    ),
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(model.image_url ?: DemoCatalog.getServerImageUrl(model.brand, model.model))
+                                        .crossfade(true)
+                                        .placeholder(R.drawable.phone_placeholder)
+                                        .error(R.drawable.phone_placeholder)
+                                        .build(),
                                     contentDescription = "${model.brand} ${model.model}",
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(10.dp))

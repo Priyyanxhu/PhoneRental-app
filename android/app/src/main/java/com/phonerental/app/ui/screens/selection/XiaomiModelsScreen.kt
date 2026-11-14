@@ -34,13 +34,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
 data class XiaomiModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int = R.drawable.phone_xiaomi,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -60,37 +61,37 @@ fun XiaomiModelsScreen(
             XiaomiModelCardItem(
                 id = "mi15p",
                 name = "Xiaomi 15 Pro",
-                imageRes = R.drawable.phone_xiaomi15pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-mi15p"
             ),
             XiaomiModelCardItem(
                 id = "xm15",
                 name = "Xiaomi 15",
-                imageRes = R.drawable.phone_xiaomi15,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-xm15"
             ),
             XiaomiModelCardItem(
                 id = "mi14u",
                 name = "Xiaomi 14 Ultra",
-                imageRes = R.drawable.phone_xiaomi14u,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-xiaomi-14u"
             ),
             XiaomiModelCardItem(
                 id = "mi14",
                 name = "Xiaomi 14",
-                imageRes = R.drawable.phone_xiaomi14,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-xiaomi-14"
             ),
             XiaomiModelCardItem(
                 id = "mi14civi",
                 name = "Xiaomi 14 Civi",
-                imageRes = R.drawable.phone_xiaomi14civi,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-xiaomi-14civi"
             ),
             XiaomiModelCardItem(
                 id = "rn14p",
                 name = "Redmi Note 14 Pro+",
-                imageRes = R.drawable.phone_redmi_note,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-redmi-note14p"
             )
         )
@@ -344,13 +345,18 @@ private fun XiaomiModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("xiaomi", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 

@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -38,7 +42,7 @@ import com.phonerental.app.ui.theme.*
 data class SamsungModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -58,49 +62,49 @@ fun SamsungModelsScreen(
             SamsungModelCardItem(
                 id = "s25u",
                 name = "Galaxy S25 Ultra",
-                imageRes = R.drawable.phone_samsung_s25u,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s25u"
             ),
             SamsungModelCardItem(
                 id = "s25p",
                 name = "Galaxy S25+",
-                imageRes = R.drawable.phone_samsung_s25plus,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s25p"
             ),
             SamsungModelCardItem(
                 id = "s25",
                 name = "Galaxy S25",
-                imageRes = R.drawable.phone_samsung_s25,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s25"
             ),
             SamsungModelCardItem(
                 id = "zfold6",
                 name = "Galaxy Z Fold 6",
-                imageRes = R.drawable.phone_samsung_zfold6,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-zfold6"
             ),
             SamsungModelCardItem(
                 id = "zflip6",
                 name = "Galaxy Z Flip 6",
-                imageRes = R.drawable.phone_samsung_zflip6,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-zflip6"
             ),
             SamsungModelCardItem(
                 id = "s24fe",
                 name = "Galaxy S24 FE",
-                imageRes = R.drawable.phone_samsung_s24fe,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s24fe"
             ),
             SamsungModelCardItem(
                 id = "s24u",
                 name = "Galaxy S24 Ultra",
-                imageRes = R.drawable.phone_samsung_s24u,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s25u"
             ),
             SamsungModelCardItem(
                 id = "a55",
                 name = "Galaxy A55 5G",
-                imageRes = R.drawable.phone_samsung_a55,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-s25"
             )
         )
@@ -436,8 +440,13 @@ private fun SamsungModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("samsung", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()

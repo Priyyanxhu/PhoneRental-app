@@ -30,6 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import com.phonerental.app.R
 import com.phonerental.app.domain.model.*
 import com.phonerental.app.ui.theme.*
@@ -348,8 +351,13 @@ private fun InitialPhoneCardStep(
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(BrandBlue.copy(alpha = 0.15f), Color.Transparent)))
                     )
-                    Image(
-                        painter = painterResource(id = R.drawable.phone_apple),
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(com.phonerental.app.data.local.DemoCatalog.getServerImageUrl("apple", "iPhone"))
+                            .crossfade(true)
+                            .placeholder(R.drawable.phone_placeholder)
+                            .error(R.drawable.phone_placeholder)
+                            .build(),
                         contentDescription = "Smartphone",
                         modifier = Modifier.size(160.dp),
                         contentScale = ContentScale.Fit
@@ -549,8 +557,13 @@ private fun SeriesSelectionStep(
                             .background(LightBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = series.imageDrawableRes),
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(series.imageUrl)
+                                .crossfade(true)
+                                .placeholder(R.drawable.phone_placeholder)
+                                .error(R.drawable.phone_placeholder)
+                                .build(),
                             contentDescription = series.name,
                             modifier = Modifier.size(56.dp),
                             contentScale = ContentScale.Fit
@@ -659,8 +672,13 @@ private fun VariantSelectionStep(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(id = state.model.imageDrawableRes),
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(state.model.imageUrl)
+                            .crossfade(true)
+                            .placeholder(R.drawable.phone_placeholder)
+                            .error(R.drawable.phone_placeholder)
+                            .build(),
                         contentDescription = state.model.name,
                         modifier = Modifier
                             .size(170.dp)

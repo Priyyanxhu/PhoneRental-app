@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -38,7 +42,7 @@ import com.phonerental.app.ui.theme.*
 data class VivoModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -58,49 +62,49 @@ fun VivoModelsScreen(
             VivoModelCardItem(
                 id = "vx200p",
                 name = "Vivo X200 Pro",
-                imageRes = R.drawable.phone_vivo_x200pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-vx200p"
             ),
             VivoModelCardItem(
                 id = "vx200",
                 name = "Vivo X200",
-                imageRes = R.drawable.phone_vivo_x200,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-vx200"
             ),
             VivoModelCardItem(
                 id = "v40p",
                 name = "Vivo V40 Pro",
-                imageRes = R.drawable.phone_vivo_v40pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-v40p"
             ),
             VivoModelCardItem(
                 id = "v40",
                 name = "Vivo V40",
-                imageRes = R.drawable.phone_vivo_v40,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-v40p"
             ),
             VivoModelCardItem(
                 id = "vx100p",
                 name = "Vivo X100 Pro",
-                imageRes = R.drawable.phone_vivo_x100pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-vx200p"
             ),
             VivoModelCardItem(
                 id = "vt3u",
                 name = "Vivo T3 Ultra",
-                imageRes = R.drawable.phone_vivo_t3ultra,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-vx200"
             ),
             VivoModelCardItem(
                 id = "vv30p",
                 name = "Vivo V30 Pro",
-                imageRes = R.drawable.phone_vivo_v30pro,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-v40p"
             ),
             VivoModelCardItem(
                 id = "vy200",
                 name = "Vivo Y200 5G",
-                imageRes = R.drawable.phone_vivo_y200,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-vx200"
             )
         )
@@ -435,8 +439,13 @@ private fun VivoModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(DemoCatalog.getServerImageUrl("vivo", model.name))
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()

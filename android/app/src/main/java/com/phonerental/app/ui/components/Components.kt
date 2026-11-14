@@ -311,22 +311,6 @@ fun DetailTopBar(
                             .background(Danger)
                     )
                 }
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(BrandBlue)
-                        .clickable { onProfileClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "AS",
-                        color = SurfaceWhite,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
             }
         }
     }
@@ -375,42 +359,11 @@ fun PhoneRentBottomNav(
                 onClick = { onNavigate("browse") }
             )
 
-            // Center Floating "List Phone" + button
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .offset(y = (-6).dp)
-                    .clickable { onNavigate("create_listing") }
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .shadow(4.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color(0xFF0F172A)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "List Phone",
-                        tint = SurfaceWhite,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    "List Phone",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (currentRoute == "create_listing") Color(0xFF0F172A) else Color(0xFF64748B)
-                )
-            }
-
             NavItem(
-                icon = Icons.Outlined.Description,
-                selectedIcon = Icons.Filled.Description,
-                label = "Contracts",
-                isSelected = currentRoute == "my_contracts",
+                icon = Icons.Outlined.AccountBalanceWallet,
+                selectedIcon = Icons.Filled.AccountBalanceWallet,
+                label = "My Earnings",
+                isSelected = currentRoute == "my_contracts" || currentRoute == "dashboard",
                 activeColor = SuccessGreen,
                 onClick = { onNavigate("my_contracts") }
             )
@@ -422,6 +375,15 @@ fun PhoneRentBottomNav(
                 isSelected = currentRoute == "payments",
                 activeColor = SuccessGreen,
                 onClick = { onNavigate("payments") }
+            )
+
+            NavItem(
+                icon = Icons.Outlined.Person,
+                selectedIcon = Icons.Filled.Person,
+                label = "Profile",
+                isSelected = currentRoute == "profile",
+                activeColor = SuccessGreen,
+                onClick = { onNavigate("profile") }
             )
         }
     }
@@ -530,7 +492,7 @@ fun DevicePhotoCard(
     imageUrl: String,
     modifier: Modifier = Modifier
 ) {
-    val localRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
+    val finalImageUrl = imageUrl.ifBlank { DemoCatalog.getServerImageUrl(title, colorSpec) }
 
     Box(
         modifier = modifier
@@ -539,30 +501,19 @@ fun DevicePhotoCard(
             .background(Color(0xFFF8FAFC)),
         contentAlignment = Alignment.Center
     ) {
-        if (imageUrl.isNotBlank()) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(imageUrl)
-                    .crossfade(true)
-                    .placeholder(localRes)
-                    .error(localRes)
-                    .build(),
-                contentDescription = title,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp)
-            )
-        } else {
-            Image(
-                painter = painterResource(id = localRes),
-                contentDescription = title,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp)
-            )
-        }
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(finalImageUrl)
+                .crossfade(true)
+                .placeholder(R.drawable.phone_placeholder)
+                .error(R.drawable.phone_placeholder)
+                .build(),
+            contentDescription = title,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+        )
     }
 }
 

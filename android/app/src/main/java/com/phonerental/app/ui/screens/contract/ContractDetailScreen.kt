@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.ui.components.*
@@ -237,8 +239,13 @@ fun ContractDetailScreen(
                             modifier = Modifier.size(64.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.phone_pixel),
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(DemoCatalog.getServerImageUrl(phoneModel))
+                                        .crossfade(true)
+                                        .placeholder(R.drawable.phone_placeholder)
+                                        .error(R.drawable.phone_placeholder)
+                                        .build(),
                                     contentDescription = phoneModel,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize().padding(4.dp)

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
@@ -42,7 +43,7 @@ data class MotorolaModelCardItem(
     val id: String,
     val name: String,
     val imageUrl: String = "",
-    val imageRes: Int = R.drawable.phone_motorola,
+    val imageRes: Int = R.drawable.phone_placeholder,
     val listingId: String
 )
 
@@ -63,28 +64,28 @@ fun MotorolaModelsScreen(
                 id = "razr50u",
                 name = "Motorola Razr 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_moto_razr50u,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-motour50"
             ),
             MotorolaModelCardItem(
                 id = "razr50",
                 name = "Motorola Razr 50",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_moto_razr50,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-rzr50"
             ),
             MotorolaModelCardItem(
                 id = "edge50u",
                 name = "Motorola Edge 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_moto_edge50u,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-edge50u"
             ),
             MotorolaModelCardItem(
                 id = "edge50p",
                 name = "Motorola Edge 50 Pro",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_moto_edge50p,
+                imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-edge50p"
             )
         )
@@ -371,13 +372,18 @@ private fun MotorolaModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(id = model.imageRes),
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("motorola", model.name) })
+                        .crossfade(true)
+                        .placeholder(R.drawable.phone_placeholder)
+                        .error(R.drawable.phone_placeholder)
+                        .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 
