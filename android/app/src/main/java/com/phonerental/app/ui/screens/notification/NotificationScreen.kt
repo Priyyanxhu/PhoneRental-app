@@ -35,17 +35,23 @@ private fun timeAgo(iso: String?): String = DateUtils.timeAgo(iso)
 
 private fun iconFor(type: String): Pair<ImageVector, Color> = when (type) {
     "payment" -> Icons.Outlined.Payment to NavyBlue
-    "rental" -> Icons.Outlined.Handshake to BrandBlue
+    "payout" -> Icons.Outlined.AccountBalanceWallet to SuccessGreen
+    "rental", "listing" -> Icons.Outlined.Smartphone to BrandBlue
+    "logistics" -> Icons.Outlined.LocalShipping to NavyBlue
+    "security" -> Icons.Outlined.Security to NavyBlue
     "dispute" -> Icons.Outlined.Gavel to Danger
     "rating" -> Icons.Outlined.StarBorder to Warning
+    "chat" -> Icons.Outlined.ChatBubbleOutline to BrandBlue
     "referral" -> Icons.Outlined.CardGiftcard to SuccessGreen
     else -> Icons.Outlined.Notifications to NavyBlue
 }
 
 private fun categoryFor(type: String): String = when (type) {
-    "payment" -> "Rent & Escrow"
-    "rental" -> "Rentals"
-    "dispute", "rating" -> "Audits"
+    "payment", "payout" -> "Rent & Escrow"
+    "rental", "listing" -> "Rentals"
+    "logistics" -> "Logistics"
+    "security", "dispute" -> "Security"
+    "chat", "referral", "rating" -> "Social"
     else -> "System"
 }
 
@@ -62,7 +68,7 @@ fun NotificationScreen(
 
     LaunchedEffect(Unit) { viewModel.load() }
 
-    val categories = listOf("All", "Rent & Escrow", "Rentals", "Audits", "System")
+    val categories = listOf("All", "Rent & Escrow", "Rentals", "Logistics", "Security", "Social")
     val unreadCount = state.items.count { !it.isRead }
     val filtered = remember(state.items, selectedCategory) {
         if (selectedCategory == "All") state.items
@@ -196,8 +202,11 @@ fun NotificationScreen(
                         onClick = {
                             viewModel.markRead(notif.id)
                             when (notif.type) {
-                                "payment" -> onNavigate("payments")
-                                "rental" -> onNavigate("my_contracts")
+                                "payment", "payout" -> onNavigate("payments")
+                                "rental", "listing" -> onNavigate("my_contracts")
+                                "logistics" -> onNavigate("delivery_tracking/SRK893472195/Smartphone/400050")
+                                "security" -> onNavigate("profile")
+                                "chat" -> onNavigate("chat_list")
                                 else -> {}
                             }
                         }

@@ -77,7 +77,7 @@ fun MotorolaModelsScreen(
                 id = "edge50u",
                 name = "Motorola Edge 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_motorola,
+                imageRes = R.drawable.phone_moto_edge50u,
                 listingId = "demo-2026-edge50u"
             ),
             MotorolaModelCardItem(

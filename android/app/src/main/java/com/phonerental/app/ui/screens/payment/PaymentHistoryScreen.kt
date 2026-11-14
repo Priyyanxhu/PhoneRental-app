@@ -1,5 +1,6 @@
 package com.phonerental.app.ui.screens.payment
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,14 +13,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.remote.dto.PaymentDto
+import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
+import com.phonerental.app.util.RazorpayHelper
 import com.phonerental.app.viewmodel.PaymentViewModel
 
 @Composable
@@ -29,7 +33,49 @@ fun PaymentHistoryScreen(
     viewModel: PaymentViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    var feedback by remember { mutableStateOf<String?>(null) }
+    var payError by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(Unit) { viewModel.loadHistory() }
+
+    val startPayment: (PaymentDto) -> Unit = { payment ->
+        payError = null
+        feedback = null
+        viewModel.initiate(
+            contractId = payment.contract_id,
+            amount = payment.amount + payment.late_fee,
+            transactionId = payment.id
+        ) { orderId, key, amountPaise ->
+            val activity = context as? Activity
+            if (activity == null) {
+                payError = "Unable to open checkout from current context."
+            } else {
+                RazorpayHelper.openCheckout(
+                    activity = activity,
+                    key = key,
+                    orderId = orderId,
+                    amountPaise = amountPaise,
+                    onSuccess = { paymentId, signature ->
+                        if (signature.isBlank()) {
+                            payError = "Payment completed at Razorpay, but the signature was missing. It will be confirmed automatically."
+                            viewModel.loadHistory()
+                        } else {
+                            viewModel.verify(orderId, paymentId, signature) { result ->
+                                if (result.success) {
+                                    feedback = "Rent payment successful."
+                                    viewModel.loadHistory()
+                                } else {
+                                    payError = result.error ?: "Payment verification failed."
+                                }
+                            }
+                        }
+                    },
+                    onError = { message -> payError = message }
+                )
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -74,46 +120,60 @@ fun PaymentHistoryScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            ErrorBanner(payError ?: state.error) {
+                payError = null
+                viewModel.clearError()
+            }
+            InfoBanner(feedback, color = SuccessGreen)
+            if (payError != null || state.error != null || feedback != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             when {
                 state.loading && state.payments.isEmpty() -> LoadingBox()
                 state.payments.isEmpty() -> {
-                    // Demo payments from Image 5
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        item {
-                            PaymentCardLight(
-                                title = "Month 1 Rent + Security Deposit",
-                                subtitle = "₹2,450 rent + ₹5,000 refundable escrow deposit",
-                                amount = 7450.0,
-                                dueDate = "Oct 15, 2026",
-                                status = "paid",
-                                lateFee = 0.0,
-                                docLabel = "Tax Invoice (PDF)"
-                            )
-                        }
-                        item {
-                            PaymentCardLight(
-                                title = "Mandatory Inspection & Courier Fee",
-                                subtitle = "Hardware diagnostic scan & insured logistics",
-                                amount = 250.0,
-                                dueDate = "Oct 12, 2026",
-                                status = "paid",
-                                lateFee = 0.0,
-                                docLabel = "Receipt"
+                    Surface(
+                        color = SurfaceWhite,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Outlined.Receipt, contentDescription = null, tint = TextMuted, modifier = Modifier.size(36.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("No payments yet", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text(
+                                "Monthly rent installments will appear here once a rental contract is active.",
+                                fontSize = 12.sp,
+                                color = TextMuted
                             )
                         }
                     }
                 }
                 else -> {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(state.payments) { p ->
+                        items(state.payments, key = { it.id }) { payment ->
                             PaymentCardLight(
-                                title = "Monthly Rent Installment",
-                                subtitle = "Contract payment held in escrow",
-                                amount = p.amount,
-                                dueDate = DateUtils.toDisplay(p.due_date),
-                                status = p.status,
-                                lateFee = p.late_fee,
-                                docLabel = "Invoice"
+                                title = if (payment.isRentPayable()) "Monthly Rent Installment" else "Monthly Rent Paid",
+                                subtitle = buildString {
+                                    append("Contract ${payment.contract_id.take(8).uppercase()}")
+                                    if (payment.late_fee > 0) append(" • Late fee ₹${payment.late_fee.toInt()}")
+                                },
+                                amount = payment.amount + payment.late_fee,
+                                dueDate = if (payment.paid_at != null) {
+                                    "Paid ${DateUtils.toDisplay(payment.paid_at)}"
+                                } else {
+                                    "Due ${DateUtils.toDisplay(payment.due_date)}"
+                                },
+                                status = payment.status,
+                                lateFee = payment.late_fee,
+                                docLabel = if (payment.isRentPayable()) "Pay now" else "Receipt",
+                                isPayable = payment.isRentPayable(),
+                                paying = state.loading || state.verifying,
+                                onPay = { startPayment(payment) }
                             )
                         }
                     }
@@ -131,12 +191,15 @@ private fun PaymentCardLight(
     dueDate: String,
     status: String,
     lateFee: Double,
-    docLabel: String
+    docLabel: String,
+    isPayable: Boolean,
+    paying: Boolean,
+    onPay: () -> Unit
 ) {
     Surface(
         color = SurfaceWhite,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, BorderLight),
+        border = BorderStroke(1.dp, if (isPayable) AlertLight else BorderLight),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -167,13 +230,38 @@ private fun PaymentCardLight(
                     Text(dueDate, fontSize = 11.sp, color = TextMuted)
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { }
-                ) {
-                    Text(docLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandBlue)
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Icon(Icons.Outlined.FileDownload, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                if (isPayable) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = BrandBlue,
+                        modifier = Modifier.clickable(enabled = !paying, onClick = onPay)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            if (paying) {
+                                CircularProgressIndicator(
+                                    color = SurfaceWhite,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            } else {
+                                Icon(Icons.Outlined.Payment, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(docLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { }
+                    ) {
+                        Text(docLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandBlue)
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(Icons.Outlined.FileDownload, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                    }
                 }
             }
         }

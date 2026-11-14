@@ -84,11 +84,40 @@ class ContractRepository @Inject constructor(private val api: ApiService) {
 @Singleton
 class PaymentRepository @Inject constructor(private val api: ApiService) {
 
-    suspend fun initiate(contractId: String, amount: Double): ApiResult<OrderResponse> = withContext(Dispatchers.IO) {
+    suspend fun initiate(
+        contractId: String,
+        amount: Double,
+        transactionId: String? = null
+    ): ApiResult<OrderResponse> = withContext(Dispatchers.IO) {
         try {
-            val res = api.initiatePayment(InitiatePaymentRequest(contractId, amount))
-            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
-            else ApiResult.Error("Payment init failed", res.code())
+            val res = api.initiatePayment(InitiatePaymentRequest(contractId, amount, transactionId))
+            val body = res.body()
+            if (res.isSuccessful && body != null) {
+                ApiResult.Success(body)
+            } else {
+                ApiResult.Error(errorMessage(res.errorBody()?.string()) ?: "Unable to start payment", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun verify(
+        orderId: String,
+        paymentId: String,
+        signature: String
+    ): ApiResult<VerifyPaymentResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.verifyPayment(VerifyPaymentRequest(orderId, paymentId, signature))
+            val body = res.body()
+            if (res.isSuccessful && body != null && body.success) {
+                ApiResult.Success(body)
+            } else {
+                ApiResult.Error(
+                    body?.error ?: errorMessage(res.errorBody()?.string()) ?: "Payment verification failed",
+                    res.code()
+                )
+            }
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "Network error")
         }
@@ -98,9 +127,14 @@ class PaymentRepository @Inject constructor(private val api: ApiService) {
         try {
             val res = api.myPayments()
             if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
-            else ApiResult.Error("Failed to load payments", res.code())
+            else ApiResult.Error(errorMessage(res.errorBody()?.string()) ?: "Failed to load payments", res.code())
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "Network error")
         }
+    }
+
+    private fun errorMessage(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        return Regex("\"error\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.getOrNull(1) ?: raw.take(180)
     }
 }

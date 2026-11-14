@@ -43,8 +43,11 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    var isPhoneOtpMode by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var phoneInput by remember { mutableStateOf("") }
+    var otpInput by remember { mutableStateOf("") }
     var totpCode by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
@@ -93,7 +96,58 @@ fun LoginScreen(
                 color = TextMuted,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (!state.mfaRequired) {
+                // Sign In Mode Tabs: Email & Password vs Mobile OTP
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BorderLight.copy(alpha = 0.6f))
+                        .padding(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (!isPhoneOtpMode) SurfaceWhite else Color.Transparent)
+                            .clickable {
+                                isPhoneOtpMode = false
+                                viewModel.clearError()
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Email & Password",
+                            fontSize = 12.sp,
+                            fontWeight = if (!isPhoneOtpMode) FontWeight.Bold else FontWeight.Medium,
+                            color = if (!isPhoneOtpMode) NavyBlue else TextMuted
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (isPhoneOtpMode) SurfaceWhite else Color.Transparent)
+                            .clickable {
+                                isPhoneOtpMode = true
+                                viewModel.clearError()
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Mobile OTP",
+                            fontSize = 12.sp,
+                            fontWeight = if (isPhoneOtpMode) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isPhoneOtpMode) NavyBlue else TextMuted
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
 
             if (state.mfaRequired) {
                 Surface(
@@ -171,7 +225,7 @@ fun LoginScreen(
                         }
                     }
                 }
-            } else {
+            } else if (!isPhoneOtpMode) {
                 AuthTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -224,6 +278,122 @@ fun LoginScreen(
                     loading = state.loading,
                     enabled = email.isNotBlank() && password.isNotBlank()
                 )
+            } else {
+                // Phone & OTP Flow
+                if (!state.otpSent) {
+                    AuthTextField(
+                        value = phoneInput,
+                        onValueChange = { phoneInput = it.filter { c -> c.isDigit() }.take(10) },
+                        label = "Mobile Number (10 digits)",
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                        keyboardType = KeyboardType.Phone
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "We will send a 6-digit verification code to this mobile number.",
+                        fontSize = 11.sp,
+                        color = TextMuted,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                    )
+
+                    state.error?.let { err ->
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Danger.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    PrimaryNavyButton(
+                        text = "Send OTP Code",
+                        onClick = { viewModel.sendOtp(phoneInput) },
+                        loading = state.loading,
+                        enabled = phoneInput.length == 10
+                    )
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                "Enter Verification Code",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                state.otpMessage ?: "OTP sent to +91 ${state.otpPhone}",
+                                fontSize = 12.sp,
+                                color = TextMuted
+                            )
+                            state.demoOtpCode?.let { code ->
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = BrandBlue.copy(alpha = 0.08f),
+                                    modifier = Modifier.clickable { otpInput = code }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Test Code: ", fontSize = 11.sp, color = TextMuted)
+                                        Text(code, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("(Tap to fill)", fontSize = 11.sp, color = BrandBlue)
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            AuthTextField(
+                                value = otpInput,
+                                onValueChange = { otpInput = it.filter { c -> c.isDigit() }.take(6) },
+                                label = "6-Digit OTP",
+                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                                keyboardType = KeyboardType.Number
+                            )
+
+                            state.error?.let { err ->
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Danger.copy(alpha = 0.08f),
+                                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(18.dp))
+                            PrimaryNavyButton(
+                                text = "Verify & Sign In",
+                                onClick = { viewModel.verifyOtp(state.otpPhone, otpInput) },
+                                loading = state.loading,
+                                enabled = otpInput.length == 6
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TextButton(
+                                onClick = {
+                                    otpInput = ""
+                                    viewModel.resetOtp()
+                                },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Text("Change mobile number", fontSize = 12.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -236,15 +406,6 @@ fun LoginScreen(
                     fontWeight = FontWeight.Bold,
                     color = BrandBlue,
                     modifier = Modifier.clickable { onGoRegister() }
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            TextButton(onClick = onLoggedIn) {
-                Text(
-                    "Browse in Offline Demo Mode",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextMuted
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -268,7 +429,6 @@ fun LoginScreen(
 fun RegisterScreen(
     onRegistered: () -> Unit,
     onGoLogin: () -> Unit,
-    onContinueDemo: () -> Unit = onRegistered,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -396,15 +556,7 @@ fun RegisterScreen(
                     modifier = Modifier.clickable { onGoLogin() }
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            TextButton(onClick = onContinueDemo) {
-                Text(
-                    "Browse in Offline Demo Mode",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextMuted
-                )
-            }
+            Spacer(modifier = Modifier.height(16.dp))
             LegalLinksRow(onSelect = { activeLegalDoc = it })
         }
     }

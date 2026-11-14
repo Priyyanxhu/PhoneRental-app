@@ -185,7 +185,70 @@ class AuthRepository @Inject constructor(
             }
         }
 
+    suspend fun updatePayoutAccount(upiId: String?, bankNo: String? = null, ifsc: String? = null, holderName: String? = null): ApiResult<MessageResponse> =
+        withContext(Dispatchers.IO) {
+            try {
+                val res = api.updatePayoutAccount(PayoutAccountRequest(upiId, bankNo, ifsc, holderName))
+                if (res.isSuccessful && res.body() != null) {
+                    ApiResult.Success(res.body()!!)
+                } else {
+                    ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Failed to update payout account", res.code())
+                }
+            } catch (e: Exception) {
+                ApiResult.Error(networkErrorMessage(e))
+            }
+        }
+
+    suspend fun verifyUpi(upiId: String): ApiResult<VerifyUpiResponse> =
+        withContext(Dispatchers.IO) {
+            try {
+                val res = api.verifyUpi(VerifyUpiRequest(upiId.trim()))
+                if (res.isSuccessful && res.body() != null) {
+                    ApiResult.Success(res.body()!!)
+                } else {
+                    ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Invalid UPI ID", res.code())
+                }
+            } catch (e: Exception) {
+                ApiResult.Error(networkErrorMessage(e))
+            }
+        }
+
+    suspend fun sendOtp(phone: String): ApiResult<SendOtpResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.sendOtp(SendOtpRequest(phone.trim()))
+            if (res.isSuccessful && res.body() != null) {
+                ApiResult.Success(res.body()!!)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Failed to send OTP", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun verifyOtp(phone: String, otp: String, role: String? = "both", fullName: String? = null): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.verifyOtp(VerifyOtpRequest(phone.trim(), otp.trim(), role, fullName))
+            if (res.isSuccessful && res.body() != null) {
+                val data = res.body()!!
+                if (!data.token.isNullOrBlank() && data.user != null) {
+                    persist(data)
+                }
+                ApiResult.Success(data)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "OTP verification failed", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
     suspend fun logout() {
+        try {
+            api.logout()
+        } catch (_: Exception) {
+            // Best-effort network logout; local session is always wiped
+        }
         sessionManager.clear()
     }
 

@@ -296,11 +296,13 @@
 
       <div class="card">
         <div class="tabs">
-          <div class="tab active" data-tab="rentals">Rentals (Mahine &amp; Rent)</div>
-          <div class="tab" data-tab="payments">Payments (Dena/Bakaya/Paid)</div>
-          <div class="tab" data-tab="users">Users</div>
+          <div class="tab active" data-tab="rentals">Rentals (Mahine &amp; Lock-in)</div>
+          <div class="tab" data-tab="payments">Payments (Dena / Bakaya / Paid)</div>
+          <div class="tab" data-tab="users">Users &amp; Accounts</div>
+          <div class="tab" data-tab="payouts">Lender Payouts</div>
+          <div class="tab" data-tab="box">Box &amp; Quality Audit</div>
           <div class="tab" data-tab="kyc">KYC Approvals</div>
-          <div class="tab" data-tab="box">Box Verification</div>
+          <div class="tab" data-tab="phones">Phone Catalog</div>
           <div class="tab" data-tab="disputes">Disputes</div>
         </div>
 
@@ -360,20 +362,21 @@
         </div>
 
         <div id="tab-users" class="hidden">
-          <div class="filters"><input id="userSearch" placeholder="Search name/email/phone..." /></div>
+          <div class="filters"><input id="userSearch" placeholder="Search user code/name/email/phone..." /></div>
           <div class="table-wrap">
             <table id="usersTable">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Contact</th>
-                  <th>Role/KYC</th>
+                  <th>User Code / Name</th>
+                  <th>Contact Info</th>
+                  <th>Role / KYC</th>
+                  <th>Linked Payout Account</th>
                   <th>Listings</th>
                   <th>As Lender</th>
                   <th>As Renter</th>
                   <th>Rent Received</th>
                   <th>Rent Paid</th>
-                  <th>Rent Due</th>
+                  <th>Bakaya (Rent Due)</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -401,17 +404,59 @@
         </div>
 
         <div id="tab-box" class="hidden">
-          <div class="filters"><span class="muted">Box verification photos — approve tabhi listing publish hogi.</span>
+          <div class="filters"><span class="muted">Box verification photos &amp; parcel tags — approve par 1st month rent pay hoga, reject par phone return hoga.</span>
           </div>
           <div class="table-wrap">
             <table id="boxTable">
               <thead>
                 <tr>
-                  <th>Phone</th>
-                  <th>IMEI</th>
+                  <th>Phone &amp; Parcel Tag</th>
+                  <th>IMEI / Details</th>
+                  <th>Lender Code &amp; Name</th>
                   <th>Box Photo</th>
-                  <th>Lender ID</th>
+                  <th>Linked Payout Account</th>
                   <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-payouts" class="hidden">
+          <div class="filters"><span class="muted">Lender payout requests — 1st month rent and monthly earnings auto-released to linked UPI/Bank.</span></div>
+          <div class="table-wrap">
+            <table id="payoutsTable">
+              <thead>
+                <tr>
+                  <th>Lender Code &amp; Name</th>
+                  <th>Contact Info</th>
+                  <th>Amount</th>
+                  <th>Linked Payout Account</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-phones" class="hidden">
+          <div class="filters">
+            <button id="addPhoneBtn" type="button">+ Add Catalog Phone</button>
+            <span class="muted">In-app phone models catalog for renters to browse and select.</span>
+          </div>
+          <div class="table-wrap">
+            <table id="phonesTable">
+              <thead>
+                <tr>
+                  <th>Brand &amp; Model</th>
+                  <th>Category</th>
+                  <th>Base Price / Day</th>
+                  <th>Active</th>
+                  <th>Created</th>
                 </tr>
               </thead>
               <tbody></tbody>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.phonerental.app.data.remote.dto.*
 import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.ChatRepository
+import com.phonerental.app.data.repository.SupportChatRepository
 import com.phonerental.app.data.repository.ContractActionsRepository
 import com.phonerental.app.data.repository.FeedbackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -207,5 +208,91 @@ class ContractActionsViewModel @Inject constructor(
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
             }
         }
+    }
+}
+
+data class SupportChatUiState(
+    val messages: List<SupportMessageDto> = emptyList(),
+    val quickReplies: List<String> = listOf(
+        "📱 Available Phones",
+        "💰 30% Age Discount",
+        "📦 Track Delivery",
+        "🛡️ Damage Insurance",
+        "💳 How do Payouts work?",
+        "🙋 Talk to Human Support"
+    ),
+    val ticketId: String? = null,
+    val sending: Boolean = false,
+    val loading: Boolean = false,
+    val error: String? = null
+)
+
+@HiltViewModel
+class SupportChatViewModel @Inject constructor(
+    private val repo: SupportChatRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(SupportChatUiState())
+    val state: StateFlow<SupportChatUiState> = _state
+
+    init {
+        val welcome = SupportMessageDto(
+            id = "welcome",
+            sender_role = "bot",
+            sender_name = "PhoneRent AI Assistant",
+            message = "Hello! 👋 Welcome to PhoneRent Customer Support & AI Assistant. How can I help you today? Ask me about renting rules, active deliveries, 30% age discounts, or ask to speak with our support desk!"
+        )
+        _state.value = _state.value.copy(messages = listOf(welcome))
+    }
+
+    fun sendMessage(text: String) {
+        val clean = text.trim()
+        if (clean.isBlank() || _state.value.sending) return
+
+        val userMsg = SupportMessageDto(
+            id = "user_${System.currentTimeMillis()}",
+            sender_role = "user",
+            sender_name = "You",
+            message = clean
+        )
+        _state.value = _state.value.copy(
+            messages = _state.value.messages + userMsg,
+            sending = true,
+            error = null
+        )
+
+        viewModelScope.launch {
+            when (val res = repo.chat(clean, _state.value.ticketId)) {
+                is ApiResult.Success -> {
+                    val data = res.data
+                    val updatedMsgs = if (!data.messages.isNullOrEmpty()) {
+                        data.messages
+                    } else {
+                        _state.value.messages + SupportMessageDto(
+                            id = "bot_${System.currentTimeMillis()}",
+                            sender_role = "bot",
+                            sender_name = "PhoneRent AI Assistant",
+                            message = data.reply
+                        )
+                    }
+                    _state.value = _state.value.copy(
+                        sending = false,
+                        ticketId = data.ticket_id,
+                        messages = updatedMsgs,
+                        quickReplies = data.quickReplies ?: _state.value.quickReplies
+                    )
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(
+                        sending = false,
+                        error = res.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearError() {
+        _state.value = _state.value.copy(error = null)
     }
 }

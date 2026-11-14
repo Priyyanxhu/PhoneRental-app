@@ -5,6 +5,8 @@ const { authLimiter, mfaLimiter } = require('../middleware/rateLimiter');
 const {
   register,
   login,
+  sendOtp,
+  verifyOtp,
   verifyMfaLogin,
   logout,
   mfaStatus,
@@ -16,6 +18,7 @@ const {
   me,
   refresh,
   deleteAccount,
+  updatePayoutAccount,
   registerValidation,
 } = require('../controllers/authController');
 const upload = require('../middleware/upload');
@@ -23,6 +26,8 @@ const asyncHandler = require('../middleware/asyncHandler');
 
 router.post('/register', authLimiter, registerValidation, asyncHandler(register));
 router.post('/login', authLimiter, asyncHandler(login));
+router.post('/otp/send', authLimiter, asyncHandler(sendOtp));
+router.post('/otp/verify', authLimiter, asyncHandler(verifyOtp));
 router.post('/refresh', authLimiter, asyncHandler(refresh));
 router.post('/logout', asyncHandler(logout));
 router.post('/mfa/verify-login', mfaLimiter, asyncHandler(verifyMfaLogin));
@@ -33,6 +38,7 @@ router.post('/mfa/enable', authenticate, mfaLimiter, asyncHandler(mfaEnable));
 router.post('/mfa/disable', authenticate, mfaLimiter, asyncHandler(mfaDisable));
 
 router.get('/me', authenticate, asyncHandler(me));
+router.put('/payout-account', authenticate, asyncHandler(updatePayoutAccount));
 router.delete('/me', authenticate, asyncHandler(deleteAccount));
 
 // KYC upload must NOT require an already-verified KYC (that would deadlock onboarding).

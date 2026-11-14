@@ -1,8 +1,8 @@
 const API = location.origin + '/api';
 let pendingMfaToken = '';
 let currentUser = null;
-let rentals = [], payments = [], users = [], kycQueue = [], boxQueue = [], disputes = [];
-const TAB_IDS = ['rentals', 'payments', 'users', 'kyc', 'box', 'disputes'];
+let rentals = [], payments = [], users = [], payouts = [], kycQueue = [], boxQueue = [], phones = [], disputes = [];
+const TAB_IDS = ['rentals', 'payments', 'users', 'payouts', 'box', 'kyc', 'phones', 'disputes'];
 
 function fmt(n) {
   return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -92,22 +92,24 @@ async function login() {
 
 async function loadAll(user) {
   try {
-    const [stats, r, p, u, k, b, d] = await Promise.all([
+    const [stats, r, p, u, po, k, b, ph, d] = await Promise.all([
       api('/v1/admin/stats'),
       api('/v1/admin/rentals'),
       api('/v1/admin/payments'),
       api('/v1/admin/users'),
+      api('/v1/admin/payouts').catch(() => []),
       api('/v1/admin/kyc/pending'),
       api('/v1/admin/box/pending'),
+      api('/v1/admin/phones').catch(() => []),
       api('/v1/admin/disputes'),
     ]);
     if (user && user.email) currentUser = user;
-    rentals = r; payments = p; users = u; kycQueue = k; boxQueue = b; disputes = d;
+    rentals = r; payments = p; users = u; payouts = po; kycQueue = k; boxQueue = b; phones = ph; disputes = d;
     document.getElementById('loginCard').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('who').textContent = (currentUser?.full_name || 'Admin') + ' (' + (currentUser?.email || '') + ')';
     document.getElementById('baseInfo').textContent = 'Connected to ' + API + ' (HttpOnly cookie session)';
-    renderStats(stats); renderRentals(); renderPayments(); renderUsers(); renderKyc(); renderBox(); renderDisputes();
+    renderStats(stats); renderRentals(); renderPayments(); renderUsers(); renderPayouts(); renderKyc(); renderBox(); renderPhones(); renderDisputes();
   } catch (e) {
     document.getElementById('loginMsg').textContent = e.message.includes('Admin')
       ? 'Admin access required. Set is_admin=true on your admin account.'
@@ -169,11 +171,11 @@ function renderStats(s) {
 
 function renderRentals() {
   const q = (document.getElementById('rentalSearch').value || '').toLowerCase();
-  const rows = rentals.filter((r) => !q || [r.brand, r.model, r.lender_name, r.renter_name, r.lender_phone, r.renter_phone].join(' ').toLowerCase().includes(q));
+  const rows = rentals.filter((r) => !q || [r.brand, r.model, r.lender_name, r.renter_name, r.lender_phone, r.renter_phone, r.lender_user_code, r.renter_user_code, r.parcel_tag].join(' ').toLowerCase().includes(q));
   document.querySelector('#rentalsTable tbody').innerHTML = rows.map((r) => `<tr>
-    <td><strong>${esc(r.brand)} ${esc(r.model)}</strong><div class="muted">${esc(r.id)}</div></td>
-    <td>${esc(r.lender_name)}<div class="muted">${esc(r.lender_phone || '')}</div></td>
-    <td>${esc(r.renter_name)}<div class="muted">${esc(r.renter_phone || '')}</div></td>
+    <td><strong>${esc(r.brand)} ${esc(r.model)}</strong><div class="muted">${esc(r.parcel_tag || r.id)}</div></td>
+    <td>${esc(r.lender_name)} <span class="pill active">${esc(r.lender_user_code || '')}</span><div class="muted">${esc(r.lender_phone || '')}</div></td>
+    <td>${esc(r.renter_name)} <span class="pill active">${esc(r.renter_user_code || '')}</span><div class="muted">${esc(r.renter_phone || '')}</div></td>
     <td class="num"><strong>${esc(r.months_given)}</strong> mahine</td>
     <td class="num">${fmt(r.monthly_rent)}</td>
     <td class="num">${fmt(r.amount_paid || r.total_paid)}</td>
@@ -187,33 +189,60 @@ function renderRentals() {
 function renderPayments() {
   const q = (document.getElementById('paymentSearch').value || '').toLowerCase();
   const f = document.getElementById('payFilter').value;
-  const rows = payments.filter((p) => (!f || p.status === f) && (!q || [p.brand, p.model, p.lender_name, p.renter_name, p.lender_phone, p.renter_phone].join(' ').toLowerCase().includes(q)));
+  const rows = payments.filter((p) => (!f || p.status === f) && (!q || [p.brand, p.model, p.lender_name, p.renter_name, p.renter_user_code, p.lender_user_code, p.lender_phone, p.renter_phone].join(' ').toLowerCase().includes(q)));
   document.querySelector('#paymentsTable tbody').innerHTML = rows.map((p) => `<tr>
     <td>${esc((p.due_date || '').toString().slice(0, 10))}</td>
     <td><strong>${esc(p.brand)} ${esc(p.model)}</strong></td>
-    <td>${esc(p.renter_name)}<div class="muted">${esc(p.renter_phone || '')}</div></td>
-    <td>${esc(p.lender_name)}<div class="muted">${esc(p.lender_phone || '')}</div></td>
-    <td class="num">${fmt(p.amount)}</td>
+    <td>${esc(p.renter_name)} <span class="pill active">${esc(p.renter_user_code || '')}</span><div class="muted">${esc(p.renter_phone || '')}</div></td>
+    <td>${esc(p.lender_name)} <span class="pill active">${esc(p.lender_user_code || '')}</span><div class="muted">UPI: ${esc(p.lender_upi || p.lender_bank || 'Linked')}</div></td>
+    <td class="num"><strong>${fmt(p.amount)}</strong></td>
     <td class="num">${fmt(p.late_fee)}</td>
-    <td>${pill(p.status)}<div class="muted">${p.status === 'paid' ? 'Rent de diya gaya' : (p.status === 'late' || p.status === 'failed' ? 'Rent bakaya' : 'Rent dena hai')}</div></td>
+    <td>${pill(p.status)}<div class="muted" style="font-weight:700;color:${p.status === 'paid' ? '#166534' : '#dc2626'}">${p.status === 'paid' ? '🟢 Is month ka rent ho gaya hai' : (p.status === 'late' || p.status === 'failed' ? '🔴 Bakaya Overdue Rent' : '🟡 Is month ka rent dena bakaya hai')}</div></td>
     <td>${esc((p.paid_at || '-').toString().slice(0, 19).replace('T', ' '))}</td>
   </tr>`).join('') || '<tr><td colspan="8" class="muted">No payments found</td></tr>';
 }
 
 function renderUsers() {
   const q = (document.getElementById('userSearch').value || '').toLowerCase();
-  const rows = users.filter((u) => !q || [u.full_name, u.email, u.phone].join(' ').toLowerCase().includes(q));
+  const rows = users.filter((u) => !q || [u.full_name, u.email, u.phone, u.user_code, u.upi_id, u.bank_account_no].join(' ').toLowerCase().includes(q));
   document.querySelector('#usersTable tbody').innerHTML = rows.map((u) => `<tr>
-    <td><strong>${esc(u.full_name)}</strong><div class="muted">${esc(u.id)}</div></td>
+    <td><strong>${esc(u.full_name)}</strong><div class="muted">Code: <code>${esc(u.user_code || u.id.slice(0, 8))}</code></div></td>
     <td>${esc(u.email)}<div class="muted">${esc(u.phone || '')}</div></td>
     <td>${esc(u.role)} / ${esc(u.kyc_status)}${u.is_admin ? ' <span class="pill active">admin</span>' : ''}</td>
+    <td>${esc(u.upi_id || u.bank_account_no ? (u.upi_id || u.bank_account_no) : 'Not linked')}</td>
     <td class="num">${esc(u.listings_count)}</td>
     <td class="num">${esc(u.contracts_as_lender)}</td>
     <td class="num">${esc(u.contracts_as_renter)}</td>
     <td class="num">${fmt(u.rent_received)}</td>
     <td class="num">${fmt(u.rent_paid)}</td>
-    <td class="num" style="color:${Number(u.rent_due) > 0 ? '#dc2626' : '#166534'}"><strong>${fmt(u.rent_due)}</strong></td>
-  </tr>`).join('') || '<tr><td colspan="9" class="muted">No users found</td></tr>';
+    <td class="num" style="color:${Number(u.rent_due) > 0 ? '#dc2626' : '#166534'}"><strong>${fmt(u.rent_due)}</strong><div class="muted">${Number(u.rent_due) > 0 ? 'Bakaya Rent' : 'All Clear'}</div></td>
+  </tr>`).join('') || '<tr><td colspan="10" class="muted">No users found</td></tr>';
+}
+
+function renderPayouts() {
+  document.querySelector('#payoutsTable tbody').innerHTML = payouts.map((p) => `<tr>
+    <td><strong>${esc(p.lender_name || 'Lender')}</strong> <span class="pill active">${esc(p.lender_user_code || '')}</span></td>
+    <td>${esc(p.lender_email || '')}<div class="muted">${esc(p.lender_phone || '')}</div></td>
+    <td class="num"><strong>${fmt(p.amount)}</strong></td>
+    <td>${esc(p.upi_id || p.bank_account_no || 'Linked Account')}</td>
+    <td>${pill(p.status)}</td>
+    <td>${esc(ago(p.created_at))}</td>
+    <td>
+      ${p.status === 'pending'
+        ? `<button data-payout="${esc(p.id)}" data-status="approved">Approve &amp; Transfer</button>`
+        : '<span class="muted">Processed</span>'}
+    </td>
+  </tr>`).join('') || '<tr><td colspan="7" class="muted">No payout requests found</td></tr>';
+}
+
+function renderPhones() {
+  document.querySelector('#phonesTable tbody').innerHTML = phones.map((ph) => `<tr>
+    <td><strong>${esc(ph.brand)} ${esc(ph.model)}</strong></td>
+    <td>${esc(ph.category || 'Flagship')}</td>
+    <td class="num">${fmt(ph.basePricePerDay || 0)} / day</td>
+    <td>${ph.isActive ? '<span class="pill paid">Active</span>' : '<span class="pill late">Inactive</span>'}</td>
+    <td>${esc(ago(ph.createdAt))}</td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">No phone models in catalog</td></tr>';
 }
 
 function docLink(url, label) {
@@ -238,15 +267,16 @@ function renderKyc() {
 
 function renderBox() {
   document.querySelector('#boxTable tbody').innerHTML = boxQueue.map((l) => `<tr>
-    <td><strong>${esc(l.brand)} ${esc(l.model)}</strong><div class="muted">${esc(l.id)}</div></td>
-    <td>${esc(l.imei || '-')}</td>
-    <td>${docLink(l.box_photo_url, 'View photo')}</td>
-    <td class="muted">${esc(l.lender_id)}</td>
+    <td><strong>${esc(l.brand)} ${esc(l.model)}</strong><div class="muted">Tag: <code>${esc(l.parcel_tag || l.id.slice(0, 8))}</code></div></td>
+    <td>IMEI: ${esc(l.imei || '-')}<div class="muted">Grade: ${esc(l.condition_grade || 'excellent')} • Rent: ${fmt(l.base_monthly_rent)}</div></td>
+    <td>${esc(l.lender_name || 'Lender')} <span class="pill active">${esc(l.user_code || '')}</span><div class="muted">${esc(l.lender_phone || '')}</div></td>
+    <td>${docLink(l.box_photo_url, 'View Photo')}</td>
+    <td class="muted">${esc(l.upi_id || l.bank_account_no || 'Linked Account')}</td>
     <td>
-      <button data-box="${esc(l.id)}" data-status="approved">Approve</button>
-      <button class="secondary" data-box="${esc(l.id)}" data-status="rejected">Reject</button>
+      <button data-box="${esc(l.id)}" data-status="approved">Approve &amp; Pay 1st Rent (${fmt(l.base_monthly_rent)})</button>
+      <button class="secondary" data-box="${esc(l.id)}" data-status="rejected">Reject &amp; Return Phone</button>
     </td>
-  </tr>`).join('') || '<tr><td colspan="5" class="muted">No pending box verifications</td></tr>';
+  </tr>`).join('') || '<tr><td colspan="6" class="muted">No pending box verifications</td></tr>';
 }
 
 function renderDisputes() {
@@ -266,7 +296,7 @@ function renderDisputes() {
 }
 
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-kyc],button[data-box],button[data-dispute]');
+  const b = e.target.closest('button[data-kyc],button[data-box],button[data-payout],button[data-dispute]');
   if (!b) return;
   b.disabled = true;
   try {
@@ -276,6 +306,9 @@ document.addEventListener('click', async (e) => {
     } else if (b.dataset.box) {
       const note = b.dataset.status === 'rejected' ? (prompt('Rejection note (optional)') || '') : '';
       await post('/v1/admin/listings/' + encodeURIComponent(b.dataset.box) + '/box-verification', { status: b.dataset.status, note });
+    } else if (b.dataset.payout) {
+      const note = prompt('Payout Transaction / IMPS Ref Note (optional)', 'UPI/IMPS Payout Cleared') || '';
+      await post('/v1/admin/payouts/' + encodeURIComponent(b.dataset.payout) + '/process', { status: 'approved', note });
     } else if (b.dataset.dispute) {
       const resolution = prompt('Resolution note (optional)') || '';
       await post('/v1/admin/disputes/' + encodeURIComponent(b.dataset.dispute) + '/resolve', { resolution, outcome: b.dataset.outcome });
@@ -286,6 +319,23 @@ document.addEventListener('click', async (e) => {
     b.disabled = false;
   }
 });
+
+const addPhoneBtn = document.getElementById('addPhoneBtn');
+if (addPhoneBtn) {
+  addPhoneBtn.onclick = async () => {
+    const brand = prompt('Phone Brand (e.g. Apple, Samsung, Google)', 'Apple');
+    if (!brand) return;
+    const model = prompt('Phone Model (e.g. iPhone 16 Pro Max)', 'iPhone 16 Pro Max');
+    if (!model) return;
+    const basePricePerDay = Number(prompt('Base Price per Day (₹)', '150') || 150);
+    try {
+      await post('/v1/admin/phones', { brand, model, category: 'Flagship', basePricePerDay, isActive: true });
+      await loadAll(currentUser);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+}
 
 document.getElementById('loginBtn').onclick = login;
 document.getElementById('logoutBtn').onclick = async () => {
@@ -306,7 +356,8 @@ document.querySelectorAll('.tab').forEach((t) => {
   };
 });
 ['rentalSearch', 'paymentSearch', 'userSearch', 'payFilter'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', () => { renderRentals(); renderPayments(); renderUsers(); });
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { renderRentals(); renderPayments(); renderUsers(); });
 });
 
 (async function resumeSession() {
@@ -315,4 +366,3 @@ document.querySelectorAll('.tab').forEach((t) => {
     if (me && me.is_admin) await loadAll(me);
   } catch (_) {}
 })();
-

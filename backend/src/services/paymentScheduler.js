@@ -13,6 +13,46 @@ async function collectDueRents() {
   return rows;
 }
 
+/**
+ * Ensures every active contract has exactly one open monthly rent installment.
+ * The first installment is due on the contract start date; subsequent ones are
+ * generated a month at a time once the previous installment is paid.
+ */
+async function generateMonthlyRentDues() {
+  const { rows: contracts } = await pool.query(
+    `SELECT id, renter_id, lender_id, monthly_rent, start_date
+     FROM contracts WHERE status = 'active'`
+  );
+  let created = 0;
+  for (const c of contracts) {
+    const { rows: open } = await pool.query(
+      `SELECT id FROM transactions
+       WHERE contract_id = $1 AND status IN ('pending', 'late') LIMIT 1`,
+      [c.id]
+    );
+    if (open.length) continue;
+
+    const { rows: paid } = await pool.query(
+      `SELECT COUNT(*)::int AS n FROM transactions WHERE contract_id = $1 AND status = 'paid'`,
+      [c.id]
+    );
+    const monthsPaid = paid[0]?.n || 0;
+    const due = new Date(c.start_date);
+    due.setMonth(due.getMonth() + monthsPaid);
+    const dueDate = due.toISOString().slice(0, 10);
+
+    await pool.query(
+      `INSERT INTO transactions (contract_id, renter_id, lender_id, amount, due_date, status, gateway)
+       VALUES ($1, $2, $3, $4, $5, 'pending', 'razorpay')`,
+      [c.id, c.renter_id, c.lender_id, c.monthly_rent, dueDate]
+    );
+    await notifyFromTemplate(c.renter_id, 'paymentReminder', c.monthly_rent, dueDate);
+    created += 1;
+  }
+  if (created) logger.info(`Generated ${created} monthly rent installments`);
+  return created;
+}
+
 async function sendReminders() {
   const { rows } = await pool.query(
     `SELECT t.id, t.due_date, t.amount, t.renter_id, u.phone, u.email
@@ -79,15 +119,17 @@ async function retryWebhooks() {
 
 function startScheduler() {
   cron.schedule('0 0 * * *', collectDueRents);
+  cron.schedule('5 0 * * *', generateMonthlyRentDues);
   cron.schedule('0 9 * * *', sendReminders);
   cron.schedule('30 9 * * *', sendContractExpiryAlerts);
   cron.schedule('0 1 * * *', applyLateFees);
   cron.schedule('0 2 * * *', releaseEscrow);
   cron.schedule('*/10 * * * *', retryWebhooks);
+  generateMonthlyRentDues().catch((err) => logger.error(`Initial rent generation failed: ${err.message}`));
   logger.info('Scheduler started (rent collection, reminders, late fees, escrow, webhook retries)');
 }
 
 module.exports = {
-  startScheduler, collectDueRents, sendReminders, sendContractExpiryAlerts,
-  applyLateFees, releaseEscrow, retryWebhooks,
+  startScheduler, collectDueRents, generateMonthlyRentDues, sendReminders,
+  sendContractExpiryAlerts, applyLateFees, releaseEscrow, retryWebhooks,
 };

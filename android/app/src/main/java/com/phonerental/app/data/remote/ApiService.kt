@@ -14,6 +14,15 @@ interface ApiService {
     @POST("users/login")
     suspend fun login(@Body body: LoginRequest): Response<AuthResponse>
 
+    @POST("users/otp/send")
+    suspend fun sendOtp(@Body body: SendOtpRequest): Response<SendOtpResponse>
+
+    @POST("users/otp/verify")
+    suspend fun verifyOtp(@Body body: VerifyOtpRequest): Response<AuthResponse>
+
+    @POST("users/logout")
+    suspend fun logout(): Response<MessageResponse>
+
     @POST("users/refresh")
     suspend fun refresh(@Body body: RefreshRequest): Response<AuthResponse>
 
@@ -120,6 +129,9 @@ interface ApiService {
     @POST("payments/initiate")
     suspend fun initiatePayment(@Body body: InitiatePaymentRequest): Response<OrderResponse>
 
+    @POST("payments/verify")
+    suspend fun verifyPayment(@Body body: VerifyPaymentRequest): Response<VerifyPaymentResponse>
+
     @GET("payments")
     suspend fun myPayments(): Response<List<PaymentDto>>
 
@@ -135,6 +147,19 @@ interface ApiService {
 
     @POST("conversations/{id}/messages")
     suspend fun sendMessage(@Path("id") id: String, @Body body: SendMessageRequest): Response<MessageDto>
+
+    // ---------- Support & AI Chatbot ----------
+    @POST("support/chat")
+    suspend fun sendSupportChat(@Body body: SupportChatRequest): Response<SupportChatResponse>
+
+    @GET("support/tickets")
+    suspend fun getSupportTickets(): Response<List<SupportTicketDto>>
+
+    @GET("support/tickets/{id}")
+    suspend fun getSupportTicket(@Path("id") id: String): Response<SupportChatResponse>
+
+    @POST("support/tickets/{id}/messages")
+    suspend fun sendTicketMessage(@Path("id") id: String, @Body body: Map<String, String>): Response<SupportMessageDto>
 
     // ---------- Ratings ----------
     @POST("ratings")
@@ -185,6 +210,12 @@ interface ApiService {
 
     @GET("payouts/mine")
     suspend fun myPayouts(): Response<List<PayoutDto>>
+
+    @PUT("users/payout-account")
+    suspend fun updatePayoutAccount(@Body body: PayoutAccountRequest): Response<MessageResponse>
+
+    @POST("payments/verify-upi")
+    suspend fun verifyUpi(@Body body: VerifyUpiRequest): Response<VerifyUpiResponse>
 
     // ---------- Dashboard & bulk ----------
     @GET("dashboard/lender")

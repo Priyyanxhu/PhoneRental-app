@@ -42,6 +42,7 @@ fun PhoneRentTopBar(
     onShareClick: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onSupportClick: (() -> Unit)? = null,
     showProfile: Boolean = true
 ) {
     val context = LocalContext.current
@@ -143,6 +144,26 @@ fun PhoneRentTopBar(
 
                 Spacer(modifier = Modifier.width(4.dp))
 
+                // AI Assistant Chatbot Button
+                if (onSupportClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF8B5CF6).copy(alpha = 0.12f))
+                            .clickable { onSupportClick() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.SmartToy,
+                            contentDescription = "AI Assistant",
+                            tint = Color(0xFF7C3AED),
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -197,7 +218,8 @@ fun DetailTopBar(
     title: String = "Device Detail",
     onBack: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    onSupportClick: (() -> Unit)? = null
 ) {
     Surface(
         color = SurfaceWhite,
@@ -247,6 +269,26 @@ fun DetailTopBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // AI Assistant Chatbot Button
+                if (onSupportClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF8B5CF6).copy(alpha = 0.12f))
+                            .clickable { onSupportClick() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.SmartToy,
+                            contentDescription = "AI Assistant",
+                            tint = Color(0xFF7C3AED),
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+
                 Box(
                     modifier = Modifier
                         .size(36.dp)

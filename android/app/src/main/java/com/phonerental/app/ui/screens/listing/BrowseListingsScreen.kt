@@ -183,7 +183,7 @@ fun BrowseListingsScreen(
                 )
             }
         } else {
-            DemoCatalog.devices
+            emptyList()
         }
 
         baseList.filter { device ->
@@ -542,6 +542,70 @@ fun BrowseListingsScreen(
                                     fontSize = 12.sp,
                                     color = Color(0xFF64748B),
                                     textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(displayDevices) { device ->
+                        StitchListingCard(
+                            title = device.title,
+                            colorSpec = device.color,
+                            conditionBadge = device.condition,
+                            lenderName = device.lender,
+                            lenderRating = device.rating,
+                            rentalsCount = device.rentalsCount,
+                            distance = device.distance,
+                            monthlyRent = device.rent,
+                            originalRent = device.originalRent,
+                            discountTag = device.discount,
+                            deposit = device.deposit,
+                            auditTag = device.audit,
+                            imageUrl = device.imageUrl,
+                            onClick = { onListingClick(device.id) }
+                        )
+                    }
+                }
+            } else {
+                if (displayDevices.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = SurfaceWhite,
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Smartphone,
+                                    contentDescription = null,
+                                    tint = NavyBlue,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    "No Active Listings Yet",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    "Real listings created by phone lenders will appear here live. Be the first to list your smartphone on lease!",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B),
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                PrimaryNavyButton(
+                                    text = "List Your Smartphone",
+                                    onClick = onCreateListing,
+                                    modifier = Modifier.fillMaxWidth(0.7f)
                                 )
                             }
                         }

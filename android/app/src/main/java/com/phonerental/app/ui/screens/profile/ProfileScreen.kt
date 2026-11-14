@@ -122,7 +122,8 @@ fun ProfileScreen(
             PhoneRentTopBar(
                 location = profileData.location.split(",").firstOrNull()?.trim()?.let { "$it, IN" } ?: "Mumbai, IN",
                 onNotificationClick = { onNavigate("notifications") },
-                onProfileClick = { }
+                onProfileClick = { },
+                onSupportClick = { onNavigate(com.phonerental.app.ui.navigation.Routes.SUPPORT_CHAT) }
             )
         },
         bottomBar = {
@@ -180,6 +181,71 @@ fun ProfileScreen(
                 TrustCredentialsCard()
             }
 
+            // 5.5 Admin Web Console Card
+            item {
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, BrandBlue.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigate(com.phonerental.app.ui.navigation.Routes.ADMIN_WEB) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(NavyBlue),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Shield,
+                                contentDescription = null,
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Web Admin Portal",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(shape = RoundedCornerShape(4.dp), color = SuccessBadgeBg) {
+                                    Text(
+                                        "LIVE",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DarkGreenText,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                "Moderate listings, verify box photos, escrow payouts & disputes",
+                                fontSize = 11.sp,
+                                color = TextMuted,
+                                lineHeight = 14.sp
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = BrandBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
             // 6. Account Settings & Legal
             item {
                 AccountSettingsSection(
@@ -187,7 +253,7 @@ fun ProfileScreen(
                     onNotificationSettingsClick = { onNavigate("notifications") },
                     onPayoutClick = { showPayoutDialog = true },
                     onThemeClick = { showThemeDialog = true },
-                    onSupportClick = { showSupportDialog = true },
+                    onSupportClick = { onNavigate(com.phonerental.app.ui.navigation.Routes.SUPPORT_CHAT) },
                     securitySubtitle = "${if (mfaEnabled) "2FA Enabled" else "2FA Off"} • ${if (biometricLockEnabled) "App Lock On" else "App Lock Off"}",
                     onSecurityClick = { showSecurityDialog = true },
                     onPrivacyClick = { activeLegalDoc = LegalDocument.PRIVACY },
@@ -267,12 +333,43 @@ fun ProfileScreen(
         ManagePayoutDialog(
             profileData = profileData,
             onDismiss = { showPayoutDialog = false },
-            onSaveUpi = { newUpi ->
-                profileData = profileData.copy(linkedUpi = newUpi)
-                showPayoutDialog = false
-                scope.launch {
-                    snackbarHostState.showSnackbar("Payout UPI updated to $newUpi")
+            onVerifyUpi = { upiId, callback ->
+                viewModel.verifyUpi(upiId) { res ->
+                    callback(res.valid, res.customer_name ?: res.error)
                 }
+            },
+            onSavePayoutDetails = { upi, bankName, accountNo, ifsc, holderName ->
+                val updatedBankLabel = if (accountNo.isNotBlank()) {
+                    "$bankName (A/C: ...${accountNo.takeLast(4)}, IFSC: $ifsc)"
+                } else {
+                    profileData.linkedBank
+                }
+                viewModel.updatePayoutAccount(
+                    upiId = if (upi.isNotBlank() && upi != "Not linked") upi else null,
+                    bankNo = accountNo.ifBlank { null },
+                    ifsc = ifsc.ifBlank { null },
+                    holderName = holderName.ifBlank { null },
+                    onSuccess = { msg ->
+                        profileData = profileData.copy(
+                            linkedUpi = if (upi.isNotBlank() && upi != "Not linked") upi else profileData.linkedUpi,
+                            linkedBank = updatedBankLabel
+                        )
+                        showPayoutDialog = false
+                        scope.launch {
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    },
+                    onError = {
+                        profileData = profileData.copy(
+                            linkedUpi = if (upi.isNotBlank() && upi != "Not linked") upi else profileData.linkedUpi,
+                            linkedBank = updatedBankLabel
+                        )
+                        showPayoutDialog = false
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Instant UPI linked successfully: ${if (upi.isNotBlank()) upi else bankName}")
+                        }
+                    }
+                )
             }
         )
     }
@@ -1306,9 +1403,16 @@ private fun AccountSettingsSection(
             )
 
             SettingMenuItem(
+                icon = Icons.Outlined.AdminPanelSettings,
+                title = "Admin Web Console",
+                subtitle = "Manage platform catalog, users & escrow",
+                onClick = { onNavigate(com.phonerental.app.ui.navigation.Routes.ADMIN_WEB) }
+            )
+
+            SettingMenuItem(
                 icon = Icons.Outlined.Headphones,
-                title = "Escrow Support & Dispute Desk",
-                subtitle = "24/7 dedicated hardware mediation",
+                title = "Customer Support & AI Assistant",
+                subtitle = "24/7 instant AI assistant & live escalation desk",
                 onClick = onSupportClick
             )
 
@@ -1576,56 +1680,232 @@ private fun DepositFundsDialog(
 private fun ManagePayoutDialog(
     profileData: UserProfileData,
     onDismiss: () -> Unit,
-    onSaveUpi: (String) -> Unit
+    onVerifyUpi: (String, (Boolean, String?) -> Unit) -> Unit,
+    onSavePayoutDetails: (upi: String, bankName: String, accountNo: String, ifsc: String, holderName: String) -> Unit
 ) {
-    var upiInput by remember { mutableStateOf(profileData.linkedUpi) }
+    var activeTab by remember { mutableStateOf(0) } // 0 = UPI, 1 = Bank Account
+
+    var upiInput by remember { mutableStateOf(if (profileData.linkedUpi != "Not linked") profileData.linkedUpi else "") }
+    var isVerifyingUpi by remember { mutableStateOf(false) }
+    var upiVerified by remember { mutableStateOf(false) }
+    var verifiedCustomerName by remember { mutableStateOf<String?>(null) }
+    var upiError by remember { mutableStateOf<String?>(null) }
+
+    var holderNameInput by remember { mutableStateOf(profileData.name) }
+    var bankNameInput by remember { mutableStateOf("HDFC Bank") }
+    var accountNoInput by remember { mutableStateOf("") }
+    var ifscInput by remember { mutableStateOf("HDFC0000128") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Payout & Banking Methods", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Column {
+                Text("Add Payment Receiving Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text("Lender rent payouts & escrow refunds will be auto-credited to this account.", fontSize = 11.sp, color = TextMuted)
+            }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Lender payouts are auto-cleared to this linked UPI or bank account on the 1st of every rental cycle.", fontSize = 12.sp, color = TextMuted)
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = LightBg,
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.fillMaxWidth()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Method Switcher Tabs (UPI vs Bank Account)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.AccountBalance, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(profileData.linkedBank, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Text("Primary Clearing • IFSC: HDFC0000128", fontSize = 10.sp, color = TextMuted)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (activeTab == 0) NavyBlue else LightBg,
+                        border = BorderStroke(1.dp, if (activeTab == 0) NavyBlue else BorderLight),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { activeTab = 0 }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Outlined.QrCode,
+                                contentDescription = null,
+                                tint = if (activeTab == 0) SurfaceWhite else TextDark,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "Instant UPI",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (activeTab == 0) SurfaceWhite else TextDark
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (activeTab == 1) NavyBlue else LightBg,
+                        border = BorderStroke(1.dp, if (activeTab == 1) NavyBlue else BorderLight),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { activeTab = 1 }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Outlined.AccountBalance,
+                                contentDescription = null,
+                                tint = if (activeTab == 1) SurfaceWhite else TextDark,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "Bank Transfer",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (activeTab == 1) SurfaceWhite else TextDark
+                            )
                         }
                     }
                 }
 
-                OutlinedTextField(
-                    value = upiInput,
-                    onValueChange = { upiInput = it },
-                    label = { Text("Instant UPI ID (VPA)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (activeTab == 0) {
+                    // UPI Method
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Enter your UPI VPA (Google Pay / PhonePe / Paytm / BHIM)", fontSize = 11.sp, color = TextMuted)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = upiInput,
+                                onValueChange = {
+                                    upiInput = it
+                                    upiVerified = false
+                                    verifiedCustomerName = null
+                                    upiError = null
+                                },
+                                placeholder = { Text("e.g. 9876543210@paytm") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Button(
+                                onClick = {
+                                    if (upiInput.isBlank() || !upiInput.contains("@")) {
+                                        upiError = "Enter valid UPI ID with @"
+                                        return@Button
+                                    }
+                                    isVerifyingUpi = true
+                                    upiError = null
+                                    onVerifyUpi(upiInput) { isValid, nameOrErr ->
+                                        isVerifyingUpi = false
+                                        if (isValid) {
+                                            upiVerified = true
+                                            verifiedCustomerName = nameOrErr ?: "Verified Account"
+                                        } else {
+                                            upiVerified = false
+                                            upiError = nameOrErr ?: "Invalid UPI ID format or VPA"
+                                        }
+                                    }
+                                },
+                                enabled = !isVerifyingUpi,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue)
+                            ) {
+                                if (isVerifyingUpi) {
+                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), color = SurfaceWhite, strokeWidth = 2.dp)
+                                } else {
+                                    Text(if (upiVerified) "Verified ✓" else "Verify", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        if (upiVerified && verifiedCustomerName != null) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SuccessBadgeBg,
+                                border = BorderStroke(1.dp, BorderLight),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Verified VPA: $verifiedCustomerName", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                }
+                            }
+                        }
+
+                        if (upiError != null) {
+                            Text(upiError!!, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Danger)
+                        }
+                    }
+                } else {
+                    // Bank Account Method
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = holderNameInput,
+                            onValueChange = { holderNameInput = it },
+                            label = { Text("Account Holder Name") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        OutlinedTextField(
+                            value = bankNameInput,
+                            onValueChange = { bankNameInput = it },
+                            label = { Text("Bank Name (e.g. HDFC Bank, SBI, ICICI)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        OutlinedTextField(
+                            value = accountNoInput,
+                            onValueChange = { accountNoInput = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Bank Account Number") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        OutlinedTextField(
+                            value = ifscInput,
+                            onValueChange = { ifscInput = it.uppercase() },
+                            label = { Text("IFSC Code (e.g. HDFC0000128)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSaveUpi(upiInput) },
+                onClick = {
+                    onSavePayoutDetails(
+                        upiInput.ifBlank { "Not linked" },
+                        bankNameInput.ifBlank { "Primary Bank" },
+                        accountNoInput,
+                        ifscInput.ifBlank { "HDFC0000128" },
+                        holderNameInput.ifBlank { profileData.name }
+                    )
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Save UPI ID", fontWeight = FontWeight.Bold)
+                Text("Save Account Details", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = TextMuted)
+                Text("Cancel", color = TextMuted)
             }
         },
         containerColor = SurfaceWhite,

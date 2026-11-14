@@ -64,7 +64,7 @@ function authenticate(req, res, next) {
     if (decoded.purpose === 'mfa_challenge') {
       return res.status(401).json({ error: 'Multi-factor verification required' });
     }
-    req.user = { id: decoded.id, role: decoded.role, email: decoded.email };
+    req.user = { id: decoded.id, role: decoded.role, email: decoded.email, is_admin: decoded.is_admin === true };
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Token expired or invalid' });

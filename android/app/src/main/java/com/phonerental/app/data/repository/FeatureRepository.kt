@@ -8,6 +8,26 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
+class SupportChatRepository @Inject constructor(private val api: ApiService) {
+
+    suspend fun chat(message: String, ticketId: String? = null): ApiResult<SupportChatResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.sendSupportChat(SupportChatRequest(message = message, ticket_id = ticketId))
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Chat request failed", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun tickets(): ApiResult<List<SupportTicketDto>> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getSupportTickets()
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error("Failed to load tickets", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+}
+
+@Singleton
 class ChatRepository @Inject constructor(private val api: ApiService) {
 
     suspend fun createOrGet(contractId: String): ApiResult<ConversationDto> = withContext(Dispatchers.IO) {

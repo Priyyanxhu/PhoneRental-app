@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,14 +77,19 @@ fun LenderDashboardScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { onNavigate("growth") },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("Rewards & Payouts", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = { onNavigate("lender_payouts") },
+                    modifier = Modifier.weight(1.2f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyBlue)
+                ) {
+                    Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Monthly Rent & Days", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
                 OutlinedButton(
                     onClick = { onNavigate("chat_list") },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(0.9f),
                     shape = RoundedCornerShape(12.dp)
                 ) { Text("Messages", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
             }
@@ -114,15 +120,35 @@ fun LenderDashboardScreen(
             when {
                 state.loading && state.contracts.isEmpty() -> LoadingBox()
                 state.contracts.isEmpty() -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item {
-                            DashboardCardLight(
-                                title = "Google Pixel 8 Pro",
-                                rent = 2450.0,
-                                lockInDate = "2027-03-15",
-                                status = "active",
-                                lockInDone = true,
-                                onClick = { onContractClick("contract-demo-1") }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Outlined.Dashboard,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                "No Active Leased Phones",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "List a phone on a 5-month lease to start receiving monthly lease payouts from the App Owner.",
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

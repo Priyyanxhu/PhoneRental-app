@@ -322,8 +322,43 @@ async function getPhones(req, res, next) {
       // Database not reachable, proceed to verified demo catalog fallback
     }
 
-    // 3. Robust Offline / Demo Fallback with full filter and pagination support
-    let filtered = DEMO_2026_PHONES;
+    // 3. Master Catalog & Live Inventory Fallback with filter and pagination support
+    let catalogModels = [];
+    try {
+      const pmRes = await pool.query('SELECT * FROM phone_models WHERE isActive = true');
+      if (pmRes.rows && pmRes.rows.length > 0) {
+        catalogModels = pmRes.rows.map(m => {
+          const daily = Number(m.basePricePerDay || 100);
+          return {
+            id: m.id,
+            brand: m.brand,
+            model: m.model,
+            category: m.category || (m.brand.toLowerCase() === 'apple' ? 'iOS' : 'Android Flagship'),
+            pricePerDay: daily,
+            baseMonthlyRent: daily * 30,
+            securityDeposit: daily * 60,
+            conditionGrade: "Verified Grade A+",
+            description: m.description,
+            specs: m.specs,
+            images: Array.isArray(m.images) && m.images.length ? m.images : ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+            status: m.isActive ? 'active' : 'inactive',
+            variants: [
+              {
+                id: m.id + '-v1',
+                ramGb: parseInt(m.specs?.ram) || 8,
+                storageGb: parseInt(m.specs?.storage) || 256,
+                color: "Factory Unlocked",
+                pricePerDay: daily,
+                securityDeposit: daily * 60,
+                stockQuantity: 5
+              }
+            ]
+          };
+        });
+      }
+    } catch (_) { }
+
+    let filtered = catalogModels.length > 0 ? catalogModels : DEMO_2026_PHONES;
     if (searchQuery) {
       filtered = filtered.filter(p => p.brand.toLowerCase().includes(searchQuery) || p.model.toLowerCase().includes(searchQuery));
     }

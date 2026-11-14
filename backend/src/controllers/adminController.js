@@ -1,4 +1,5 @@
 ﻿const { pool } = require('../config/db');
+const prisma = require('../config/prisma');
 const { validationResult } = require('express-validator');
 
 async function stats(req, res) {
@@ -12,18 +13,24 @@ async function stats(req, res) {
   const { rows: openDisputes } = await pool.query("SELECT COUNT(*)::int AS count FROM disputes WHERE status = 'open'");
   const { rows: gmv } = await pool.query("SELECT COALESCE(SUM(amount), 0)::numeric AS total FROM transactions WHERE status = 'paid'");
   const { rows: dues } = await pool.query("SELECT COALESCE(SUM(amount + late_fee), 0)::numeric AS total FROM transactions WHERE status IN ('pending','late','failed')");
+  let openTicketsCount = 0;
+  try {
+    const { rows: tRows } = await pool.query("SELECT * FROM support_tickets WHERE status = 'open'");
+    openTicketsCount = tRows.length;
+  } catch (_) {}
 
   res.json({
-    users: users[0].count,
-    listings: listings[0].count,
-    active_listings: activeListings[0].count,
-    contracts: contracts[0].count,
-    active_contracts: activeContracts[0].count,
-    pending_kyc: pendingKyc[0].count,
-    pending_box_verification: pendingBox[0].count,
-    open_disputes: openDisputes[0].count,
-    gmv: Number(gmv[0].total),
-    outstanding_dues: Number(dues[0].total),
+    users: users[0]?.count ?? 0,
+    listings: listings[0]?.count ?? 0,
+    active_listings: activeListings[0]?.count ?? 0,
+    contracts: contracts[0]?.count ?? 0,
+    active_contracts: activeContracts[0]?.count ?? 0,
+    pending_kyc: pendingKyc[0]?.count ?? 0,
+    pending_box_verification: pendingBox[0]?.count ?? 0,
+    open_disputes: openDisputes[0]?.count ?? 0,
+    open_support_tickets: openTicketsCount,
+    gmv: Number(gmv[0]?.total ?? 0),
+    outstanding_dues: Number(dues[0]?.total ?? 0),
   });
 }
 
@@ -47,14 +54,86 @@ async function reviewBox(req, res) {
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const { status, note } = req.body;
-  const verifiedAt = status === 'approved' ? 'NOW()' : 'NULL';
-  const { rows } = await pool.query(
-    `UPDATE listings SET box_verification_status = $1, box_verification_note = $2, box_verified_at = ${verifiedAt}, updated_at = NOW()
-     WHERE id = $3 RETURNING id, brand, model, status, box_verification_status`,
-    [status, note || null, req.params.id]
+  const listingId = req.params.id;
+
+  const { rows: listingRows } = await pool.query(
+    `SELECT l.*, u.full_name AS lender_name, u.phone AS lender_phone, u.upi_id, u.bank_account_no
+     FROM listings l JOIN users u ON u.id = l.lender_id WHERE l.id = $1`,
+    [listingId]
   );
-  if (!rows.length) return res.status(404).json({ error: 'Listing not found' });
-  res.json(rows[0]);
+  if (!listingRows.length) return res.status(404).json({ error: 'Listing not found' });
+  const listing = listingRows[0];
+
+  const isApproved = status === 'approved';
+  const newBoxStatus = isApproved ? 'approved' : 'rejected';
+  const newListingStatus = isApproved ? 'active' : 'rejected';
+  const verifiedAt = isApproved ? 'NOW()' : 'NULL';
+
+  const { notify } = require('../services/notificationService');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: updated } = await client.query(
+      `UPDATE listings
+       SET box_verification_status = $1, status = $2, box_verification_note = $3, box_verified_at = ${verifiedAt}, updated_at = NOW()
+       WHERE id = $4 RETURNING *`,
+      [newBoxStatus, newListingStatus, note || null, listingId]
+    );
+
+    let payout = null;
+    let returnShipment = null;
+
+    if (isApproved) {
+      const rentAmount = Number(listing.base_monthly_rent || 0);
+      const payoutRes = await client.query(
+        `INSERT INTO payout_requests (lender_id, amount, status)
+         VALUES ($1, $2, 'approved') RETURNING *`,
+        [listing.lender_id, rentAmount]
+      );
+      payout = payoutRes.rows[0];
+
+      await notify(
+        listing.lender_id,
+        'Phone Inspection Approved! 🎉',
+        `Your ${listing.brand} ${listing.model} passed quality inspection! 1st month rent payout of ₹${rentAmount} has been paid to your linked account.`,
+        'payout'
+      );
+    } else {
+      const { createShipmentOrder } = require('../services/delivery.service');
+      returnShipment = await createShipmentOrder({
+        bookingId: `RET-${listingId.slice(0, 8)}`,
+        customerName: listing.lender_name,
+        customerPhone: listing.lender_phone,
+        deliveryAddress: listing.city || 'Lender Address',
+        pincode: '400001',
+        phoneModel: `${listing.brand} ${listing.model}`,
+        isReversePickup: true,
+      });
+
+      await notify(
+        listing.lender_id,
+        'Phone Inspection Rejected',
+        `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}). Return courier dispatch has been initiated. Tracking AWB: ${returnShipment.waybill}`,
+        'listing'
+      );
+    }
+
+    await client.query('COMMIT');
+    res.json({
+      listing: updated[0],
+      payout_initiated: isApproved ? payout : null,
+      return_shipment: !isApproved ? returnShipment : null,
+      message: isApproved
+        ? `Phone approved! 1st month rent of ₹${listing.base_monthly_rent} paid to user.`
+        : `Phone rejected! Return shipment initiated to send device back to user.`
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 async function moderateListing(req, res) {
@@ -79,21 +158,65 @@ async function listPendingKyc(req, res) {
 
 async function listPendingBox(req, res) {
   const { rows } = await pool.query(
-    "SELECT id, brand, model, imei, box_photo_url, box_verification_status, lender_id FROM listings WHERE box_verification_status = 'pending' ORDER BY updated_at ASC"
+    `SELECT l.id, l.brand, l.model, l.imei, l.box_photo_url, l.box_verification_status, l.base_monthly_rent,
+            l.purchase_price, l.condition_grade, l.created_at, l.lender_id,
+            ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS user_code,
+            ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
+            u.full_name AS lender_name, u.phone AS lender_phone, u.email AS lender_email,
+            u.upi_id, u.bank_account_no
+     FROM listings l
+     JOIN users u ON u.id = l.lender_id
+     WHERE l.box_verification_status = 'pending'
+     ORDER BY l.updated_at ASC`
+  );
+  res.json(rows);
+}
+
+async function listAllListings(req, res) {
+  const { rows } = await pool.query(
+    `SELECT l.*,
+            ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
+            ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS lender_user_code,
+            u.full_name AS lender_name, u.phone AS lender_phone, u.email AS lender_email,
+            u.upi_id, u.bank_account_no,
+            c.id AS active_contract_id, c.status AS active_contract_status,
+            ru.full_name AS active_renter_name
+     FROM listings l
+     JOIN users u ON u.id = l.lender_id
+     LEFT JOIN contracts c ON c.listing_id = l.id AND c.status = 'active'
+     LEFT JOIN users ru ON ru.id = c.renter_id
+     ORDER BY l.created_at DESC`
   );
   res.json(rows);
 }
 
 async function listDisputes(req, res) {
   const { rows } = await pool.query(
-    'SELECT * FROM disputes ORDER BY created_at DESC'
+    `SELECT d.*,
+            c.monthly_rent, c.status AS contract_status, c.start_date, c.lock_in_end_date,
+            l.brand AS phone_brand, l.model AS phone_model, l.imei,
+            ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
+            u_raised.full_name AS raised_by_name, u_raised.email AS raised_by_email, u_raised.phone AS raised_by_phone,
+            ('PR-USR-' || UPPER(SUBSTRING(u_raised.id::text FROM 1 FOR 8))) AS raised_by_user_code,
+            u_against.full_name AS against_name, u_against.email AS against_email, u_against.phone AS against_phone,
+            ('PR-USR-' || UPPER(SUBSTRING(u_against.id::text FROM 1 FOR 8))) AS against_user_code
+     FROM disputes d
+     LEFT JOIN contracts c ON c.id = d.contract_id
+     LEFT JOIN listings l ON l.id = c.listing_id
+     LEFT JOIN users u_raised ON u_raised.id = d.raised_by
+     LEFT JOIN users u_against ON u_against.id = d.against_id
+     ORDER BY d.created_at DESC`
   );
   res.json(rows);
 }
 
 async function listUsers(req, res) {
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.phone, u.full_name, u.role, u.kyc_status, u.is_admin, u.created_at,
+    `SELECT u.id, u.email, u.phone, u.full_name, u.role, u.kyc_status, u.is_admin, u.created_at, u.updated_at,
+            u.upi_id, u.bank_account_no, u.ifsc_code, u.account_holder_name,
+            u.kyc_document_no, u.kyc_document_url, u.kyc_selfie_url, u.kyc_verified_at,
+            u.kyc_rejection_reason, u.mfa_enabled,
+            ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS user_code,
             COUNT(DISTINCT l.id)::int AS listings_count,
             COUNT(DISTINCT lc.id)::int AS contracts_as_lender,
             COUNT(DISTINCT rc.id)::int AS contracts_as_renter,
@@ -116,8 +239,11 @@ async function listRentals(req, res) {
     `SELECT c.id, c.listing_id, c.status, c.start_date, c.end_date, c.lock_in_end_date, c.monthly_rent, c.total_paid,
             c.created_at, c.checked_out_at, c.checked_in_at,
             l.brand, l.model, l.imei,
-            lu.id AS lender_id, lu.full_name AS lender_name, lu.phone AS lender_phone, lu.email AS lender_email,
+            ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
+            lu.id AS lender_id, lu.full_name AS lender_name, lu.phone AS lender_phone, lu.email AS lender_email, lu.upi_id AS lender_upi,
             ru.id AS renter_id, ru.full_name AS renter_name, ru.phone AS renter_phone, ru.email AS renter_email,
+            ('PR-USR-' || UPPER(SUBSTRING(lu.id::text FROM 1 FOR 8))) AS lender_user_code,
+            ('PR-USR-' || UPPER(SUBSTRING(ru.id::text FROM 1 FOR 8))) AS renter_user_code,
             GREATEST(1, DATE_PART('month', AGE(COALESCE(c.end_date, CURRENT_DATE), c.start_date))::int +
               (DATE_PART('year', AGE(COALESCE(c.end_date, CURRENT_DATE), c.start_date))::int * 12)) AS months_given,
             COALESCE(SUM(CASE WHEN t.status = 'paid' THEN t.amount + t.late_fee ELSE 0 END), 0)::numeric AS amount_paid,
@@ -143,8 +269,10 @@ async function listPayments(req, res) {
   const { rows } = await pool.query(
     `SELECT t.*, c.monthly_rent, c.start_date, c.lock_in_end_date, c.status AS contract_status,
             l.brand, l.model,
-            lu.full_name AS lender_name, lu.phone AS lender_phone,
-            ru.full_name AS renter_name, ru.phone AS renter_phone
+            ('PR-USR-' || UPPER(SUBSTRING(ru.id::text FROM 1 FOR 8))) AS renter_user_code,
+            ('PR-USR-' || UPPER(SUBSTRING(lu.id::text FROM 1 FOR 8))) AS lender_user_code,
+            lu.full_name AS lender_name, lu.phone AS lender_phone, lu.upi_id AS lender_upi, lu.bank_account_no AS lender_bank,
+            ru.full_name AS renter_name, ru.phone AS renter_phone, ru.email AS renter_email
      FROM transactions t
      JOIN contracts c ON c.id = t.contract_id
      JOIN listings l ON l.id = c.listing_id
@@ -155,6 +283,118 @@ async function listPayments(req, res) {
     params
   );
   res.json(rows);
+}
+
+async function listPhones(req, res) {
+  if (!prisma.$isFallback && prisma.phone) {
+    const phones = await prisma.phone.findMany({
+      include: { variants: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return res.json(phones);
+  }
+  const { rows } = await pool.query('SELECT * FROM phones ORDER BY created_at DESC');
+  res.json(rows);
+}
+
+async function createPhone(req, res) {
+  const { brand, model, category, description, images, basePricePerDay, isActive, specs } = req.body;
+  if (!prisma.$isFallback && prisma.phone) {
+    const phone = await prisma.phone.create({
+      data: {
+        brand: String(brand || ''),
+        model: String(model || ''),
+        category: String(category || 'Flagship'),
+        description: description || null,
+        images: Array.isArray(images) ? images.map(String) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : []),
+        basePricePerDay: basePricePerDay === undefined ? 0 : Number(basePricePerDay),
+        isActive: isActive === undefined ? true : Boolean(isActive),
+      },
+    });
+    const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
+    return res.status(201).json(withVariants);
+  }
+  const imgArr = Array.isArray(images) ? images.map(String) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : []);
+  const { rows } = await pool.query(
+    `INSERT INTO phone_models (brand, model, category, basePricePerDay, images, isActive, description, specs)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING *`,
+    [brand, model, category || 'Flagship', Number(basePricePerDay) || 100, imgArr, isActive !== false, description || null, JSON.stringify(specs || {})]
+  );
+  return res.status(201).json(rows[0]);
+}
+
+async function updatePhone(req, res) {
+  const { id } = req.params;
+  const { brand, model, category, description, images, basePricePerDay, isActive, specs } = req.body;
+  if (!prisma.$isFallback && prisma.phone) {
+    const phone = await prisma.phone.update({
+      where: { id },
+      data: {
+        ...(brand !== undefined ? { brand: String(brand) } : {}),
+        ...(model !== undefined ? { model: String(model) } : {}),
+        ...(category !== undefined ? { category: String(category) } : {}),
+        ...(description !== undefined ? { description: description ? String(description) : null } : {}),
+        ...(images !== undefined ? { images: Array.isArray(images) ? images.map(String) : (String(images).split(',').map((s) => s.trim()).filter(Boolean)) } : {}),
+        ...(basePricePerDay !== undefined ? { basePricePerDay: Number(basePricePerDay) } : {}),
+        ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+      },
+    });
+    const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
+    return res.json(withVariants);
+  }
+  const imgArr = Array.isArray(images) ? images.map(String) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : []);
+  const { rows } = await pool.query(
+    `UPDATE phone_models
+     SET brand = $1, model = $2, category = $3, basePricePerDay = $4, images = $5, isActive = $6, description = $7, specs = $8, updatedAt = NOW()
+     WHERE id = $9
+     RETURNING *`,
+    [brand, model, category, Number(basePricePerDay), imgArr, isActive !== false, description, JSON.stringify(specs || {}), id]
+  );
+  return res.json(rows[0] || { id, ...req.body });
+}
+
+async function deletePhone(req, res) {
+  const { id } = req.params;
+  if (!prisma.$isFallback && prisma.phone) {
+    await prisma.phone.delete({ where: { id } }).catch(() => {});
+  }
+  await pool.query('DELETE FROM phone_models WHERE id = $1', [id]);
+  return res.json({ success: true, message: 'Phone model removed from catalog' });
+}
+
+async function toggleUserAdmin(req, res) {
+  const { id } = req.params;
+  const { rows: u } = await pool.query('SELECT id, is_admin FROM users WHERE id = $1', [id]);
+  if (!u.length) return res.status(404).json({ error: 'User not found' });
+  const newStatus = !u[0].is_admin;
+  await pool.query('UPDATE users SET is_admin = $1 WHERE id = $2', [newStatus, id]);
+  return res.json({ success: true, is_admin: newStatus, message: `User admin status updated to ${newStatus}` });
+}
+
+async function getUserFullData(req, res) {
+  const { id } = req.params;
+  const [userRes, listingsRes, contractsRes, payoutsRes, ticketsRes] = await Promise.all([
+    pool.query('SELECT * FROM users WHERE id = $1', [id]),
+    pool.query('SELECT * FROM listings WHERE lender_id = $1 ORDER BY created_at DESC', [id]),
+    pool.query('SELECT * FROM contracts WHERE lender_id = $1 OR renter_id = $1 ORDER BY created_at DESC', [id]),
+    pool.query('SELECT * FROM payouts WHERE lender_id = $1 ORDER BY created_at DESC', [id]),
+    pool.query('SELECT * FROM support_tickets WHERE user_id = $1 ORDER BY created_at DESC', [id])
+  ]);
+
+  if (!userRes.rows.length) return res.status(404).json({ error: 'User not found' });
+  const user = userRes.rows[0];
+  delete user.password_hash;
+  delete user.mfa_secret;
+  delete user.mfa_temp_secret;
+
+  return res.json({
+    user,
+    listings: listingsRes.rows || [],
+    contracts: contractsRes.rows || [],
+    payouts: payoutsRes.rows || [],
+    tickets: ticketsRes.rows || []
+  });
 }
 
 async function overview(req, res) {
@@ -194,7 +434,54 @@ async function overview(req, res) {
   res.json({ users: usersRes.rows, rentals: rentalsRes.rows, payments: paymentsRes.rows });
 }
 
+async function listPayouts(req, res) {
+  const { rows } = await pool.query(
+    `SELECT p.*, u.full_name AS lender_name, u.email AS lender_email, u.phone AS lender_phone,
+            u.upi_id, u.bank_account_no, u.ifsc_code, u.account_holder_name,
+            ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS lender_user_code
+     FROM payout_requests p
+     JOIN users u ON u.id = p.lender_id
+     ORDER BY p.created_at DESC`
+  );
+  res.json(rows);
+}
+
+async function processPayout(req, res) {
+  const { status, note } = req.body;
+  const payoutId = req.params.id;
+
+  const { rows } = await pool.query(
+    `UPDATE payout_requests
+     SET status = $1, gateway_ref = $2, updated_at = NOW()
+     WHERE id = $3 RETURNING *`,
+    [status || 'approved', note || `UPI/IMPS Ref: TXN${Date.now().toString().slice(-8)}`, payoutId]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Payout request not found' });
+  res.json(rows[0]);
+}
+
+let platformSettings = {
+  min_lock_in_months: 5,
+  dynamic_discount_age_months: 8,
+  dynamic_discount_percent: 30,
+  late_fee_per_day: 50,
+  platform_commission_percent: 10,
+  inspection_hub_address: "PhoneRent Central Quality Audit Hub, Unit 4B, BKC Tech Park, Bandra Kurla Complex, Mumbai 400051",
+  inspection_hub_pincode: "400051",
+  courier_partner: "Shiprocket Express (BlueDart / Delhivery / DTDC)"
+};
+
+async function getSettings(req, res) {
+  res.json(platformSettings);
+}
+
+async function updateSettings(req, res) {
+  platformSettings = { ...platformSettings, ...req.body };
+  res.json({ success: true, settings: platformSettings });
+}
+
 module.exports = {
-  stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listDisputes,
-  listUsers, listRentals, listPayments, overview,
+  stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
+  listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
+  listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
 };

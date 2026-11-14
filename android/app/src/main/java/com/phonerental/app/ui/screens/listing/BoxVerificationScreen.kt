@@ -168,6 +168,57 @@ fun BoxVerificationScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Unique User & Parcel Identification Card (To be placed on physical parcel)
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, NavyBlue),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Delivery Packet Identification Tag", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                        Surface(shape = RoundedCornerShape(6.dp), color = AlertLight) {
+                            Text("Print/Paste on Box", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = AlertDark, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("UNIQUE USER ID", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                            Text("PR-USR-${listingId.take(6).uppercase()}", fontSize = 15.sp, fontWeight = FontWeight.Black, color = NavyBlue)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("PARCEL TRACKING TAG", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                            Text("PR-PKT-${listingId.takeLast(6).uppercase()}", fontSize = 15.sp, fontWeight = FontWeight.Black, color = BrandBlue)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "This Unique User ID & Parcel Tag must be printed/pasted on the shipping packet. Once delivered to app owner, quality check will be conducted. 1st month rent is paid upon approval; if rejected, reverse pickup returns your phone.",
+                            fontSize = 10.5.sp,
+                            color = SoftBlueText,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Camera Viewfinder Box (Dark Surface)
             Surface(
                 color = Color(0xFF0F172A),

@@ -27,6 +27,7 @@ const insuranceRoutes = require('./routes/insurance');
 const disputeRoutes = require('./routes/disputes');
 const ratingRoutes = require('./routes/ratings');
 const notificationRoutes = require('./routes/notifications');
+const supportRoutes = require('./routes/support');
 const { apiLimiter } = require('./middleware/rateLimiter');
 
 const fs = require('fs');
@@ -42,16 +43,16 @@ app.use(helmet({
 const strictCsp = helmet.contentSecurityPolicy({
   directives: {
     defaultSrc: ["'self'"],
-    scriptSrc: ["'self'"],
+    scriptSrc: ["'self'", "'unsafe-inline'"],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-    connectSrc: ["'self'"],
+    connectSrc: ["'self'", 'http:', 'https:'],
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
     baseUri: ["'self'"],
   },
 });
-app.use(['/admin', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/api'], strictCsp);
+app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/api'], strictCsp);
 app.use(cors({
   origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) : '*',
 }));
@@ -62,6 +63,19 @@ app.use(express.json({
   verify: (req, res, buf) => { req.rawBody = buf; },
 }));
 app.use('/uploads', express.static(upload.uploadDir));
+
+// Modern React Web Admin Portal
+const adminDistPath = path.join(__dirname, '..', '..', 'admin-web', 'dist');
+if (fs.existsSync(adminDistPath)) {
+  app.use('/admin', express.static(adminDistPath));
+  app.get(['/admin', '/admin/*'], (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(adminDistPath, 'index.html'));
+  });
+} else {
+  app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+}
+
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Direct Android APK Download endpoint
@@ -86,7 +100,7 @@ app.get('/health', async (req, res) => {
     time: new Date().toISOString(),
   });
 });
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+
 app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'privacy.html')));
 app.get('/terms', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'terms.html')));
 app.get('/delete-account', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'delete-account.html')));
@@ -114,6 +128,9 @@ app.use('/api/v1/insurance', insuranceRoutes);
 app.use('/api/v1/disputes', disputeRoutes);
 app.use('/api/v1/ratings', ratingRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/support', supportRoutes);
+app.use('/api/v1/support', supportRoutes);
+app.use('/api/v1/admin/support', supportRoutes);
 
 // Fallback to PWA SPA for all non-API web routes
 app.get('*', (req, res, next) => {

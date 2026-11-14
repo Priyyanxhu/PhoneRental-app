@@ -65,7 +65,21 @@ const pool = {
       return { ok: false, error: err.message };
     }
   },
-  connect: () => rawPool.connect(),
+  async connect() {
+    try {
+      return await rawPool.connect();
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production' && isConnRefused(err)) {
+        return {
+          async query(text, params) {
+            return executeLocalQuery(text, params);
+          },
+          release() {},
+        };
+      }
+      throw err;
+    }
+  },
   end: () => rawPool.end(),
   on: (evt, fn) => rawPool.on(evt, fn),
 };

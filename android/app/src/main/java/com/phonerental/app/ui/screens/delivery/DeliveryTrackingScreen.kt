@@ -28,14 +28,14 @@ import com.phonerental.app.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeliveryTrackingScreen(
-    waybillNumber: String = "DLHV893472195",
+    waybillNumber: String = "SRK893472195",
     phoneModel: String = "Galaxy S25 Ultra",
     deliveryPincode: String = "400050",
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var checkPincodeText by remember { mutableStateOf(deliveryPincode) }
-    var serviceabilityResult by remember { mutableStateOf("Serviceable: Delhivery 24h Express Available") }
+    var serviceabilityResult by remember { mutableStateOf("Serviceable: Shiprocket 24h Express Available") }
     var isChecking by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -44,7 +44,7 @@ fun DeliveryTrackingScreen(
                 title = {
                     Column {
                         Text("Doorstep Delivery Tracking", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("Delhivery Logistics Partner", fontSize = 12.sp, color = TextMuted)
+                        Text("Shiprocket Logistics Partner", fontSize = 12.sp, color = TextMuted)
                     }
                 },
                 navigationIcon = {
@@ -170,7 +170,7 @@ fun DeliveryTrackingScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text("Vikram Singh", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Text("Delhivery Certified Rider • Vaccinated", fontSize = 11.sp, color = TextMuted)
+                            Text("Shiprocket Certified Courier • Vaccinated", fontSize = 11.sp, color = TextMuted)
                         }
                     }
                     Button(
@@ -207,7 +207,7 @@ fun DeliveryTrackingScreen(
                     val steps = listOf(
                         Triple("Order Confirmed & Box Verified", "Today, 09:15 AM • 32-point hardware scan passed", true),
                         Triple("Package Dispatched from PhoneRent Vault", "Today, 11:30 AM • Sealed in tamper-evident pouch", true),
-                        Triple("Scanned at Delhivery Hub (BKC Mumbai)", "Today, 02:45 PM • Outbound sorting completed", true),
+                        Triple("Scanned at Shiprocket Sort Hub (BKC Mumbai)", "Today, 02:45 PM • Outbound sorting completed", true),
                         Triple("In Transit to Destination Delivery Hub", "In Progress • Expected arrival 06:00 AM", true),
                         Triple("Out for Doorstep Handover (OTP Required)", "Scheduled Tomorrow, 09:00 AM", false),
                         Triple("Delivered & Active Rental Contract", "Scheduled Tomorrow, 02:00 PM", false)
@@ -266,7 +266,7 @@ fun DeliveryTrackingScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        "Delhivery serves 28,000+ pin codes across India with zero-deposit reverse pickup for rental phone returns.",
+                        "Shiprocket serves 29,000+ PIN codes across India with zero-deposit reverse pickup for rental phone returns.",
                         fontSize = 11.sp,
                         color = TextMuted
                     )

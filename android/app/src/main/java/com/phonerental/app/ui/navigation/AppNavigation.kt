@@ -21,6 +21,7 @@ import com.phonerental.app.ui.screens.auth.RegisterScreen
 import com.phonerental.app.ui.screens.catalog.CatalogSearchScreen
 import com.phonerental.app.ui.screens.chat.ChatListScreen
 import com.phonerental.app.ui.screens.chat.ChatThreadScreen
+import com.phonerental.app.ui.screens.support.SupportChatScreen
 import com.phonerental.app.ui.screens.feedback.DisputeScreen
 import com.phonerental.app.ui.screens.feedback.RatingScreen
 import com.phonerental.app.ui.screens.growth.GrowthScreen
@@ -28,6 +29,7 @@ import com.phonerental.app.ui.screens.contract.HandoffScreen
 import com.phonerental.app.ui.screens.contract.ContractDetailScreen
 import com.phonerental.app.ui.screens.contract.MyContractsScreen
 import com.phonerental.app.ui.screens.dashboard.LenderDashboardScreen
+import com.phonerental.app.ui.screens.dashboard.LenderPayoutsScreen
 import com.phonerental.app.ui.screens.listing.BoxVerificationScreen
 import com.phonerental.app.ui.screens.listing.BrowseListingsScreen
 import com.phonerental.app.ui.screens.listing.CreateListingScreen
@@ -49,9 +51,11 @@ object Routes {
     const val MY_CONTRACTS = "my_contracts"
     const val CONTRACT_DETAIL = "contract_detail/{contractId}"
     const val DASHBOARD = "dashboard"
+    const val LENDER_PAYOUTS = "lender_payouts"
     const val PAYMENTS = "payments"
     const val PROFILE = "profile"
     const val NOTIFICATIONS = "notifications"
+    const val SUPPORT_CHAT = "support_chat"
     const val CHAT_LIST = "chat_list"
     const val CHAT_THREAD = "chat_thread/{conversationId}"
     const val CHAT_BY_CONTRACT = "chat_contract/{contractId}"
@@ -62,11 +66,14 @@ object Routes {
     const val DELIVERY_TRACKING = "delivery_tracking?waybill={waybill}&model={model}&pincode={pincode}"
     const val PHONE_SELECTION = "phone_selection"
     const val APPLE_MODELS = "apple_models"
+    const val SAMSUNG_MODELS = "samsung_models"
+    const val VIVO_MODELS = "vivo_models"
     const val ONEPLUS_MODELS = "oneplus_models"
     const val XIAOMI_MODELS = "xiaomi_models"
     const val OPPO_MODELS = "oppo_models"
     const val REALME_MODELS = "realme_models"
     const val MOTOROLA_MODELS = "motorola_models"
+    const val ADMIN_WEB = "admin_web"
 
     fun deliveryTracking(waybill: String = "DLHV893472195", model: String = "Galaxy S25 Ultra", pincode: String = "400050") =
         "delivery_tracking?waybill=${Uri.encode(waybill)}&model=${Uri.encode(model)}&pincode=${Uri.encode(pincode)}"
@@ -144,12 +151,7 @@ fun AppNavHost(
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
                 },
-                onGoLogin = { navController.popBackStack(Routes.LOGIN, inclusive = false) },
-                onContinueDemo = {
-                    navController.navigate(Routes.BROWSE) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
-                    }
-                }
+                onGoLogin = { navController.popBackStack(Routes.LOGIN, inclusive = false) }
             )
         }
         composable(Routes.BROWSE) {
@@ -218,6 +220,13 @@ fun AppNavHost(
                 onNavigate = { navigateSafe(it) }
             )
         }
+        composable(Routes.LENDER_PAYOUTS) {
+            LenderPayoutsScreen(
+                onBack = { navController.popBackStack() },
+                onContractClick = { navController.navigate(Routes.contractDetail(it)) },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onNavigate = { route ->
@@ -241,6 +250,12 @@ fun AppNavHost(
         }
         composable(Routes.GROWTH) {
             GrowthScreen(
+                onBack = { navController.popBackStack() },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.SUPPORT_CHAT) {
+            SupportChatScreen(
                 onBack = { navController.popBackStack() },
                 onNavigate = { navigateSafe(it) }
             )
@@ -338,6 +353,8 @@ fun AppNavHost(
             com.phonerental.app.ui.screens.selection.SelectBrandScreen(
                 onBack = { navController.popBackStack() },
                 onAppleClick = { navController.navigate(Routes.APPLE_MODELS) },
+                onSamsungClick = { navController.navigate(Routes.SAMSUNG_MODELS) },
+                onVivoClick = { navController.navigate(Routes.VIVO_MODELS) },
                 onOnePlusClick = { navController.navigate(Routes.ONEPLUS_MODELS) },
                 onXiaomiClick = { navController.navigate(Routes.XIAOMI_MODELS) },
                 onOppoClick = { navController.navigate(Routes.OPPO_MODELS) },
@@ -351,6 +368,24 @@ fun AppNavHost(
         }
         composable(Routes.APPLE_MODELS) {
             com.phonerental.app.ui.screens.selection.AppleModelsScreen(
+                onBack = { navController.popBackStack() },
+                onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.SAMSUNG_MODELS) {
+            com.phonerental.app.ui.screens.selection.SamsungModelsScreen(
+                onBack = { navController.popBackStack() },
+                onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.VIVO_MODELS) {
+            com.phonerental.app.ui.screens.selection.VivoModelsScreen(
                 onBack = { navController.popBackStack() },
                 onModelClick = { listingId -> navigateSafe(Routes.listingDetail(listingId)) },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
@@ -401,6 +436,11 @@ fun AppNavHost(
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onProfile = { navController.navigate(Routes.PROFILE) },
                 onNavigate = { navigateSafe(it) }
+            )
+        }
+        composable(Routes.ADMIN_WEB) {
+            com.phonerental.app.ui.screens.admin.AdminPortalScreen(
+                onBack = { navController.popBackStack() }
             )
         }
     }

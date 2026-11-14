@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -90,18 +91,35 @@ fun MyContractsScreen(
             when {
                 state.loading && state.contracts.isEmpty() -> LoadingBox()
                 state.contracts.isEmpty() -> {
-                    // Demo contract matching Image 5
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item {
-                            ContractCardLight(
-                                id = "contract-demo-1",
-                                title = "Google Pixel 8 Pro",
-                                specs = "Obsidian • 128 GB • Physical SIM + eSIM",
-                                rent = 2450.0,
-                                lockInDate = "2027-03-15",
-                                status = "active",
-                                progressText = "Month 2 of 5 • 89 Days remaining",
-                                onClick = { onContractClick("contract-demo-1") }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceWhite,
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Outlined.Description,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                "No Active Contracts",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "When you rent a phone or place your smartphone on lease, active 5-month agreements will appear here.",
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

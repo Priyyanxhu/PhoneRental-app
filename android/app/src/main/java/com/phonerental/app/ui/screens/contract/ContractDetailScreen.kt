@@ -32,10 +32,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.phonerental.app.R
+import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.navigation.Routes
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.DateUtils
 import com.phonerental.app.util.RazorpayHelper
+import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.PaymentViewModel
 import com.phonerental.app.viewmodel.ContractActionsViewModel
@@ -47,16 +50,19 @@ fun ContractDetailScreen(
     onNavigate: (String) -> Unit = {},
     contractViewModel: ContractViewModel = hiltViewModel(),
     paymentViewModel: PaymentViewModel = hiltViewModel(),
-    contractActionsViewModel: ContractActionsViewModel = hiltViewModel()
+    contractActionsViewModel: ContractActionsViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by contractViewModel.state.collectAsState()
     val paymentState by paymentViewModel.state.collectAsState()
     val actionState by contractActionsViewModel.state.collectAsState()
+    val session by authViewModel.session.collectAsState()
 
     LaunchedEffect(contractId) {
         if (!contractId.startsWith("contract-demo-")) {
             contractViewModel.loadContract(contractId)
+            paymentViewModel.loadContractPayments(contractId)
         }
     }
 
@@ -71,10 +77,56 @@ fun ContractDetailScreen(
     val isDemo = activeContract == null
     var paymentFeedback by remember { mutableStateOf<String?>(null) }
     var paymentError by remember { mutableStateOf<String?>(null) }
+    var showRecallDialog by remember { mutableStateOf(false) }
+    var showSellDialog by remember { mutableStateOf(false) }
 
     val phoneModel = activeContract?.let { "${it.brand ?: "Google"} ${it.model ?: "Pixel 8 Pro"}" } ?: "Google Pixel 8 Pro"
     val monthlyRent = activeContract?.monthly_rent ?: 2450.0
     val baseRent = activeContract?.let { it.monthly_rent / 0.70 } ?: 3500.0
+
+    val contractPayments = paymentState.contractPayments
+    val duePayment = contractPayments.firstOrNull { it.isRentPayable() }
+    val paidInstallments = contractPayments.count { it.status == "paid" }
+    val isRenter = session?.userId != null && session?.userId == activeContract?.renter_id
+    val canPay = !isDemo && activeContract?.status == "active" && isRenter
+    val payableAmount = duePayment?.let { it.amount + it.late_fee } ?: monthlyRent
+
+    val startRentPayment: (Double, String) -> Unit = { amountToPay, transactionId ->
+        paymentError = null
+        paymentFeedback = null
+        paymentViewModel.initiate(contractId, amountToPay, transactionId) { orderId, key, amountPaise ->
+            val act = context as? Activity
+            if (act == null) {
+                paymentError = "Unable to open checkout from current context."
+            } else {
+                RazorpayHelper.openCheckout(
+                    activity = act,
+                    key = key,
+                    orderId = orderId,
+                    amountPaise = amountPaise,
+                    userName = session?.fullName.orEmpty(),
+                    userEmail = session?.email.orEmpty(),
+                    onSuccess = { paymentId, signature ->
+                        if (signature.isBlank()) {
+                            paymentError = "Payment completed at Razorpay, but the signature was missing. It will be confirmed automatically."
+                            paymentViewModel.loadContractPayments(contractId)
+                        } else {
+                            paymentViewModel.verify(orderId, paymentId, signature) { result ->
+                                if (result.success) {
+                                    paymentFeedback = "Monthly rent paid successfully."
+                                    contractViewModel.loadContract(contractId)
+                                    paymentViewModel.loadContractPayments(contractId)
+                                } else {
+                                    paymentError = result.error ?: "Payment verification failed."
+                                }
+                            }
+                        }
+                    },
+                    onError = { errMsg -> paymentError = errMsg }
+                )
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -344,7 +396,7 @@ fun ContractDetailScreen(
 
                     OutlinedButton(
                         onClick = {
-                            val awb = contract?.id?.takeLast(8)?.let { "DLH$it" } ?: "DLHV9876543210"
+                            val awb = contract?.id?.takeLast(8)?.let { "DEL$it" } ?: "DEL9876543210"
                             onNavigate(Routes.deliveryTracking(waybill = awb, model = phoneModel))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -431,6 +483,112 @@ fun ContractDetailScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Post 5-Month Device Return / Recall Card for Lender
+            val lockInElapsed = state.eligibility?.lockInElapsed == true || isDemo
+            val remainingMonths = state.eligibility?.remainingMonths ?: 3
+
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, if (lockInElapsed) NavyBlue else BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (lockInElapsed) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
+                                contentDescription = null,
+                                tint = if (lockInElapsed) SuccessGreen else AlertDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                if (lockInElapsed) "5-Month Lock-in Completed!" else "5-Month Lock-in Active",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (lockInElapsed) SuccessBadgeBg else AlertLight
+                        ) {
+                            Text(
+                                if (lockInElapsed) "RECALL ELIGIBLE" else "$remainingMonths MO REMAINING",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (lockInElapsed) DarkGreenText else AlertDark,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        if (lockInElapsed) {
+                            "Your 5-month minimum lock-in period is complete! You can recall your phone anytime for Shiprocket doorstep return delivery."
+                        } else {
+                            "The 5-month minimum lock-in period is active. Device recall button enables automatically once 5 months complete."
+                        },
+                        fontSize = 11.sp,
+                        color = TextMuted,
+                        lineHeight = 15.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { showRecallDialog = true },
+                            enabled = lockInElapsed && !state.loading,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NavyBlue,
+                                disabledContainerColor = LightBg,
+                                disabledContentColor = TextMuted
+                            )
+                        ) {
+                            Icon(Icons.Outlined.AssignmentReturn, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                if (lockInElapsed) "Recall Phone" else "🔒 Lock-In Active",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Button(
+                            onClick = { showSellDialog = true },
+                            enabled = lockInElapsed && !state.loading,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BrandBlue,
+                                disabledContainerColor = LightBg,
+                                disabledContentColor = TextMuted
+                            )
+                        ) {
+                            Icon(Icons.Outlined.Sell, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                if (lockInElapsed) "Sell to Owner" else "🔒 Sell Locked",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Upcoming Payment Card
             Surface(
                 color = SurfaceWhite,
@@ -440,19 +598,44 @@ fun ContractDetailScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     // Due Date Header
-                    Surface(shape = RoundedCornerShape(8.dp), color = AlertLight, modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (duePayment == null) SuccessBadgeBg else AlertLight,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = AlertDark, modifier = Modifier.size(14.dp))
+                                Icon(
+                                    Icons.Outlined.CalendarToday,
+                                    contentDescription = null,
+                                    tint = if (duePayment == null) SuccessGreen else AlertDark,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Due in 3 days (Nov 15, 2026)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AlertDark)
+                                Text(
+                                    if (duePayment == null) "No rent due right now"
+                                    else "Due ${DateUtils.toDisplay(duePayment.due_date)}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (duePayment == null) DarkGreenText else AlertDark
+                                )
                             }
                             Surface(shape = RoundedCornerShape(4.dp), color = SurfaceWhite) {
-                                Text("IMMEDIATE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = AlertDark, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                Text(
+                                    when {
+                                        duePayment == null -> "SETTLED"
+                                        duePayment.status == "late" -> "OVERDUE"
+                                        else -> "PAY NOW"
+                                    },
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (duePayment == null) SuccessGreen else AlertDark,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
                             }
                         }
                     }
@@ -524,36 +707,24 @@ fun ContractDetailScreen(
 
                     // Pay Rent Button
                     PrimaryNavyButton(
-                        text = "Pay Monthly Rent via Razorpay / UPI",
+                        text = when {
+                            isDemo -> "Pay Monthly Rent via Razorpay / UPI"
+                            !canPay -> "Rent is paid by the renter"
+                            duePayment == null -> "No Rent Due"
+                            else -> "Pay ₹${payableAmount.toInt()} Rent via Razorpay / UPI"
+                        },
                         onClick = {
                             paymentError = null
                             paymentFeedback = null
-                            if (isDemo) {
-                                paymentFeedback = "Escrow Rent Payment of ₹${monthlyRent.toInt()} verified via UPI."
-                            } else {
-                                paymentViewModel.initiate(contractId, monthlyRent) { orderId, key ->
-                                    val act = context as? Activity
-                                    if (act != null) {
-                                        RazorpayHelper.openCheckout(
-                                            activity = act,
-                                            key = key,
-                                            orderId = orderId,
-                                            amountPaise = (monthlyRent * 100).toLong(),
-                                            onSuccess = { paymentId ->
-                                                paymentFeedback = "Payment successful ($paymentId)"
-                                                contractViewModel.loadContract(contractId)
-                                            },
-                                            onError = { errMsg ->
-                                                paymentError = errMsg
-                                            }
-                                        )
-                                    } else {
-                                        paymentError = "Unable to open checkout from current context."
-                                    }
-                                }
+                            when {
+                                isDemo -> paymentFeedback = "Rent payment of ₹${payableAmount.toInt()} verified."
+                                !canPay -> paymentError = "Only the renter can pay the monthly rent for this contract."
+                                duePayment == null -> paymentError = "No monthly rent installment is due right now."
+                                else -> startRentPayment(payableAmount, duePayment.id)
                             }
                         },
-                        loading = paymentState.loading
+                        enabled = isDemo || (canPay && duePayment != null),
+                        loading = paymentState.loading || paymentState.verifying
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -571,14 +742,14 @@ fun ContractDetailScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Payment History (2 Completed)
+            // Payment History
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("PAYMENT HISTORY", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                Text("2 Completed", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                Text("$paidInstallments Completed", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -590,29 +761,45 @@ fun ContractDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    // Item 1
-                    HistoryItem(
-                        title = "Month 1 Rent + Security Deposit",
-                        amount = "₹7,450",
-                        subtitle = "₹2,450 rent + ₹5,000 refundable escrow deposit",
-                        paidDate = "Paid on Oct 15, 2026",
-                        actionLabel = "Tax Invoice (PDF)",
-                        actionIcon = Icons.Outlined.FileDownload
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Item 2
-                    HistoryItem(
-                        title = "Mandatory Inspection & Courier Fee",
-                        amount = "₹250",
-                        subtitle = "Hardware diagnostic scan & Insured logistics",
-                        paidDate = "Paid on Oct 12, 2026",
-                        actionLabel = "Receipt",
-                        actionIcon = Icons.Outlined.Receipt
-                    )
+                    if (contractPayments.isEmpty()) {
+                        Text(
+                            "No rent payments recorded yet. Installments will appear here once the contract is active.",
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                            lineHeight = 16.sp
+                        )
+                    } else {
+                        contractPayments.take(4).forEachIndexed { index, payment ->
+                            if (index > 0) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+                            val total = payment.amount + payment.late_fee
+                            HistoryItem(
+                                title = if (payment.isRentPayable()) "Monthly Rent Installment" else "Monthly Rent Paid",
+                                amount = "₹${total.toInt()}",
+                                subtitle = if (payment.late_fee > 0) {
+                                    "Includes late fee ₹${payment.late_fee.toInt()}"
+                                } else {
+                                    "Contract payment held in escrow"
+                                },
+                                paidDate = if (payment.paid_at != null) {
+                                    "Paid on ${DateUtils.toDisplay(payment.paid_at)}"
+                                } else {
+                                    "Due ${DateUtils.toDisplay(payment.due_date)}"
+                                },
+                                isPaid = !payment.isRentPayable(),
+                                actionLabel = if (payment.isRentPayable()) "Pay now" else "Receipt",
+                                actionIcon = if (payment.isRentPayable()) Icons.Outlined.Payment else Icons.Outlined.Receipt,
+                                onAction = if (payment.isRentPayable() && canPay) {
+                                    { startRentPayment(total, payment.id) }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -663,6 +850,152 @@ fun ContractDetailScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        if (showRecallDialog) {
+            AlertDialog(
+                onDismissRequest = { showRecallDialog = false },
+                title = {
+                    Column {
+                        Text("Confirm Device Return Recall", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("5-Month Lock-In Period Completed ✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                    }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "Shiprocket reverse pickup courier will be dispatched to pick up your $phoneModel and return it to your doorstep.",
+                            fontSize = 12.sp,
+                            color = TextMuted
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = LightBg,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("RETURN DESTINATION ADDRESS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                                Text("Lender Registered Address • Mumbai Hub", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                Text("Doorstep Handover OTP Required on Delivery", fontSize = 10.sp, color = BrandBlue)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showRecallDialog = false
+                            contractViewModel.requestBack(contractId)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Confirm Recall & Book Courier", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showRecallDialog = false }) {
+                        Text("Cancel", color = TextMuted)
+                    }
+                },
+                containerColor = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+
+        if (showSellDialog) {
+            val invoicePrice = 45000.0
+            val ageMonths = 5 // Age at post-lockin buyout
+            val isAgeAcceptable = ageMonths <= 9
+            val buyoutRatePercent = if (ageMonths <= 6) 70 else 60
+            val buyoutPayout = invoicePrice * (buyoutRatePercent / 100.0)
+
+            AlertDialog(
+                onDismissRequest = { showSellDialog = false },
+                title = {
+                    Column {
+                        Text("Sell Phone to App Owner", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            if (isAgeAcceptable) "5-Month Lock-in Completed • Buyout Eligible" else "❌ Ineligible (Phone Age > 9 Months)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isAgeAcceptable) SuccessGreen else AlertDark
+                        )
+                    }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SoftBluePill,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("BUYOUT PRICING TIER RULE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                                Text("• Age ≤ 6 Months: 70% of Invoice Price", fontSize = 11.sp, color = TextDark)
+                                Text("• Age 7–9 Months: 60% of Invoice Price", fontSize = 11.sp, color = TextDark)
+                                Text("• Age > 9 Months: Not Accepted by App", fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = LightBg,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Original Invoice Price", fontSize = 12.sp, color = TextMuted)
+                                    Text("₹${invoicePrice.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Device Age Assessment", fontSize = 12.sp, color = TextMuted)
+                                    Text("$ageMonths Months Old", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Applied Buyout Rate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Text("$buyoutRatePercent%", fontSize = 14.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                HorizontalDivider(color = BorderLight)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("YOUR BUYOUT PAYOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Text("₹${buyoutPayout.toInt()}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = NavyBlue)
+                                }
+                            }
+                        }
+
+                        Text("Instant Payout destination: Linked UPI (user@okhdfcbank)", fontSize = 11.sp, color = TextMuted)
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showSellDialog = false
+                            contractViewModel.sell(contractId)
+                        },
+                        enabled = isAgeAcceptable && !state.loading,
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Confirm Sell & Receive Payout", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSellDialog = false }) {
+                        Text("Cancel", color = TextMuted)
+                    }
+                },
+                containerColor = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp)
+            )
         }
     }
 }
@@ -734,7 +1067,9 @@ private fun HistoryItem(
     subtitle: String,
     paidDate: String,
     actionLabel: String,
-    actionIcon: androidx.compose.ui.graphics.vector.ImageVector
+    actionIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    isPaid: Boolean = true,
+    onAction: (() -> Unit)? = null
 ) {
     Column {
         Row(
@@ -756,17 +1091,32 @@ private fun HistoryItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(12.dp))
+                Icon(
+                    if (isPaid) Icons.Outlined.CheckCircle else Icons.Outlined.Schedule,
+                    contentDescription = null,
+                    tint = if (isPaid) SuccessGreen else AlertDark,
+                    modifier = Modifier.size(12.dp)
+                )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(paidDate, fontSize = 11.sp, color = TextMuted)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { }
+                modifier = if (onAction != null) Modifier.clickable { onAction() } else Modifier
             ) {
-                Text(actionLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrandBlue)
+                Text(
+                    actionLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (onAction != null) BrandBlue else TextMuted
+                )
                 Spacer(modifier = Modifier.width(2.dp))
-                Icon(actionIcon, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                Icon(
+                    actionIcon,
+                    contentDescription = null,
+                    tint = if (onAction != null) BrandBlue else TextMuted,
+                    modifier = Modifier.size(14.dp)
+                )
             }
         }
     }

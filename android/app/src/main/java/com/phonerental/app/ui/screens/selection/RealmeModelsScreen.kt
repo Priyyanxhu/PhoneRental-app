@@ -61,7 +61,7 @@ fun RealmeModelsScreen(
             RealmeModelCardItem(
                 id = "rmgt7p",
                 name = "Realme GT 7 Pro",
-                imageRes = R.drawable.phone_realme,
+                imageRes = R.drawable.phone_realme_gt7p,
                 listingId = "demo-2026-rmgt7p"
             ),
             RealmeModelCardItem(

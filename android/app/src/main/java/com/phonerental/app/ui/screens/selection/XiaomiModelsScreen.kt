@@ -60,7 +60,7 @@ fun XiaomiModelsScreen(
             XiaomiModelCardItem(
                 id = "mi15p",
                 name = "Xiaomi 15 Pro",
-                imageRes = R.drawable.phone_xiaomi,
+                imageRes = R.drawable.phone_xiaomi15pro,
                 listingId = "demo-2026-mi15p"
             ),
             XiaomiModelCardItem(

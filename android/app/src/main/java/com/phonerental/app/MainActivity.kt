@@ -29,13 +29,14 @@ import com.phonerental.app.security.DeviceIntegrityChecker
 import com.phonerental.app.ui.navigation.AppNavHost
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.RazorpayHelper
-import com.razorpay.PaymentResultListener
+import com.razorpay.PaymentData
+import com.razorpay.PaymentResultWithDataListener
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity(), PaymentResultListener {
+class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
     @Inject
     lateinit var sessionManager: SessionManager
@@ -153,11 +154,11 @@ class MainActivity : ComponentActivity(), PaymentResultListener {
         }
     }
 
-    override fun onPaymentSuccess(razorpayPaymentId: String?) {
-        RazorpayHelper.dispatchSuccess(razorpayPaymentId)
+    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: PaymentData?) {
+        RazorpayHelper.dispatchSuccess(razorpayPaymentId, paymentData?.signature)
     }
 
-    override fun onPaymentError(code: Int, response: String?) {
+    override fun onPaymentError(code: Int, response: String?, paymentData: PaymentData?) {
         RazorpayHelper.dispatchError(code, response)
     }
 }

@@ -101,14 +101,36 @@ data class EligibilityDto(
 
 // ---------- Payments ----------
 @JsonClass(generateAdapter = true)
-data class InitiatePaymentRequest(val contract_id: String, val amount: Double)
+data class InitiatePaymentRequest(
+    val contract_id: String,
+    val amount: Double,
+    val transaction_id: String? = null
+)
 
 @JsonClass(generateAdapter = true)
 data class OrderResponse(
     val order_id: String,
     val amount: Long,
     val currency: String,
-    val key: String
+    val key: String,
+    val transaction_id: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class VerifyPaymentRequest(
+    val razorpay_order_id: String,
+    val razorpay_payment_id: String,
+    val razorpay_signature: String
+)
+
+@JsonClass(generateAdapter = true)
+data class VerifyPaymentResponse(
+    val success: Boolean = false,
+    val status: String? = null,
+    val transaction_id: String? = null,
+    val already_paid: Boolean = false,
+    val amount: Double? = null,
+    val error: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -120,8 +142,12 @@ data class PaymentDto(
     val due_date: String,
     val paid_at: String? = null,
     val status: String,
-    val gateway: String? = null
+    val gateway: String? = null,
+    val gateway_order_id: String? = null,
+    val gateway_payment_id: String? = null
 )
+
+fun PaymentDto.isRentPayable(): Boolean = status == "pending" || status == "late"
 
 @JsonClass(generateAdapter = true)
 data class MessageResponse(val message: String? = null, val error: String? = null)
@@ -246,6 +272,25 @@ data class ReferralDto(
 @JsonClass(generateAdapter = true)
 data class PayoutRequest(val amount: Double? = null)
 
+@JsonClass(generateAdapter = true)
+data class PayoutAccountRequest(
+    val upi_id: String? = null,
+    val bank_account_no: String? = null,
+    val ifsc_code: String? = null,
+    val account_holder_name: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class VerifyUpiRequest(val upi_id: String)
+
+@JsonClass(generateAdapter = true)
+data class VerifyUpiResponse(
+    val valid: Boolean = false,
+    val upi_id: String? = null,
+    val customer_name: String? = null,
+    val error: String? = null
+)
+
 // ---------- Lender dashboard ----------
 @JsonClass(generateAdapter = true)
 data class DashboardDto(
@@ -275,7 +320,69 @@ data class PayoutDto(
     val processed_at: String? = null
 )
 
+// ---------- Customer Support & AI Chatbot ----------
+@JsonClass(generateAdapter = true)
+data class SupportChatRequest(
+    val message: String,
+    val ticket_id: String? = null,
+    val user_name: String? = null,
+    val user_email: String? = null,
+    val user_phone: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SupportChatResponse(
+    val ticket_id: String,
+    val reply: String,
+    val intent: String? = null,
+    val quickReplies: List<String>? = null,
+    val shouldEscalate: Boolean? = null,
+    val messages: List<SupportMessageDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SupportMessageDto(
+    val id: String? = null,
+    val ticket_id: String? = null,
+    val sender_role: String = "user",
+    val sender_name: String = "User",
+    val message: String,
+    val created_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SupportTicketDto(
+    val id: String,
+    val user_id: String? = null,
+    val user_name: String? = null,
+    val subject: String? = null,
+    val category: String? = "general",
+    val priority: String? = "medium",
+    val status: String = "open",
+    val escalated: Boolean? = false,
+    val created_at: String? = null,
+    val updated_at: String? = null
+)
+
 // ---------- Auth ----------
+@JsonClass(generateAdapter = true)
+data class SendOtpRequest(val phone: String)
+
+@JsonClass(generateAdapter = true)
+data class SendOtpResponse(
+    val success: Boolean = false,
+    val message: String? = null,
+    val otp: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class VerifyOtpRequest(
+    val phone: String,
+    val otp: String,
+    val role: String? = "both",
+    val full_name: String? = null
+)
+
 @JsonClass(generateAdapter = true)
 data class RegisterRequest(
     val email: String,

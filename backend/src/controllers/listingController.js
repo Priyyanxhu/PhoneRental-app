@@ -1,6 +1,6 @@
 const { pool } = require('../config/db');
 const { body, validationResult } = require('express-validator');
-const { calculateRent, canPublishListing } = require('../services/rentCalculation');
+const { calculateRent, canPublishListing, isDeviceEligibleByAge } = require('../services/rentCalculation');
 const { hasDuplicateActiveImei } = require('../services/fraudService');
 
 const listingValidation = [
@@ -47,7 +47,12 @@ async function createListing(req, res) {
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const lenderId = req.user.id;
-  const { imei } = req.body;
+  const { imei, purchase_date } = req.body;
+
+  const ageCheck = isDeviceEligibleByAge(purchase_date);
+  if (!ageCheck.eligible) {
+    return res.status(400).json({ error: ageCheck.reason });
+  }
 
   if (await hasDuplicateActiveImei(imei)) {
     return res.status(409).json({ error: 'IMEI already has an active/rented/pending listing' });

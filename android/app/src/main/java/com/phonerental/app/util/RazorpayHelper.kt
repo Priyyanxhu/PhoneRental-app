@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object RazorpayHelper {
 
-    private var pendingSuccess: ((String) -> Unit)? = null
+    private var pendingSuccess: ((String, String) -> Unit)? = null
     private var pendingError: ((String) -> Unit)? = null
 
     fun openCheckout(
@@ -21,7 +21,7 @@ object RazorpayHelper {
         userName: String = "",
         userEmail: String = "",
         userPhone: String = "",
-        onSuccess: (paymentId: String) -> Unit,
+        onSuccess: (paymentId: String, signature: String) -> Unit,
         onError: (message: String) -> Unit
     ) {
         pendingSuccess = onSuccess
@@ -60,10 +60,10 @@ object RazorpayHelper {
         }
     }
 
-    fun dispatchSuccess(paymentId: String?) {
+    fun dispatchSuccess(paymentId: String?, signature: String?) {
         val cb = pendingSuccess
         clearCallbacks()
-        cb?.invoke(paymentId.orEmpty())
+        cb?.invoke(paymentId.orEmpty(), signature.orEmpty())
     }
 
     fun dispatchError(code: Int, description: String?) {

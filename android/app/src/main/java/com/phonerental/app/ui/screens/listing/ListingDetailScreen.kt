@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -63,15 +65,17 @@ fun ListingDetailScreen(
     val activeListing = if (!listingId.startsWith("demo-")) listing else null
 
     val isIPhone16 = activeListing?.let { it.brand.contains("Apple", ignoreCase = true) || it.model.contains("16") }
-        ?: (demoDevice.brand.contains("Apple", ignoreCase = true) || demoDevice.title.contains("16") || listingId.contains("apple", ignoreCase = true))
+        ?: (demoDevice.brand.contains("Apple", ignoreCase = true) || demoDevice.title.contains("16") || listingId.contains("apple", ignoreCase = true) || listingId.contains("16"))
 
-    val deviceBrand = activeListing?.brand ?: demoDevice.brand.ifEmpty { "Samsung" }
-    val deviceModel = activeListing?.model ?: demoDevice.model.ifEmpty { "Galaxy S25+" }
+    val deviceBrand = activeListing?.brand ?: demoDevice.brand.ifEmpty { if (isIPhone16) "Apple" else "Samsung" }
+    val deviceModel = activeListing?.model ?: demoDevice.model.ifEmpty { if (isIPhone16) "iPhone 16" else "Galaxy S25+" }
 
     val title = if (activeListing != null) {
         "${activeListing.brand} ${activeListing.model}"
     } else if (demoDevice.title.isNotBlank()) {
         demoDevice.title
+    } else if (isIPhone16) {
+        "iPhone 16 • 128 GB"
     } else {
         "Galaxy S25+ • 256 GB"
     }
@@ -80,85 +84,60 @@ fun ListingDetailScreen(
         "${activeListing.condition_grade} • Pristine Condition"
     } else if (demoDevice.color.isNotBlank()) {
         "${demoDevice.color} • ${demoDevice.condition}"
+    } else if (isIPhone16) {
+        "Ultramarine • ₹79,900 Retail • 2026 Launch • Apple A18"
     } else {
-        "Navy Blue • ₹98,999 Retail • 2026 Flagship • Galaxy AI"
+        "Navy Blue • ₹98,900 Retail • 2026 Flagship • Galaxy AI"
     }
 
     // 100% MCQ / CLICK-ONLY STATE VARIABLES (NO KEYBOARD TYPING NEEDED)
-    // 1. Spec & Variant Choices
-    var ram by remember { mutableStateOf("12 GB") }
-    var storage by remember { mutableStateOf("256 GB") }
+    var ram by remember { mutableStateOf(if (isIPhone16) "8 GB" else "12 GB") }
+    var storage by remember { mutableStateOf(if (isIPhone16) "128 GB" else "256 GB") }
 
     val availableColors = remember(deviceBrand, deviceModel) {
         getPhoneColors(deviceBrand, deviceModel)
     }
 
     var colorVariant by remember(availableColors) {
-        mutableStateOf(availableColors.firstOrNull()?.first ?: "Navy Blue")
+        mutableStateOf(availableColors.firstOrNull()?.first ?: if (isIPhone16) "Ultramarine" else "Navy Blue")
     }
 
     var batteryHealth by remember { mutableStateOf("98%") }
 
-    // 2. Functional & Physical Condition MCQ Questions (User Requested)
-    // Q1: Can your phone receive calls?
+    // Carousel Image Selection State (0: Display ON Front, 1: Back Camera Module, 2: Profile Chassis)
+    var carouselIndex by remember { mutableIntStateOf(0) }
+
+    // Diagnostic MCQ Questions (Zero Keyboard Entry)
     var canReceiveCalls by remember { mutableStateOf("Yes, calls & network work 100%") }
-
-    // Q2: Is your phone's screen original?
     var screenOriginality by remember { mutableStateOf("Yes, original factory OEM screen") }
-
-    // Q3: Does your phone have any scratches?
     var scratchesCondition by remember { mutableStateOf("Zero scratches / Flawless (Mint)") }
-
-    // Q4: Does your phone's screen work properly?
     var screenWorkingProperly by remember { mutableStateOf("Smooth touch & flawless display") }
-
-    // Q5: Front & back camera working or not?
     var cameraCondition by remember { mutableStateOf("Both Front & Back cameras 100% working") }
-
-    // Q6: Does your phone have all the buttons present?
     var buttonsPresent by remember { mutableStateOf("All buttons present & clicky") }
-
-    // Q7: Original factory box?
     var hasOriginalBox by remember { mutableStateOf("Yes, have original box with matching IMEI") }
-
-    // Q8: Original charger?
     var hasOriginalCharger by remember { mutableStateOf("Yes, have original fast charger & cable") }
+    var purchasePeriod by remember { mutableStateOf("2026 (<6 mos)") }
 
-    // Q9: Age / Purchase Period
-    var purchasePeriod by remember { mutableStateOf("2026 (Under 6 months)") }
-
-    // Q10: Original Invoice Price Range
-    var priceRange by remember { mutableStateOf("₹80,000 - ₹1,00,000") }
-
-    // Q11: IMEI Status
     val verifiedImei = "358921098472910"
-
-    // 3. Legal 5-Month Agreement State
     var lockInAgreed by remember { mutableStateOf(false) }
     var lockInError by remember { mutableStateOf<String?>(null) }
 
-    // Rent & Deposit calculation based on chosen specs
+    // Algorithmic Pricing Calculations
     val baseRent = if ((activeListing != null) && (activeListing.base_monthly_rent > 0)) {
         activeListing.base_monthly_rent
-    } else if (storage == "512 GB" || storage == "1 TB") {
-        3200.0
     } else if (isIPhone16) {
         3400.0
-    } else {
-        2750.0
-    }
-
-    val monthlyRent = if ((activeListing != null) && (activeListing.base_monthly_rent > 0)) {
-        activeListing.base_monthly_rent * 0.70
     } else if (storage == "512 GB" || storage == "1 TB") {
         3200.0
-    } else if (isIPhone16) {
-        2350.0
     } else {
         2750.0
     }
 
+    val discountPct = 0.30
+    val discountAmount = baseRent * discountPct
+    val monthlyRent = baseRent - discountAmount
     val deposit = monthlyRent * 2
+    val buyoutPrice = monthlyRent * 16
 
     Scaffold(
         topBar = {
@@ -167,6 +146,84 @@ fun ListingDetailScreen(
                 onBack = onBack,
             )
         },
+        bottomBar = {
+            // STICKY BOTTOM BAR MATCHING EXACT DESIGN
+            Surface(
+                color = SurfaceWhite,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, BorderLight),
+                shadowElevation = 12.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = "₹${monthlyRent.toInt()}",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Black,
+                                color = TextDark
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "/mo",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextMuted,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = "₹${deposit.toInt()} deposit (Refundable)",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SuccessGreen
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            if (!lockInAgreed) {
+                                lockInError = "Please accept the 5-Month Legal Lease Agreement below."
+                                return@Button
+                            }
+                            if (activeListing != null) {
+                                contractViewModel.rent(activeListing.id, DateUtils.todayApi())
+                            } else {
+                                onRentRequested("contract-demo-1")
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NavyBlue,
+                            contentColor = SurfaceWhite
+                        ),
+                        modifier = Modifier.height(48.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        if (contractState.loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = SurfaceWhite,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = "Request 5-Month Rental",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        },
         containerColor = LightBg
     ) { padding ->
         Column(
@@ -174,7 +231,7 @@ fun ListingDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // Sub-nav row (Back to Browse, Share, Favorite)
             Row(
@@ -226,50 +283,700 @@ fun ListingDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Subtitle Guidance
-            Text(
-                text = "Select RAM/Storage/Color & Sign Legal Form",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TextMuted
-            )
-
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 1. DEVICE NAME BANNER CARD (NO PHOTO AS REQUESTED)
+            // 1. HERO PHONE PREVIEW CAROUSEL CARD WITH SCREEN ON
             Surface(
                 color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, BorderLight),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Black, color = TextDark)
-                            Text(colorSpec, fontSize = 11.sp, color = TextMuted)
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Top Badges Row inside Hero Card: Escrow Inspected & 1/3 Indicator
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = SurfaceWhite,
+                            border = BorderStroke(1.dp, Color(0xFFD1FAE5))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(SuccessGreen)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    "Escrow Inspected",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkGreenText
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF475569)
+                        ) {
+                            Text(
+                                text = "${carouselIndex + 1}/3",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SurfaceWhite,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
-                        Text(
-                            "Configured Variant: $ram RAM • $storage Storage • $colorVariant",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandBlue,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // HERO VISUAL (Dynamic Display ON, Back Camera, or Side Profile)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(290.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        when (carouselIndex) {
+                            0 -> {
+                                // FRONT DISPLAY ON (Vibrant Wallpaper with Date, Time, Dynamic Island & Home Bar)
+                                Surface(
+                                    modifier = Modifier
+                                        .width(180.dp)
+                                        .height(270.dp),
+                                    shape = RoundedCornerShape(32.dp),
+                                    color = Color(0xFF1E1E24),
+                                    border = BorderStroke(3.5.dp, Color(0xFF1E1E24)),
+                                    shadowElevation = 8.dp
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(28.dp))
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color(0xFFFF6584),
+                                                        Color(0xFFE056FD),
+                                                        Color(0xFF686DE0)
+                                                    )
+                                                )
+                                            )
+                                            .padding(12.dp),
+                                        contentAlignment = Alignment.TopCenter
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            // Dynamic Island Pill
+                                            Surface(
+                                                color = Color.Black,
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier
+                                                    .width(68.dp)
+                                                    .height(18.dp)
+                                            ) {}
+
+                                            Spacer(modifier = Modifier.height(42.dp))
+
+                                            // Display Date & Time
+                                            Text(
+                                                text = "Friday, September 20",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = SurfaceWhite.copy(alpha = 0.9f)
+                                            )
+                                            Text(
+                                                text = "09:41",
+                                                fontSize = 36.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = SurfaceWhite
+                                            )
+
+                                            Spacer(modifier = Modifier.weight(1f))
+
+                                            // Bottom Swipe Home Bar
+                                            Surface(
+                                                color = SurfaceWhite.copy(alpha = 0.85f),
+                                                shape = RoundedCornerShape(3.dp),
+                                                modifier = Modifier
+                                                    .width(65.dp)
+                                                    .height(3.5.dp)
+                                                    .padding(bottom = 2.dp)
+                                            ) {}
+                                        }
+                                    }
+                                }
+                            }
+                            1 -> {
+                                // BACK CAMERA MODULE (Dual/Triple Lenses with Premium Matte Chassis)
+                                Surface(
+                                    modifier = Modifier
+                                        .width(180.dp)
+                                        .height(270.dp),
+                                    shape = RoundedCornerShape(32.dp),
+                                    color = Color(0xFF1E293B),
+                                    border = BorderStroke(3.dp, Color(0xFF334155)),
+                                    shadowElevation = 8.dp
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.TopStart
+                                    ) {
+                                        // Camera bump island
+                                        Surface(
+                                            shape = RoundedCornerShape(22.dp),
+                                            color = Color(0xFF0F172A),
+                                            border = BorderStroke(1.5.dp, Color(0xFF475569)),
+                                            modifier = Modifier
+                                                .width(76.dp)
+                                                .height(115.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.fillMaxSize(),
+                                                verticalArrangement = Arrangement.SpaceEvenly,
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                // Lens 1
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF1E293B))
+                                                        .border(2.dp, Color(0xFF94A3B8), CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF020617)))
+                                                }
+                                                // Lens 2
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF1E293B))
+                                                        .border(2.dp, Color(0xFF94A3B8), CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF020617)))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            else -> {
+                                // SIDE PROFILE / CHASSIS
+                                Surface(
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .height(270.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0xFF334155),
+                                    border = BorderStroke(2.dp, Color(0xFF64748B)),
+                                    shadowElevation = 8.dp
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 24.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Surface(color = Color(0xFF94A3B8), shape = RoundedCornerShape(4.dp), modifier = Modifier.width(4.dp).height(24.dp)) {}
+                                        Surface(color = Color(0xFF94A3B8), shape = RoundedCornerShape(4.dp), modifier = Modifier.width(4.dp).height(32.dp)) {}
+                                        Surface(color = Color(0xFF94A3B8), shape = RoundedCornerShape(4.dp), modifier = Modifier.width(4.dp).height(32.dp)) {}
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        Surface(color = Color(0xFF0F172A), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(16.dp).height(3.dp)) {}
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 3 THUMBNAILS CAROUSEL SELECTOR
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Thumbnail 1: Screen Front View (Checked)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (carouselIndex == 0) Color(0xFF38BDF8) else Color(0xFFF1F5F9),
+                            border = BorderStroke(if (carouselIndex == 0) 2.dp else 1.dp, if (carouselIndex == 0) BrandBlue else BorderLight),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clickable { carouselIndex = 0 }
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = if (carouselIndex == 0) SurfaceWhite else TextDark, modifier = Modifier.size(20.dp))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(SuccessGreen),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(10.dp))
+                                }
+                            }
+                        }
+
+                        // Thumbnail 2: Back Camera Module
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (carouselIndex == 1) Color(0xFF0F172A) else Color(0xFFF1F5F9),
+                            border = BorderStroke(if (carouselIndex == 1) 2.dp else 1.dp, if (carouselIndex == 1) NavyBlue else BorderLight),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clickable { carouselIndex = 1 }
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.CameraAlt, contentDescription = null, tint = if (carouselIndex == 1) SurfaceWhite else TextDark, modifier = Modifier.size(20.dp))
+                            }
+                        }
+
+                        // Thumbnail 3: Profile / Sound View (Checked)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (carouselIndex == 2) Color(0xFF475569) else Color(0xFFF1F5F9),
+                            border = BorderStroke(if (carouselIndex == 2) 2.dp else 1.dp, if (carouselIndex == 2) NavyBlue else BorderLight),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clickable { carouselIndex = 2 }
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.GraphicEq, contentDescription = null, tint = if (carouselIndex == 2) SurfaceWhite else TextDark, modifier = Modifier.size(20.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(SuccessGreen),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(10.dp))
+                                }
+                            }
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. HARDWARE SPECS & COLOR VARIANT QUESTIONS (100% MCQ / CHIPS - NO TYPING)
+            // 2. BADGES ROW: Grade A • Like New & Battery Health
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SuccessBadgeBg
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Grade A • Like New",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkGreenText
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SoftBluePill
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.BatteryChargingFull, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "$batteryHealth Battery Health",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandBlue
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 3. TITLE & RETAIL SUBTITLE
+            Text(
+                text = title,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                color = TextDark
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = colorSpec,
+                fontSize = 12.sp,
+                color = TextMuted
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 4. VERIFIED HOST CARD (Vikramaditya S. / Verified Lender)
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF0F172A)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("VS", fontSize = 14.sp, fontWeight = FontWeight.Black, color = SurfaceWhite)
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(SuccessGreen),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(10.dp))
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Vikramaditya S.", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Text("4.9", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                }
+                                Text("42 successful rentals • 100% on-time returns", fontSize = 11.sp, color = TextMuted)
+                                Text("📍 Bandra West, Mumbai (1.8 km away)", fontSize = 10.5.sp, color = TextMuted)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Escrow Backed & Box Verified", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SoftBluePill
+                        ) {
+                            Text(
+                                "Verified Host",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandBlue,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 5. ALGORITHMIC RATE CALCULATION CARD
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.ReceiptLong, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Algorithmic Rate Calculation", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                        Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
+                            Text("Dynamic Deprec.", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = BrandBlue, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Base Monthly Rent", fontSize = 12.sp, color = TextMuted)
+                        Text("₹${baseRent.toInt()}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Hardware Age", fontSize = 12.sp, color = TextMuted)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, tint = TextMuted, modifier = Modifier.size(12.dp))
+                        }
+                        Text("10 Mos (Since Retail Activation)", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Age Discount (Age > 8 mos)", fontSize = 12.sp, color = TextMuted)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(shape = RoundedCornerShape(4.dp), color = SuccessBadgeBg) {
+                                Text("-30%", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                            }
+                        }
+                        Text("-₹${discountAmount.toInt()}/mo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Final Contract Rent", fontSize = 11.sp, color = TextMuted)
+                            Text("₹${monthlyRent.toInt()}/month", fontSize = 18.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        }
+
+                        Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
+                            Text(
+                                "Rate Locked for 5 Months",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandBlue,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 6. CONTRACT TERMS SECTION
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Contract Terms", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Icon(Icons.Outlined.Description, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Mandatory 5-Month Lock-in Card
+            Surface(
+                color = Color(0xFFF0F7FF),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Mandatory 5-Month Lock-in Period", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                        Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill) {
+                            Text("Lender Capital Protection", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = BrandBlue, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "Guarantees steady tenure. Early returns convert remaining balance to safe credits.",
+                        fontSize = 11.sp,
+                        color = TextMuted,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 2 Side-by-Side Cards: Refundable Deposit & Post-Rental Buyout
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Refundable Deposit Card
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Refundable Deposit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("₹${deposit.toInt()}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Held in neutral bank escrow refunded within 24h of return.", fontSize = 9.5.sp, color = TextMuted, lineHeight = 13.sp)
+                    }
+                }
+
+                // Post-Rental Buyout Card
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Post-Rental Buyout", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("₹${buyoutPrice.toInt()}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("100% of ₹${(monthlyRent * 5).toInt()} rental spent credited directly to buyout.", fontSize = 9.5.sp, color = TextMuted, lineHeight = 13.sp)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Institutional Escrow Assurance Card
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("Institutional Escrow Assurance", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            "Protected by Escrow: Payments held securely and settled to the lender on a T+1 schedule after doorstep physical test & IMEI inspection.",
+                            fontSize = 10.5.sp,
+                            color = TextMuted,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Inspected Delivery Available Today Card
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, BorderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.HeadsetMic, contentDescription = null, tint = TextDark, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("Inspected Delivery Available Today", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("Agent handles on-spot IMEI pairing checklist", fontSize = 10.5.sp, color = TextMuted)
+                        }
+                    }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 7. ZERO-TYPING MCQ VARIANT & DIAGNOSTIC AUDIT (USER REQUESTED MCQ FORMAT)
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
@@ -290,7 +997,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Question 1: RAM Variant (MCQ Chips)
+                    // Q1: RAM Capacity Variant (MCQ Chips)
                     Text("1. Select RAM Capacity Variant", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -321,7 +1028,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Question 2: Storage Variant (MCQ Chips)
+                    // Q2: Internal Storage Variant (MCQ Chips)
                     Text("2. Select Internal Storage Variant", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -350,9 +1057,9 @@ fun ListingDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // Question 3: Official Color Variant for this Model (MCQ Chips - NO TYPING)
+                    // Q3: Official Color Variant for this Model (MCQ Chips with Color Dots)
                     Text("3. Official Color Variant (Click to Select)", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                     Spacer(modifier = Modifier.height(6.dp))
                     availableColors.chunked(2).forEach { colorRow ->
@@ -401,7 +1108,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Question 4: Battery Health % (MCQ Chips - NO TYPING)
+                    // Q4: Battery Health % (MCQ Chips)
                     Text("4. Battery Health %", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -434,7 +1141,7 @@ fun ListingDetailScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 3. PHYSICAL & FUNCTIONAL MCQ DIAGNOSTIC AUDIT (USER REQUESTED QUESTIONS)
+            // 8. PHYSICAL & FUNCTIONAL MCQ DIAGNOSTIC AUDIT (USER QUESTIONS)
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
@@ -454,9 +1161,9 @@ fun ListingDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    // Quick-Fill: Pristine Condition 1-Click Button
+                    // 1-Click: Select All Flawless / Pristine
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = SuccessBadgeBg,
@@ -492,7 +1199,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // MCQ 1: Can your phone receive calls?
+                    // MCQ 5: Can your phone receive calls?
                     McqQuestionItem(
                         number = "5",
                         title = "Can your phone receive & make calls?",
@@ -506,7 +1213,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 2: Is your phone's screen original?
+                    // MCQ 6: Is your phone's screen original?
                     McqQuestionItem(
                         number = "6",
                         title = "Is your phone's screen original OEM?",
@@ -521,7 +1228,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 3: Does your phone have any scratches?
+                    // MCQ 7: Does your phone have any scratches?
                     McqQuestionItem(
                         number = "7",
                         title = "Does your phone have any scratches or body dents?",
@@ -537,7 +1244,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 4: Does your phone's screen work properly?
+                    // MCQ 8: Does your phone's screen work properly?
                     McqQuestionItem(
                         number = "8",
                         title = "Does your phone's screen work properly?",
@@ -551,7 +1258,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 5: Front and back camera working or not?
+                    // MCQ 9: Front and back camera working or not?
                     McqQuestionItem(
                         number = "9",
                         title = "Front and back camera working or not?",
@@ -567,7 +1274,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 6: Does your phone have all the buttons present?
+                    // MCQ 10: Does your phone have all buttons present?
                     McqQuestionItem(
                         number = "10",
                         title = "Does your phone have all buttons present & working?",
@@ -582,7 +1289,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 7: Original Box Requirement
+                    // MCQ 11: Original packaging box?
                     McqQuestionItem(
                         number = "11",
                         title = "Original factory packaging box with matching IMEI?",
@@ -596,7 +1303,7 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // MCQ 8: Original Fast Charger
+                    // MCQ 12: Original fast charger?
                     McqQuestionItem(
                         number = "12",
                         title = "Original fast charger and cable included?",
@@ -612,7 +1319,7 @@ fun ListingDetailScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. VERIFIED IMEI & INVOICE OCR (NO KEYBOARD TYPING NEEDED)
+            // 9. VERIFIED IMEI & INVOICE OCR CHIP
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
@@ -628,7 +1335,6 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Clickable Verified IMEI Chip
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = LightBg,
@@ -659,7 +1365,6 @@ fun ListingDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Purchase Period MCQ Chips
                     Text("Device Age / Purchase Period", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -687,71 +1392,12 @@ fun ListingDetailScreen(
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // OCR Invoice Match Chip
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = SuccessBadgeBg,
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Description, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text("Official_Retail_Invoice.pdf", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                    Text("Verified by Automatic OCR Match", fontSize = 10.sp, color = DarkGreenText)
-                                }
-                            }
-                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(16.dp))
-                        }
-                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 5. ALGORITHMIC RATE CALCULATION CARD
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Algorithmic Rate Calculation", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
-                            Text("Rate Locked", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Monthly Lease Rent:", fontSize = 12.sp, color = TextMuted)
-                        Text("₹${monthlyRent.toInt()} / month", fontSize = 16.sp, fontWeight = FontWeight.Black, color = NavyBlue)
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Refundable Security Deposit:", fontSize = 12.sp, color = TextMuted)
-                        Text("₹${deposit.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 6. 5-MONTH BINDING LEGAL PHONE LENDING AGREEMENT FORM
+            // 10. 5-MONTH BINDING LEGAL PHONE LENDING AGREEMENT FORM
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
@@ -836,31 +1482,7 @@ fun ListingDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            contractState.error?.let { err ->
-                ErrorBanner(err)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            // CONFIRM BUTTON (100% MCQ COMPLETE)
-            PrimaryNavyButton(
-                text = "Confirm & Request 5-Month Rental →",
-                onClick = {
-                    if (!lockInAgreed) {
-                        lockInError = "You must tick and accept the legal 5-month lending agreement to proceed."
-                        return@PrimaryNavyButton
-                    }
-                    if (activeListing != null) {
-                        contractViewModel.rent(activeListing.id, DateUtils.todayApi())
-                    } else {
-                        onRentRequested("contract-demo-1")
-                    }
-                },
-                loading = contractState.loading
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -941,7 +1563,6 @@ private fun McqQuestionItem(
  * Returns authentic official colors & hex tones for specific phone models
  */
 private fun getPhoneColors(brand: String, model: String): List<Pair<String, Color>> {
-    val b = brand.lowercase()
     val m = model.lowercase()
     return when {
         m.contains("s25 ultra") -> listOf(

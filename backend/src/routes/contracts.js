@@ -7,6 +7,16 @@ const {
   sellPhone, returnPhone, extendContract, earlyReturn, handoffCheckout, handoffCheckin,
   returnInspection, contractValidation, extendValidation,
 } = require('../controllers/contractController');
+const { calculateRent } = require('../services/rentCalculation');
+
+router.post('/calculate-rent', (req, res) => {
+  const { purchaseDate, baseRent, purchasePrice, asOf } = req.body;
+  if (!purchaseDate) {
+    return res.status(400).json({ error: 'purchaseDate is required' });
+  }
+  const result = calculateRent(purchaseDate, baseRent, purchasePrice, asOf);
+  return res.json(result);
+});
 
 router.post('/', authenticate, contractValidation, asyncHandler(requestRental));
 router.post('/:id/accept', authenticate, asyncHandler(acceptContract));

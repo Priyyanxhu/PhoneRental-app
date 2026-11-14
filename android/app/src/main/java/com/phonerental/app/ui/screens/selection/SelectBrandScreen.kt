@@ -72,6 +72,8 @@ enum class BrandLogoType {
 fun SelectBrandScreen(
     onBack: () -> Unit,
     onAppleClick: () -> Unit = {},
+    onSamsungClick: () -> Unit = {},
+    onVivoClick: () -> Unit = {},
     onOnePlusClick: () -> Unit = {},
     onXiaomiClick: () -> Unit = {},
     onOppoClick: () -> Unit = {},
@@ -315,6 +317,8 @@ fun SelectBrandScreen(
                         onClick = {
                             when (pair[0].id) {
                                 "apple" -> onAppleClick()
+                                "samsung" -> onSamsungClick()
+                                "vivo" -> onVivoClick()
                                 "oneplus" -> onOnePlusClick()
                                 "xiaomi" -> onXiaomiClick()
                                 "oppo" -> onOppoClick()
@@ -331,6 +335,8 @@ fun SelectBrandScreen(
                             onClick = {
                                 when (pair[1].id) {
                                     "apple" -> onAppleClick()
+                                    "samsung" -> onSamsungClick()
+                                    "vivo" -> onVivoClick()
                                     "oneplus" -> onOnePlusClick()
                                     "xiaomi" -> onXiaomiClick()
                                     "oppo" -> onOppoClick()

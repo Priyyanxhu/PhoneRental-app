@@ -4,9 +4,314 @@ const { v4: uuidv4 } = require('uuid');
 
 const STORE_PATH = path.resolve(__dirname, '..', '..', '.local_dev_db.json');
 
+const DEFAULT_PHONE_MODELS = [
+  {
+    id: 'phone-ip16pm',
+    brand: 'Apple',
+    model: 'iPhone 16 Pro Max',
+    category: 'Flagship',
+    basePricePerDay: 149,
+    images: ['https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop&q=80'],
+    description: 'Apple A18 Pro Bionic, 48MP Fusion Camera, Grade A+ condition.',
+    specs: { ram: '8GB', storage: '256GB / 512GB', battery: '4685 mAh', display: '6.9" Super Retina XDR 120Hz' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-s25u',
+    brand: 'Samsung',
+    model: 'Galaxy S25 Ultra',
+    category: 'Flagship',
+    basePricePerDay: 139,
+    images: ['https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop&q=80'],
+    description: 'Snapdragon 8 Elite, 200MP Quad Telephoto, S-Pen included.',
+    specs: { ram: '12GB / 16GB', storage: '256GB / 512GB', battery: '5000 mAh', display: '6.8" Dynamic AMOLED 2X 120Hz' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-op13',
+    brand: 'OnePlus',
+    model: 'OnePlus 13',
+    category: 'Flagship',
+    basePricePerDay: 85,
+    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
+    description: 'Hasselblad Triple Camera, 100W SUPERVOOC charging, ceramic body.',
+    specs: { ram: '12GB', storage: '256GB', battery: '6000 mAh', display: '6.82" 2K 120Hz Oriental Screen' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-px9pxl',
+    brand: 'Google',
+    model: 'Pixel 9 Pro XL',
+    category: 'Flagship',
+    basePricePerDay: 129,
+    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
+    description: 'Google Tensor G4, Gemini AI Advanced, 50MP Pro Camera.',
+    specs: { ram: '16GB', storage: '256GB', battery: '5060 mAh', display: '6.8" Super Actua OLED' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-vx200p',
+    brand: 'Vivo',
+    model: 'Vivo X200 Pro',
+    category: 'Flagship',
+    basePricePerDay: 99,
+    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
+    description: 'ZEISS APO 200MP Telephoto, Dimensity 9400, 90W FlashCharge.',
+    specs: { ram: '16GB', storage: '512GB', battery: '6000 mAh', display: '6.78" 1.5K 120Hz LTPO' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-mi15p',
+    brand: 'Xiaomi',
+    model: 'Xiaomi 15 Pro',
+    category: 'Flagship',
+    basePricePerDay: 109,
+    images: ['https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop&q=80'],
+    description: 'Leica Summilux lenses, Snapdragon 8 Elite, Dragon Crystal Glass.',
+    specs: { ram: '16GB', storage: '512GB', battery: '6100 mAh', display: '6.73" 2K OLED 120Hz' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-iq13',
+    brand: 'iQOO',
+    model: 'iQOO 13',
+    category: 'Mid-Range',
+    basePricePerDay: 69,
+    images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80'],
+    description: 'Gaming beast with monster halo light, 144Hz display, Supercomputing Chip Q2.',
+    specs: { ram: '12GB', storage: '256GB', battery: '6150 mAh', display: '6.82" 2K 144Hz AMOLED' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+const DEFAULT_REAL_LISTINGS = [
+  {
+    id: 'listing-real-101',
+    lender_id: '00000000-0000-0000-0000-000000000001',
+    brand: 'Samsung',
+    model: 'Galaxy S25 Ultra',
+    imei: '358921098472910',
+    purchase_date: '2024-08-15',
+    purchase_price: 129999,
+    condition_grade: 'excellent',
+    base_monthly_rent: 4900,
+    buyout_price: 99999,
+    photos: ['https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop'],
+    box_photo_url: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop',
+    box_verification_status: 'approved',
+    is_manual_entry: false,
+    status: 'active',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'listing-real-102',
+    lender_id: '00000000-0000-0000-0000-000000000001',
+    brand: 'Apple',
+    model: 'iPhone 16 Pro Max',
+    imei: '359812048591024',
+    purchase_date: '2024-09-20',
+    purchase_price: 144900,
+    condition_grade: 'excellent',
+    base_monthly_rent: 5500,
+    buyout_price: 114900,
+    photos: ['https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop'],
+    box_photo_url: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop',
+    box_verification_status: 'approved',
+    is_manual_entry: false,
+    status: 'active',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'listing-real-103',
+    lender_id: '00000000-0000-0000-0000-000000000001',
+    brand: 'Google',
+    model: 'Pixel 9 Pro XL',
+    imei: '354891029481029',
+    purchase_date: '2024-08-25',
+    purchase_price: 124999,
+    condition_grade: 'excellent',
+    base_monthly_rent: 4650,
+    buyout_price: 89999,
+    photos: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop'],
+    box_photo_url: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop',
+    box_verification_status: 'approved',
+    is_manual_entry: false,
+    status: 'active',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'listing-real-104',
+    lender_id: '00000000-0000-0000-0000-000000000001',
+    brand: 'OnePlus',
+    model: 'OnePlus 13',
+    imei: '352981048201948',
+    purchase_date: '2024-10-05',
+    purchase_price: 69999,
+    condition_grade: 'excellent',
+    base_monthly_rent: 3350,
+    buyout_price: 49999,
+    photos: ['https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop'],
+    box_photo_url: 'https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop',
+    box_verification_status: 'approved',
+    is_manual_entry: false,
+    status: 'active',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+const DEFAULT_SUPPORT_TICKETS = [
+  {
+    id: 'tkt-1001',
+    user_id: '11111111-1111-1111-1111-111111111111',
+    user_name: 'Demo User',
+    user_email: 'demo@phonerent.app',
+    user_phone: '9999999999',
+    subject: 'Question regarding 30% age discount on iPhone 15 Pro',
+    category: 'rental',
+    priority: 'medium',
+    status: 'in_progress',
+    escalated: true,
+    created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
+    updated_at: new Date(Date.now() - 3600000 * 1).toISOString(),
+  },
+  {
+    id: 'tkt-1002',
+    user_id: '11111111-1111-1111-1111-111111111111',
+    user_name: 'Rahul Sharma',
+    user_email: 'rahul.s@example.com',
+    user_phone: '9876543210',
+    subject: 'Urgent: Address change for upcoming courier delivery',
+    category: 'delivery',
+    priority: 'urgent',
+    status: 'open',
+    escalated: true,
+    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
+    updated_at: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+  {
+    id: 'tkt-1003',
+    user_id: '11111111-1111-1111-1111-111111111111',
+    user_name: 'Sneha Verma',
+    user_email: 'sneha.v@example.com',
+    user_phone: '9812345678',
+    subject: 'KYC Aadhaar verification status check',
+    category: 'kyc',
+    priority: 'low',
+    status: 'resolved',
+    escalated: false,
+    created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
+    updated_at: new Date(Date.now() - 3600000 * 6).toISOString(),
+  }
+];
+
+const DEFAULT_SUPPORT_MESSAGES = [
+  {
+    id: 'msg-101',
+    ticket_id: 'tkt-1001',
+    sender_role: 'user',
+    sender_name: 'Demo User',
+    message: 'Hello, if the iPhone 15 was purchased 9 months ago, does the 30% discount automatically apply on the monthly rent?',
+    created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
+  },
+  {
+    id: 'msg-102',
+    ticket_id: 'tkt-1001',
+    sender_role: 'bot',
+    sender_name: 'PhoneRent AI',
+    message: 'Yes! Phones older than 8 months automatically receive a 30% discount off the base tier rent. Your monthly rate will be ₹2,100 instead of ₹3,000.',
+    created_at: new Date(Date.now() - 3600000 * 4 + 2000).toISOString(),
+  },
+  {
+    id: 'msg-103',
+    ticket_id: 'tkt-1001',
+    sender_role: 'user',
+    sender_name: 'Demo User',
+    message: 'Can I confirm with a human agent if the insurance premium changes?',
+    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+  {
+    id: 'msg-104',
+    ticket_id: 'tkt-1001',
+    sender_role: 'admin',
+    sender_name: 'PhoneRent Support Desk',
+    message: 'Hi Demo User! Great question. The PhoneRent Shield insurance is calculated at 5% of your final discounted rent, so you only pay ₹105/month for comprehensive damage protection! Let us know if you would like us to reserve the device.',
+    created_at: new Date(Date.now() - 3600000 * 1).toISOString(),
+  },
+  {
+    id: 'msg-201',
+    ticket_id: 'tkt-1002',
+    sender_role: 'user',
+    sender_name: 'Rahul Sharma',
+    message: 'Hi, I need to update my delivery address to Bandra West before the courier partner is dispatched. Please help!',
+    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+  {
+    id: 'msg-202',
+    ticket_id: 'tkt-1002',
+    sender_role: 'bot',
+    sender_name: 'PhoneRent AI',
+    message: 'I have logged your request and alerted our logistics desk. An agent is reviewing your shipment address now.',
+    created_at: new Date(Date.now() - 3600000 * 2 + 1000).toISOString(),
+  },
+  {
+    id: 'msg-301',
+    ticket_id: 'tkt-1003',
+    sender_role: 'user',
+    sender_name: 'Sneha Verma',
+    message: 'Hi, I uploaded my Aadhaar card 2 hours ago. Has it been verified?',
+    created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
+  },
+  {
+    id: 'msg-302',
+    ticket_id: 'tkt-1003',
+    sender_role: 'admin',
+    sender_name: 'PhoneRent Support Desk',
+    message: 'Hello Sneha! Your KYC documents have been reviewed and approved. Your account is active and you can proceed with renting smartphones.',
+    created_at: new Date(Date.now() - 3600000 * 6).toISOString(),
+  }
+];
+
 function loadStore() {
   const defaultStore = {
     users: [
+      {
+        id: '00000000-0000-0000-0000-000000000001',
+        email: 'admin@phonerent.app',
+        phone: '9000000001',
+        password_hash: '$2a$10$KdXaWZe4d78nmvtdGvGnreEIU8pZNPDyrfYtVzLZ.sEcTTlJr/JrO',
+        full_name: 'Admin User',
+        role: 'both',
+        kyc_status: 'verified',
+        is_admin: true,
+        mfa_enabled: false,
+        mfa_secret: null,
+        mfa_temp_secret: null,
+        kyc_document_no: null,
+        kyc_document_url: null,
+        kyc_selfie_url: null,
+        kyc_verified_at: new Date().toISOString(),
+        kyc_rejection_reason: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
       {
         id: '11111111-1111-1111-1111-111111111111',
         email: 'demo@phonerent.app',
@@ -28,21 +333,43 @@ function loadStore() {
         updated_at: new Date().toISOString(),
       },
     ],
-    listings: [],
+    listings: [...DEFAULT_REAL_LISTINGS],
     contracts: [],
     notifications: [],
-    phone_models: [],
+    phone_models: [...DEFAULT_PHONE_MODELS],
     payments: [],
     conversations: [],
     messages: [],
     referrals: [],
     payouts: [],
     disputes: [],
+    support_tickets: [...DEFAULT_SUPPORT_TICKETS],
+    support_messages: [...DEFAULT_SUPPORT_MESSAGES],
   };
   try {
     if (fs.existsSync(STORE_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
-      return { ...defaultStore, ...parsed };
+      const store = { ...defaultStore, ...parsed };
+      if (!store.users.some((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app')) {
+        store.users.unshift(defaultStore.users[0]);
+      } else {
+        const adminUser = store.users.find((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app');
+        adminUser.is_admin = true;
+        adminUser.password_hash = defaultStore.users[0].password_hash;
+      }
+      if (!store.listings || store.listings.length === 0) {
+        store.listings = [...DEFAULT_REAL_LISTINGS];
+      }
+      if (!store.phone_models || store.phone_models.length === 0) {
+        store.phone_models = [...DEFAULT_PHONE_MODELS];
+      }
+      if (!store.support_tickets || store.support_tickets.length === 0) {
+        store.support_tickets = [...DEFAULT_SUPPORT_TICKETS];
+      }
+      if (!store.support_messages || store.support_messages.length === 0) {
+        store.support_messages = [...DEFAULT_SUPPORT_MESSAGES];
+      }
+      return store;
     }
   } catch (_) { }
   return defaultStore;
@@ -112,10 +439,86 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows, rowCount: rows.length };
   }
 
+  if (upper.startsWith('SELECT * FROM USERS WHERE PHONE = $1')) {
+    const phone = String(params[0] || '').trim();
+    const rows = store.users.filter((u) => String(u.phone || '').trim() === phone);
+    return { rows, rowCount: rows.length };
+  }
+
   if (upper.startsWith('SELECT ') && upper.includes('FROM USERS WHERE ID = $1')) {
     const userId = params[0];
     const rows = store.users.filter((u) => u.id === userId);
     return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT ID, EMAIL, PHONE, FULL_NAME, KYC_STATUS, KYC_DOCUMENT_URL, KYC_SELFIE_URL, CREATED_AT FROM USERS')) {
+    const rows = store.users
+      .filter((u) => String(u.kyc_status || '').toLowerCase() === 'pending')
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+      .map((u) => ({
+        id: u.id,
+        email: u.email,
+        phone: u.phone,
+        full_name: u.full_name,
+        kyc_status: u.kyc_status,
+        kyc_document_url: u.kyc_document_url || null,
+        kyc_selfie_url: u.kyc_selfie_url || null,
+        created_at: u.created_at,
+      }));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('COUNT(DISTINCT L.ID)') && upper.includes('FROM USERS U')) {
+    const listings = store.listings || [];
+    const contracts = store.contracts || [];
+    const txns = store.transactions || store.payments || [];
+    const amountOf = (t) => Number(t.amount || 0) + Number(t.late_fee || 0);
+    const rows = store.users.map((u) => {
+      const paidAsLender = txns.filter((t) => t.status === 'paid' && t.lender_id === u.id);
+      const paidAsRenter = txns.filter((t) => t.status === 'paid' && t.renter_id === u.id);
+      const dueAsRenter = txns.filter((t) => ['pending', 'late', 'failed'].includes(t.status) && t.renter_id === u.id);
+      return {
+        id: u.id,
+        email: u.email,
+        phone: u.phone,
+        full_name: u.full_name,
+        role: u.role,
+        kyc_status: u.kyc_status,
+        is_admin: Boolean(u.is_admin),
+        created_at: u.created_at,
+        updated_at: u.updated_at || null,
+        upi_id: u.upi_id || null,
+        bank_account_no: u.bank_account_no || null,
+        ifsc_code: u.ifsc_code || null,
+        account_holder_name: u.account_holder_name || null,
+        kyc_document_no: u.kyc_document_no || null,
+        kyc_document_url: u.kyc_document_url || null,
+        kyc_selfie_url: u.kyc_selfie_url || null,
+        kyc_verified_at: u.kyc_verified_at || null,
+        kyc_rejection_reason: u.kyc_rejection_reason || null,
+        mfa_enabled: Boolean(u.mfa_enabled),
+        user_code: 'PR-USR-' + String(u.id).toUpperCase().slice(0, 8),
+        listings_count: listings.filter((l) => l.lender_id === u.id).length,
+        contracts_as_lender: contracts.filter((c) => c.lender_id === u.id).length,
+        contracts_as_renter: contracts.filter((c) => c.renter_id === u.id).length,
+        rent_received: paidAsLender.reduce((s, t) => s + amountOf(t), 0),
+        rent_paid: paidAsRenter.reduce((s, t) => s + amountOf(t), 0),
+        rent_due: dueAsRenter.reduce((s, t) => s + amountOf(t), 0),
+      };
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET KYC_STATUS = $1')) {
+    const [status, reason, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (!u) return { rows: [], rowCount: 0 };
+    u.kyc_status = status;
+    u.kyc_rejection_reason = reason || null;
+    u.kyc_verified_at = status === 'verified' ? new Date().toISOString() : null;
+    u.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [{ id: u.id, email: u.email, full_name: u.full_name, kyc_status: u.kyc_status }], rowCount: 1 };
   }
 
   if (upper.startsWith('UPDATE USERS SET MFA_TEMP_SECRET')) {
@@ -200,15 +603,462 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [], rowCount: updated };
   }
 
+  // TRANSACTION CONTROLS
+  if (upper === 'BEGIN' || upper === 'COMMIT' || upper === 'ROLLBACK') {
+    return { rows: [], rowCount: 0 };
+  }
+
+  // AGGREGATE COUNTS & FINANCIALS
+  if (upper.includes('SELECT COUNT(*)::INT AS COUNT') || upper.includes('SELECT COUNT(*) AS COUNT')) {
+    let tableName = 'users';
+    if (upper.includes('FROM LISTINGS')) tableName = 'listings';
+    else if (upper.includes('FROM CONTRACTS')) tableName = 'contracts';
+    else if (upper.includes('FROM DISPUTES')) tableName = 'disputes';
+    else if (upper.includes('FROM USERS')) tableName = 'users';
+
+    const items = store[tableName] || [];
+    let count = items.length;
+    if (upper.includes("STATUS = 'ACTIVE'")) {
+      count = items.filter((x) => x.status === 'active').length;
+    } else if (upper.includes("KYC_STATUS = 'PENDING'")) {
+      count = items.filter((x) => x.kyc_status === 'pending').length;
+    } else if (upper.includes("BOX_VERIFICATION_STATUS = 'PENDING'")) {
+      count = items.filter((x) => x.box_verification_status === 'pending').length;
+    } else if (upper.includes("STATUS = 'OPEN'")) {
+      count = items.filter((x) => x.status === 'open').length;
+    }
+    return { rows: [{ count }], rowCount: 1 };
+  }
+
+  if (upper.includes('SELECT COALESCE(SUM(AMOUNT), 0)::NUMERIC AS TOTAL FROM TRANSACTIONS WHERE STATUS = \'PAID\'')) {
+    const txns = store.transactions || store.payments || [];
+    const total = txns.filter((t) => t.status === 'paid').reduce((s, t) => s + Number(t.amount || 0), 0);
+    return { rows: [{ total }], rowCount: 1 };
+  }
+
+  if (upper.includes('SELECT COALESCE(SUM(AMOUNT + LATE_FEE), 0)::NUMERIC AS TOTAL FROM TRANSACTIONS WHERE STATUS IN (\'PENDING\',\'LATE\',\'FAILED\')')) {
+    const txns = store.transactions || store.payments || [];
+    const total = txns.filter((t) => ['pending', 'late', 'failed'].includes(t.status)).reduce((s, t) => s + Number(t.amount || 0) + Number(t.late_fee || 0), 0);
+    return { rows: [{ total }], rowCount: 1 };
+  }
+
+  if (upper.includes('SELECT COALESCE(SUM(')) {
+    return { rows: [{ total: 0 }], rowCount: 1 };
+  }
+
+  // LISTINGS: BOX VERIFICATION PENDING
+  if (upper.includes('FROM LISTINGS L') && upper.includes('JOIN USERS U') && upper.includes("BOX_VERIFICATION_STATUS = 'PENDING'")) {
+    const pendingListings = (store.listings || []).filter((l) => l.box_verification_status === 'pending');
+    const rows = pendingListings.map((l) => {
+      const u = store.users.find((x) => x.id === l.lender_id) || {};
+      return {
+        ...l,
+        user_code: 'PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8),
+        parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
+        lender_name: u.full_name || 'Lender',
+        lender_phone: u.phone || '',
+        lender_email: u.email || '',
+        upi_id: u.upi_id || null,
+        bank_account_no: u.bank_account_no || null,
+      };
+    });
+    return { rows, rowCount: rows.length };
+  }
+
+  // LISTINGS: SINGLE LISTING WITH LENDER DETAILS
+  if (upper.includes('FROM LISTINGS L JOIN USERS U') && upper.includes('WHERE L.ID = $1')) {
+    const listingId = params[0];
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (!l) return { rows: [], rowCount: 0 };
+    const u = store.users.find((x) => x.id === l.lender_id) || {};
+    return {
+      rows: [{
+        ...l,
+        lender_name: u.full_name || 'Lender',
+        lender_phone: u.phone || '',
+        lender_email: u.email || '',
+        upi_id: u.upi_id || null,
+        bank_account_no: u.bank_account_no || null,
+      }],
+      rowCount: 1,
+    };
+  }
+
+  // LISTINGS: ALL LISTINGS FOR ADMIN
+  if (upper.includes('FROM LISTINGS L') && upper.includes('JOIN USERS U') && upper.includes('LEFT JOIN CONTRACTS C')) {
+    const rows = (store.listings || []).map((l) => {
+      const u = store.users.find((x) => x.id === l.lender_id) || {};
+      const activeContract = (store.contracts || []).find((c) => c.listing_id === l.id && c.status === 'active');
+      const activeRenter = activeContract ? store.users.find((x) => x.id === activeContract.renter_id) : null;
+      return {
+        ...l,
+        parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
+        lender_user_code: 'PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8),
+        lender_name: u.full_name || 'Lender',
+        lender_phone: u.phone || '',
+        lender_email: u.email || '',
+        upi_id: u.upi_id || null,
+        bank_account_no: u.bank_account_no || null,
+        active_contract_id: activeContract?.id || null,
+        active_contract_status: activeContract?.status || null,
+        active_renter_name: activeRenter?.full_name || null,
+      };
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  // UPDATE LISTINGS: BOX VERIFICATION
+  if (upper.startsWith('UPDATE LISTINGS SET BOX_VERIFICATION_STATUS = $1')) {
+    const [boxStatus, listingStatus, note, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.box_verification_status = boxStatus;
+      l.status = listingStatus;
+      l.box_verification_note = note || null;
+      l.box_verified_at = boxStatus === 'approved' ? new Date().toISOString() : null;
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // UPDATE LISTINGS: STATUS / MODERATE
+  if (upper.startsWith('UPDATE LISTINGS SET STATUS = $1')) {
+    const [status, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.status = status;
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // CONTRACTS / RENTALS LIST
+  if (upper.includes('FROM CONTRACTS C') && upper.includes('JOIN LISTINGS L')) {
+    const txns = store.transactions || store.payments || [];
+    const rows = (store.contracts || []).map((c) => {
+      const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
+      const lu = store.users.find((x) => x.id === c.lender_id) || {};
+      const ru = store.users.find((x) => x.id === c.renter_id) || {};
+      const contractTxns = txns.filter((t) => t.contract_id === c.id);
+      const paidTxns = contractTxns.filter((t) => t.status === 'paid');
+      const dueTxns = contractTxns.filter((t) => ['pending', 'late', 'failed'].includes(t.status));
+      const amount_paid = paidTxns.reduce((s, t) => s + Number(t.amount || 0) + Number(t.late_fee || 0), 0);
+      const amount_due = dueTxns.reduce((s, t) => s + Number(t.amount || 0) + Number(t.late_fee || 0), 0);
+
+      const start = new Date(c.start_date || c.created_at);
+      const end = c.end_date ? new Date(c.end_date) : new Date();
+      const months_given = Math.max(1, (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1);
+
+      return {
+        ...c,
+        brand: l.brand || 'Device',
+        model: l.model || '',
+        imei: l.imei || '',
+        parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
+        lender_id: lu.id,
+        lender_name: lu.full_name || 'Lender',
+        lender_phone: lu.phone || '',
+        lender_email: lu.email || '',
+        lender_upi: lu.upi_id || null,
+        renter_id: ru.id,
+        renter_name: ru.full_name || 'Renter',
+        renter_phone: ru.phone || '',
+        renter_email: ru.email || '',
+        lender_user_code: 'PR-USR-' + String(lu.id || '').toUpperCase().slice(0, 8),
+        renter_user_code: 'PR-USR-' + String(ru.id || '').toUpperCase().slice(0, 8),
+        months_given,
+        amount_paid,
+        amount_due,
+        paid_installments: paidTxns.length,
+        due_installments: dueTxns.length,
+      };
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  // PAYMENTS / TRANSACTIONS LIST
+  if (upper.includes('FROM TRANSACTIONS T') && upper.includes('JOIN CONTRACTS C')) {
+    const txns = store.transactions || store.payments || [];
+    let filtered = txns;
+    if (params.length && params[0]) {
+      filtered = txns.filter((t) => t.status === params[0]);
+    }
+    const rows = filtered.map((t) => {
+      const c = (store.contracts || []).find((x) => x.id === t.contract_id) || {};
+      const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
+      const lu = store.users.find((x) => x.id === t.lender_id || x.id === c.lender_id) || {};
+      const ru = store.users.find((x) => x.id === t.renter_id || x.id === c.renter_id) || {};
+      return {
+        ...t,
+        monthly_rent: c.monthly_rent || t.amount,
+        start_date: c.start_date || null,
+        lock_in_end_date: c.lock_in_end_date || null,
+        contract_status: c.status || 'active',
+        brand: l.brand || 'Device',
+        model: l.model || '',
+        renter_user_code: 'PR-USR-' + String(ru.id || '').toUpperCase().slice(0, 8),
+        lender_user_code: 'PR-USR-' + String(lu.id || '').toUpperCase().slice(0, 8),
+        lender_name: lu.full_name || 'Lender',
+        lender_phone: lu.phone || '',
+        lender_upi: lu.upi_id || null,
+        lender_bank: lu.bank_account_no || null,
+        renter_name: ru.full_name || 'Renter',
+        renter_phone: ru.phone || '',
+        renter_email: ru.email || '',
+      };
+    }).sort((a, b) => new Date(b.due_date || b.created_at) - new Date(a.due_date || a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  // PAYOUTS LIST
+  if (upper.includes('FROM PAYOUT_REQUESTS P') && upper.includes('JOIN USERS U')) {
+    const payouts = store.payouts || [];
+    const rows = payouts.map((p) => {
+      const u = store.users.find((x) => x.id === p.lender_id) || {};
+      return {
+        ...p,
+        lender_name: u.full_name || 'Lender',
+        lender_email: u.email || '',
+        lender_phone: u.phone || '',
+        upi_id: u.upi_id || null,
+        bank_account_no: u.bank_account_no || null,
+        ifsc_code: u.ifsc_code || null,
+        account_holder_name: u.account_holder_name || u.full_name || null,
+        lender_user_code: 'PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8),
+      };
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  // PROCESS PAYOUT
+  if (upper.startsWith('UPDATE PAYOUT_REQUESTS SET STATUS = $1')) {
+    const [status, gatewayRef, payoutId] = params;
+    const p = (store.payouts || []).find((x) => x.id === payoutId);
+    if (p) {
+      p.status = status;
+      p.gateway_ref = gatewayRef;
+      p.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [p], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // DISPUTES LIST
+  if (upper.includes('FROM DISPUTES D')) {
+    const disputes = store.disputes || [];
+    const rows = disputes.map((d) => {
+      const c = (store.contracts || []).find((x) => x.id === d.contract_id) || {};
+      const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
+      const uRaised = store.users.find((x) => x.id === d.raised_by) || {};
+      const uAgainst = store.users.find((x) => x.id === d.against_id) || {};
+      return {
+        ...d,
+        monthly_rent: c.monthly_rent || 0,
+        contract_status: c.status || 'active',
+        start_date: c.start_date || null,
+        lock_in_end_date: c.lock_in_end_date || null,
+        phone_brand: l.brand || 'Device',
+        phone_model: l.model || '',
+        imei: l.imei || '',
+        parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
+        raised_by_name: uRaised.full_name || 'Complainant',
+        raised_by_email: uRaised.email || '',
+        raised_by_phone: uRaised.phone || '',
+        raised_by_user_code: 'PR-USR-' + String(uRaised.id || '').toUpperCase().slice(0, 8),
+        against_name: uAgainst.full_name || 'Respondent',
+        against_email: uAgainst.email || '',
+        against_phone: uAgainst.phone || '',
+        against_user_code: 'PR-USR-' + String(uAgainst.id || '').toUpperCase().slice(0, 8),
+      };
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  // RESOLVE DISPUTE
+  if (upper.startsWith('UPDATE DISPUTES SET STATUS = $1')) {
+    const [status, resolution, resolvedBy, disputeId] = params;
+    const d = (store.disputes || []).find((x) => x.id === disputeId);
+    if (d) {
+      d.status = status;
+      d.resolution = resolution;
+      d.resolved_by = resolvedBy;
+      d.resolved_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [d], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // PHONES / PHONE MODELS CATALOG
+  if (upper.startsWith('DELETE FROM PHONES') || upper.startsWith('DELETE FROM PHONE_MODELS')) {
+    const id = params[0];
+    store.phone_models = (store.phone_models || []).filter((p) => p.id !== id);
+    saveStore(store);
+    return { rows: [], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE PHONES') || upper.startsWith('UPDATE PHONE_MODELS')) {
+    const id = params[params.length - 1];
+    store.phone_models = store.phone_models || [];
+    const idx = store.phone_models.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      const p = store.phone_models[idx];
+      p.brand = params[0] !== undefined ? params[0] : p.brand;
+      p.model = params[1] !== undefined ? params[1] : p.model;
+      p.category = params[2] !== undefined ? params[2] : p.category;
+      p.basePricePerDay = params[3] !== undefined ? Number(params[3]) : p.basePricePerDay;
+      p.images = Array.isArray(params[4]) ? params[4] : p.images;
+      p.isActive = params[5] !== undefined ? Boolean(params[5]) : p.isActive;
+      p.description = params[6] !== undefined ? params[6] : p.description;
+      if (params[7]) {
+        try { p.specs = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7]; } catch (e) { }
+      }
+      p.updatedAt = new Date().toISOString();
+      saveStore(store);
+      return { rows: [p], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.includes('FROM PHONES') || upper.includes('FROM PHONE_MODELS')) {
+    const models = (store.phone_models || []).sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0));
+    return { rows: models, rowCount: models.length };
+  }
+
+  if (upper.startsWith('INSERT INTO PHONES') || upper.startsWith('INSERT INTO PHONE_MODELS')) {
+    let specsObj = {};
+    if (params[7]) {
+      try { specsObj = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7]; } catch (e) { }
+    }
+    const phone = {
+      id: uuidv4(),
+      brand: params[0] || 'Apple',
+      model: params[1] || 'iPhone 15',
+      category: params[2] || 'Flagship',
+      basePricePerDay: Number(params[3] || 100),
+      images: Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : []),
+      isActive: params[5] !== undefined ? Boolean(params[5]) : true,
+      description: params[6] || null,
+      specs: specsObj,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    store.phone_models = store.phone_models || [];
+    store.phone_models.push(phone);
+    saveStore(store);
+    return { rows: [phone], rowCount: 1 };
+  }
+
+  // CUSTOMER SUPPORT TICKETS & MESSAGES
+  if (upper.includes('FROM SUPPORT_TICKETS WHERE ID = $1')) {
+    const ticketId = params[0];
+    const ticket = (store.support_tickets || []).find((t) => t.id === ticketId);
+    return { rows: ticket ? [ticket] : [], rowCount: ticket ? 1 : 0 };
+  }
+
+  if (upper.includes('FROM SUPPORT_TICKETS WHERE USER_ID = $1')) {
+    const userId = params[0];
+    const rows = (store.support_tickets || []).filter((t) => t.user_id === userId).sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM SUPPORT_TICKETS')) {
+    const rows = (store.support_tickets || []).sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO SUPPORT_TICKETS')) {
+    const ticket = {
+      id: params[0] || ('tkt-' + Math.floor(1000 + Math.random() * 9000)),
+      user_id: params[1] || null,
+      user_name: params[2] || 'Customer',
+      user_email: params[3] || null,
+      user_phone: params[4] || null,
+      subject: params[5] || 'General Inquiry',
+      category: params[6] || 'general',
+      priority: params[7] || 'medium',
+      status: params[8] || 'open',
+      escalated: params[9] !== undefined ? Boolean(params[9]) : true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.support_tickets = store.support_tickets || [];
+    store.support_tickets.unshift(ticket);
+    saveStore(store);
+    return { rows: [ticket], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE SUPPORT_TICKETS')) {
+    const ticketId = params[params.length - 1];
+    store.support_tickets = store.support_tickets || [];
+    const idx = store.support_tickets.findIndex((t) => t.id === ticketId);
+    if (idx !== -1) {
+      const t = store.support_tickets[idx];
+      if (params[0] !== undefined) t.status = params[0];
+      if (params[1] !== undefined) t.priority = params[1];
+      t.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [t], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.includes('FROM SUPPORT_MESSAGES WHERE TICKET_ID = $1')) {
+    const ticketId = params[0];
+    const msgs = (store.support_messages || []).filter((m) => m.ticket_id === ticketId).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    return { rows: msgs, rowCount: msgs.length };
+  }
+
+  if (upper.startsWith('INSERT INTO SUPPORT_MESSAGES')) {
+    const msg = {
+      id: uuidv4(),
+      ticket_id: params[0],
+      sender_role: params[1] || 'user',
+      sender_name: params[2] || 'Customer',
+      message: params[3] || '',
+      created_at: new Date().toISOString(),
+    };
+    store.support_messages = store.support_messages || [];
+    store.support_messages.push(msg);
+    // Touch parent ticket updated_at
+    const parentTicket = (store.support_tickets || []).find((t) => t.id === params[0]);
+    if (parentTicket) {
+      parentTicket.updated_at = new Date().toISOString();
+      if (msg.sender_role === 'admin' && parentTicket.status === 'open') {
+        parentTicket.status = 'in_progress';
+      }
+    }
+    saveStore(store);
+    return { rows: [msg], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET IS_ADMIN')) {
+    const [isAdmin, userId] = params;
+    store.users = store.users || [];
+    const u = store.users.find((x) => x.id === userId);
+    if (u) {
+      u.is_admin = Boolean(isAdmin);
+      u.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [u], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
   // LISTINGS QUERIES
   if (upper.includes('FROM LISTINGS WHERE ID = $1')) {
-    const rows = store.listings.filter((l) => l.id === params[0]);
+    const rows = (store.listings || []).filter((l) => l.id === params[0]);
     return { rows, rowCount: rows.length };
   }
 
   if (upper.includes('FROM LISTINGS WHERE')) {
     const status = params[0] || 'active';
-    const rows = store.listings.filter((l) => l.status === status);
+    const rows = (store.listings || []).filter((l) => l.status === status);
     return { rows, rowCount: rows.length };
   }
 
@@ -231,10 +1081,27 @@ function executeLocalQuery(rawSql, params = []) {
       is_manual_entry: Boolean(params[12]),
       status: 'pending_box_verification',
       created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
     };
+    store.listings = store.listings || [];
     store.listings.push(listing);
     saveStore(store);
     return { rows: [listing], rowCount: 1 };
+  }
+
+  if (upper.startsWith('INSERT INTO PAYOUT_REQUESTS')) {
+    const [lender_id, amount, status] = params;
+    const payout = {
+      id: uuidv4(),
+      lender_id,
+      amount: Number(amount || 0),
+      status: status || 'pending',
+      created_at: new Date().toISOString(),
+    };
+    store.payouts = store.payouts || [];
+    store.payouts.push(payout);
+    saveStore(store);
+    return { rows: [payout], rowCount: 1 };
   }
 
   if (upper.startsWith('DELETE FROM USERS WHERE ID = $1')) {
@@ -250,7 +1117,7 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [], rowCount: 0 };
   }
 
-  // GENERIC SAFE EMPTY FALLBACK FOR CATALOG / CONTRACTS / PAYMENTS / CONVERSATIONS / GROWTH
+  // GENERIC SAFE EMPTY FALLBACK
   return { rows: [], rowCount: 0 };
 }
 

@@ -11,6 +11,7 @@ import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.AuthRepository
 import com.phonerental.app.data.repository.NotificationRepository
 import com.phonerental.app.data.remote.dto.NotificationDto
+import com.phonerental.app.data.remote.dto.VerifyUpiResponse
 import com.phonerental.app.data.session.Session
 import com.phonerental.app.util.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,7 +30,11 @@ data class AuthUiState(
     val error: String? = null,
     val registered: Boolean = false,
     val justLoggedIn: Boolean = false,
-    val mfaToken: String? = null
+    val mfaToken: String? = null,
+    val otpSent: Boolean = false,
+    val otpPhone: String = "",
+    val otpMessage: String? = null,
+    val demoOtpCode: String? = null
 ) {
     val mfaRequired: Boolean get() = !mfaToken.isNullOrBlank()
 }
@@ -94,6 +99,56 @@ class AuthViewModel @Inject constructor(
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
             }
         }
+    }
+
+    fun sendOtp(phone: String) {
+        val clean = phone.trim().replace(Regex("[^0-9]"), "")
+        if (clean.length < 10) {
+            _state.value = _state.value.copy(error = "Enter a valid 10-digit mobile number")
+            return
+        }
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.sendOtp(clean)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        otpSent = true,
+                        otpPhone = clean,
+                        otpMessage = r.data.message ?: "OTP sent to +91 $clean",
+                        demoOtpCode = r.data.otp ?: "123456"
+                    )
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun verifyOtp(phone: String, otp: String) {
+        val cleanPhone = phone.trim().replace(Regex("[^0-9]"), "")
+        val cleanOtp = otp.trim()
+        if (cleanPhone.length < 10) {
+            _state.value = _state.value.copy(error = "Enter a valid 10-digit mobile number")
+            return
+        }
+        if (cleanOtp.length != 6) {
+            _state.value = _state.value.copy(error = "Enter the 6-digit OTP code")
+            return
+        }
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.verifyOtp(cleanPhone, cleanOtp)) {
+                is ApiResult.Success -> {
+                    _state.value = AuthUiState(loading = false, justLoggedIn = true)
+                    refreshProfile()
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun resetOtp() {
+        _state.value = _state.value.copy(otpSent = false, otpMessage = null, demoOtpCode = null, error = null)
     }
 
     fun cancelMfa() {
@@ -343,6 +398,38 @@ class ProfileViewModel @Inject constructor(
                     _loading.value = false
                     onError(r.message)
                 }
+            }
+        }
+    }
+
+    fun updatePayoutAccount(
+        upiId: String?,
+        bankNo: String? = null,
+        ifsc: String? = null,
+        holderName: String? = null,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        _loading.value = true
+        viewModelScope.launch {
+            when (val r = repo.updatePayoutAccount(upiId, bankNo, ifsc, holderName)) {
+                is ApiResult.Success -> {
+                    _loading.value = false
+                    onSuccess(r.data.message ?: "Payout account linked successfully")
+                }
+                is ApiResult.Error -> {
+                    _loading.value = false
+                    onError(r.message)
+                }
+            }
+        }
+    }
+
+    fun verifyUpi(upiId: String, onResult: (VerifyUpiResponse) -> Unit) {
+        viewModelScope.launch {
+            when (val r = repo.verifyUpi(upiId)) {
+                is ApiResult.Success -> onResult(r.data)
+                is ApiResult.Error -> onResult(VerifyUpiResponse(valid = false, error = r.message))
             }
         }
     }
