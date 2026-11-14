@@ -81,13 +81,37 @@ class ListingRepository @Inject constructor(private val api: ApiService) {
 
 @Singleton
 class CatalogRepository @Inject constructor(private val api: ApiService) {
-    suspend fun search(query: String): ApiResult<List<PhoneModelDto>> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String = ""): ApiResult<List<PhoneModelDto>> = withContext(Dispatchers.IO) {
         try {
             val res = api.searchCatalog(query.ifBlank { null })
-            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
-            else ApiResult.Error("Catalog search failed", res.code())
-        } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "Network error")
+            if (res.isSuccessful && !res.body().isNullOrEmpty()) {
+                return@withContext ApiResult.Success(res.body()!!)
+            }
+        } catch (_: Exception) {
+            // Fallback to offline catalog
         }
+
+        val fallback = com.phonerental.app.data.local.DemoCatalog.devices.map { d ->
+            val specs = com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(d.brand, d.model)
+            PhoneModelDto(
+                id = d.id,
+                brand = d.brand,
+                model = d.model,
+                category = "Flagship",
+                basePricePerDay = d.rent / 30.0,
+                baseMonthlyRent = d.rent,
+                securityDeposit = d.deposit,
+                imageUrl = com.phonerental.app.data.local.DemoCatalog.getServerImageUrl(d.brand, d.model),
+                images = listOf(com.phonerental.app.data.local.DemoCatalog.getServerImageUrl(d.brand, d.model)),
+                ramOptions = specs.ramOptions,
+                storageOptions = specs.storageOptions,
+                colorOptions = specs.colorOptions,
+                launch_year = d.launchYear
+            )
+        }
+        val filtered = if (query.isBlank()) fallback else fallback.filter {
+            it.brand.contains(query, ignoreCase = true) || it.model.contains(query, ignoreCase = true)
+        }
+        ApiResult.Success(filtered)
     }
 }

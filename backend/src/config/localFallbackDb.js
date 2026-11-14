@@ -11,9 +11,34 @@ const DEFAULT_PHONE_MODELS = [
     model: 'iPhone 16 Pro Max',
     category: 'Flagship',
     basePricePerDay: 149,
-    images: ['https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop&q=80'],
+    baseMonthlyRent: 4470,
+    securityDeposit: 15000,
+    images: ['/images/phones/phone_iphone16_promax.png'],
+    imageUrl: '/images/phones/phone_iphone16_promax.png',
+    ramOptions: ['8 GB'],
+    storageOptions: ['256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'],
     description: 'Apple A18 Pro Bionic, 48MP Fusion Camera, Grade A+ condition.',
-    specs: { ram: '8GB', storage: '256GB / 512GB', battery: '4685 mAh', display: '6.9" Super Retina XDR 120Hz' },
+    specs: { ram: '8GB', storage: '256GB / 512GB / 1TB', battery: '4685 mAh', display: '6.9" Super Retina XDR 120Hz' },
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'phone-ip16p',
+    brand: 'Apple',
+    model: 'iPhone 16 Pro',
+    category: 'Flagship',
+    basePricePerDay: 139,
+    baseMonthlyRent: 4170,
+    securityDeposit: 14000,
+    images: ['/images/phones/phone_iphone16_pro.png'],
+    imageUrl: '/images/phones/phone_iphone16_pro.png',
+    ramOptions: ['8 GB'],
+    storageOptions: ['128 GB', '256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Desert Titanium', 'Natural Titanium', 'White Titanium', 'Black Titanium'],
+    description: 'Apple A18 Pro Bionic, 48MP Fusion Camera with 5x Telephoto.',
+    specs: { ram: '8GB', storage: '128GB / 256GB / 512GB / 1TB', battery: '3582 mAh', display: '6.3" Super Retina XDR 120Hz' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -24,9 +49,15 @@ const DEFAULT_PHONE_MODELS = [
     model: 'Galaxy S25 Ultra',
     category: 'Flagship',
     basePricePerDay: 139,
-    images: ['https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop&q=80'],
+    baseMonthlyRent: 4170,
+    securityDeposit: 14000,
+    images: ['/images/phones/phone_samsung_s25u.png'],
+    imageUrl: '/images/phones/phone_samsung_s25u.png',
+    ramOptions: ['12 GB', '16 GB'],
+    storageOptions: ['256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Titanium Silverblue', 'Titanium Black', 'Titanium Gray', 'Titanium Violet'],
     description: 'Snapdragon 8 Elite, 200MP Quad Telephoto, S-Pen included.',
-    specs: { ram: '12GB / 16GB', storage: '256GB / 512GB', battery: '5000 mAh', display: '6.8" Dynamic AMOLED 2X 120Hz' },
+    specs: { ram: '12GB / 16GB', storage: '256GB / 512GB / 1TB', battery: '5000 mAh', display: '6.8" Dynamic AMOLED 2X 120Hz' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -37,9 +68,15 @@ const DEFAULT_PHONE_MODELS = [
     model: 'OnePlus 13',
     category: 'Flagship',
     basePricePerDay: 85,
-    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
+    baseMonthlyRent: 2550,
+    securityDeposit: 8000,
+    images: ['/images/phones/phone_oneplus13r.png'],
+    imageUrl: '/images/phones/phone_oneplus13r.png',
+    ramOptions: ['12 GB', '16 GB', '24 GB'],
+    storageOptions: ['256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Midnight Ocean', 'Emerald Green', 'Arctic Dawn', 'Black Eclipse'],
     description: 'Hasselblad Triple Camera, 100W SUPERVOOC charging, ceramic body.',
-    specs: { ram: '12GB', storage: '256GB', battery: '6000 mAh', display: '6.82" 2K 120Hz Oriental Screen' },
+    specs: { ram: '12GB / 16GB / 24GB', storage: '256GB / 512GB / 1TB', battery: '6000 mAh', display: '6.82" 2K 120Hz Oriental Screen' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -50,9 +87,15 @@ const DEFAULT_PHONE_MODELS = [
     model: 'Pixel 9 Pro XL',
     category: 'Flagship',
     basePricePerDay: 129,
-    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
+    baseMonthlyRent: 3870,
+    securityDeposit: 13000,
+    images: ['/images/phones/phone_pixel_9pro_xl.png'],
+    imageUrl: '/images/phones/phone_pixel_9pro_xl.png',
+    ramOptions: ['16 GB'],
+    storageOptions: ['128 GB', '256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Obsidian Black', 'Porcelain White', 'Hazel Green', 'Rose Quartz'],
     description: 'Google Tensor G4, Gemini AI Advanced, 50MP Pro Camera.',
-    specs: { ram: '16GB', storage: '256GB', battery: '5060 mAh', display: '6.8" Super Actua OLED' },
+    specs: { ram: '16GB', storage: '128GB / 256GB / 512GB / 1TB', battery: '5060 mAh', display: '6.8" Super Actua OLED' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -912,11 +955,21 @@ function executeLocalQuery(rawSql, params = []) {
       p.model = params[1] !== undefined ? params[1] : p.model;
       p.category = params[2] !== undefined ? params[2] : p.category;
       p.basePricePerDay = params[3] !== undefined ? Number(params[3]) : p.basePricePerDay;
-      p.images = Array.isArray(params[4]) ? params[4] : p.images;
+      p.baseMonthlyRent = p.basePricePerDay * 30;
+      p.images = Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : p.images);
+      p.imageUrl = (p.images && p.images[0]) || p.imageUrl;
       p.isActive = params[5] !== undefined ? Boolean(params[5]) : p.isActive;
       p.description = params[6] !== undefined ? params[6] : p.description;
       if (params[7]) {
-        try { p.specs = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7]; } catch (e) { }
+        try {
+          const parsed = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7];
+          p.specs = parsed;
+          if (parsed.ramOptions) p.ramOptions = parsed.ramOptions;
+          if (parsed.storageOptions) p.storageOptions = parsed.storageOptions;
+          if (parsed.colorOptions) p.colorOptions = parsed.colorOptions;
+          if (parsed.baseMonthlyRent) p.baseMonthlyRent = Number(parsed.baseMonthlyRent);
+          if (parsed.securityDeposit) p.securityDeposit = Number(parsed.securityDeposit);
+        } catch (e) { }
       }
       p.updatedAt = new Date().toISOString();
       saveStore(store);
@@ -935,16 +988,24 @@ function executeLocalQuery(rawSql, params = []) {
     if (params[7]) {
       try { specsObj = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7]; } catch (e) { }
     }
+    const daily = Number(params[3] || 100);
+    const imgArr = Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : []);
     const phone = {
       id: uuidv4(),
       brand: params[0] || 'Apple',
       model: params[1] || 'iPhone 15',
       category: params[2] || 'Flagship',
-      basePricePerDay: Number(params[3] || 100),
-      images: Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : []),
+      basePricePerDay: daily,
+      baseMonthlyRent: specsObj.baseMonthlyRent || (daily * 30),
+      securityDeposit: specsObj.securityDeposit || (daily * 60),
+      images: imgArr,
+      imageUrl: imgArr[0] || '/images/phones/phone_apple.png',
       isActive: params[5] !== undefined ? Boolean(params[5]) : true,
       description: params[6] || null,
       specs: specsObj,
+      ramOptions: specsObj.ramOptions || ['8 GB'],
+      storageOptions: specsObj.storageOptions || ['128 GB', '256 GB'],
+      colorOptions: specsObj.colorOptions || ['Default Color'],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

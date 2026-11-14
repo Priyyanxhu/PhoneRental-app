@@ -39,6 +39,10 @@ class ListingViewModel @Inject constructor(
 
     private var searchJob: Job? = null
 
+    init {
+        searchCatalog("")
+    }
+
     fun loadListings() {
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {

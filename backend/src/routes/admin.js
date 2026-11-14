@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
 const { requireAdmin } = require('../middleware/requireAdmin');
@@ -7,12 +7,15 @@ const {
   stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
+  listPhoneImages, getRevenueAnalytics,
 } = require('../controllers/adminController');
 const { resolveDispute } = require('../controllers/disputeController');
 
 router.use(authenticate, requireAdmin);
 
 router.get('/stats', asyncHandler(stats));
+router.get('/revenue-analytics', asyncHandler(getRevenueAnalytics));
+router.get('/phone-images', asyncHandler(listPhoneImages));
 router.get('/phones', asyncHandler(listPhones));
 router.post('/phones', asyncHandler(createPhone));
 router.put('/phones/:id', asyncHandler(updatePhone));

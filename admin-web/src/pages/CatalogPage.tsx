@@ -1,7 +1,8 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Smartphone, Plus, Search, Edit, Trash2, CheckCircle2,
-  Filter
+  Filter, Copy, Check, Image as ImageIcon,
+  HardDrive, Cpu, Palette
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -14,7 +15,13 @@ type PhoneModel = {
   model: string;
   category: string;
   basePricePerDay: number | string;
+  baseMonthlyRent?: number | string;
+  securityDeposit?: number | string;
   images: string[];
+  imageUrl?: string;
+  ramOptions?: string[];
+  storageOptions?: string[];
+  colorOptions?: string[];
   isActive: boolean;
   description?: string | null;
   specs?: {
@@ -22,8 +29,20 @@ type PhoneModel = {
     storage?: string;
     battery?: string;
     display?: string;
+    ramOptions?: string[];
+    storageOptions?: string[];
+    colorOptions?: string[];
+    baseMonthlyRent?: number;
+    securityDeposit?: number;
   };
   createdAt?: string;
+};
+
+type HostedImageItem = {
+  fileName: string;
+  url: string;
+  fullUrl: string;
+  label: string;
 };
 
 const inr = (n: number | string | null | undefined) =>
@@ -35,37 +54,58 @@ function resolveUrl(url?: string | null) {
   return API_BASE.replace(/\/$/, '') + (url.startsWith('/') ? url : '/' + url);
 }
 
+const COMMON_RAM_PRESETS = ['4 GB', '6 GB', '8 GB', '12 GB', '16 GB', '24 GB'];
+const COMMON_STORAGE_PRESETS = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB'];
+const COMMON_COLOR_PRESETS = [
+  'Natural Titanium', 'Desert Titanium', 'Black Titanium', 'White Titanium',
+  'Titanium Silverblue', 'Titanium Black', 'Silver Shadow', 'Midnight Ocean',
+  'Obsidian Black', 'Porcelain White', 'Emerald Green', 'Phantom Black', 'Cool Blue'
+];
+
 export function CatalogPage() {
   const [phones, setPhones] = useState<PhoneModel[]>([]);
+  const [hostedImages, setHostedImages] = useState<HostedImageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [copiedUrlId, setCopiedUrlId] = useState<string | null>(null);
 
   // Add / Edit Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
-    brand: '',
+    brand: 'Apple',
     model: '',
     category: 'Flagship',
     basePricePerDay: 100,
-    images: '',
+    baseMonthlyRent: 3000,
+    securityDeposit: 6000,
+    imageUrl: '/images/phones/phone_iphone16_pro.png',
     description: '',
-    ram: '8GB',
-    storage: '128GB / 256GB',
     battery: '4500 mAh',
     display: '6.5" OLED 120Hz',
+    ramOptions: ['8 GB', '12 GB'],
+    storageOptions: ['128 GB', '256 GB', '512 GB'],
+    colorOptions: ['Natural Titanium', 'Desert Titanium', 'Black Titanium'],
     isActive: true,
   });
+
+  const [customRamInput, setCustomRamInput] = useState('');
+  const [customStorageInput, setCustomStorageInput] = useState('');
+  const [customColorInput, setCustomColorInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  async function load() {
+  async function loadData() {
     setLoading(true);
     setError('');
     try {
-      const r = await api.get('/api/v1/admin/phones');
-      setPhones(Array.isArray(r.data) ? r.data : []);
+      const [phonesRes, imagesRes] = await Promise.all([
+        api.get('/api/v1/admin/phones'),
+        api.get('/api/v1/admin/phone-images').catch(() => ({ data: [] }))
+      ]);
+      setPhones(Array.isArray(phonesRes.data) ? phonesRes.data : []);
+      setHostedImages(Array.isArray(imagesRes.data) ? imagesRes.data : []);
     } catch (e: any) {
       setError(e?.response?.data?.error || e.message || 'Failed to load catalog');
     } finally {
@@ -74,7 +114,7 @@ export function CatalogPage() {
   }
 
   useEffect(() => {
-    load();
+    loadData();
   }, []);
 
   const filtered = useMemo(() => {
@@ -98,13 +138,20 @@ export function CatalogPage() {
     return { total, flagships, midRange, active };
   }, [phones]);
 
+  function copyToClipboard(url: string, id: string) {
+    const fullUrl = resolveUrl(url) || url;
+    navigator.clipboard.writeText(fullUrl);
+    setCopiedUrlId(id);
+    setTimeout(() => setCopiedUrlId(null), 2000);
+  }
+
   async function handleDelete(id: string, modelName: string) {
-    if (!window.confirm(`Are you sure you want to delete "${modelName}" from the catalog? This will remove it from customer rental search.`)) {
+    if (!window.confirm(`Are you sure you want to delete "${modelName}" from the catalog? This will remove it from customer rental search and phone listing.`)) {
       return;
     }
     try {
       await api.delete(`/api/v1/admin/phones/${id}`);
-      load();
+      loadData();
     } catch (err: any) {
       alert(err?.response?.data?.error || 'Failed to delete phone model');
     }
@@ -117,51 +164,140 @@ export function CatalogPage() {
       model: '',
       category: 'Flagship',
       basePricePerDay: 100,
-      images: '',
+      baseMonthlyRent: 3000,
+      securityDeposit: 6000,
+      imageUrl: hostedImages[0]?.url || '/images/phones/phone_iphone16_pro.png',
       description: '',
-      ram: '8GB',
-      storage: '128GB / 256GB',
       battery: '4500 mAh',
       display: '6.5" OLED 120Hz',
+      ramOptions: ['8 GB', '12 GB'],
+      storageOptions: ['128 GB', '256 GB', '512 GB'],
+      colorOptions: ['Natural Titanium', 'Desert Titanium', 'Black Titanium'],
       isActive: true,
     });
+    setCustomRamInput('');
+    setCustomStorageInput('');
+    setCustomColorInput('');
     setIsModalOpen(true);
   }
 
   function openEditModal(p: PhoneModel) {
     setEditingId(p.id);
+    const daily = Number(p.basePricePerDay || 100);
+    const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
+    const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
+
+    const ramList = p.ramOptions || p.specs?.ramOptions || (p.specs?.ram ? [p.specs.ram] : ['8 GB']);
+    const storageList = p.storageOptions || p.specs?.storageOptions || (p.specs?.storage ? p.specs.storage.split('/').map(s => s.trim()) : ['128 GB', '256 GB']);
+    const colorList = p.colorOptions || p.specs?.colorOptions || ['Default Color'];
+    const imgUrl = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || '/images/phones/phone_apple.png';
+
     setForm({
       brand: p.brand || '',
       model: p.model || '',
       category: p.category || 'Flagship',
-      basePricePerDay: Number(p.basePricePerDay || 0),
-      images: Array.isArray(p.images) ? p.images.join(', ') : '',
+      basePricePerDay: daily,
+      baseMonthlyRent: monthly,
+      securityDeposit: deposit,
+      imageUrl: imgUrl,
       description: p.description || '',
-      ram: p.specs?.ram || '8GB',
-      storage: p.specs?.storage || '128GB / 256GB',
       battery: p.specs?.battery || '4500 mAh',
       display: p.specs?.display || '6.5" OLED 120Hz',
+      ramOptions: ramList,
+      storageOptions: storageList,
+      colorOptions: colorList,
       isActive: Boolean(p.isActive),
     });
+    setCustomRamInput('');
+    setCustomStorageInput('');
+    setCustomColorInput('');
     setIsModalOpen(true);
+  }
+
+  function toggleRamOption(ram: string) {
+    if (form.ramOptions.includes(ram)) {
+      if (form.ramOptions.length === 1) return;
+      setForm({ ...form, ramOptions: form.ramOptions.filter((r) => r !== ram) });
+    } else {
+      setForm({ ...form, ramOptions: [...form.ramOptions, ram] });
+    }
+  }
+
+  function addCustomRam() {
+    const val = customRamInput.trim();
+    if (!val) return;
+    const formatted = val.toUpperCase().includes('GB') ? val.toUpperCase() : `${val} GB`;
+    if (!form.ramOptions.includes(formatted)) {
+      setForm({ ...form, ramOptions: [...form.ramOptions, formatted] });
+    }
+    setCustomRamInput('');
+  }
+
+  function toggleStorageOption(storage: string) {
+    if (form.storageOptions.includes(storage)) {
+      if (form.storageOptions.length === 1) return;
+      setForm({ ...form, storageOptions: form.storageOptions.filter((s) => s !== storage) });
+    } else {
+      setForm({ ...form, storageOptions: [...form.storageOptions, storage] });
+    }
+  }
+
+  function addCustomStorage() {
+    const val = customStorageInput.trim();
+    if (!val) return;
+    const formatted = val.toUpperCase().includes('GB') || val.toUpperCase().includes('TB') ? val.toUpperCase() : `${val} GB`;
+    if (!form.storageOptions.includes(formatted)) {
+      setForm({ ...form, storageOptions: [...form.storageOptions, formatted] });
+    }
+    setCustomStorageInput('');
+  }
+
+  function addColorOption(color: string) {
+    const val = (color || customColorInput).trim();
+    if (!val) return;
+    if (!form.colorOptions.includes(val)) {
+      setForm({ ...form, colorOptions: [...form.colorOptions, val] });
+    }
+    setCustomColorInput('');
+  }
+
+  function removeColorOption(color: string) {
+    if (form.colorOptions.length === 1) return;
+    setForm({ ...form, colorOptions: form.colorOptions.filter((c) => c !== color) });
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
+    const daily = Number(form.basePricePerDay) || 100;
+    const monthly = Number(form.baseMonthlyRent) || (daily * 30);
+    const deposit = Number(form.securityDeposit) || (daily * 60);
+
     const payload = {
-      brand: form.brand,
-      model: form.model,
+      brand: form.brand.trim(),
+      model: form.model.trim(),
       category: form.category,
-      basePricePerDay: Number(form.basePricePerDay) || 0,
-      images: form.images.split(',').map((s) => s.trim()).filter(Boolean),
+      basePricePerDay: daily,
+      baseMonthlyRent: monthly,
+      securityDeposit: deposit,
+      images: [form.imageUrl],
+      imageUrl: form.imageUrl,
+      ramOptions: form.ramOptions,
+      storageOptions: form.storageOptions,
+      colorOptions: form.colorOptions,
       description: form.description || null,
       isActive: form.isActive,
       specs: {
-        ram: form.ram,
-        storage: form.storage,
+        ram: form.ramOptions.join(' / '),
+        storage: form.storageOptions.join(' / '),
         battery: form.battery,
         display: form.display,
+        ramOptions: form.ramOptions,
+        storageOptions: form.storageOptions,
+        colorOptions: form.colorOptions,
+        baseMonthlyRent: monthly,
+        securityDeposit: deposit,
+        imageUrl: form.imageUrl
       },
     };
 
@@ -172,9 +308,9 @@ export function CatalogPage() {
         await api.post('/api/v1/admin/phones', payload);
       }
       setIsModalOpen(false);
-      load();
+      loadData();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to save model');
+      alert(err?.response?.data?.error || 'Failed to save smartphone model');
     } finally {
       setSubmitting(false);
     }
@@ -182,12 +318,28 @@ export function CatalogPage() {
 
   return (
     <div className="space-y-6">
+      {/* Top Banner & Context */}
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-6 rounded-2xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Dynamic Master Catalog &amp; Image Server
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Smartphone Model &amp; Variant Engine</h1>
+          <p className="text-slate-300 text-xs mt-1 max-w-2xl">
+            Manage devices, hosted image URLs, and specifications. Every RAM, ROM, and Color configured here is dynamically asked to users when they rent out their phone in the Android App.
+          </p>
+        </div>
+        <Button onClick={openCreateModal} className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold gap-2 shrink-0">
+          <Plus className="w-4 h-4" /> Add New Smartphone
+        </Button>
+      </div>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Master Catalog Models</div>
+              <div className="text-xs text-slate-500 font-medium">Catalog Phone Models</div>
               <div className="text-2xl font-bold text-slate-900 mt-0.5">{stats.total}</div>
             </div>
             <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
@@ -209,7 +361,7 @@ export function CatalogPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Mid-Range Tier</div>
+              <div className="text-xs text-slate-500 font-medium">Mid-Range / Budget</div>
               <div className="text-2xl font-bold text-blue-600 mt-0.5">{stats.midRange}</div>
             </div>
             <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
@@ -220,17 +372,17 @@ export function CatalogPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Published / Active</div>
-              <div className="text-2xl font-bold text-purple-600 mt-0.5">{stats.active}</div>
+              <div className="text-xs text-slate-500 font-medium">Hosted Device Photos</div>
+              <div className="text-2xl font-bold text-purple-600 mt-0.5">{hostedImages.length}</div>
             </div>
             <div className="p-2.5 bg-purple-50 rounded-xl text-purple-600">
-              <CheckCircle2 className="w-5 h-5" />
+              <ImageIcon className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Action Bar & Search */}
+      {/* Filter & Search Bar */}
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -238,7 +390,7 @@ export function CatalogPage() {
               <div className="relative flex-1">
                 <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <Input
-                  placeholder="Search catalog models by brand, model, specs..."
+                  placeholder="Search models by name, brand, or specs..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-9"
@@ -258,9 +410,6 @@ export function CatalogPage() {
                 </select>
               </div>
             </div>
-            <Button onClick={openCreateModal} className="gap-2 shrink-0">
-              <Plus className="w-4 h-4" /> Add Model
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -268,24 +417,29 @@ export function CatalogPage() {
       {/* Catalog Models Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Registered Phone Models ({filtered.length})</h2>
+          <div className="p-4 border-b flex items-center justify-between bg-slate-50/50">
+            <div>
+              <h2 className="font-semibold text-slate-900">Active Master Phone Models ({filtered.length})</h2>
+              <p className="text-xs text-slate-500">Live URL references and question configurations for lenders</p>
+            </div>
             {error && <span className="text-xs text-red-600">{error}</span>}
           </div>
+
           {loading ? (
-            <div className="p-8 text-center text-slate-500 text-sm">Loading catalog...</div>
+            <div className="p-12 text-center text-slate-500 text-sm">Loading dynamic catalog...</div>
           ) : !filtered.length ? (
-            <div className="p-8 text-center text-slate-500 text-sm">No phone models found matching search</div>
+            <div className="p-12 text-center text-slate-500 text-sm">No phone models found matching search</div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Model &amp; Brand</Th>
-                    <Th>Tier Category</Th>
-                    <Th>Daily Guidance Rate</Th>
-                    <Th>Monthly Guidance Rate</Th>
-                    <Th>Hardware Specifications</Th>
+                    <Th>Device &amp; Brand</Th>
+                    <Th>Server Image URL</Th>
+                    <Th>Pricing Guidelines</Th>
+                    <Th>RAM Variants</Th>
+                    <Th>ROM / Storage Variants</Th>
+                    <Th>Color Variants</Th>
                     <Th>Status</Th>
                     <Th className="text-right">Actions</Th>
                   </tr>
@@ -293,52 +447,123 @@ export function CatalogPage() {
                 <tbody>
                   {filtered.map((p) => {
                     const daily = Number(p.basePricePerDay || 0);
-                    const monthly = daily * 30;
-                    const img = p.images?.[0];
+                    const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
+                    const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
+
+                    const imgPath = p.imageUrl || (Array.isArray(p.images) && p.images[0]) || '/images/phones/phone_apple.png';
+                    const fullImgUrl = resolveUrl(imgPath) || '';
+
+                    const ramList = p.ramOptions || p.specs?.ramOptions || (p.specs?.ram ? [p.specs.ram] : ['8 GB']);
+                    const storageList = p.storageOptions || p.specs?.storageOptions || (p.specs?.storage ? p.specs.storage.split('/').map(s => s.trim()) : ['128 GB', '256 GB']);
+                    const colorList = p.colorOptions || p.specs?.colorOptions || ['Default Color'];
+
+                    const isCopied = copiedUrlId === p.id;
+
                     return (
-                      <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                        {/* Device Photo & Name */}
                         <Td>
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-slate-100 border overflow-hidden flex items-center justify-center shrink-0">
-                              {img ? (
-                                <img src={resolveUrl(img) || ''} alt={p.model} className="w-full h-full object-cover" />
-                              ) : (
-                                <Smartphone className="w-5 h-5 text-slate-400" />
-                              )}
+                            <div className="w-12 h-12 rounded-xl bg-slate-100 border p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
+                              <img
+                                src={fullImgUrl}
+                                alt={p.model}
+                                className="w-full h-full object-contain"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
+                                }}
+                              />
                             </div>
                             <div>
-                              <div className="font-semibold text-slate-900">{p.brand} {p.model}</div>
-                              <div className="text-xs text-slate-500 truncate max-w-xs">{p.description || 'Standard catalog entry'}</div>
+                              <div className="font-bold text-slate-900 text-sm">{p.brand} {p.model}</div>
+                              <div className="text-[11px] text-slate-500 max-w-[200px] truncate">{p.description || 'Standard Device Entry'}</div>
+                              <span className="inline-block mt-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                                {p.category}
+                              </span>
                             </div>
                           </div>
                         </Td>
+
+                        {/* Image URL & 1-Click Copy */}
                         <Td>
-                          <Badge
-                            variant={p.category === 'Flagship' ? 'success' : p.category === 'Mid-Range' ? 'default' : 'outline'}
-                          >
-                            {p.category}
-                          </Badge>
-                        </Td>
-                        <Td className="font-semibold text-slate-900">{inr(daily)}/day</Td>
-                        <Td className="font-bold text-emerald-700">{inr(monthly)}/mo</Td>
-                        <Td>
-                          <div className="text-xs text-slate-600 space-y-0.5">
-                            <div>{p.specs?.ram || '8GB RAM'} · {p.specs?.storage || '128GB'}</div>
-                            <div className="text-slate-400 text-[11px]">{p.specs?.display || 'OLED Display'}</div>
+                          <div className="space-y-1.5 max-w-[220px]">
+                            <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1.5 border border-slate-200">
+                              <span className="font-mono text-[10px] text-slate-700 truncate select-all flex-1">
+                                {imgPath}
+                              </span>
+                              <button
+                                onClick={() => copyToClipboard(imgPath, p.id)}
+                                title="Copy full URL"
+                                className={`p-1 rounded transition-colors ${isCopied ? 'bg-emerald-600 text-white' : 'hover:bg-slate-200 text-slate-600'}`}
+                              >
+                                {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                            </div>
+                            {isCopied && (
+                              <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3" /> Copied full URL to clipboard!
+                              </div>
+                            )}
                           </div>
                         </Td>
+
+                        {/* Pricing */}
+                        <Td>
+                          <div className="text-xs space-y-0.5">
+                            <div className="font-bold text-slate-900">{inr(daily)}/day</div>
+                            <div className="font-semibold text-emerald-700">{inr(monthly)}/month</div>
+                            <div className="text-[10px] text-slate-500">Deposit: {inr(deposit)}</div>
+                          </div>
+                        </Td>
+
+                        {/* RAM Variants */}
+                        <Td>
+                          <div className="flex flex-wrap gap-1 max-w-[130px]">
+                            {ramList.map((ram, i) => (
+                              <span key={i} className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
+                                {ram}
+                              </span>
+                            ))}
+                          </div>
+                        </Td>
+
+                        {/* Storage / ROM Variants */}
+                        <Td>
+                          <div className="flex flex-wrap gap-1 max-w-[140px]">
+                            {storageList.map((st, i) => (
+                              <span key={i} className="text-[10px] font-semibold bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200">
+                                {st}
+                              </span>
+                            ))}
+                          </div>
+                        </Td>
+
+                        {/* Color Variants */}
+                        <Td>
+                          <div className="flex flex-wrap gap-1 max-w-[160px]">
+                            {colorList.map((c, i) => (
+                              <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-300 font-medium">
+                                {c}
+                              </span>
+                            ))}
+                          </div>
+                        </Td>
+
+                        {/* Status */}
                         <Td>
                           <Badge variant={p.isActive ? 'success' : 'outline'}>
                             {p.isActive ? 'Active' : 'Inactive'}
                           </Badge>
                         </Td>
+
+                        {/* Actions */}
                         <Td className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="gap-1.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="gap-1 h-8 px-2.5">
                               <Edit className="w-3.5 h-3.5" /> Edit
                             </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="gap-1.5">
-                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                            <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="gap-1 h-8 px-2.5">
+                              <Trash2 className="w-3.5 h-3.5" />
                             </Button>
                           </div>
                         </Td>
@@ -352,35 +577,43 @@ export function CatalogPage() {
         </CardContent>
       </Card>
 
-      {/* Add / Edit Modal */}
+      {/* Add / Edit Smartphone Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-6 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-4">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingId ? 'Edit Smartphone Model' : 'Add New Smartphone Model'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <Trash2 className="w-5 h-5 hidden" />
-                <span className="text-xl font-bold">×</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8 max-h-[92vh] overflow-y-auto border border-slate-100">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  {editingId ? 'Edit Smartphone Model & Questions' : 'Add New Smartphone Model'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Variants defined here will be queried during lender device registration.
+                </p>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <span className="text-2xl font-bold leading-none">×</span>
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              {/* Brand & Model */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Brand</label>
+                  <label className="font-bold text-slate-700 block mb-1">Brand Name *</label>
                   <Input
-                    placeholder="E.g. Apple, Samsung, Google"
+                    placeholder="e.g. Apple, Samsung, Google, OnePlus"
                     value={form.brand}
                     onChange={(e) => setForm({ ...form, brand: e.target.value })}
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Model Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">Model Name *</label>
                   <Input
-                    placeholder="E.g. iPhone 16 Pro, Galaxy S25"
+                    placeholder="e.g. iPhone 16 Pro Max, Galaxy S25 Ultra"
                     value={form.model}
                     onChange={(e) => setForm({ ...form, model: e.target.value })}
                     required
@@ -388,13 +621,14 @@ export function CatalogPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Tier & Pricing */}
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Tier Category</label>
+                  <label className="font-bold text-slate-700 block mb-1">Tier Category</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full h-10 border border-slate-300 rounded-md px-3 text-sm bg-white"
+                    className="w-full h-10 border border-slate-300 rounded-md px-3 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   >
                     <option value="Flagship">Flagship</option>
                     <option value="Mid-Range">Mid-Range</option>
@@ -402,51 +636,213 @@ export function CatalogPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Base Daily Guidance Rate (₹)</label>
+                  <label className="font-bold text-slate-700 block mb-1">Daily Rent (₹/day) *</label>
                   <Input
                     type="number"
                     min="10"
                     placeholder="100"
                     value={form.basePricePerDay}
-                    onChange={(e) => setForm({ ...form, basePricePerDay: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const daily = Number(e.target.value);
+                      setForm({
+                        ...form,
+                        basePricePerDay: daily,
+                        baseMonthlyRent: daily * 30,
+                        securityDeposit: daily * 60,
+                      });
+                    }}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Monthly Rent (₹/mo)</label>
+                  <Input
+                    type="number"
+                    min="300"
+                    value={form.baseMonthlyRent}
+                    onChange={(e) => setForm({ ...form, baseMonthlyRent: Number(e.target.value) })}
                     required
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Product Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Key features: chipset, cameras, materials..."
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full border border-slate-300 rounded-md p-2.5 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
+              {/* Hosted Image Selector */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                <label className="font-bold text-slate-800 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <ImageIcon className="w-4 h-4 text-emerald-600" /> Server-Hosted Device Image URL
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-normal">
+                    Select from 87 backend images or provide custom path
+                  </span>
+                </label>
+
+                <div className="flex gap-3 items-center">
+                  <div className="w-14 h-14 bg-white rounded-lg border p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
+                    <img
+                      src={resolveUrl(form.imageUrl) || ''}
+                      alt="Preview"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
+                      }}
+                    />
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <select
+                      value={form.imageUrl}
+                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                      className="w-full h-9 border border-slate-300 rounded-md px-2 text-xs bg-white font-mono"
+                    >
+                      {hostedImages.map((img) => (
+                        <option key={img.fileName} value={img.url}>
+                          {img.label} ({img.url})
+                        </option>
+                      ))}
+                    </select>
+                    <Input
+                      placeholder="Custom URL or relative path: /images/phones/..."
+                      value={form.imageUrl}
+                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                      className="h-8 text-xs font-mono"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold text-slate-700 block mb-1">RAM</label>
-                  <Input
-                    placeholder="8GB / 12GB"
-                    value={form.ram}
-                    onChange={(e) => setForm({ ...form, ram: e.target.value })}
-                  />
+              {/* 1. RAM Variants Selector */}
+              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <Cpu className="w-4 h-4 text-blue-600" />
+                  1. RAM Variants (Asked to User on App) *
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {COMMON_RAM_PRESETS.map((ram) => {
+                    const isSelected = form.ramOptions.includes(ram);
+                    return (
+                      <button
+                        type="button"
+                        key={ram}
+                        onClick={() => toggleRamOption(ram)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          isSelected
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {isSelected ? `✓ ${ram}` : `+ ${ram}`}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Storage Options</label>
+                <div className="flex gap-2 pt-1">
                   <Input
-                    placeholder="128GB / 256GB / 512GB"
-                    value={form.storage}
-                    onChange={(e) => setForm({ ...form, storage: e.target.value })}
+                    placeholder="Custom RAM (e.g. 18 GB)"
+                    value={customRamInput}
+                    onChange={(e) => setCustomRamInput(e.target.value)}
+                    className="h-8 text-xs max-w-xs"
                   />
+                  <Button type="button" size="sm" variant="outline" onClick={addCustomRam} className="h-8">
+                    Add
+                  </Button>
                 </div>
               </div>
 
+              {/* 2. ROM / Storage Variants Selector */}
+              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <HardDrive className="w-4 h-4 text-purple-600" />
+                  2. Storage / ROM Variants (Asked to User on App) *
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {COMMON_STORAGE_PRESETS.map((st) => {
+                    const isSelected = form.storageOptions.includes(st);
+                    return (
+                      <button
+                        type="button"
+                        key={st}
+                        onClick={() => toggleStorageOption(st)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          isSelected
+                            ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {isSelected ? `✓ ${st}` : `+ ${st}`}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Input
+                    placeholder="Custom Storage (e.g. 256 GB)"
+                    value={customStorageInput}
+                    onChange={(e) => setCustomStorageInput(e.target.value)}
+                    className="h-8 text-xs max-w-xs"
+                  />
+                  <Button type="button" size="sm" variant="outline" onClick={addCustomStorage} className="h-8">
+                    Add
+                  </Button>
+                </div>
+              </div>
+
+              {/* 3. Color Variants Selector */}
+              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <Palette className="w-4 h-4 text-emerald-600" />
+                  3. Color Options (Asked to User on App) *
+                </label>
+                {/* Active Color Chips */}
+                <div className="flex flex-wrap gap-1.5 min-h-[30px] p-2 bg-slate-50 rounded-lg border border-slate-200">
+                  {form.colorOptions.map((c) => (
+                    <span
+                      key={c}
+                      className="inline-flex items-center gap-1 bg-white text-slate-800 text-xs px-2 py-1 rounded-md border shadow-2xs font-medium"
+                    >
+                      {c}
+                      <button
+                        type="button"
+                        onClick={() => removeColorOption(c)}
+                        className="text-slate-400 hover:text-red-600 font-bold ml-0.5"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                {/* Color presets & Custom */}
+                <div className="space-y-1.5 pt-1">
+                  <div className="text-[10px] text-slate-500 font-medium">Quick Add Presets:</div>
+                  <div className="flex flex-wrap gap-1">
+                    {COMMON_COLOR_PRESETS.map((cp) => (
+                      <button
+                        type="button"
+                        key={cp}
+                        onClick={() => addColorOption(cp)}
+                        className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 border"
+                      >
+                        + {cp}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Input
+                      placeholder="Add another color (e.g. Amber Yellow)"
+                      value={customColorInput}
+                      onChange={(e) => setCustomColorInput(e.target.value)}
+                      className="h-8 text-xs"
+                    />
+                    <Button type="button" size="sm" variant="outline" onClick={() => addColorOption('')} className="h-8">
+                      Add Color
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hardware & Description */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Battery</label>
+                  <label className="font-bold text-slate-700 block mb-1">Battery (mAh)</label>
                   <Input
                     placeholder="4500 mAh"
                     value={form.battery}
@@ -454,9 +850,9 @@ export function CatalogPage() {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Display</label>
+                  <label className="font-bold text-slate-700 block mb-1">Display</label>
                   <Input
-                    placeholder='6.7" AMOLED 120Hz'
+                    placeholder='6.7" OLED 120Hz'
                     value={form.display}
                     onChange={(e) => setForm({ ...form, display: e.target.value })}
                   />
@@ -464,15 +860,18 @@ export function CatalogPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">Image URLs (comma separated)</label>
-                <Input
-                  placeholder="https://images.unsplash.com/..., https://..."
-                  value={form.images}
-                  onChange={(e) => setForm({ ...form, images: e.target.value })}
+                <label className="font-bold text-slate-700 block mb-1">Marketing &amp; Condition Description</label>
+                <textarea
+                  rows={2}
+                  placeholder="Key features, chipset, cameras, build..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="w-full border border-slate-300 rounded-md p-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              {/* Active Toggle */}
+              <div className="flex items-center gap-2 pt-1 bg-emerald-50/70 p-3 rounded-lg border border-emerald-100">
                 <input
                   type="checkbox"
                   id="isActive"
@@ -480,11 +879,12 @@ export function CatalogPage() {
                   onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                   className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
                 />
-                <label htmlFor="isActive" className="text-xs font-medium text-slate-700">
-                  Published &amp; Active for Lender Selection
+                <label htmlFor="isActive" className="text-xs font-semibold text-slate-800">
+                  Published &amp; Live for Lender Device Registration &amp; Customer Search
                 </label>
               </div>
 
+              {/* Form Footer */}
               <div className="border-t pt-4 flex items-center justify-between">
                 <div>
                   {editingId && (
@@ -498,7 +898,7 @@ export function CatalogPage() {
                         if (m) handleDelete(m.id, `${m.brand} ${m.model}`);
                       }}
                     >
-                      Delete Model
+                      Delete
                     </Button>
                   )}
                 </div>
@@ -506,8 +906,8 @@ export function CatalogPage() {
                   <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" size="sm" disabled={submitting}>
-                    {submitting ? 'Saving...' : editingId ? 'Update Model' : 'Create Model'}
+                  <Button type="submit" size="sm" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 font-bold">
+                    {submitting ? 'Saving...' : editingId ? 'Update Smartphone' : 'Publish Smartphone'}
                   </Button>
                 </div>
               </div>

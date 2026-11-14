@@ -9,8 +9,16 @@ data class PhoneModelDto(
     val brand: String,
     val model: String,
     val display_name: String? = null,
-    val specs: Map<String, String>? = null,
+    val category: String? = null,
+    val basePricePerDay: Double? = null,
+    val baseMonthlyRent: Double? = null,
+    val securityDeposit: Double? = null,
     val image_url: String? = null,
+    val imageUrl: String? = null,
+    val images: List<String>? = null,
+    val ramOptions: List<String>? = null,
+    val storageOptions: List<String>? = null,
+    val colorOptions: List<String>? = null,
     val launch_year: Int? = null
 )
 

@@ -3,18 +3,18 @@
  */
 const { pool } = require('../config/db');
 
-async function searchPhones({ q, brand, limit = 20, offset = 0 }) {
-  let query = `SELECT * FROM phone_models WHERE is_active = TRUE`;
+async function searchPhones({ q, brand, limit = 50, offset = 0 }) {
+  let query = `SELECT * FROM phone_models`;
   const params = [];
   let idx = 1;
 
   if (q) {
-    query += ` AND (brand ILIKE $${idx} OR model ILIKE $${idx})`;
+    query += ` WHERE (brand ILIKE $${idx} OR model ILIKE $${idx})`;
     params.push(`%${q}%`);
     idx++;
   }
   if (brand) {
-    query += ` AND brand ILIKE $${idx}`;
+    query += `${q ? ' AND' : ' WHERE'} brand ILIKE $${idx}`;
     params.push(`%${brand}%`);
     idx++;
   }
@@ -23,12 +23,44 @@ async function searchPhones({ q, brand, limit = 20, offset = 0 }) {
   params.push(limit, offset);
 
   const { rows } = await pool.query(query, params);
-  return rows;
+  return (rows || []).map((p) => {
+    let s = p.specs;
+    if (typeof s === 'string') {
+      try { s = JSON.parse(s); } catch (e) {}
+    }
+    const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+    return {
+      ...p,
+      imageUrl: img,
+      image_url: img,
+      ramOptions: p.ramOptions || s?.ramOptions || ['8 GB'],
+      storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
+      colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
+      baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 100) * 30),
+      securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 100) * 60)
+    };
+  });
 }
 
 async function getPhoneById(id) {
   const { rows } = await pool.query('SELECT * FROM phone_models WHERE id = $1', [id]);
-  return rows[0];
+  const p = rows[0];
+  if (!p) return null;
+  let s = p.specs;
+  if (typeof s === 'string') {
+    try { s = JSON.parse(s); } catch (e) {}
+  }
+  const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+  return {
+    ...p,
+    imageUrl: img,
+    image_url: img,
+    ramOptions: p.ramOptions || s?.ramOptions || ['8 GB'],
+    storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
+    colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
+    baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 100) * 30),
+    securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 100) * 60)
+  };
 }
 
 async function seedCatalog(models = []) {

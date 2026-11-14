@@ -50,26 +50,85 @@ fun CreateListingScreen(
     viewModel: ListingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val catalogModels by viewModel.catalog.collectAsState()
 
     // Step state: 1 = Device Specs & Legal 5-Month Agreement, 2 = Physical Condition, Charger/Box & Invoice Upload
     var currentStep by remember { mutableIntStateOf(1) }
 
-    // Preset catalog phone models (NO photos shown - ONLY model names as requested)
-    val presetModels = listOf(
-        PresetPhoneModel("Apple", "iPhone 15 Pro", "256GB • Titanium (A2848)", "8 GB", "256 GB", "45000"),
-        PresetPhoneModel("Samsung", "Galaxy S25 Ultra", "512GB • Titanium Silverblue", "12 GB", "512 GB", "55000"),
-        PresetPhoneModel("Google", "Pixel 9 Pro", "256GB • Obsidian Black", "16 GB", "256 GB", "48000"),
-        PresetPhoneModel("OnePlus", "OnePlus 12", "512GB • Emerald Green", "16 GB", "512 GB", "42000"),
-        PresetPhoneModel("Xiaomi", "Xiaomi 14 Ultra", "512GB • Black Leather", "16 GB", "512 GB", "50000")
-    )
+    // Dynamic phone models loaded from backend API (with offline DemoCatalog fallback)
+    val availableModels = remember(catalogModels) {
+        if (catalogModels.isNotEmpty()) {
+            catalogModels
+        } else {
+            com.phonerental.app.data.local.DemoCatalog.devices.map { d ->
+                val s = com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(d.brand, d.model)
+                com.phonerental.app.data.remote.dto.PhoneModelDto(
+                    id = d.id,
+                    brand = d.brand,
+                    model = d.model,
+                    category = "Flagship",
+                    basePricePerDay = d.rent / 30.0,
+                    baseMonthlyRent = d.rent,
+                    securityDeposit = d.deposit,
+                    imageUrl = com.phonerental.app.data.local.DemoCatalog.getServerImageUrl(d.brand, d.model),
+                    images = listOf(com.phonerental.app.data.local.DemoCatalog.getServerImageUrl(d.brand, d.model)),
+                    ramOptions = s.ramOptions,
+                    storageOptions = s.storageOptions,
+                    colorOptions = s.colorOptions,
+                    launch_year = d.launchYear
+                )
+            }
+        }
+    }
 
     var isManual by remember { mutableStateOf(false) }
     var brand by remember { mutableStateOf("Apple") }
-    var model by remember { mutableStateOf("iPhone 15 Pro") }
-    var specs by remember { mutableStateOf("256GB • Titanium (A2848)") }
+    var model by remember { mutableStateOf("iPhone 16 Pro") }
+    var specs by remember { mutableStateOf("128 GB • Natural Titanium") }
     var ram by remember { mutableStateOf("8 GB") }
-    var storage by remember { mutableStateOf("256 GB") }
+    var storage by remember { mutableStateOf("128 GB") }
     var colorVariant by remember { mutableStateOf("Natural Titanium") }
+
+    // Selected phone model from dynamic catalog
+    val selectedPhone = remember(availableModels, brand, model) {
+        availableModels.find { it.brand.equals(brand, ignoreCase = true) && it.model.equals(model, ignoreCase = true) }
+            ?: availableModels.firstOrNull()
+    }
+
+    // Dynamic Questions for RAM, Storage, and Color configured in Admin Panel
+    val currentRamOptions = remember(selectedPhone, brand, model) {
+        selectedPhone?.ramOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+            ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).ramOptions
+    }
+
+    val currentStorageOptions = remember(selectedPhone, brand, model) {
+        selectedPhone?.storageOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+            ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).storageOptions
+    }
+
+    val currentColorOptions = remember(selectedPhone, brand, model) {
+        selectedPhone?.colorOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+            ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).colorOptions
+    }
+
+    LaunchedEffect(currentRamOptions) {
+        if (ram !in currentRamOptions) {
+            ram = currentRamOptions.firstOrNull() ?: "8 GB"
+        }
+    }
+    LaunchedEffect(currentStorageOptions) {
+        if (storage !in currentStorageOptions) {
+            storage = currentStorageOptions.firstOrNull() ?: "128 GB"
+            specs = "$storage • $colorVariant"
+        }
+    }
+    LaunchedEffect(currentColorOptions) {
+        if (colorVariant !in currentColorOptions) {
+            colorVariant = currentColorOptions.firstOrNull() ?: "Default Color"
+            specs = "$storage • $colorVariant"
+        }
+    }
+
     var batteryHealth by remember { mutableStateOf("98%") }
     var purchaseDate by remember { mutableStateOf("2024-08-15") }
     var purchasePrice by remember { mutableStateOf("45000") }
@@ -262,15 +321,18 @@ fun CreateListingScreen(
                             Text("Select Phone Model (Name Only Displayed):", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                             Spacer(modifier = Modifier.height(6.dp))
 
-                            // Model name text chips (NO PHOTO SHOWN)
+                            // Model name text chips dynamically loaded from catalog
+                            val displayModels = remember(availableModels) {
+                                availableModels.take(8)
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                presetModels.chunked(2).forEach { rowModels ->
+                                displayModels.chunked(2).forEach { rowModels ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        rowModels.forEach { preset ->
-                                            val isSelected = brand == preset.brand && model == preset.model
+                                        rowModels.forEach { p ->
+                                            val isSelected = brand.equals(p.brand, ignoreCase = true) && model.equals(p.model, ignoreCase = true)
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (isSelected) NavyBlue else LightBg,
@@ -278,25 +340,27 @@ fun CreateListingScreen(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .clickable {
-                                                        brand = preset.brand
-                                                        model = preset.model
-                                                        specs = preset.specs
-                                                        ram = preset.ram
-                                                        storage = preset.storage
-                                                        purchasePrice = preset.price
+                                                        brand = p.brand
+                                                        model = p.model
+                                                        val pRent = p.baseMonthlyRent ?: ((p.basePricePerDay ?: 100.0) * 30.0)
+                                                        purchasePrice = (pRent * 15.0).toInt().toString()
                                                     }
                                             ) {
                                                 Text(
-                                                    text = preset.model,
-                                                    fontSize = 12.sp,
+                                                    text = "${p.brand} ${p.model}",
+                                                    fontSize = 11.5.sp,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                     color = if (isSelected) SurfaceWhite else TextDark,
                                                     textAlign = TextAlign.Center,
+                                                    maxLines = 1,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(vertical = 10.dp)
+                                                        .padding(vertical = 10.dp, horizontal = 4.dp)
                                                 )
                                             }
+                                        }
+                                        if (rowModels.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -348,7 +412,7 @@ fun CreateListingScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("4 GB", "6 GB", "8 GB", "12 GB", "16 GB").forEach { rVal ->
+                            currentRamOptions.forEach { rVal ->
                                 val isSelected = ram == rVal
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -379,7 +443,7 @@ fun CreateListingScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("128 GB", "256 GB", "512 GB", "1 TB").forEach { sVal ->
+                            currentStorageOptions.forEach { sVal ->
                                 val isSelected = storage == sVal
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -406,14 +470,10 @@ fun CreateListingScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Color Variant Question (Official Color Chips)
+                        // Color Variant Question (Official Color Chips from Admin Config)
                         Text("3. Select Color Variant", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                         Spacer(modifier = Modifier.height(4.dp))
-                        val colors = listOf(
-                            "Navy Blue", "Titanium Gray", "Midnight Black", "Natural Titanium",
-                            "Desert Titanium", "Ultramarine", "Silver Shadow", "Sparkling Green", "Emerald Green"
-                        )
-                        colors.chunked(3).forEach { rowColors ->
+                        currentColorOptions.chunked(3).forEach { rowColors ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
