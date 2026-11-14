@@ -125,7 +125,19 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                             }
                             else -> {
                                 val navController = rememberNavController()
-                                AppNavHost(navController = navController)
+                                val connectivityObserver = remember { com.phonerental.app.util.NetworkConnectivityObserver(this@MainActivity) }
+                                val networkState by connectivityObserver.observe().collectAsState(initial = com.phonerental.app.util.NetworkConnectivityState.CONNECTED)
+
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    AppNavHost(navController = navController)
+
+                                    com.phonerental.app.ui.components.NetworkConnectivityBanner(
+                                        state = networkState,
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .statusBarsPadding()
+                                    )
+                                }
                                 if (showRootWarning) {
                                     AlertDialog(
                                         onDismissRequest = { showRootWarning = false },

@@ -735,3 +735,309 @@ fun SessionExpiredDialog(
     }
 }
 
+/**
+ * 10. REAL-TIME NETWORK CONNECTIVITY BANNER
+ * Seamlessly informs user of connection transitions and handles automatic recovery.
+ */
+@Composable
+fun NetworkConnectivityBanner(
+    state: com.phonerental.app.util.NetworkConnectivityState,
+    onRetry: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    var showConnectedToast by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state) {
+        if (state == com.phonerental.app.util.NetworkConnectivityState.CONNECTED) {
+            showConnectedToast = true
+            onRefresh()
+            kotlinx.coroutines.delay(3500)
+            showConnectedToast = false
+        }
+    }
+
+    val visible = state != com.phonerental.app.util.NetworkConnectivityState.CONNECTED || showConnectedToast
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        val (bgColor, borderColor, textColor, icon, label) = when (state) {
+            com.phonerental.app.util.NetworkConnectivityState.CONNECTED -> Quintuple(
+                SuccessBadgeBg, Color(0xFF86EFAC), DarkGreenText, Icons.Default.CheckCircle, "Connected: Back Online • Data Refreshed"
+            )
+            com.phonerental.app.util.NetworkConnectivityState.DISCONNECTED -> Quintuple(
+                Danger.copy(alpha = 0.08f), Danger.copy(alpha = 0.35f), Danger, Icons.Outlined.WifiOff, "Disconnected: No internet connection"
+            )
+            com.phonerental.app.util.NetworkConnectivityState.CONNECTING -> Quintuple(
+                SoftBluePill, Color(0xFF93C5FD), BrandBlue, Icons.Outlined.Wifi, "Connecting to network..."
+            )
+            com.phonerental.app.util.NetworkConnectivityState.RECONNECTING -> Quintuple(
+                Color(0xFFFFFBEB), Color(0xFFFDE68A), Color(0xFF92400E), Icons.Default.Refresh, "Reconnecting to server..."
+            )
+            com.phonerental.app.util.NetworkConnectivityState.SLOW_INTERNET -> Quintuple(
+                Color(0xFFFFFBEB), Color(0xFFFCD34D), Color(0xFFB45309), Icons.Outlined.NetworkCheck, "Slow Internet: Loading may take longer"
+            )
+            com.phonerental.app.util.NetworkConnectivityState.NO_INTERNET_ACCESS -> Quintuple(
+                Color(0xFFFFF7ED), Color(0xFFFDBA74), Color(0xFFC2410C), Icons.Outlined.SignalWifiConnectedNoInternet4, "Wi-Fi Connected without Internet Access"
+            )
+            com.phonerental.app.util.NetworkConnectivityState.NETWORK_ERROR -> Quintuple(
+                Danger.copy(alpha = 0.08f), Danger.copy(alpha = 0.35f), Danger, Icons.Outlined.ErrorOutline, "Network Error: Request failed. Tap to retry."
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = bgColor,
+            border = BorderStroke(1.dp, borderColor),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .clickable {
+                    if (state != com.phonerental.app.util.NetworkConnectivityState.CONNECTED) onRetry()
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = textColor)
+                }
+
+                if (state != com.phonerental.app.util.NetworkConnectivityState.CONNECTED &&
+                    state != com.phonerental.app.util.NetworkConnectivityState.CONNECTING) {
+                    Text(
+                        text = "Retry",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textColor,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(textColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class Quintuple<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
+
+/**
+ * 11. AUTHENTICATION LIFECYCLE STATES
+ * Comprehensive state handling for User Identity, Login, OTP, and Account Security.
+ */
+enum class AppAuthState {
+    LOGGED_IN,                     // User logged in
+    LOGGED_OUT,                    // User logged out
+    SESSION_EXPIRED,               // Token expired (401)
+    LOGIN_LOADING,                 // Submitting credentials
+    LOGIN_FAILED,                  // Invalid email/password
+    OTP_SENT,                      // OTP dispatched with countdown
+    OTP_VERIFICATION_PENDING,      // User entering 6-digit OTP
+    OTP_VERIFICATION_FAILED,       // Wrong OTP / expired
+    ACCOUNT_BLOCKED,               // Suspended / blocked account
+    ACCOUNT_VERIFICATION_PENDING   // Email/Phone verification pending
+}
+
+/**
+ * ACCOUNT BLOCKED / SUSPENDED STATE CARD
+ */
+@Composable
+fun AccountBlockedCard(
+    reason: String = "Escrow safety policy violation or unresolved device inspection dispute.",
+    onContactSupport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Danger.copy(alpha = 0.08f),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, Danger.copy(alpha = 0.35f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Danger.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Block, contentDescription = null, tint = Danger, modifier = Modifier.size(22.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text("Account Blocked", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Danger)
+                    Text("Access restricted by Platform Admin", fontSize = 11.sp, color = TextMuted)
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Reason: $reason",
+                fontSize = 11.5.sp,
+                color = TextDark,
+                lineHeight = 15.sp
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onContactSupport,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = SurfaceWhite),
+                modifier = Modifier.fillMaxWidth().height(40.dp)
+            ) {
+                Icon(Icons.Outlined.SupportAgent, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Appeal / Contact Admin Support", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * ACCOUNT VERIFICATION PENDING STATE CARD
+ */
+@Composable
+fun AccountVerificationPendingCard(
+    emailOrPhone: String,
+    onResendVerification: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFFEFF6FF),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Surface(
+                    shape = CircleShape,
+                    color = SoftBluePill,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.MarkEmailUnread, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text("Verification Pending", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    Text("Verification link sent to $emailOrPhone", fontSize = 11.sp, color = TextMuted)
+                }
+            }
+            TextButton(onClick = onResendVerification) {
+                Text("Resend", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+            }
+        }
+    }
+}
+
+/**
+ * OTP LIFECYCLE STATE BANNER (Sent, Pending, Failed)
+ */
+@Composable
+fun OtpStateBanner(
+    state: AppAuthState,
+    phone: String,
+    remainingSeconds: Int,
+    errorMessage: String? = null,
+    onResendOtp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    when (state) {
+        AppAuthState.OTP_SENT, AppAuthState.OTP_VERIFICATION_PENDING -> {
+            Surface(
+                color = SuccessBadgeBg,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("OTP Dispatched to +91 $phone", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                            Text("Enter 6-digit code to log in securely", fontSize = 10.5.sp, color = DarkGreenText.copy(alpha = 0.8f))
+                        }
+                    }
+
+                    if (remainingSeconds > 0) {
+                        Text(
+                            text = "${remainingSeconds}s",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkGreenText
+                        )
+                    } else {
+                        Text(
+                            text = "Resend OTP",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandBlue,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(SoftBluePill)
+                                .clickable { onResendOtp() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        AppAuthState.OTP_VERIFICATION_FAILED -> {
+            Surface(
+                color = Danger.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Danger.copy(alpha = 0.3f)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Danger, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("Invalid or Expired OTP", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Danger)
+                            Text(errorMessage ?: "The code you entered does not match. Please try again.", fontSize = 10.5.sp, color = Danger.copy(alpha = 0.85f))
+                        }
+                    }
+                    Text(
+                        text = "Resend",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Danger,
+                        modifier = Modifier
+                            .clickable { onResendOtp() }
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+
+        else -> {}
+    }
+}
+

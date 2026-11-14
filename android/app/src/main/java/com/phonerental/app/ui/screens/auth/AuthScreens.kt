@@ -255,19 +255,31 @@ fun LoginScreen(
 
                 state.error?.let { err ->
                     Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Danger.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            err,
-                            fontSize = 12.sp,
-                            color = Danger,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(12.dp)
+                    if (err.contains("blocked", ignoreCase = true) || err.contains("suspended", ignoreCase = true)) {
+                        AccountBlockedCard(
+                            reason = err,
+                            onContactSupport = { /* contact support */ }
                         )
+                    } else if (err.contains("verification", ignoreCase = true) || err.contains("verify", ignoreCase = true)) {
+                        AccountVerificationPendingCard(
+                            emailOrPhone = email.ifBlank { "your email" },
+                            onResendVerification = { viewModel.login(email, password) }
+                        )
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Danger.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                err,
+                                fontSize = 12.sp,
+                                color = Danger,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 }
 
@@ -316,6 +328,15 @@ fun LoginScreen(
                         enabled = phoneInput.length == 10
                     )
                 } else {
+                    OtpStateBanner(
+                        state = if (state.error != null) AppAuthState.OTP_VERIFICATION_FAILED else AppAuthState.OTP_SENT,
+                        phone = state.otpPhone.ifBlank { phoneInput },
+                        remainingSeconds = 0,
+                        errorMessage = state.error,
+                        onResendOtp = { viewModel.sendOtp(phoneInput) }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = SurfaceWhite,
