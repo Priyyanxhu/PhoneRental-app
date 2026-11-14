@@ -65,8 +65,13 @@ app.use(express.json({
 app.use('/uploads', express.static(upload.uploadDir));
 
 // Modern React Web Admin Portal
-const adminDistPath = path.join(__dirname, '..', '..', 'admin-web', 'dist');
-if (fs.existsSync(adminDistPath)) {
+const possibleAdminPaths = [
+  path.join(__dirname, '..', '..', 'admin-web', 'dist'),
+  path.join(__dirname, '..', 'admin-dist'),
+  path.join(__dirname, '..', 'public', 'admin-dist')
+];
+const adminDistPath = possibleAdminPaths.find(p => fs.existsSync(p));
+if (adminDistPath) {
   app.use('/admin', express.static(adminDistPath));
   app.get(['/admin', '/admin/*'], (req, res, next) => {
     if (req.path.startsWith('/api')) return next();

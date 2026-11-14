@@ -396,7 +396,7 @@ fun ContractDetailScreen(
 
                     OutlinedButton(
                         onClick = {
-                            val awb = contract?.id?.takeLast(8)?.let { "DEL$it" } ?: "DEL9876543210"
+                            val awb = contract?.id?.takeLast(8)?.let { "SRK$it" } ?: "SRK9876543210"
                             onNavigate(Routes.deliveryTracking(waybill = awb, model = phoneModel))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -407,7 +407,7 @@ fun ContractDetailScreen(
                     ) {
                         Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Track Doorstep Delivery (Delhivery)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Track Doorstep Delivery (Shiprocket)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
