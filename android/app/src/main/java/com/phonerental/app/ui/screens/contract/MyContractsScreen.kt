@@ -91,38 +91,13 @@ fun MyContractsScreen(
             when {
                 state.loading && state.contracts.isEmpty() -> LoadingBox()
                 state.contracts.isEmpty() -> {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = SurfaceWhite,
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(
-                                Icons.Outlined.Description,
-                                contentDescription = null,
-                                tint = TextMuted,
-                                modifier = Modifier.size(40.dp)
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                "No Active Contracts",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextDark
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                "When you rent a phone or place your smartphone on lease, active 5-month agreements will appear here.",
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
+                    EmptyStateView(
+                        title = "No Active Rental Contracts",
+                        subtitle = "When you rent a phone or place your smartphone on lease, active 5-month agreements will appear here.",
+                        icon = Icons.Outlined.Description,
+                        actionButtonText = "Browse Flagships",
+                        onActionClick = onBack
+                    )
                 }
                 else -> {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

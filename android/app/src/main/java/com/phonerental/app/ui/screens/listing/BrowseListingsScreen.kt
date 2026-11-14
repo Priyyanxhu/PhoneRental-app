@@ -349,6 +349,13 @@ fun BrowseListingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                OfflineTopBarPill(
+                    visible = state.error != null,
+                    onRetryClick = { viewModel.loadListings() }
+                )
+            }
+
             // 1. Structured Search & Filter Bar (Matching Stitch UI)
             item {
                 OutlinedTextField(
@@ -512,39 +519,16 @@ fun BrowseListingsScreen(
 
                 if (displayDevices.isEmpty()) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = SurfaceWhite,
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    Icons.Outlined.SearchOff,
-                                    contentDescription = null,
-                                    tint = Color(0xFF94A3B8),
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    "No phones found",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    "No smartphones match \"$searchQuery\". Try checking the spelling or search by brand.",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF64748B),
-                                    textAlign = TextAlign.Center
-                                )
+                        EmptyStateView(
+                            title = "No Smartphones Found",
+                            subtitle = "No phones match \"$searchQuery\". Try checking the spelling or switch brand categories.",
+                            icon = Icons.Outlined.SearchOff,
+                            actionButtonText = "Reset Search Filters",
+                            onActionClick = {
+                                searchQuery = ""
+                                selectedCategory = "All Devices"
                             }
-                        }
+                        )
                     }
                 } else {
                     items(displayDevices) { device ->

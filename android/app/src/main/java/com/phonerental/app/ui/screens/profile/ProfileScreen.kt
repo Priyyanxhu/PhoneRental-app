@@ -176,6 +176,21 @@ fun ProfileScreen(
                 )
             }
 
+            // 4.5. KYC Identity & Verification Status Card
+            item {
+                val kycEnum = when (profileData.kycStatus.lowercase()) {
+                    "verified" -> KycState.VERIFIED
+                    "rejected" -> KycState.REJECTED
+                    else -> KycState.PENDING
+                }
+                KycStatusCard(
+                    state = kycEnum,
+                    documentNo = "AADHAAR-8921-8492-1092",
+                    rejectionReason = "Aadhaar photo was blurry. Please re-upload clear photos.",
+                    onUploadClick = { showEditProfileDialog = true }
+                )
+            }
+
             // 5. Institutional Trust & Credentials
             item {
                 TrustCredentialsCard()

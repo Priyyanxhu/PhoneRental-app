@@ -1,0 +1,577 @@
+package com.phonerental.app.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.phonerental.app.ui.theme.*
+
+/**
+ * 1. FLOATING OFFLINE BANNER PILL
+ * Appears at the top of Browse or Detail screens when device loses connectivity
+ * but continues serving offline cached phones.
+ */
+@Composable
+fun OfflineTopBarPill(
+    visible: Boolean,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFFFEF3C7),
+            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+            shadowElevation = 4.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .clickable { onRetryClick() }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFD97706))
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Offline Mode: Showing cached catalog. Tap to retry.",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF92400E)
+                    )
+                }
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = "Retry",
+                    tint = Color(0xFF92400E),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 2. SERVER UNDER MAINTENANCE / SERVER DOWN STATE
+ * Displayed when the backend responds with HTTP 500, 502, 503, or database connection timeout.
+ */
+@Composable
+fun ServerDownState(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = Color(0xFFEEF2F6),
+            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+            modifier = Modifier.size(80.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Outlined.CloudOff,
+                    contentDescription = null,
+                    tint = Color(0xFF475569),
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = "Server Under Maintenance",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Our servers are currently undergoing rapid maintenance or security sync. Your escrow funds and active leases remain 100% safe.",
+            fontSize = 12.5.sp,
+            color = TextMuted,
+            textAlign = TextAlign.Center,
+            lineHeight = 17.sp
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = NavyBlue,
+                contentColor = SurfaceWhite
+            ),
+            modifier = Modifier.height(44.dp)
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Retry Connection", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * 3. KYC VERIFICATION STATUS CARD (3 SUB-STATES)
+ * Indispensable for phone rental security:
+ * - Pending Review
+ * - Verified / Approved
+ * - Rejected / Resubmit
+ */
+enum class KycState {
+    PENDING,
+    VERIFIED,
+    REJECTED
+}
+
+@Composable
+fun KycStatusCard(
+    state: KycState,
+    documentNo: String? = null,
+    rejectionReason: String? = null,
+    onUploadClick: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    when (state) {
+        KycState.PENDING -> {
+            Surface(
+                color = Color(0xFFFFFBEB),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFFEF3C7),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.HourglassTop, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("KYC Verification in Progress", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFDE68A)) {
+                                Text("15-30 Mins", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF78350F), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            "Our automated OCR agent is reviewing your Aadhaar & Selfie. You'll receive a push notification as soon as verification completes.",
+                            fontSize = 11.sp,
+                            color = Color(0xFFB45309),
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        KycState.VERIFIED -> {
+            Surface(
+                color = SuccessBadgeBg,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFDCFCE7),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("Govt. KYC Verified (Tier-1 Escrow)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                            Text(
+                                if (!documentNo.isNullOrBlank()) "Doc ID: $documentNo • Ready to Rent & List Flagships" else "Aadhaar & Face OCR Verified • Unlimited Lending Limit",
+                                fontSize = 11.sp,
+                                color = DarkGreenText.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFDCFCE7)) {
+                        Text("Active", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                    }
+                }
+            }
+        }
+
+        KycState.REJECTED -> {
+            Surface(
+                color = Danger.copy(alpha = 0.05f),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Danger.copy(alpha = 0.3f)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Danger.copy(alpha = 0.12f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Danger, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("KYC Verification Declined", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Danger)
+                            Text(
+                                rejectionReason ?: "Uploaded photo was blurry or address did not match.",
+                                fontSize = 11.sp,
+                                color = TextMuted
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = onUploadClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Re-upload Clear Photo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 4. APP UPDATE REQUIRED DIALOG / SCREEN (PLAY STORE REQUIREMENT)
+ * Essential when a breaking contract API update or security patch is published to Play Store.
+ */
+@Composable
+fun AppUpdateRequiredDialog(
+    currentVersion: String = "1.0.0",
+    newVersion: String = "1.1.0",
+    isForceUpdate: Boolean = true,
+    onUpdateClick: () -> Unit,
+    onDismiss: () -> Unit = {}
+) {
+    Dialog(onDismissRequest = { if (!isForceUpdate) onDismiss() }) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = SurfaceWhite,
+            border = BorderStroke(1.dp, BorderLight),
+            shadowElevation = 16.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = SoftBluePill,
+                    modifier = Modifier.size(64.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.SystemUpdate,
+                            contentDescription = null,
+                            tint = BrandBlue,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = "New Update Available!",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "A new version of PhoneRent (v$newVersion) is live on Google Play with enhanced escrow security and Shiprocket doorstep tracking.",
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = onUpdateClick,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                ) {
+                    Icon(Icons.Outlined.Shop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Update on Google Play Store", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+
+                if (!isForceUpdate) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = onDismiss) {
+                        Text("Later", fontSize = 12.sp, color = TextMuted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 5. LOCATION PERMISSION REQUIRED STATE
+ * Prompted for nearby smartphone discovery within 5 km and Shiprocket delivery address pairing.
+ */
+@Composable
+fun LocationPermissionCard(
+    onEnableLocationClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Surface(
+                    shape = CircleShape,
+                    color = SoftBluePill,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text("Find Devices Near You", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text("Enable GPS for 1-day doorstep delivery & lender proximity", fontSize = 11.sp, color = TextMuted)
+                }
+            }
+            Button(
+                onClick = onEnableLocationClick,
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.height(32.dp)
+            ) {
+                Text("Enable", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * 6. RENTAL LOCK-IN LEASE OVERDUE & GRACE PERIOD CARD
+ * Shown when month rent is due, in grace period, or defaulted.
+ */
+enum class LeaseTenureState {
+    ON_TRACK,
+    DUE_IN_GRACE,
+    DEFAULTED,
+    BUYOUT_READY
+}
+
+@Composable
+fun LeaseStatusCard(
+    state: LeaseTenureState,
+    daysRemainingInGrace: Int = 3,
+    buyoutPrice: Int = 37600,
+    onPayNowClick: () -> Unit = {},
+    onBuyoutClick: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    when (state) {
+        LeaseTenureState.ON_TRACK -> {
+            Surface(
+                color = SuccessBadgeBg,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Shield, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        "5-Month Tenure Active • Escrow Guarded & Insurance Protected",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkGreenText
+                    )
+                }
+            }
+        }
+
+        LeaseTenureState.DUE_IN_GRACE -> {
+            Surface(
+                color = Color(0xFFFFFBEB),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("Rent Due • Grace Period Active", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                            Text("$daysRemainingInGrace days remaining before ₹50/day late penalty.", fontSize = 10.5.sp, color = Color(0xFFB45309))
+                        }
+                    }
+                    Button(
+                        onClick = onPayNowClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706), contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(32.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Pay Rent", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        LeaseTenureState.DEFAULTED -> {
+            Surface(
+                color = Danger.copy(alpha = 0.06f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Danger.copy(alpha = 0.3f)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Error, contentDescription = null, tint = Danger, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("Payment Overdue • IMEI Block Notice", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Danger)
+                            Text("Device remote network lockout scheduled. Clear dues immediately.", fontSize = 10.5.sp, color = TextDark)
+                        }
+                    }
+                    Button(
+                        onClick = onPayNowClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(32.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Clear Dues", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        LeaseTenureState.BUYOUT_READY -> {
+            Surface(
+                color = Color(0xFFF0FDF4),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+                modifier = modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Celebration, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("5-Month Lock-in Complete! 🎉", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                            Text("Buyout device permanently for ₹$buyoutPrice with 100% rent credit.", fontSize = 10.5.sp, color = TextMuted)
+                        }
+                    }
+                    Button(
+                        onClick = onBuyoutClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen, contentColor = SurfaceWhite),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(32.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Buyout", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
