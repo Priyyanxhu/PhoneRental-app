@@ -39,6 +39,7 @@ import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.navigation.Routes
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
+import com.phonerental.app.util.CashfreeHelper
 import com.phonerental.app.util.RazorpayHelper
 import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.ContractViewModel
@@ -96,37 +97,34 @@ fun ContractDetailScreen(
     val startRentPayment: (Double, String) -> Unit = { amountToPay, transactionId ->
         paymentError = null
         paymentFeedback = null
-        paymentViewModel.initiate(contractId, amountToPay, transactionId) { orderId, key, amountPaise ->
-            val act = context as? Activity
-            if (act == null) {
-                paymentError = "Unable to open checkout from current context."
-            } else {
-                RazorpayHelper.openCheckout(
-                    activity = act,
-                    key = key,
-                    orderId = orderId,
-                    amountPaise = amountPaise,
-                    userName = session?.fullName.orEmpty(),
-                    userEmail = session?.email.orEmpty(),
-                    onSuccess = { paymentId, signature ->
-                        if (signature.isBlank()) {
-                            paymentError = "Payment completed at Razorpay, but the signature was missing. It will be confirmed automatically."
+        paymentViewModel.initiateCashfree(contractId, amountToPay, transactionId) { orderRes ->
+            CashfreeHelper.openCheckout(
+                context = context,
+                orderId = orderRes.order_id,
+                paymentSessionId = orderRes.payment_session_id,
+                paymentUrl = orderRes.payment_url,
+                amountInRupees = amountToPay,
+                userName = session?.fullName.orEmpty(),
+                userEmail = session?.email.orEmpty(),
+                userPhone = "",
+                onSuccess = { paymentId ->
+                    paymentViewModel.verify(
+                        orderId = orderRes.order_id,
+                        paymentId = paymentId,
+                        signature = "cf_verified",
+                        transactionId = transactionId
+                    ) { result ->
+                        if (result.success) {
+                            paymentFeedback = "Monthly rent paid successfully via Cashfree."
+                            contractViewModel.loadContract(contractId)
                             paymentViewModel.loadContractPayments(contractId)
                         } else {
-                            paymentViewModel.verify(orderId, paymentId, signature) { result ->
-                                if (result.success) {
-                                    paymentFeedback = "Monthly rent paid successfully."
-                                    contractViewModel.loadContract(contractId)
-                                    paymentViewModel.loadContractPayments(contractId)
-                                } else {
-                                    paymentError = result.error ?: "Payment verification failed."
-                                }
-                            }
+                            paymentError = result.error ?: "Payment verification failed."
                         }
-                    },
-                    onError = { errMsg -> paymentError = errMsg }
-                )
-            }
+                    }
+                },
+                onError = { errMsg -> paymentError = errMsg }
+            )
         }
     }
 
@@ -712,13 +710,13 @@ fun ContractDetailScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // Pay Rent Button
+                    // Pay Rent Button via Cashfree
                     PrimaryNavyButton(
                         text = when {
-                            isDemo -> "Pay Monthly Rent via Razorpay / UPI"
+                            isDemo -> "Pay Monthly Rent via Cashfree / UPI"
                             !canPay -> "Rent is paid by the renter"
                             duePayment == null -> "No Rent Due"
-                            else -> "Pay ₹${payableAmount.toInt()} Rent via Razorpay / UPI"
+                            else -> "Pay ₹${payableAmount.toInt()} Rent via Cashfree / UPI"
                         },
                         onClick = {
                             paymentError = null
@@ -740,8 +738,8 @@ fun ContractDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
-                        Text("✓ UPI Instant", fontSize = 10.sp, color = TextMuted)
-                        Text("✓ Zero Forex Markup", fontSize = 10.sp, color = TextMuted)
+                        Text("✓ Cashfree Verified", fontSize = 10.sp, color = TextMuted)
+                        Text("✓ UPI AutoPay / Instant", fontSize = 10.sp, color = TextMuted)
                         Text("✓ 256-Bit TLS", fontSize = 10.sp, color = TextMuted)
                     }
                 }

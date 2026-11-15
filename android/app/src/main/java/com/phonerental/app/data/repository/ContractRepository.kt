@@ -105,10 +105,20 @@ class PaymentRepository @Inject constructor(private val api: ApiService) {
     suspend fun verify(
         orderId: String,
         paymentId: String,
-        signature: String
+        signature: String = "cf_verified",
+        transactionId: String? = null
     ): ApiResult<VerifyPaymentResponse> = withContext(Dispatchers.IO) {
         try {
-            val res = api.verifyPayment(VerifyPaymentRequest(orderId, paymentId, signature))
+            val req = VerifyPaymentRequest(
+                order_id = orderId,
+                payment_id = paymentId,
+                signature = signature,
+                transaction_id = transactionId,
+                razorpay_order_id = orderId,
+                razorpay_payment_id = paymentId,
+                razorpay_signature = signature
+            )
+            val res = api.verifyPayment(req)
             val body = res.body()
             if (res.isSuccessful && body != null && body.success) {
                 ApiResult.Success(body)

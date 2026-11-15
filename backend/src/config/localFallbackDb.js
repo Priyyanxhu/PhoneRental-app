@@ -1172,6 +1172,56 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [payout], rowCount: 1 };
   }
 
+  if (upper.startsWith('INSERT INTO TRANSACTIONS')) {
+    const newTx = {
+      id: uuidv4(),
+      contract_id: params[0] || null,
+      renter_id: params[1] || null,
+      lender_id: params[2] || null,
+      amount: Number(params[3] || 0),
+      due_date: new Date().toISOString().slice(0, 10),
+      status: params[4] || 'pending',
+      gateway: params[5] || 'cashfree',
+      gateway_order_id: params[6] || null,
+      idempotency_key: params[7] || null,
+      created_at: new Date().toISOString(),
+    };
+    store.transactions = store.transactions || store.payments || [];
+    store.transactions.push(newTx);
+    saveStore(store);
+    return { rows: [newTx], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE TRANSACTIONS')) {
+    store.transactions = store.transactions || store.payments || [];
+    if (upper.includes("SET STATUS = 'PAID'") || upper.includes('SET STATUS = $1')) {
+      const tx = store.transactions.find((t) =>
+        params.includes(t.id) ||
+        (t.gateway_order_id && params.includes(t.gateway_order_id)) ||
+        (t.contract_id && params.includes(t.contract_id))
+      ) || store.transactions[0];
+      if (tx) {
+        tx.status = 'paid';
+        tx.paid_at = new Date().toISOString();
+        if (params[0]) tx.gateway_payment_id = params[0];
+        saveStore(store);
+        return { rows: [tx], rowCount: 1 };
+      }
+    }
+    return { rows: [], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE CONTRACTS SET TOTAL_PAID')) {
+    const [amt, contractId] = params;
+    const c = (store.contracts || []).find((x) => x.id === contractId);
+    if (c) {
+      c.total_paid = (Number(c.total_paid) || 0) + Number(amt || 0);
+      saveStore(store);
+      return { rows: [c], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
   if (upper.startsWith('DELETE FROM USERS WHERE ID = $1')) {
     const userId = params[0];
     const before = store.users.length;

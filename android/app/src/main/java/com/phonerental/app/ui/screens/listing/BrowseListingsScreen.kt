@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -438,7 +439,139 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 2. RENTAL CATEGORIES HEADER (Matching Stitch UI)
+            // 2. LENDER PROMOTIONAL HERO BANNER (Matching Reference Screen)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFF07241E),
+                                        Color(0xFF063B31),
+                                        Color(0xFF092921)
+                                    )
+                                )
+                            )
+                            .padding(20.dp)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            // Top Row: Bolt Icon on Left, 100% SAFE Badge on Right
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF133E35)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Bolt,
+                                        contentDescription = null,
+                                        tint = Color(0xFF34D399),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color(0xFF133E35).copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
+                                    modifier = Modifier.padding(start = 8.dp)
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Payments,
+                                            contentDescription = null,
+                                            tint = Color(0xFF34D399),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "100% SAFE",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White,
+                                            letterSpacing = 0.5.sp
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            // Heading
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    text = "Earn up to ",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "₹4,000",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF34D399)
+                                )
+                                Text(
+                                    text = "/mo",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            Text(
+                                text = "renting your idle devices",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Guaranteed payouts backed by secure escrow custody & full damage protection.",
+                                fontSize = 12.sp,
+                                color = Color(0xFFCBD5E1),
+                                lineHeight = 16.sp,
+                                maxLines = 2
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Button(
+                                onClick = onCreateListing,
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = "List Device Now →",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. RENTAL CATEGORIES HEADER (Matching Reference Screen)
             item {
                 Text(
                     text = "Rental Categories",
@@ -449,7 +582,7 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 3. 2x2 RENTAL CATEGORIES GRID (Phone, Tablet, Laptop, Delivery Tracking)
+            // 4. 2x2 RENTAL CATEGORIES GRID (Phone, Tablet, Laptop, Delivery Tracking)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(
@@ -459,7 +592,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(138.dp),
+                                .height(165.dp),
                             title = "Phone",
                             imageRes = R.drawable.category_phone,
                             iconFallback = Icons.Outlined.Smartphone,
@@ -468,7 +601,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(138.dp),
+                                .height(165.dp),
                             title = "Tablet",
                             imageRes = R.drawable.category_tablet,
                             iconFallback = Icons.Outlined.TabletMac,
@@ -482,7 +615,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(138.dp),
+                                .height(165.dp),
                             title = "Laptop",
                             imageRes = R.drawable.category_laptop,
                             iconFallback = Icons.Outlined.LaptopMac,
@@ -491,7 +624,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(138.dp),
+                                .height(165.dp),
                             title = "Delivery Tracking",
                             imageRes = R.drawable.category_delivery,
                             iconFallback = Icons.Outlined.LocalShipping,
@@ -745,7 +878,7 @@ fun BrowseListingsScreen(
 }
 
 
-    // STITCH 2x2 RENTAL CATEGORY CARD COMPONENT
+    // 2x2 RENTAL CATEGORY CARD COMPONENT (Matching Reference Screen Exactly)
     @Composable
     fun RentalCategoryCard(
         title: String,
@@ -760,20 +893,25 @@ fun BrowseListingsScreen(
             modifier = modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             color = SurfaceWhite,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             shadowElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier.padding(14.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                // Top Image / Icon Container (Matching Stitch UI)
+                // Top Image Container matching reference image
                 Box(
                     modifier = Modifier
-                        .size(76.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFF8FAFC)),
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFFF1F5F9)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (imageRes != null) {
@@ -782,7 +920,7 @@ fun BrowseListingsScreen(
                             contentDescription = title,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp)),
+                                .clip(RoundedCornerShape(16.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else if (!imageUrl.isNullOrBlank()) {
@@ -794,7 +932,7 @@ fun BrowseListingsScreen(
                             contentDescription = title,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp)),
+                                .clip(RoundedCornerShape(16.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else {
@@ -802,34 +940,22 @@ fun BrowseListingsScreen(
                             iconFallback,
                             contentDescription = title,
                             tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(30.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A),
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = Color(0xFF64748B),
-                        lineHeight = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }

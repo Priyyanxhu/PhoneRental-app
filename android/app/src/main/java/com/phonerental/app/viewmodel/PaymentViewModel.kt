@@ -2,6 +2,7 @@ package com.phonerental.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.phonerental.app.data.remote.dto.OrderResponse
 import com.phonerental.app.data.remote.dto.PaymentDto
 import com.phonerental.app.data.remote.dto.VerifyPaymentResponse
 import com.phonerental.app.data.remote.dto.isRentPayable
@@ -22,6 +23,9 @@ data class PaymentUiState(
     val orderId: String? = null,
     val orderAmount: Long = 0,
     val razorpayKey: String? = null,
+    val paymentSessionId: String? = null,
+    val paymentUrl: String? = null,
+    val gateway: String? = "cashfree",
     val lastPaidTransactionId: String? = null
 )
 
@@ -65,6 +69,17 @@ class PaymentViewModel @Inject constructor(
         transactionId: String? = null,
         onReady: (orderId: String, key: String, amountPaise: Long) -> Unit
     ) {
+        initiateCashfree(contractId, amount, transactionId) { res ->
+            onReady(res.order_id, res.key.orEmpty(), res.amount)
+        }
+    }
+
+    fun initiateCashfree(
+        contractId: String,
+        amount: Double,
+        transactionId: String? = null,
+        onReady: (OrderResponse) -> Unit
+    ) {
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
             when (val r = paymentRepository.initiate(contractId, amount, transactionId)) {
@@ -73,9 +88,12 @@ class PaymentViewModel @Inject constructor(
                         loading = false,
                         orderId = r.data.order_id,
                         orderAmount = r.data.amount,
-                        razorpayKey = r.data.key
+                        razorpayKey = r.data.key,
+                        paymentSessionId = r.data.payment_session_id,
+                        paymentUrl = r.data.payment_url,
+                        gateway = r.data.gateway ?: "cashfree"
                     )
-                    onReady(r.data.order_id, r.data.key, r.data.amount)
+                    onReady(r.data)
                 }
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
             }
@@ -85,12 +103,13 @@ class PaymentViewModel @Inject constructor(
     fun verify(
         orderId: String,
         paymentId: String,
-        signature: String,
+        signature: String = "cf_verified",
+        transactionId: String? = null,
         onVerified: (VerifyPaymentResponse) -> Unit
     ) {
         _state.value = _state.value.copy(verifying = true, error = null)
         viewModelScope.launch {
-            when (val r = paymentRepository.verify(orderId, paymentId, signature)) {
+            when (val r = paymentRepository.verify(orderId, paymentId, signature, transactionId)) {
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         verifying = false,
@@ -110,9 +129,9 @@ class PaymentViewModel @Inject constructor(
         _state.value = _state.value.copy(error = null)
     }
 
-    private fun sortPayments(list: List<PaymentDto>): List<PaymentDto> {
-        val payable = list.filter { it.isRentPayable() }.sortedBy { it.due_date }
-        val settled = list.filterNot { it.isRentPayable() }.sortedByDescending { it.paid_at ?: it.due_date }
-        return payable + settled
-    }
+    private fun sortPayments(list: List<PaymentDto>): List<PaymentDto> =
+        list.sortedWith(
+            compareBy<PaymentDto> { if (it.isRentPayable()) 0 else 1 }
+                .thenByDescending { it.due_date }
+        )
 }

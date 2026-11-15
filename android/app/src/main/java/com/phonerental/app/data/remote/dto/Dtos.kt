@@ -119,16 +119,25 @@ data class InitiatePaymentRequest(
 data class OrderResponse(
     val order_id: String,
     val amount: Long,
-    val currency: String,
-    val key: String,
-    val transaction_id: String? = null
+    val currency: String = "INR",
+    val key: String? = null,
+    val transaction_id: String? = null,
+    val payment_session_id: String? = null,
+    val payment_url: String? = null,
+    val gateway: String? = "cashfree",
+    val app_id: String? = null,
+    val environment: String? = "sandbox"
 )
 
 @JsonClass(generateAdapter = true)
 data class VerifyPaymentRequest(
-    val razorpay_order_id: String,
-    val razorpay_payment_id: String,
-    val razorpay_signature: String
+    val order_id: String? = null,
+    val payment_id: String? = null,
+    val signature: String? = null,
+    val transaction_id: String? = null,
+    val razorpay_order_id: String? = null,
+    val razorpay_payment_id: String? = null,
+    val razorpay_signature: String? = null
 )
 
 @JsonClass(generateAdapter = true)

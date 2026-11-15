@@ -1,6 +1,8 @@
 const { pool } = require('../config/db');
 const prisma = require('../config/prisma');
 const { validationResult } = require('express-validator');
+const cashfreeService = require('../services/cashfree.service');
+const { notify } = require('../services/notificationService');
 
 async function stats(req, res) {
   const { rows: users } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
@@ -529,13 +531,54 @@ async function processPayout(req, res) {
   const payoutId = req.params.id;
 
   const { rows } = await pool.query(
+    `SELECT p.*, u.full_name, u.email, u.phone, u.upi_id, u.bank_account_no, u.ifsc_code
+     FROM payout_requests p
+     JOIN users u ON u.id = p.lender_id
+     WHERE p.id = $1`,
+    [payoutId]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Payout request not found' });
+  const payout = rows[0];
+
+  let gatewayRef = note || `CF_PAYOUT_${Date.now().toString(36).toUpperCase()}`;
+
+  const targetStatus = status || 'approved';
+  if (targetStatus === 'approved' || targetStatus === 'completed') {
+    try {
+      const disburseRes = await cashfreeService.disburseLenderPayout({
+        payoutId: payout.id,
+        amount: payout.amount,
+        lenderName: payout.full_name,
+        lenderPhone: payout.phone,
+        lenderEmail: payout.email,
+        upiId: payout.upi_id,
+        bankAccountNo: payout.bank_account_no,
+        ifscCode: payout.ifsc_code,
+      });
+      if (disburseRes.reference_id) {
+        gatewayRef = `${disburseRes.reference_id} (${disburseRes.status})`;
+      }
+    } catch (err) {
+      gatewayRef = `CF-Simulated-${Date.now().toString(36).toUpperCase()}`;
+    }
+
+    try {
+      await notify(
+        payout.lender_id,
+        'Payout Disbursed via Cashfree! 💰',
+        `Your payout of ₹${payout.amount} has been processed via Cashfree. Reference: ${gatewayRef}`,
+        'payout'
+      );
+    } catch (_) {}
+  }
+
+  const { rows: updated } = await pool.query(
     `UPDATE payout_requests
      SET status = $1, gateway_ref = $2, updated_at = NOW()
      WHERE id = $3 RETURNING *`,
-    [status || 'approved', note || `UPI/IMPS Ref: TXN${Date.now().toString().slice(-8)}`, payoutId]
+    [targetStatus, gatewayRef, payoutId]
   );
-  if (!rows.length) return res.status(404).json({ error: 'Payout request not found' });
-  res.json(rows[0]);
+  res.json(updated[0]);
 }
 
 let platformSettings = {

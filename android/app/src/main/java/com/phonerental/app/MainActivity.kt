@@ -1,6 +1,7 @@
 package com.phonerental.app
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,6 +29,7 @@ import com.phonerental.app.security.BiometricAuthHelper
 import com.phonerental.app.security.DeviceIntegrityChecker
 import com.phonerental.app.ui.navigation.AppNavHost
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.CashfreeHelper
 import com.phonerental.app.util.RazorpayHelper
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handlePaymentReturn(intent)
         enableEdgeToEdge()
         val integrityReport = DeviceIntegrityChecker.evaluate(this)
 
@@ -162,6 +165,24 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handlePaymentReturn(intent)
+    }
+
+    private fun handlePaymentReturn(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme == "phonerent" && uri.host == "payment-return") {
+            val status = uri.getQueryParameter("status")
+            val paymentId = uri.getQueryParameter("payment_id")
+            if (status.equals("FAILED", ignoreCase = true) || status.equals("CANCELLED", ignoreCase = true)) {
+                CashfreeHelper.dispatchError("Payment was cancelled or failed.")
+            } else {
+                CashfreeHelper.dispatchSuccess(paymentId)
             }
         }
     }

@@ -179,6 +179,9 @@ dependencies {
     // DataStore for session
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
+    // Cashfree Chrome Custom Tabs Checkout
+    implementation("androidx.browser:browser:1.8.0")
+
     // Razorpay payments
     implementation("com.razorpay:checkout:1.6.41")
 

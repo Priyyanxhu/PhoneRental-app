@@ -14,7 +14,7 @@ enum class LegalDocument(
         title = "Privacy Policy",
         urlPath = "/privacy",
         sections = listOf(
-            "Information Collected" to "We collect your name, email, phone number, device IMEI and box verification photos, rental contract records, and Razorpay payment status references.",
+            "Information Collected" to "We collect your name, email, phone number, device IMEI and box verification photos, rental contract records, and Cashfree payment status references.",
             "How Data Is Used" to "Data is used strictly to authenticate accounts, verify listed devices, execute escrow rental contracts, and send transactional alerts.",
             "Security & Storage" to "All release network traffic uses HTTPS, passwords are stored with salted bcrypt hashes, and Android backup extraction is disabled.",
             "Account Deletion" to "You can permanently delete your account inside Profile -> Delete Account Permanently or online via the Account Deletion Portal. Accounts with active contracts or held escrow must settle before deletion."
