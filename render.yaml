@@ -25,11 +25,9 @@ services:
     plan: free
     rootDir: admin-web
     buildCommand: npm install && npm run build
-    startCommand: npm start
+    startCommand: node server.js
     envVars:
       - key: VITE_API_URL
         value: https://phonerent-api.onrender.com
-      - key: NODE_ENV
-        value: production
 
 
