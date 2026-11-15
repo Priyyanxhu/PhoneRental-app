@@ -64,22 +64,56 @@ app.use(express.json({
 }));
 app.use('/uploads', express.static(upload.uploadDir));
 
-// Modern React Web Admin Portal
+// Modern React Web Admin Portal (Primary application)
 const possibleAdminPaths = [
-  path.join(__dirname, '..', '..', 'admin-web', 'dist'),
   path.join(__dirname, '..', 'admin-dist'),
+  path.join(__dirname, '..', '..', 'admin-web', 'dist'),
   path.join(__dirname, '..', 'public', 'admin-dist')
 ];
 const adminDistPath = possibleAdminPaths.find(p => fs.existsSync(p));
 if (adminDistPath) {
+  // Static assets for Web Admin Panel
   app.use('/admin', express.static(adminDistPath));
-  app.get(['/admin', '/admin/*'], (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
+  app.use('/assets', express.static(path.join(adminDistPath, 'assets')));
+  app.use('/admin/assets', express.static(path.join(adminDistPath, 'assets')));
+  app.use('/phones', express.static(path.join(adminDistPath, 'phones')));
+  app.use('/admin/phones', express.static(path.join(adminDistPath, 'phones')));
+  app.get(['/favicon.svg', '/admin/favicon.svg'], (req, res) => res.sendFile(path.join(adminDistPath, 'favicon.svg')));
+  app.get(['/icons.svg', '/admin/icons.svg'], (req, res) => res.sendFile(path.join(adminDistPath, 'icons.svg')));
+
+  const sendAdminIndex = (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(adminDistPath, 'index.html'));
-  });
+  };
+
+  // Primary Web Admin routes
+  app.get([
+    '/',
+    '/admin',
+    '/admin/*',
+    '/login',
+    '/dashboard',
+    '/catalog',
+    '/finance',
+    '/listings',
+    '/listings/*',
+    '/contracts',
+    '/contracts/*',
+    '/logistics',
+    '/disputes',
+    '/support',
+    '/users',
+    '/settings',
+    '/profile'
+  ], sendAdminIndex);
 } else {
   app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
 }
+
+// Optional customer landing route
+app.get(['/customer', '/landing', '/rephone'], (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -137,26 +171,28 @@ app.use('/api/support', supportRoutes);
 app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/admin/support', supportRoutes);
 
-// Fallback to PWA SPA for all non-API web routes
+// Fallback to Web Admin SPA for all non-API web routes
 app.get('*', (req, res, next) => {
   if (
     req.path.startsWith('/api') ||
     req.path.startsWith('/uploads') ||
     req.path.startsWith('/download') ||
     req.path.startsWith('/health') ||
-    req.path.startsWith('/admin') ||
     req.path === '/privacy' ||
     req.path === '/terms' ||
     req.path === '/delete-account'
   ) {
     return next();
   }
+  if (adminDistPath && fs.existsSync(path.join(adminDistPath, 'index.html'))) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(path.join(adminDistPath, 'index.html'));
+  }
   const indexPath = path.join(__dirname, '..', 'public', 'index.html');
   if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
-  } else {
-    next();
+    return res.sendFile(indexPath);
   }
+  next();
 });
 
 app.use((err, req, res, next) => {
