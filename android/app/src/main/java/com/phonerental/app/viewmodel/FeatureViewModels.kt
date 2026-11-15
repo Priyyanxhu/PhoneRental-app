@@ -7,6 +7,7 @@ import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.ChatRepository
 import com.phonerental.app.data.repository.SupportChatRepository
 import com.phonerental.app.data.repository.ContractActionsRepository
+import com.phonerental.app.data.repository.DeliveryRepository
 import com.phonerental.app.data.repository.FeedbackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -294,5 +295,64 @@ class SupportChatViewModel @Inject constructor(
 
     fun clearError() {
         _state.value = _state.value.copy(error = null)
+    }
+}
+
+data class DeliveryUiState(
+    val loading: Boolean = false,
+    val track: DeliveryTrackResponse? = null,
+    val error: String? = null,
+    val checking: Boolean = false,
+    val serviceability: ServiceabilityResponse? = null,
+    val serviceabilityError: String? = null
+)
+
+@HiltViewModel
+class DeliveryViewModel @Inject constructor(
+    private val repo: DeliveryRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(DeliveryUiState())
+    val state: StateFlow<DeliveryUiState> = _state
+
+    fun track(waybill: String) {
+        if (waybill.isBlank()) {
+            _state.value = DeliveryUiState(error = "No waybill has been issued for this shipment yet.")
+            return
+        }
+        _state.value = DeliveryUiState(loading = true)
+        viewModelScope.launch {
+            when (val r = repo.track(waybill)) {
+                is ApiResult.Success -> {
+                    val data = r.data
+                    _state.value = if (data.success) {
+                        DeliveryUiState(loading = false, track = data)
+                    } else {
+                        DeliveryUiState(loading = false, error = data.message ?: data.error ?: "Tracking unavailable right now.")
+                    }
+                }
+                is ApiResult.Error -> _state.value = DeliveryUiState(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun checkServiceability(pincode: String) {
+        _state.value = _state.value.copy(checking = true, serviceability = null, serviceabilityError = null)
+        viewModelScope.launch {
+            when (val r = repo.serviceability(pincode)) {
+                is ApiResult.Success -> {
+                    val data = r.data
+                    _state.value = if (data.success && data.isServiceable != null) {
+                        _state.value.copy(checking = false, serviceability = data)
+                    } else {
+                        _state.value.copy(
+                            checking = false,
+                            serviceabilityError = data.message ?: data.error ?: "Serviceability check unavailable."
+                        )
+                    }
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(checking = false, serviceabilityError = r.message)
+            }
+        }
     }
 }

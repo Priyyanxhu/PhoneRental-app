@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +47,7 @@ import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.PaymentViewModel
 import com.phonerental.app.viewmodel.ContractActionsViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContractDetailScreen(
     contractId: String,
@@ -63,35 +65,34 @@ fun ContractDetailScreen(
     val session by authViewModel.session.collectAsState()
 
     LaunchedEffect(contractId) {
-        if (!contractId.startsWith("contract-demo-")) {
-            contractViewModel.loadContract(contractId)
-            paymentViewModel.loadContractPayments(contractId)
-        }
+        contractViewModel.loadContract(contractId)
+        paymentViewModel.loadContractPayments(contractId)
     }
 
     LaunchedEffect(actionState.message) {
-        if (!actionState.message.isNullOrBlank() && !contractId.startsWith("contract-demo-")) {
+        if (!actionState.message.isNullOrBlank()) {
             contractViewModel.loadContract(contractId)
         }
     }
 
     val contract = state.contract
-    val activeContract = if (!contractId.startsWith("contract-demo-")) contract else null
-    val isDemo = activeContract == null
+    val activeContract = contract?.takeIf { it.id == contractId }
     var paymentFeedback by remember { mutableStateOf<String?>(null) }
     var paymentError by remember { mutableStateOf<String?>(null) }
     var showRecallDialog by remember { mutableStateOf(false) }
     var showSellDialog by remember { mutableStateOf(false) }
 
-    val phoneModel = activeContract?.let { "${it.brand ?: "Google"} ${it.model ?: "Pixel 8 Pro"}" } ?: "Google Pixel 8 Pro"
-    val monthlyRent = activeContract?.monthly_rent ?: 2450.0
-    val baseRent = activeContract?.let { it.monthly_rent / 0.70 } ?: 3500.0
+    val phoneModel = activeContract
+        ?.let { listOfNotNull(it.brand, it.model).joinToString(" ").trim().ifBlank { "Phone" } }
+        ?: "Phone"
+    val monthlyRent = activeContract?.monthly_rent ?: 0.0
+    val baseRent = activeContract?.let { it.monthly_rent / 0.70 } ?: 0.0
 
     val contractPayments = paymentState.contractPayments
     val duePayment = contractPayments.firstOrNull { it.isRentPayable() }
     val paidInstallments = contractPayments.count { it.status == "paid" }
     val isRenter = session?.userId != null && session?.userId == activeContract?.renter_id
-    val canPay = !isDemo && activeContract?.status == "active" && isRenter
+    val canPay = activeContract?.status == "active" && isRenter
     val payableAmount = duePayment?.let { it.amount + it.late_fee } ?: monthlyRent
 
     val startRentPayment: (Double, String) -> Unit = { amountToPay, transactionId ->
@@ -126,6 +127,57 @@ fun ContractDetailScreen(
                 onError = { errMsg -> paymentError = errMsg }
             )
         }
+    }
+
+    // Never render placeholder contract data: wait for the real lease to load.
+    if (activeContract == null) {
+        val stillLoading = state.loading || state.loadedContractId != contractId
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Lease Details", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextDark)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite)
+                )
+            },
+            containerColor = LightBg
+        ) { padding ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (stillLoading) {
+                    CircularProgressIndicator(color = NavyBlue, strokeWidth = 3.dp)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = TextMuted, modifier = Modifier.size(40.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text("Lease not available", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            state.error ?: "We couldn't load this lease. Check your connection and try again.",
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 16.sp
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = onBack,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite)
+                        ) {
+                            Text("Go Back", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        return
     }
 
     Scaffold(
@@ -339,8 +391,8 @@ fun ContractDetailScreen(
                         }
                         Switch(
                             checked = contract?.insurance_covered == true,
-                            onCheckedChange = { if (!isDemo) contractActionsViewModel.toggleInsurance(contractId, it) },
-                            enabled = !isDemo && !actionState.loading
+                            onCheckedChange = { contractActionsViewModel.toggleInsurance(contractId, it) },
+                            enabled = !actionState.loading
                         )
                     }
 
@@ -350,16 +402,16 @@ fun ContractDetailScreen(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
-                            onClick = { if (!isDemo) contractActionsViewModel.extend(contractId, 1) },
+                            onClick = { contractActionsViewModel.extend(contractId, 1) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo && !actionState.loading
+                            enabled = !actionState.loading
                         ) { Text("Extend +1 mo", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                         OutlinedButton(
-                            onClick = { if (!isDemo) contractActionsViewModel.earlyReturn(contractId) },
+                            onClick = { contractActionsViewModel.earlyReturn(contractId) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo && !actionState.loading
+                            enabled = !actionState.loading
                         ) { Text("Return early", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                     }
 
@@ -370,13 +422,13 @@ fun ContractDetailScreen(
                             onClick = { onNavigate(Routes.handoff(contractId, "checkout", contract?.handoff_token)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo
+                            enabled = true
                         ) { Text("Handover code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                         OutlinedButton(
                             onClick = { onNavigate(Routes.handoff(contractId, "checkin", contract?.handoff_token)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo
+                            enabled = true
                         ) { Text("Return device", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                     }
 
@@ -387,13 +439,13 @@ fun ContractDetailScreen(
                             onClick = { onNavigate(Routes.rateContract(contractId)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo
+                            enabled = true
                         ) { Text("Rate rental", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                         OutlinedButton(
                             onClick = { onNavigate(Routes.disputeContract(contractId)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            enabled = !isDemo
+                            enabled = true
                         ) { Text("Raise dispute", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                     }
 
@@ -401,7 +453,7 @@ fun ContractDetailScreen(
 
                     OutlinedButton(
                         onClick = {
-                            val awb = contract?.id?.takeLast(8)?.let { "SRK$it" } ?: "SRK9876543210"
+                            val awb = "SRK" + contractId.takeLast(8).uppercase()
                             onNavigate(Routes.deliveryTracking(waybill = awb, model = phoneModel))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -488,9 +540,12 @@ fun ContractDetailScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Post 5-Month Device Return / Recall Card for Lender
-            val lockInElapsed = state.eligibility?.lockInElapsed == true || isDemo
-            val remainingMonths = state.eligibility?.remainingMonths ?: 3
+            // Post Lock-in Device Return / Recall Card for Lender
+            val fallbackRemainingMonths = DateUtils
+                .monthsBetween(DateUtils.todayApi(), activeContract.lock_in_end_date)
+                .coerceAtLeast(0)
+            val lockInElapsed = state.eligibility?.lockInElapsed ?: (fallbackRemainingMonths == 0)
+            val remainingMonths = state.eligibility?.remainingMonths ?: fallbackRemainingMonths
 
             Surface(
                 color = SurfaceWhite,
@@ -713,7 +768,6 @@ fun ContractDetailScreen(
                     // Pay Rent Button via Cashfree
                     PrimaryNavyButton(
                         text = when {
-                            isDemo -> "Pay Monthly Rent via Cashfree / UPI"
                             !canPay -> "Rent is paid by the renter"
                             duePayment == null -> "No Rent Due"
                             else -> "Pay ₹${payableAmount.toInt()} Rent via Cashfree / UPI"
@@ -722,13 +776,12 @@ fun ContractDetailScreen(
                             paymentError = null
                             paymentFeedback = null
                             when {
-                                isDemo -> paymentFeedback = "Rent payment of ₹${payableAmount.toInt()} verified."
                                 !canPay -> paymentError = "Only the renter can pay the monthly rent for this contract."
                                 duePayment == null -> paymentError = "No monthly rent installment is due right now."
                                 else -> startRentPayment(payableAmount, duePayment.id)
                             }
                         },
-                        enabled = isDemo || (canPay && duePayment != null),
+                        enabled = canPay && duePayment != null,
                         loading = paymentState.loading || paymentState.verifying
                     )
 

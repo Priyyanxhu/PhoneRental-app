@@ -2,7 +2,7 @@
  * Core business rules:
  * R1 - Box verification gate (listing cannot be active without approved box photo)
  * R2 - Dynamic rent: phone age > 8 months => base rent * 0.70 (30% discount)
- * R3 - 5-month mandatory lock-in
+ * R3 - Lock-in term: minimum 5 months (default), configurable up to 24 months
  */
 
 const MS_PER_MONTH = 30 * 24 * 60 * 60 * 1000;
@@ -86,11 +86,13 @@ function calculateRent(purchaseDate, baseMonthlyRent, purchasePrice = null, asOf
 }
 
 /**
- * Compute lock-in end date = start date + 5 months.
+ * Compute lock-in end date = start date + months (minimum 5).
  */
-function computeLockInEndDate(startDate) {
+function computeLockInEndDate(startDate, months = 5) {
+  const term = Number(months);
+  const termMonths = Number.isFinite(term) ? Math.min(24, Math.max(5, Math.round(term))) : 5;
   const d = new Date(startDate);
-  d.setMonth(d.getMonth() + 5);
+  d.setMonth(d.getMonth() + termMonths);
   return d;
 }
 

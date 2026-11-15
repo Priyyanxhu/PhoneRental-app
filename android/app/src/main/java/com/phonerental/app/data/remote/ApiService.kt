@@ -223,4 +223,11 @@ interface ApiService {
 
     @POST("listings/bulk")
     suspend fun bulkCreateListings(@Body body: BulkListingRequest): Response<MessageResponse>
+
+    // ---------- Delivery ----------
+    @GET("delivery/track/{waybill}")
+    suspend fun trackDelivery(@Path("waybill") waybill: String): Response<DeliveryTrackResponse>
+
+    @GET("delivery/serviceability/{pincode}")
+    suspend fun checkServiceability(@Path("pincode") pincode: String): Response<ServiceabilityResponse>
 }

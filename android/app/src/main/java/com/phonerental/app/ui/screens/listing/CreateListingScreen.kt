@@ -142,6 +142,8 @@ fun CreateListingScreen(
     var cosmeticState by remember { mutableStateOf("") }
     var imei by remember { mutableStateOf("") }
     var rentalMonths by remember { mutableStateOf(5) }
+    var agreedMonths by remember { mutableStateOf<Int?>(null) }
+    val lockInAgreed = agreedMonths == rentalMonths
     var invoiceFile by remember { mutableStateOf<File?>(null) }
     var extractionMessage by remember { mutableStateOf<String?>(null) }
 
@@ -163,7 +165,6 @@ fun CreateListingScreen(
             }
         }
     }
-    var lockInAgreed by remember { mutableStateOf(false) }
     var lockInError by remember { mutableStateOf<String?>(null) }
 
     // Accessories & Verification
@@ -207,11 +208,12 @@ fun CreateListingScreen(
     val baseRentVal = userCustomRent?.toDoubleOrNull() ?: baseRentInput.toDoubleOrNull() ?: autoTieredRent
     val hasPrice = priceVal > 0.0
 
-    // Dynamic 5-Month Lease payout transferred by App Owner to Lender
-    val discountPercent = 0.30
+    // Mirrors backend rule: 30% discount applies only when the phone is > 8 months old.
+    val ageDiscountApplied = phoneAgeMonths > 8
+    val discountPercent = if (ageDiscountApplied) 0.30 else 0.0
     val discountAmount = baseRentVal * discountPercent
     val calculatedRenterRent = baseRentVal - discountAmount
-    val netPayout = calculatedRenterRent * 0.90
+    val netPayout = calculatedRenterRent
     val totalLeasePayout = netPayout * rentalMonths
 
     LaunchedEffect(state.createdListingId) {
@@ -628,7 +630,7 @@ fun CreateListingScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Gavel, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("📜 5-MONTH BINDING LEGAL PHONE LEASE AGREEMENT", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("📜 $rentalMonths-MONTH BINDING LEGAL PHONE LEASE AGREEMENT", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -648,8 +650,17 @@ fun CreateListingScreen(
                                     color = BrandBlue
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
+                                val paymentTerm = if (hasPrice) {
+                                    "1. The App Owner guarantees monthly lease payments of ₹${netPayout.toInt()}/month directly to the Owner's bank account.\n"
+                                } else {
+                                    "1. The App Owner guarantees monthly lease payments for the term once the invoice price is confirmed.\n"
+                                }
                                 Text(
-                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a mandatory 5-month minimum lock-in period.\n\n1. The App Owner guarantees monthly lease payments of ₹${netPayout.toInt()}/month directly to the Owner's bank account.\n2. The Phone Owner cannot recall or withdraw the phone before the lock-in term ends.\n3. The device must remain in declared condition; undisclosed damage may void payouts.\n4. Security deposit and rental terms are as per the selected rental duration.\n5. Disputes are resolved via the in-app dispute desk.",
+                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a $rentalMonths-month lock-in period.\n\n$paymentTerm" +
+                                        "2. The Phone Owner cannot recall or withdraw the phone before the lock-in term ends.\n" +
+                                        "3. The device must remain in declared condition; undisclosed damage may void payouts.\n" +
+                                        "4. Security deposit and rental terms are as per the selected rental duration.\n" +
+                                        "5. Disputes are resolved via the in-app dispute desk.",
                                     fontSize = 11.sp,
                                     color = TextDark,
                                     lineHeight = 15.sp
@@ -664,15 +675,15 @@ fun CreateListingScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    lockInAgreed = !lockInAgreed
-                                    if (lockInAgreed) lockInError = null
+                                    agreedMonths = if (lockInAgreed) null else rentalMonths
+                                    if (agreedMonths != null) lockInError = null
                                 },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = lockInAgreed,
                                 onCheckedChange = {
-                                    lockInAgreed = it
+                                    agreedMonths = if (it) rentalMonths else null
                                     if (it) lockInError = null
                                 },
                                 colors = CheckboxDefaults.colors(
@@ -682,7 +693,7 @@ fun CreateListingScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "I have read, understood, and digitally sign & accept this 5-Month Legal Lease Agreement *",
+                                text = "I have read, understood, and digitally sign & accept this $rentalMonths-Month Legal Lease Agreement *",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (lockInError != null) Danger else TextDark,
@@ -710,7 +721,7 @@ fun CreateListingScreen(
                     text = "Continue to Physical Condition & Proof →",
                     onClick = {
                         if (!lockInAgreed) {
-                            lockInError = "You must tick and accept the legal 5-month lending agreement to proceed."
+                            lockInError = "You must tick and accept the legal $rentalMonths-month lending agreement to proceed."
                             return@PrimaryNavyButton
                         }
                         currentStep = 2
@@ -1050,6 +1061,41 @@ fun CreateListingScreen(
                             }
                         }
 
+                        if (!lockInAgreed) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = AlertLight,
+                                border = BorderStroke(1.dp, AlertDark.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clickable {
+                                            agreedMonths = rentalMonths
+                                            lockInError = null
+                                        }
+                                        .padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = false,
+                                        onCheckedChange = {
+                                            agreedMonths = rentalMonths
+                                            lockInError = null
+                                        }
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        "Re-accept the $rentalMonths-month lease agreement to continue",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AlertDark
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Button(
@@ -1176,6 +1222,10 @@ fun CreateListingScreen(
                             accessoriesError = "Upload your purchase invoice to continue."
                             return@PrimaryNavyButton
                         }
+                        if (agreedMonths != rentalMonths) {
+                            accessoriesError = "Re-accept the $rentalMonths-month lease agreement above."
+                            return@PrimaryNavyButton
+                        }
                         viewModel.createListing(
                             CreateListingRequest(
                                 brand = brand,
@@ -1185,6 +1235,7 @@ fun CreateListingScreen(
                                 purchase_price = price,
                                 condition_grade = "excellent",
                                 base_monthly_rent = baseRentVal,
+                                rental_months = rentalMonths,
                                 buyout_price = price,
                                 is_manual_entry = isManual,
                                 manual_brand = brand,

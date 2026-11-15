@@ -1266,6 +1266,7 @@ function executeLocalQuery(rawSql, params = []) {
       purchase_price: Number(params[6] || 100000),
       condition_grade: params[7] || 'excellent',
       base_monthly_rent: Number(params[8] || 3000),
+      rental_months: Number(params[21] || 5),
       buyout_price: Number(params[9] || 45000),
       photos: params[10] || [],
       box_photo_url: null,

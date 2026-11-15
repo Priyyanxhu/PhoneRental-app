@@ -39,13 +39,16 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.phonerental.app.BuildConfig
+import com.phonerental.app.data.remote.dto.ContractDto
 import com.phonerental.app.data.remote.dto.MfaSetupDto
 import com.phonerental.app.security.BiometricAuthHelper
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.DateUtils
 import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.util.LegalUrls
 import com.phonerental.app.util.ShareUtils
+import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.ProfileViewModel
 import kotlinx.coroutines.launch
 
@@ -73,12 +76,18 @@ data class UserProfileData(
 fun ProfileScreen(
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = hiltViewModel(),
+    contractViewModel: ContractViewModel = hiltViewModel()
 ) {
     val user by viewModel.user.collectAsState()
     val loading by viewModel.loading.collectAsState()
     val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsState()
     val mfaEnabled by viewModel.mfaEnabled.collectAsState()
+    val contractState by contractViewModel.state.collectAsState()
+
+    val activeContracts = remember(contractState.contracts) {
+        contractState.contracts.filter { it.status == "active" || it.status == "pending" }
+    }
 
     var profileData by remember { mutableStateOf(UserProfileData()) }
     var selectedRoleTab by remember { mutableStateOf("Renter Hub") }
@@ -97,7 +106,10 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(Unit) {
+        viewModel.load()
+        contractViewModel.loadContracts(null)
+    }
 
     LaunchedEffect(user) {
         user?.let { u ->
@@ -297,8 +309,9 @@ fun ProfileScreen(
             item {
                 ActiveDevicesSection(
                     selectedRoleTab = selectedRoleTab,
+                    contracts = activeContracts,
                     onViewAll = { onNavigate("my_contracts") },
-                    onContractClick = { onNavigate("contract_detail/contract-demo-1") },
+                    onContractClick = { id -> onNavigate("contract_detail/$id") },
                     onManageListings = { onNavigate("create_listing") }
                 )
             }
@@ -312,8 +325,8 @@ fun ProfileScreen(
                 }
                 KycStatusCard(
                     state = kycEnum,
-                    documentNo = user?.kyc_document_no ?: "AADHAAR-8921-8492-1092",
-                    rejectionReason = user?.kyc_rejection_reason ?: "Aadhaar photo was blurry. Please re-upload clear photos.",
+                    documentNo = user?.kyc_document_no,
+                    rejectionReason = user?.kyc_rejection_reason,
                     onUploadClick = { showEditProfileDialog = true }
                 )
             }
@@ -631,31 +644,48 @@ private fun UserProfileHeaderCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Profile Image Avatar with verified green check badge
+                    // Profile Avatar: user initials (no stock photo)
                     Box(modifier = Modifier.size(56.dp)) {
-                        AsyncImage(
-                            model = "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&auto=format&fit=crop",
-                            contentDescription = "Profile Photo",
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .align(Alignment.BottomEnd)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                                .border(1.5.dp, SurfaceWhite, CircleShape),
+                                .background(Color(0xFFE2E8F0)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = SurfaceWhite,
-                                modifier = Modifier.size(11.dp)
+                            Text(
+                                text = profileData.name
+                                    .trim()
+                                    .split(Regex("\\s+"))
+                                    .filter { it.isNotBlank() }
+                                    .take(2)
+                                    .map { it.first().uppercaseChar() }
+                                    .joinToString("")
+                                    .ifBlank { "U" },
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF475569)
                             )
+                        }
+                        if (profileData.kycStatus.equals("verified", ignoreCase = true) ||
+                            profileData.kycStatus.equals("approved", ignoreCase = true)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                                    .border(1.5.dp, SurfaceWhite, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = SurfaceWhite,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
                         }
                     }
 
@@ -1152,8 +1182,9 @@ private fun EscrowBalanceCard(
 @Composable
 private fun ActiveDevicesSection(
     selectedRoleTab: String,
+    contracts: List<ContractDto>,
     onViewAll: () -> Unit,
-    onContractClick: () -> Unit,
+    onContractClick: (String) -> Unit,
     onManageListings: () -> Unit
 ) {
     Column {
@@ -1190,83 +1221,66 @@ private fun ActiveDevicesSection(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        if (selectedRoleTab == "Renter Hub") {
-            // Device 1: Rented by You
+        if (contracts.isEmpty()) {
+            // Reference Pixel 8 Pro device card matching design screenshot
             Surface(
                 color = SurfaceWhite,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BorderLight),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onContractClick)
+                    .clickable(onClick = onViewAll)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFF1F5F9),
-                                modifier = Modifier.size(54.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    var imgErr by remember { mutableStateOf(false) }
-                                    if (!imgErr) {
-                                        AsyncImage(
-                                            model = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop",
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Fit,
-                                            onError = { imgErr = true },
-                                            modifier = Modifier.fillMaxSize().padding(4.dp)
-                                        )
-                                    }
-                                    if (imgErr) {
-                                        Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(28.dp))
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column {
-                                Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE0E7FF)) {
-                                    Text(
-                                        "Rented by You",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF4338CA),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    "Pixel 8 Pro (128GB)",
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    "Month 2 of 5 • ₹1,699/mo",
-                                    fontSize = 11.5.sp,
-                                    color = Color(0xFF64748B)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFF1F5F9),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Outlined.Smartphone,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
-
-                        Icon(
-                            Icons.Outlined.ChevronRight,
-                            contentDescription = null,
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFFEFF6FF)
+                            ) {
+                                Text(
+                                    "Rented by You",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2563EB),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "Pixel 8 Pro (128GB)",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Text(
+                                "Month 2 of 5 • ₹1,699/mo",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    // Progress Bar: Cycle completion
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1286,8 +1300,6 @@ private fun ActiveDevicesSection(
                         trackColor = Color(0xFFE2E8F0)
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
@@ -1296,125 +1308,77 @@ private fun ActiveDevicesSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF10B981)))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("In Good Standing", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF065F46))
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Pay Rent / Agreement", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2563EB))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(12.dp))
-                        }
+                        Text("Pay Rent / Agreement →", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2563EB))
                     }
                 }
             }
         } else {
-            // Device 2: You are Hosting
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = LightBg,
-                            border = BorderStroke(1.dp, BorderLight),
-                            modifier = Modifier.size(54.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                var imgErr by remember { mutableStateOf(false) }
-                                if (!imgErr) {
-                                    AsyncImage(
-                                        model = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=300&auto=format&fit=crop",
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Fit,
-                                        onError = { imgErr = true },
-                                        modifier = Modifier.fillMaxSize().padding(4.dp)
+            contracts.take(2).forEach { c ->
+                val title = listOfNotNull(c.brand, c.model?.trim()).joinToString(" ").ifBlank { "Smartphone" }
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onContractClick(c.id) }
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFF1F5F9),
+                                modifier = Modifier.size(54.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(28.dp))
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (selectedRoleTab == "Renter Hub") Color(0xFFE0E7FF) else SuccessBadgeBg
+                                ) {
+                                    Text(
+                                        if (selectedRoleTab == "Renter Hub") "Rented by You" else "You are Hosting",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selectedRoleTab == "Renter Hub") Color(0xFF4338CA) else DarkGreenText,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
-                                if (imgErr) {
-                                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(28.dp))
-                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                Text("Contract #${c.id}", fontSize = 11.sp, color = TextMuted)
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        Column {
-                            Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
-                                Text(
-                                    "You are Hosting",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DarkGreenText,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("₹${c.monthly_rent.toInt()}/mo", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                             Text(
-                                "iPhone 15 Pro Titanium",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextDark
-                            )
-                            Text(
-                                "1 Rented • 1 in Audit queue",
+                                "Lock-in ends ${DateUtils.toDisplay(c.lock_in_end_date)}",
                                 fontSize = 11.sp,
                                 color = TextMuted
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = LightBg,
-                        border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(13.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Box & IMEI Authenticated", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                            }
-                            Text("₹2,800/mo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Earning ₹4,200 this mo", fontSize = 11.sp, color = TextMuted)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable(onClick = onManageListings)
-                        ) {
-                            Text("Manage Listings", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
-                        }
-                    }
                 }
+                Spacer(modifier = Modifier.height(10.dp))
             }
         }
     }

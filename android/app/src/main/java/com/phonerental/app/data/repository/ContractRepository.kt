@@ -10,9 +10,9 @@ import javax.inject.Singleton
 @Singleton
 class ContractRepository @Inject constructor(private val api: ApiService) {
 
-    suspend fun create(listingId: String, startDate: String): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
+    suspend fun create(listingId: String, startDate: String, rentalMonths: Int? = null): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
         try {
-            val res = api.createContract(CreateContractRequest(listingId, startDate))
+            val res = api.createContract(CreateContractRequest(listingId, startDate, rental_months = rentalMonths))
             if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
             else ApiResult.Error(res.errorBody()?.string() ?: "Failed to create contract", res.code())
         } catch (e: Exception) {
@@ -146,5 +146,36 @@ class PaymentRepository @Inject constructor(private val api: ApiService) {
     private fun errorMessage(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         return Regex("\"error\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.getOrNull(1) ?: raw.take(180)
+    }
+}
+
+@Singleton
+class DeliveryRepository @Inject constructor(private val api: ApiService) {
+
+    suspend fun track(waybill: String): ApiResult<DeliveryTrackResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.trackDelivery(waybill)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(errorMessage(res.errorBody()?.string()) ?: "Tracking unavailable", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun serviceability(pincode: String): ApiResult<ServiceabilityResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.checkServiceability(pincode)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(errorMessage(res.errorBody()?.string()) ?: "Serviceability check failed", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    private fun errorMessage(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        return Regex("\"message\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.getOrNull(1)
+            ?: Regex("\"error\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.getOrNull(1)
+            ?: raw.take(180)
     }
 }

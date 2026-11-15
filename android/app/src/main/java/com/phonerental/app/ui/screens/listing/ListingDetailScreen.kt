@@ -101,7 +101,7 @@ fun ListingDetailScreen(
     var colorVariant by remember(modelSpecConfig) { mutableStateOf(modelSpecConfig.colorOptions.firstOrNull() ?: "Navy Blue") }
 
     // Step 1 Legal Agreement State
-    var lockInAgreed by remember { mutableStateOf(false) }
+    var agreedMonths by remember { mutableStateOf<Int?>(null) }
     var lockInError by remember { mutableStateOf<String?>(null) }
     var conditionError by remember { mutableStateOf<String?>(null) }
 
@@ -132,9 +132,17 @@ fun ListingDetailScreen(
     var purchasePriceInput by remember { mutableStateOf("") }
     var invoiceFileName by remember { mutableStateOf("") }
     var rentalMonths by remember { mutableStateOf(5) }
+    val lockInAgreed = agreedMonths == rentalMonths
+
+    // Pre-select the lease term the lender offered on this listing.
+    LaunchedEffect(activeListing?.id) {
+        val offered = activeListing?.rental_months
+        if (offered != null && offered in 5..24) rentalMonths = offered
+    }
     var isLivePhotoCaptured by remember { mutableStateOf(false) }
     var invoiceFile by remember { mutableStateOf<File?>(null) }
     var extractionMessage by remember { mutableStateOf<String?>(null) }
+    var step3Error by remember { mutableStateOf<String?>(null) }
 
     val invoiceGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -263,11 +271,15 @@ fun ListingDetailScreen(
         baseTierRent + ramBonus + storageBonus
     }
 
-    val discountPct = 0.30
-    val discountAmount = baseRent * discountPct
-    val monthlyRent = baseRent - discountAmount
+    // Mirrors backend rule: 30% discount applies only when the phone is > 8 months old.
+    val (monthlyRent, ageDiscountApplied) = if (purchaseDateInput.length == 10) {
+        DateUtils.previewMonthlyRent(purchaseDateInput, baseRent)
+    } else {
+        baseRent to false
+    }
+    val discountAmount = baseRent - monthlyRent
     val deposit = monthlyRent * 2
-    val netLenderPayout = monthlyRent * 0.90
+    val netLenderPayout = monthlyRent
     val totalLeasePayout = netLenderPayout * rentalMonths
 
     // Teal Theme Colors matching Image 2
@@ -420,21 +432,31 @@ fun ListingDetailScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Base Retail Tier Rent:", fontSize = 11.5.sp, color = Color(0xFF64748B))
-                            Text("₹${baseTierRent.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        }
-                        if (ramBonus > 0 || storageBonus > 0) {
-                            Spacer(modifier = Modifier.height(2.dp))
+                        val usingTierRent = activeListing == null || activeListing.base_monthly_rent <= 0
+                        if (usingTierRent) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("RAM & Storage Upgrade Bonus ($ram / $storage):", fontSize = 11.5.sp, color = tealDark)
-                                Text("+₹${(ramBonus + storageBonus).toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = tealDark)
+                                Text("Base Retail Tier Rent:", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                                Text("₹${baseTierRent.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                            }
+                            if (ramBonus > 0 || storageBonus > 0) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("RAM & Storage Upgrade Bonus ($ram / $storage):", fontSize = 11.5.sp, color = tealDark)
+                                    Text("+₹${(ramBonus + storageBonus).toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = tealDark)
+                                }
+                            }
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Listed Base Rent:", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                                Text("₹${baseRent.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                             }
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Age Depreciation Discount (30%):", fontSize = 11.5.sp, color = Color(0xFF64748B))
-                            Text("-₹${discountAmount.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                        if (ageDiscountApplied) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Age Depreciation Discount (30%):", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                                Text("-₹${discountAmount.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
+                            }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         HorizontalDivider(color = BorderLight)
@@ -473,10 +495,10 @@ fun ListingDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("📜 5-MONTH BINDING LEGAL PHONE LENDING AGREEMENT", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("📜 $rentalMonths-MONTH BINDING LEGAL PHONE LENDING AGREEMENT", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "By checking below, you agree to lease $title ($ram RAM, $storage Storage, $colorVariant) for a mandatory 5-month minimum lock-in under the Indian Contract Act. The App Owner guarantees monthly rent of ₹${monthlyRent.toInt()}/month. The Lender cannot recall the device before the lock-in ends. The device must remain in declared condition; any undisclosed damage may void payouts. Security deposit of ₹${deposit.toInt()} is refundable on successful return. Disputes are resolved via the in-app dispute desk.",
+                            text = "By checking below, you agree to lease $title ($ram RAM, $storage Storage, $colorVariant) for a $rentalMonths-month lock-in under the Indian Contract Act. The App Owner guarantees monthly rent of ₹${monthlyRent.toInt()}/month. The Lender cannot recall the device before the lock-in ends. The device must remain in declared condition; any undisclosed damage may void payouts. Security deposit of ₹${deposit.toInt()} is refundable on successful return. Disputes are resolved via the in-app dispute desk.",
                             fontSize = 11.sp,
                             color = Color(0xFF64748B),
                             lineHeight = 15.sp
@@ -486,22 +508,22 @@ fun ListingDetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    lockInAgreed = !lockInAgreed
-                                    if (lockInAgreed) lockInError = null
+                                    agreedMonths = if (lockInAgreed) null else rentalMonths
+                                    if (agreedMonths != null) lockInError = null
                                 },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = lockInAgreed,
                                 onCheckedChange = {
-                                    lockInAgreed = it
+                                    agreedMonths = if (it) rentalMonths else null
                                     if (it) lockInError = null
                                 },
                                 colors = CheckboxDefaults.colors(checkedColor = tealDark)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "I digitally sign & accept this 5-Month Legal Lease Agreement *",
+                                text = "I digitally sign & accept this $rentalMonths-Month Legal Lease Agreement *",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (lockInError != null) Danger else TextDark
@@ -519,7 +541,7 @@ fun ListingDetailScreen(
                 Button(
                     onClick = {
                         if (!lockInAgreed) {
-                            lockInError = "Please check and accept the 5-month legal agreement."
+                            lockInError = "Please check and accept the $rentalMonths-month legal agreement."
                             return@Button
                         }
                         currentStep = 2
@@ -863,6 +885,40 @@ fun ListingDetailScreen(
                                 }
                             }
                         }
+                        if (!lockInAgreed) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = AlertLight,
+                                border = BorderStroke(1.dp, AlertDark.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clickable {
+                                            agreedMonths = rentalMonths
+                                            lockInError = null
+                                        }
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = false,
+                                        onCheckedChange = {
+                                            agreedMonths = rentalMonths
+                                            lockInError = null
+                                        }
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        "Re-accept the $rentalMonths-month lease agreement to continue",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AlertDark
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -1012,9 +1068,39 @@ fun ListingDetailScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
+                step3Error?.let { err ->
+                    ErrorBanner(err)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 // Final Submission Button
                 Button(
                     onClick = {
+                        step3Error = null
+                        if (activeListing == null) {
+                            step3Error = "This is a catalog preview. Open a live listing to request a rental."
+                            return@Button
+                        }
+                        if (agreedMonths != rentalMonths) {
+                            step3Error = "Re-accept the $rentalMonths-month lease agreement above."
+                            return@Button
+                        }
+                        if (imeiNumber.trim().length != 15) {
+                            step3Error = "Enter the valid 15-digit IMEI (dial *#06# to check)."
+                            return@Button
+                        }
+                        if (purchaseDateInput.trim().length != 10) {
+                            step3Error = "Enter the purchase date as YYYY-MM-DD."
+                            return@Button
+                        }
+                        if (purchasePriceInput.toDoubleOrNull() == null || purchasePriceInput.toDouble() <= 0) {
+                            step3Error = "Enter the invoice price from your bill."
+                            return@Button
+                        }
+                        if (invoiceFile == null) {
+                            step3Error = "Upload your purchase invoice to continue."
+                            return@Button
+                        }
                         if (detectedIssues.isNotEmpty()) {
                             showRejectionDialog = true
                         } else {
@@ -1035,7 +1121,7 @@ fun ListingDetailScreen(
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Confirm 5-Month Lease & Request Rental", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Confirm $rentalMonths-Month Lease & Request Rental", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
@@ -1052,7 +1138,7 @@ fun ListingDetailScreen(
                     text = {
                         Column {
                             Text(
-                                "Hum aapka phone 5-month lease par nahi le payenge kyunki aapne bataya ki isme niche di gayi samasya hai:",
+                                "Hum aapka phone $rentalMonths-month lease par nahi le payenge kyunki aapne bataya ki isme niche di gayi samasya hai:",
                                 fontSize = 12.5.sp,
                                 color = Color(0xFF475569),
                                 lineHeight = 16.sp
@@ -1075,7 +1161,7 @@ fun ListingDetailScreen(
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                "PhoneRent sirf 100% original, working aur pristine condition waale smartphones ko hi 5-month guaranteed lease payouts ke liye accept karta hai.",
+                                "PhoneRent sirf 100% original, working aur pristine condition waale smartphones ko hi $rentalMonths-month guaranteed lease payouts ke liye accept karta hai.",
                                 fontSize = 11.sp,
                                 color = Color(0xFF64748B),
                                 lineHeight = 15.sp
@@ -1098,16 +1184,16 @@ fun ListingDetailScreen(
                 )
             }
 
-            // SUCCESS DELIVERY DISPATCH DIALOG (Triggered when 100% MCQ checks pass)
+            // CONFIRM SUBMISSION DIALOG (Shown after all MCQ checks pass)
             if (showDeliverySuccessDialog) {
                 AlertDialog(
-                    onDismissRequest = { },
+                    onDismissRequest = { showDeliverySuccessDialog = false },
                     icon = { Icon(Icons.Default.LocalShipping, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(44.dp)) },
-                    title = { Text("🚚 Doorstep Delivery & Pickup Started!", fontSize = 17.5.sp, fontWeight = FontWeight.Bold, color = TextDark, textAlign = TextAlign.Center) },
+                    title = { Text("Submit Rental Request", fontSize = 17.5.sp, fontWeight = FontWeight.Bold, color = TextDark, textAlign = TextAlign.Center) },
                     text = {
                         Column {
                             Text(
-                                "Aapke smartphone ($title) ke saare 14 MCQ hardware diagnostic checks 100% pass ho gaye hain!",
+                                "Your $title passed every hardware check you reported. Submit your $rentalMonths-month lease request now.",
                                 fontSize = 12.sp,
                                 color = Color(0xFF475569),
                                 textAlign = TextAlign.Center,
@@ -1121,12 +1207,11 @@ fun ListingDetailScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Text("LIVE DISPATCH STATUS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Text("REQUEST SUMMARY", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("Agent Assigned • Verification Team En Route", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text("• Estimated Doorstep Pickup: Within 24 Hours", fontSize = 11.sp, color = TextDark)
-                                    Text("• Guaranteed ₹${netLenderPayout.toInt()}/month Transferred on Pickup", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Text("• Doorstep pickup scheduled after host approval", fontSize = 11.sp, color = TextDark)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text("• ₹${netLenderPayout.toInt()}/month paid to you for $rentalMonths months", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
                                 }
                             }
                         }
@@ -1135,10 +1220,11 @@ fun ListingDetailScreen(
                         Button(
                             onClick = {
                                 showDeliverySuccessDialog = false
-                                if (activeListing != null) {
-                                    contractViewModel.rent(activeListing.id, DateUtils.todayApi())
+                                val listingToRent = activeListing
+                                if (listingToRent != null) {
+                                    contractViewModel.rent(listingToRent.id, DateUtils.todayApi(), rentalMonths)
                                 } else {
-                                    onRentRequested("contract-demo-1")
+                                    onBack()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = tealPrimary),

@@ -89,6 +89,7 @@ CREATE TABLE listings (
     purchase_price         DECIMAL(12,2) NOT NULL,
     condition_grade        VARCHAR(20) NOT NULL CHECK (condition_grade IN ('excellent','good','fair','poor')),
     base_monthly_rent      DECIMAL(10,2) NOT NULL CHECK (base_monthly_rent > 0),
+    rental_months          INTEGER NOT NULL DEFAULT 5 CHECK (rental_months >= 5 AND rental_months <= 24), -- offered lease term
     buyout_price           DECIMAL(12,2),                              -- optional post-contract sale price
     photos                 TEXT[] NOT NULL DEFAULT '{}',               -- phone photos
     box_photo_url          TEXT,                                       -- original box photo (IMEI proof)
@@ -116,10 +117,11 @@ CREATE TABLE contracts (
     renter_id          UUID NOT NULL REFERENCES users(id),
     start_date         DATE NOT NULL,
     end_date           DATE,                     -- actual end (set on return/sell)
-    lock_in_end_date   DATE NOT NULL,            -- start_date + 5 months
+    lock_in_end_date   DATE NOT NULL,            -- start_date + rental term (min 5 months)
     monthly_rent       DECIMAL(10,2) NOT NULL CHECK (monthly_rent > 0),  -- locked at creation
     buyout_price       DECIMAL(12,2),
     total_paid         DECIMAL(12,2) NOT NULL DEFAULT 0,
+    waybill            VARCHAR(64),              -- Shiprocket AWB once a return shipment is booked
     status             contract_status NOT NULL DEFAULT 'pending',
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -363,12 +365,14 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS rental_months INTEGER NOT NULL DEFAULT 5;
 CREATE INDEX IF NOT EXISTS idx_listings_geo ON listings(latitude, longitude);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS handoff_token VARCHAR(64);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_out_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_condition_grade VARCHAR(20);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_notes TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS waybill VARCHAR(64);
 
 CREATE TABLE IF NOT EXISTS payment_events (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

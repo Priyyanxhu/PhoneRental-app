@@ -84,33 +84,17 @@ async function checkPincodeServiceability(pincode, pickupPincode = '400001') {
         serviceType: 'Shiprocket Tamper-Proof Box Pickup & Express Doorstep Delivery'
       };
     } catch (err) {
-      logger.warn(`Shiprocket serviceability API call failed: ${err.message}. Using fallback resolver.`);
+      logger.warn(`Shiprocket serviceability API call failed: ${err.message}`);
     }
   }
 
-  // High-availability Indian Metro & Tier-1/2 Pincode Fallback (Offline & Staging)
-  const pin = parseInt(pincode);
-  const isMajorCity = (pin >= 110001 && pin <= 110099) || // Delhi NCR
-                      (pin >= 400001 && pin <= 400104) || // Mumbai
-                      (pin >= 560001 && pin <= 560110) || // Bangalore
-                      (pin >= 500001 && pin <= 500095) || // Hyderabad
-                      (pin >= 600001 && pin <= 600120) || // Chennai
-                      (pin >= 700001 && pin <= 700160) || // Kolkata
-                      (pin >= 411001 && pin <= 411062) || // Pune
-                      (pin >= 380001 && pin <= 380060);   // Ahmedabad
-
+  // Live carrier data unavailable — do not guess serviceability.
   return {
-    success: true,
+    success: false,
+    error: 'serviceability_unavailable',
     pincode,
-    isServiceable: true,
-    city: isMajorCity ? 'Shiprocket Express Metro Zone' : 'Shiprocket Standard Logistics Zone',
-    state: 'IN',
-    courierPartner: 'Shiprocket Express (BlueDart / Delhivery / Shadowfax)',
-    prepaidAvailable: true,
-    codAvailable: true,
-    insuranceCovered: true,
-    estimatedDays: isMajorCity ? 1 : 2,
-    serviceType: 'Shiprocket Tamper-Proof Box Pickup & Secure Handover'
+    isServiceable: null,
+    message: 'Live delivery serviceability check is unavailable right now. Please try again shortly.'
   };
 }
 
@@ -186,27 +170,18 @@ async function createShipmentOrder({
         estimatedDelivery: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString()
       };
     } catch (err) {
-      logger.warn(`Live Shiprocket shipment creation failed: ${err.message}. Using verified fallback tracking.`);
+      logger.warn(`Live Shiprocket shipment creation failed: ${err.message}`);
     }
   }
 
-  // Verified Fallback / Demo Shipment
+  // Carrier booking is unavailable — report honestly instead of inventing a shipment.
   return {
-    success: true,
-    waybill,
+    success: false,
+    error: 'carrier_unavailable',
+    waybill: null,
     bookingId,
-    status: isReversePickup ? 'REVERSE_PICKUP_SCHEDULED' : 'MANIFESTED',
-    carrier: 'Shiprocket Express Logistics (BlueDart / Delhivery / DTDC)',
-    trackingUrl: `https://shiprocket.co/tracking/${waybill}`,
-    phoneModel: phoneModel || 'Flagship Smartphone',
-    estimatedDelivery: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
-    steps: [
-      { status: 'Order Confirmed & Box Verified', completed: true, timestamp: new Date().toISOString() },
-      { status: 'Assigned to Shiprocket Courier Partner', completed: true, timestamp: new Date().toISOString() },
-      { status: 'In Transit to Destination Hub', completed: false, timestamp: null },
-      { status: 'Out for Doorstep Handover (OTP Required)', completed: false, timestamp: null },
-      { status: 'Delivered', completed: false, timestamp: null }
-    ]
+    status: isReversePickup ? 'REVERSE_PICKUP_REQUESTED' : 'NOT_MANIFESTED',
+    message: 'Carrier booking is unavailable right now. The return pickup request has been recorded and tracking will appear once the carrier scans the parcel.'
   };
 }
 
@@ -226,30 +201,35 @@ async function trackShipment(waybill) {
         }
       });
       if (response?.tracking_data) {
-        return { success: true, tracking: response.tracking_data };
+        const td = response.tracking_data;
+        const rawSteps = Array.isArray(td.shipment_status) ? td.shipment_status : [];
+        return {
+          success: true,
+          waybill,
+          courier: td.courier_name || null,
+          currentStatus: td.status || null,
+          statusDescription: td.status || null,
+          expectedDelivery: td.delivery_date || td.etd || null,
+          timeline: rawSteps.map((s) => ({
+            title: s.status || s.activity || 'Carrier update',
+            time: s.status_date || s.status_date_time || s.updated_at || null,
+            done: true
+          }))
+        };
       }
     } catch (err) {
       logger.warn(`Shiprocket tracking API failed: ${err.message}`);
     }
   }
 
-  // Realistic live timeline
+  // No live tracking data available — report honestly instead of inventing a timeline.
   return {
-    success: true,
-    waybill: waybill || 'SRK928471924',
-    courier: 'Shiprocket Express (BlueDart / Delhivery)',
-    currentStatus: 'IN_TRANSIT',
-    statusDescription: 'Your phone package is in transit via Shiprocket Logistics in a sealed tamper-proof bag.',
-    expectedDelivery: 'Tomorrow by 2:00 PM',
-    riderName: 'Vikram Singh',
-    riderPhone: '+91 98765 43210',
-    timeline: [
-      { title: 'Package Dispatched from PhoneRent Vault', time: 'Today, 09:30 AM', done: true },
-      { title: 'Scanned at Shiprocket BKC Sort Hub', time: 'Today, 11:45 AM', done: true },
-      { title: 'In Transit to Destination Hub', time: 'Today, 02:15 PM', done: true },
-      { title: 'Out for Delivery (Doorstep OTP Handover)', time: 'Tomorrow, 09:00 AM', done: false },
-      { title: 'Delivered to Renter', time: 'Tomorrow, 02:00 PM', done: false }
-    ]
+    success: false,
+    error: 'tracking_unavailable',
+    waybill: waybill || null,
+    message: waybill
+      ? 'Live tracking is unavailable for this waybill right now. Try again once the carrier has scanned the parcel.'
+      : 'No waybill has been issued for this shipment yet.'
   };
 }
 

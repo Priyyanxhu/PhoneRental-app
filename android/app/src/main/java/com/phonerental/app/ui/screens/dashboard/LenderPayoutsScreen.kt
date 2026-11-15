@@ -31,7 +31,16 @@ import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
 import com.phonerental.app.viewmodel.ContractViewModel
+import com.phonerental.app.viewmodel.PaymentViewModel
 import java.util.Calendar
+
+private data class PayoutRow(
+    val month: String,
+    val amount: String,
+    val status: String,
+    val subtitle: String,
+    val isPaid: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,10 +48,35 @@ fun LenderPayoutsScreen(
     onBack: () -> Unit,
     onContractClick: (String) -> Unit = {},
     onNavigate: (String) -> Unit = {},
-    viewModel: ContractViewModel = hiltViewModel()
+    viewModel: ContractViewModel = hiltViewModel(),
+    paymentViewModel: PaymentViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(Unit) { viewModel.loadContracts("lender") }
+    val paymentState by paymentViewModel.state.collectAsState()
+    LaunchedEffect(Unit) {
+        viewModel.loadContracts("lender")
+        paymentViewModel.loadHistory()
+    }
+
+    val payoutRows = remember(paymentState.payments) {
+        paymentState.payments
+            .sortedByDescending { it.due_date }
+            .take(6)
+            .map { p ->
+                val isPaid = p.status == "paid"
+                PayoutRow(
+                    month = DateUtils.toDisplay(p.due_date),
+                    amount = "₹${p.amount.toInt()}",
+                    status = if (isPaid) "PAID" else if (p.status == "late") "LATE" else "SCHEDULED",
+                    subtitle = when {
+                        isPaid -> "Paid on ${DateUtils.toDisplay(p.paid_at)}${p.gateway?.let { " via $it" } ?: ""}"
+                        p.status == "late" -> "Payment overdue"
+                        else -> "Clears on ${DateUtils.toDisplay(p.due_date)}"
+                    },
+                    isPaid = isPaid
+                )
+            }
+    }
 
     // Live Calculation for Days Remaining in Current Monthly Cycle
     val now = remember { Calendar.getInstance() }
@@ -183,7 +217,7 @@ fun LenderPayoutsScreen(
                             ) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("NPCI Verified", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                Text("Auto Payout", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
                             }
                         }
                     }
@@ -202,7 +236,12 @@ fun LenderPayoutsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text("Linked Instant UPI VPA", fontSize = 11.sp, color = TextMuted)
-                                Text("user@okhdfcbank", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                Text(
+                                    "Not linked yet",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextMuted
+                                )
                             }
                         }
 
@@ -275,25 +314,43 @@ fun LenderPayoutsScreen(
                     Text("Monthly Rent Payout History", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    PayoutHistoryRow(
-                        month = "Current Month (1st of Next Month)",
-                        amount = "₹2,250",
-                        status = "SCHEDULED",
-                        subtitle = "Auto-clearing in $daysRemainingInMonth days to linked UPI",
-                        isPaid = false
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = BorderLight)
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    PayoutHistoryRow(
-                        month = "Previous Month (1st Oct)",
-                        amount = "₹2,250",
-                        status = "PAID",
-                        subtitle = "Paid to user@okhdfcbank • Ref: #SRK-PAY-9284",
-                        isPaid = true
-                    )
+                    if (paymentState.loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = NavyBlue,
+                            strokeWidth = 2.dp
+                        )
+                    } else if (payoutRows.isEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Outlined.ReceiptLong, contentDescription = null, tint = TextMuted, modifier = Modifier.size(32.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("No payouts yet", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text(
+                                "Payout entries appear here once a lease starts.",
+                                fontSize = 11.sp,
+                                color = TextMuted,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else {
+                        payoutRows.forEachIndexed { idx, row ->
+                            if (idx > 0) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                HorizontalDivider(color = BorderLight)
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+                            PayoutHistoryRow(
+                                month = row.month,
+                                amount = row.amount,
+                                status = row.status,
+                                subtitle = row.subtitle,
+                                isPaid = row.isPaid
+                            )
+                        }
+                    }
                 }
             }
         }

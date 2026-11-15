@@ -33,6 +33,7 @@ data class CreateListingRequest(
     val purchase_price: Double,
     val condition_grade: String,
     val base_monthly_rent: Double,
+    val rental_months: Int = 5,
     val buyout_price: Double? = null,
     val photos: List<String> = emptyList(),
     val phone_model_id: String? = null,
@@ -53,6 +54,7 @@ data class ListingDto(
     val purchase_price: Double,
     val condition_grade: String,
     val base_monthly_rent: Double,
+    val rental_months: Int = 5,
     val buyout_price: Double? = null,
     val photos: List<String> = emptyList(),
     val box_photo_url: String? = null,
@@ -71,9 +73,47 @@ data class RentPreviewResponse(
     val discountApplied: Boolean
 )
 
+// ---------- Delivery / tracking ----------
+@JsonClass(generateAdapter = true)
+data class DeliveryTrackStepDto(
+    val title: String,
+    val time: String? = null,
+    val done: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
+data class DeliveryTrackResponse(
+    val success: Boolean = false,
+    val waybill: String? = null,
+    val courier: String? = null,
+    val currentStatus: String? = null,
+    val statusDescription: String? = null,
+    val expectedDelivery: String? = null,
+    val timeline: List<DeliveryTrackStepDto> = emptyList(),
+    val error: String? = null,
+    val message: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ServiceabilityResponse(
+    val success: Boolean = false,
+    val pincode: String? = null,
+    val isServiceable: Boolean? = null,
+    val courierPartner: String? = null,
+    val estimatedDays: Int? = null,
+    val availableCouriersCount: Int? = null,
+    val error: String? = null,
+    val message: String? = null
+)
+
 // ---------- Contracts ----------
 @JsonClass(generateAdapter = true)
-data class CreateContractRequest(val listing_id: String, val start_date: String, val insurance: Boolean? = null)
+data class CreateContractRequest(
+    val listing_id: String,
+    val start_date: String,
+    val insurance: Boolean? = null,
+    val rental_months: Int? = null
+)
 
 @JsonClass(generateAdapter = true)
 data class ContractDto(
@@ -94,6 +134,7 @@ data class ContractDto(
     val insurance_covered: Boolean = false,
     val insurance_premium: Double? = null,
     val return_condition_grade: String? = null,
+    val waybill: String? = null,
     val brand: String? = null,
     val model: String? = null
 )

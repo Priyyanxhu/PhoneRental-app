@@ -11,6 +11,7 @@ const listingValidation = [
   body('purchase_price').isNumeric(),
   body('condition_grade').isIn(['excellent', 'good', 'fair', 'poor']),
   body('base_monthly_rent').isNumeric(),
+  body('rental_months').optional().isInt({ min: 5, max: 24 }),
   body('photos').optional().isArray(),
   body('is_manual_entry').optional().isBoolean(),
   body('manual_brand').optional().notEmpty(),
@@ -22,14 +23,18 @@ async function insertListing(client, lenderId, data) {
     brand, model, imei, serial_number, purchase_date, purchase_price,
     condition_grade, base_monthly_rent, buyout_price, photos,
     phone_model_id, is_manual_entry, manual_brand, manual_model, manual_specs,
-    storage_gb, battery_health_pct, latitude, longitude, city,
+    storage_gb, battery_health_pct, latitude, longitude, city, rental_months,
   } = data;
+  const term = Number(rental_months);
+  const termMonths = Number.isFinite(term) && rental_months != null
+    ? Math.min(24, Math.max(5, Math.round(term)))
+    : 5;
   const { rows } = await client.query(
     `INSERT INTO listings (
        lender_id, phone_model_id, is_manual_entry, manual_brand, manual_model, manual_specs,
        brand, model, imei, serial_number, purchase_date, purchase_price, condition_grade,
-       base_monthly_rent, buyout_price, photos, storage_gb, battery_health_pct, latitude, longitude, city, status
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,'draft')
+       base_monthly_rent, buyout_price, photos, storage_gb, battery_health_pct, latitude, longitude, city, rental_months, status
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,'draft')
      RETURNING *`,
     [
       lenderId, phone_model_id || null, is_manual_entry || false,
@@ -37,6 +42,7 @@ async function insertListing(client, lenderId, data) {
       brand, model, imei, serial_number, purchase_date, purchase_price,
       condition_grade, base_monthly_rent, buyout_price || null, photos || [],
       storage_gb || null, battery_health_pct || null, latitude || null, longitude || null, city || null,
+      termMonths,
     ]
   );
   return rows[0];
@@ -158,7 +164,7 @@ async function updateListing(req, res) {
   const fields = [];
   const values = [];
   let idx = 2;
-  const allowed = ['brand','model','imei','serial_number','purchase_date','purchase_price','condition_grade','base_monthly_rent','buyout_price','photos','phone_model_id','is_manual_entry','manual_brand','manual_model','manual_specs','storage_gb','battery_health_pct','latitude','longitude','city'];
+  const allowed = ['brand','model','imei','serial_number','purchase_date','purchase_price','condition_grade','base_monthly_rent','rental_months','buyout_price','photos','phone_model_id','is_manual_entry','manual_brand','manual_model','manual_specs','storage_gb','battery_health_pct','latitude','longitude','city'];
   for (const k of allowed) {
     if (req.body[k] !== undefined) { fields.push(`${k} = $${idx++}`); values.push(req.body[k]); }
   }

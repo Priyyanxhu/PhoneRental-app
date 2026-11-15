@@ -513,13 +513,16 @@ private fun LeasedDeviceCard(
                             color = Color(0xFF0F172A)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
+                        if (device.specs.isNotBlank()) {
+                            Text(
+                                device.specs,
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
                         Text(
-                            device.specs,
-                            fontSize = 11.5.sp,
-                            color = Color(0xFF64748B)
-                        )
-                        Text(
-                            "IMEI: **** ${device.imei} • Contract #${device.id}",
+                            if (device.imei.isBlank()) "Contract #${device.id}"
+                            else "IMEI: **** ${device.imei} • Contract #${device.id}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF0284C7)
@@ -605,7 +608,11 @@ private fun LeasedDeviceCard(
                             color = Color(0xFF065F46)
                         )
                         Text(
-                            text = "Credited on ${device.currentMonthPaidDate} • UTR #${device.utrNumber}",
+                            text = buildString {
+                                append("Credited")
+                                if (device.currentMonthPaidDate.isNotBlank()) append(" on ${device.currentMonthPaidDate}")
+                                if (device.utrNumber.isNotBlank()) append(" • UTR #${device.utrNumber}")
+                            },
                             fontSize = 11.sp,
                             color = Color(0xFF047857)
                         )
@@ -678,7 +685,8 @@ private fun LeasedDeviceCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            "Transferred to ${device.bankAccount.take(17)}...",
+                            if (device.bankAccount.isBlank()) "Transferred to your linked account"
+                            else "Transferred to ${device.bankAccount.take(17)}...",
                             fontSize = 11.sp,
                             color = Color(0xFF64748B)
                         )

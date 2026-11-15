@@ -75,7 +75,7 @@ object Routes {
     const val MOTOROLA_MODELS = "motorola_models"
     const val ADMIN_WEB = "admin_web"
 
-    fun deliveryTracking(waybill: String = "DLHV893472195", model: String = "Galaxy S25 Ultra", pincode: String = "400050") =
+    fun deliveryTracking(waybill: String = "", model: String = "", pincode: String = "") =
         "delivery_tracking?waybill=${Uri.encode(waybill)}&model=${Uri.encode(model)}&pincode=${Uri.encode(pincode)}"
 
     fun listingDetail(id: String) = "listing_detail/$id"
@@ -334,14 +334,14 @@ fun AppNavHost(
         composable(
             route = Routes.DELIVERY_TRACKING,
             arguments = listOf(
-                navArgument("waybill") { type = NavType.StringType; defaultValue = "DLHV893472195" },
-                navArgument("model") { type = NavType.StringType; defaultValue = "Galaxy S25 Ultra" },
-                navArgument("pincode") { type = NavType.StringType; defaultValue = "400050" }
+                navArgument("waybill") { type = NavType.StringType; defaultValue = "" },
+                navArgument("model") { type = NavType.StringType; defaultValue = "" },
+                navArgument("pincode") { type = NavType.StringType; defaultValue = "" }
             )
         ) { entry ->
-            val waybill = entry.arguments?.getString("waybill") ?: "DLHV893472195"
-            val model = entry.arguments?.getString("model") ?: "Galaxy S25 Ultra"
-            val pincode = entry.arguments?.getString("pincode") ?: "400050"
+            val waybill = entry.arguments?.getString("waybill").orEmpty()
+            val model = entry.arguments?.getString("model").orEmpty()
+            val pincode = entry.arguments?.getString("pincode").orEmpty()
             DeliveryTrackingScreen(
                 waybillNumber = waybill,
                 phoneModel = model,

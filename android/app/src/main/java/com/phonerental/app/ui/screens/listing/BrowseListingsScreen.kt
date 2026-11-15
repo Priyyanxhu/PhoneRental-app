@@ -159,7 +159,8 @@ fun BrowseListingsScreen(
     val displayDevices = remember(searchQuery, selectedCategory, state.listings) {
         val baseList = if (state.listings.isNotEmpty()) {
             state.listings.map { listing ->
-                val monthlyRent = if (listing.base_monthly_rent > 0) listing.base_monthly_rent * 0.70 else 2450.0
+                val monthlyRent = if (listing.base_monthly_rent > 0) listing.base_monthly_rent * 0.70 else 0.0
+                val primaryPhoto = listing.box_photo_url ?: DemoCatalog.getPhonePhoto(listing.brand, listing.model)
                 DemoDevice(
                     id = listing.id,
                     title = "${listing.brand} ${listing.model}",
@@ -167,20 +168,17 @@ fun BrowseListingsScreen(
                     model = listing.model,
                     color = "Factory Unlocked",
                     condition = "Grade A • ${listing.condition_grade.replaceFirstChar { it.uppercase() }}",
-                    lender = "PhoneRent Verified",
-                    rating = "4.9",
-                    rentalsCount = "Verified",
-                    distance = "Bandra (1.8 km)",
+                    lender = "Listed by host",
+                    rating = "",
+                    rentalsCount = "",
+                    distance = "",
                     rent = monthlyRent,
                     originalRent = listing.base_monthly_rent,
-                    discount = "30% Auto-Discount",
+                    discount = if (listing.base_monthly_rent > 0) "30% Auto-Discount" else "",
                     deposit = (monthlyRent * 2),
                     audit = "AUDIT #${listing.id.takeLast(4).uppercase()}",
-                    imageUrl = listing.box_photo_url ?: DemoCatalog.getPhonePhoto(listing.brand, listing.model),
-                    galleryPhotos = listOf(
-                        listing.box_photo_url ?: DemoCatalog.getPhonePhoto(listing.brand, listing.model),
-                        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-                    )
+                    imageUrl = primaryPhoto,
+                    galleryPhotos = listOf(primaryPhoto)
                 )
             }
         } else {
@@ -1476,18 +1474,24 @@ fun BrowseListingsScreen(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(lenderName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            Icons.Filled.Star,
-                            contentDescription = null,
-                            tint = AlertDark,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(lenderRating, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text(" ($rentalsCount)", fontSize = 11.sp, color = TextMuted)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("• $distance", fontSize = 11.sp, color = TextMuted)
+                        if (lenderRating.isNotBlank()) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = AlertDark,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(lenderRating, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            if (rentalsCount.isNotBlank()) {
+                                Text(" ($rentalsCount)", fontSize = 11.sp, color = TextMuted)
+                            }
+                        }
+                        if (distance.isNotBlank()) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("• $distance", fontSize = 11.sp, color = TextMuted)
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))

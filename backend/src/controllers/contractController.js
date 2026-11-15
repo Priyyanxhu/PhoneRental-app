@@ -9,6 +9,7 @@ const { notify, notifyFromTemplate } = require('../services/notificationService'
 const contractValidation = [
   body('listing_id').isUUID(),
   body('start_date').isISO8601(),
+  body('rental_months').optional().isInt({ min: 5, max: 24 }),
 ];
 
 const extendValidation = [
@@ -23,6 +24,11 @@ async function requestRental(req, res) {
   const { listing_id, start_date } = req.body;
   const insurance = req.body.insurance === true || req.body.insurance === 'true';
 
+  const requestedTerm = Number(req.body.rental_months);
+  const rentalMonths = Number.isFinite(requestedTerm) && req.body.rental_months != null
+    ? Math.min(24, Math.max(5, Math.round(requestedTerm)))
+    : 5;
+
   const velocity = await checkRentalVelocity(renterId);
   if (velocity.flagged) {
     return res.status(429).json({ error: 'Too many rental requests. Please try again later.', count: velocity.count });
@@ -36,7 +42,7 @@ async function requestRental(req, res) {
   if (listing[0].lender_id === renterId) return res.status(409).json({ error: 'Cannot rent your own phone' });
 
   const rentCalc = calculateRent(listing[0].purchase_date, listing[0].base_monthly_rent, start_date);
-  const lockInEnd = computeLockInEndDate(start_date);
+  const lockInEnd = computeLockInEndDate(start_date, rentalMonths);
   const insurancePremium = insurance ? Math.round(rentCalc.monthlyRent * 0.05 * 100) / 100 : 0;
 
   const client = await pool.connect();
@@ -247,7 +253,7 @@ async function returnPhone(req, res) {
 
   const elig = postContractEligibility(c.lock_in_end_date);
   if (!isAdmin && !elig.canLenderRecall) {
-    return res.status(409).json({ error: `5-month lock-in not yet completed. ${elig.remainingMonths} month(s) remaining.` });
+    return res.status(409).json({ error: `Lock-in not yet completed. ${elig.remainingMonths} month(s) remaining.` });
   }
 
   const { createShipmentOrder } = require('../services/delivery.service');
@@ -266,22 +272,29 @@ async function returnPhone(req, res) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('UPDATE contracts SET status = $1, end_date = CURRENT_DATE, updated_at = NOW() WHERE id = $2', ['returned', contractId]);
+    await client.query(
+      'UPDATE contracts SET status = $1, end_date = CURRENT_DATE, waybill = $2, updated_at = NOW() WHERE id = $3',
+      ['returned', returnShipment.waybill || null, contractId]
+    );
     await client.query('UPDATE listings SET status = $1 WHERE id = (SELECT listing_id FROM contracts WHERE id = $2)', ['returned', contractId]);
     await client.query('COMMIT');
 
     await notify(
       c.lender_id,
       'Device Return Recall Initiated 🚚',
-      `Your 5-month minimum lock-in period is complete! Shiprocket reverse pickup for ${c.brand} ${c.model} has been booked. Tracking AWB: ${returnShipment.waybill}`,
+      returnShipment.waybill
+        ? `Your lock-in is complete! Shiprocket reverse pickup for ${c.brand} ${c.model} has been booked. Tracking AWB: ${returnShipment.waybill}`
+        : `Your lock-in is complete! Reverse pickup for ${c.brand} ${c.model} has been requested. Tracking will appear once the carrier scans the parcel.`,
       'contract'
     );
 
     res.json({
-      message: '5-Month Lock-in completed! Device recall & Shiprocket return pickup initiated.',
+      message: returnShipment.waybill
+        ? 'Lock-in completed! Device recall & Shiprocket return pickup initiated.'
+        : 'Lock-in completed! Return pickup requested — carrier booking is pending.',
       contract_id: contractId,
-      waybill: returnShipment.waybill,
-      carrier: returnShipment.carrier
+      waybill: returnShipment.waybill || null,
+      carrier: returnShipment.carrier || null
     });
   } catch (err) {
     await client.query('ROLLBACK');
