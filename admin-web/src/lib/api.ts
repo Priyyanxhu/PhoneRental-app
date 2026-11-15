@@ -13,6 +13,9 @@ function getApiBaseUrl(): string {
     if (window.location.port === '5173') {
       return 'http://localhost:4000';
     }
+    if (window.location.hostname.includes('render.com')) {
+      return 'https://phonerent-api.onrender.com';
+    }
     return window.location.origin;
   }
 
