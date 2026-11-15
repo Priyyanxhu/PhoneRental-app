@@ -344,6 +344,10 @@ function loadStore() {
         role: 'both',
         kyc_status: 'verified',
         is_admin: true,
+        admin_role: 'super_admin',
+        admin_permissions: ['*'],
+        is_banned: false,
+        ban_reason: null,
         mfa_enabled: false,
         mfa_secret: null,
         mfa_temp_secret: null,
@@ -398,6 +402,9 @@ function loadStore() {
       } else {
         const adminUser = store.users.find((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app');
         adminUser.is_admin = true;
+        adminUser.admin_role = adminUser.admin_role || 'super_admin';
+        adminUser.admin_permissions = adminUser.admin_permissions || ['*'];
+        adminUser.is_banned = false;
         adminUser.password_hash = defaultStore.users[0].password_hash;
       }
       if (!store.listings || store.listings.length === 0) {

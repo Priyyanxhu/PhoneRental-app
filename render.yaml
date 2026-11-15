@@ -19,3 +19,16 @@ services:
       - key: DATABASE_URL
         sync: false
 
+  - type: web
+    name: phonerent-admin
+    runtime: static
+    plan: free
+    rootDir: admin-web
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+

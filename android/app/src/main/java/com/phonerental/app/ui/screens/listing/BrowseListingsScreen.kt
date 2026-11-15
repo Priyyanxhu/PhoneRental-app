@@ -459,9 +459,8 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(185.dp),
+                                .height(138.dp),
                             title = "Phone",
-                            subtitle = "Rent latest smartphones, iPhones & Androids.",
                             imageRes = R.drawable.category_phone,
                             iconFallback = Icons.Outlined.Smartphone,
                             onClick = { onPhoneSelection() }
@@ -469,9 +468,8 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(185.dp),
+                                .height(138.dp),
                             title = "Tablet",
-                            subtitle = "iPads, Android tablets & stylus accessories.",
                             imageRes = R.drawable.category_tablet,
                             iconFallback = Icons.Outlined.TabletMac,
                             onClick = { showTabletDialog = true }
@@ -484,9 +482,8 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(185.dp),
+                                .height(138.dp),
                             title = "Laptop",
-                            subtitle = "MacBooks, high-end gaming & work laptops.",
                             imageRes = R.drawable.category_laptop,
                             iconFallback = Icons.Outlined.LaptopMac,
                             onClick = { showLaptopDialog = true }
@@ -494,9 +491,8 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(185.dp),
+                                .height(138.dp),
                             title = "Delivery Tracking",
-                            subtitle = "Track active rental dispatch & doorstep returns.",
                             imageRes = R.drawable.category_delivery,
                             iconFallback = Icons.Outlined.LocalShipping,
                             onClick = { onTrackDelivery() }
@@ -753,8 +749,8 @@ fun BrowseListingsScreen(
     @Composable
     fun RentalCategoryCard(
         title: String,
-        subtitle: String,
         modifier: Modifier = Modifier,
+        subtitle: String? = null,
         imageUrl: String? = null,
         imageRes: Int? = null,
         iconFallback: ImageVector,
@@ -770,12 +766,12 @@ fun BrowseListingsScreen(
             shadowElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(14.dp)
             ) {
-                // Top 72.dp Image / Icon Container (Matching Stitch UI)
+                // Top Image / Icon Container (Matching Stitch UI)
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(76.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFFF8FAFC)),
                     contentAlignment = Alignment.Center
@@ -811,28 +807,29 @@ fun BrowseListingsScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = title,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = Color(0xFF64748B),
-                    lineHeight = 16.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color(0xFF64748B),
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

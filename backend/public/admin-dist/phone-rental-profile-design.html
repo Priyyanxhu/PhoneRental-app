@@ -1,0 +1,285 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PhoneRent - My Profile Design</title>
+<style>
+  :root { --bg: #F8FAFC; --surface: #FFFFFF; --border: #E2E8F0; --text: #0F172A; --text-2: #64748B; --navy: #0F172A; --navy-2: #1E293B; --cobalt: #2563EB; --green: #0D8A4E; --green-bg: #E8F8F0; --amber: #F59E0B; --amber-bg: #FEF3C7; --red: #EF4444; --radius: 20px; --shadow: 0 10px 30px rgba(15,23,42,0.06); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Plus Jakarta Sans", Roboto, "Helvetica Neue", Arial, sans-serif; background: #E2E8F0; color: var(--text); display: flex; align-items: center; justify-content: center; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .phone { width: 390px; height: 844px; background: var(--bg); border-radius: 44px; border: 10px solid #0F172A; box-shadow: 0 40px 80px rgba(15,23,42,0.35); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .screen { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 96px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .statusbar { height: 54px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 26px 8px; font-size: 13px; font-weight: 600; color: var(--text); position: relative; z-index: 5; }
+  .statusbar .icons { display: flex; gap: 5px; align-items: center; }
+  .appbar { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; position: relative; z-index: 5; }
+  .appbar .title { position: absolute; left: 64px; font-size: 17px; font-weight: 700; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; color: var(--text); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .section { padding: 0 16px; margin-top: 22px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .user-card { margin: 16px; padding: 18px; display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; position: relative; flex: 0 0 auto; }
+  .avatar .cam { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--cobalt); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+  .avatar .cam svg { width: 11px; height: 11px; }
+  .user-meta { min-width: 0; }
+  .user-name { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
+  .user-contact { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+  .chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 999px; }
+  .chip.green { background: var(--green-bg); color: var(--green); }
+  .chip.blue { background: #EFF6FF; color: var(--cobalt); }
+  .chip.dark { background: var(--navy); color: #fff; }
+  .segmented { margin: 0 16px; background: #F1F5F9; border-radius: 16px; padding: 4px; display: flex; height: 50px; border: 1px solid var(--border); }
+  .segment { flex: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--text-2); background: transparent; border: 0; }
+  .segment.active { background: var(--navy); color: #fff; box-shadow: 0 6px 16px rgba(15,23,42,0.18); }
+  .escrow-card { margin: 16px; padding: 18px; background: linear-gradient(180deg, #FFFFFF, #F8FAFC); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .escrow-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .escrow-title { font-size: 15px; font-weight: 700; }
+  .escrow-pill { font-size: 10px; font-weight: 700; color: var(--green); background: var(--green-bg); padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+  .escrow-box { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; justify-content: space-between; gap: 10px; }
+  .escrow-col .label { font-size: 11px; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .escrow-col .amount { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .escrow-col .sub { font-size: 10px; color: var(--text-2); margin-top: 3px; }
+  .escrow-divider { width: 1px; background: var(--border); margin: 4px 0; }
+  .quick-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .btn-pill { flex: 1; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; font-weight: 700; }
+  .btn-pill.outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .btn-pill.blue { background: #EFF6FF; color: var(--cobalt); }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 12px; }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .section-link { font-size: 12px; color: var(--cobalt); font-weight: 700; }
+  .activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+  .activity-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+  .activity-label { font-size: 11px; color: var(--text-2); font-weight: 600; }
+  .activity-title { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .activity-device { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-top: 8px; }
+  .status-pill.ok { background: var(--green-bg); color: var(--green); }
+  .status-pill.warn { background: var(--amber-bg); color: #B45309; }
+  .status-pill.info { background: #EFF6FF; color: var(--cobalt); }
+  .status-pill.muted { background: #F1F5F9; color: var(--text-2); }
+  .menu-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin: 0 16px; overflow: hidden; }
+  .menu-group-title { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; padding: 14px 14px 6px; }
+  .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; min-height: 52px; }
+  .menu-row + .menu-row { border-top: 1px solid #F1F5F9; }
+  .menu-row .left { min-width: 0; }
+  .menu-row .label { font-size: 14px; font-weight: 600; }
+  .menu-row .value { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .menu-row .chev { color: #94A3B8; flex: 0 0 auto; }
+  .menu-row .chev svg { width: 16px; height: 16px; }
+  .chat-badge { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .footer { padding: 20px 16px 8px; }
+  .logout-btn { width: 100%; height: 48px; border-radius: 14px; border: 1px solid #FECACA; background: #FEF2F2; color: var(--red); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .logout-btn svg { width: 16px; height: 16px; }
+  .version { text-align: center; font-size: 11px; color: var(--text-2); margin-top: 14px; }
+  .bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: rgba(255,255,255,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--border); display: flex; align-items: flex-end; justify-content: space-around; padding: 8px 10px 18px; z-index: 10; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: #94A3B8; background: none; border: 0; }
+  .nav-item.active { color: var(--cobalt); }
+  .nav-fab { width: 46px; height: 46px; border-radius: 50%; background: var(--cobalt); color: #fff; display: flex; align-items: center; justify-content: center; margin-top: -26px; box-shadow: 0 12px 24px rgba(37,99,235,0.35); border: 4px solid #fff; }
+  .nav-fab svg { width: 20px; height: 20px; }
+  @media (max-width: 430px) { body { background: #F8FAFC; } .phone { border: 0; border-radius: 0; width: 100vw; height: 100vh; box-shadow: none; } }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="screen">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="icons">
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4.5" width="3" height="7.5" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="2.5" height="12" rx="1"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 9.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM8 5.2c1.8 0 3.4.7 4.6 1.8l-1.5 1.5A4.3 4.3 0 0 1 8 7.1c-1.2 0-2.3.5-3.1 1.2L3.4 6.9A6.3 6.3 0 0 1 8 5.2zM8 1c2.8 0 5.3 1.1 7.2 2.9l-1.5 1.5A8.2 8.2 0 0 0 8 3c-2.3 0-4.4.9-6.2 2.4L.8 3.9A10.2 10.2 0 0 1 8 1z"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".4"/></svg>
+        </span>
+      </div>
+      <div class="appbar">
+        <button class="icon-btn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="title">My Profile</div>
+        <button class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51H20a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </button>
+      </div>
+
+      <div class="card user-card">
+        <div class="avatar">U
+          <span class="cam">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M20 8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </span>
+        </div>
+        <div class="user-meta">
+          <div class="user-name">User</div>
+          <div class="user-contact">+91 XXXXX XXXXX | user@example.com</div>
+          <div class="chips">
+            <span class="chip green"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>KYC Pending</span>
+            <span class="chip blue"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>Trust Score: -</span>
+            <span class="chip dark">Account Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="segmented">
+        <button class="segment active">Renter Mode</button>
+        <button class="segment">Host / Lender Mode</button>
+      </div>
+
+      <div class="escrow-card">
+        <div class="escrow-head">
+          <div class="escrow-title">Escrow &amp; Custody</div>
+          <span class="escrow-pill">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            Escrow Protected
+          </span>
+        </div>
+        <div class="escrow-box">
+          <div class="escrow-col">
+            <div class="label">Refundable Security in Escrow</div>
+            <div class="amount">₹0</div>
+            <div class="sub">No escrow funds currently held</div>
+          </div>
+          <div class="escrow-divider"></div>
+          <div class="escrow-col">
+            <div class="label">PhoneRent Cash / Credits</div>
+            <div class="amount" style="color:var(--green);">₹0</div>
+            <div class="sub">No credits currently available</div>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <button class="btn-pill outline">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            Escrow Passbook / Statement
+          </button>
+          <button class="btn-pill blue">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+            Withdraw to Bank
+          </button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title">My Activity &amp; Hardware</div>
+        <button class="section-link">View All</button>
+      </div>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <div class="activity-label">Active Rentals</div>
+          <div class="activity-title">0</div>
+          <div class="activity-device">No active rentals</div>
+          <span class="status-pill muted">None</span>
+        </div>
+        <div class="activity-card">
+          <div class="activity-label">Listed Device</div>
+          <div class="activity-title">0</div>
+          <div class="activity-device">No listed devices</div>
+          <span class="status-pill muted">None</span>
+        </div>
+        <div class="activity-card">
+          <div class="activity-label">Completed Contracts</div>
+          <div class="activity-title">0</div>
+          <div class="activity-device">No completed contracts</div>
+          <span class="status-pill muted">None</span>
+        </div>
+        <div class="activity-card">
+          <div class="activity-label">Total Earned</div>
+          <div class="activity-title">₹0</div>
+          <div class="activity-device">No payouts yet</div>
+          <span class="status-pill ok">None</span>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:20px;">
+        <div class="section-title">Settings &amp; Account</div>
+        <button class="section-link">Edit</button>
+      </div>
+
+      <div class="menu-card">
+        <div class="menu-group-title">Identity &amp; Payment Escrow</div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Bank Accounts &amp; UPI</div><div class="value">Add bank account</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Government ID Government ID</div><div class="value">Not linked</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Security &amp; Biometrics</div><div class="value">Face ID / Fingerprint App Lock (Enabled)</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <div class="menu-group-title">Deliveries &amp; Logistics</div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Saved Addresses</div><div class="value">Add address</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Delivery Preference</div><div class="value">Not set</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <div class="menu-group-title">Documents, Insurance &amp; Legal</div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Signed Lease Agreements</div><div class="value">No contracts</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Device Damage Protection Policy</div><div class="value">Not active</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <div class="menu-group-title">Support &amp; Security</div>
+        <div class="menu-row">
+          <div class="left"><div class="label">24/7 Escrow Dispute &amp; Support Desk</div><div class="value">Average response under 3 min</div></div>
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;"></span>
+        </div>
+        <div class="menu-row">
+          <div class="left"><div class="label">Emergency Device Lost / Remote Lock Hotline</div><div class="value">24x7 concierge</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+        <div class="menu-row" style="border-bottom:0;">
+          <div class="left"><div class="label">Terms of Service &amp; Fair Renting Guidelines</div><div class="value">Version 2.4</div></div>
+          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <button class="logout-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log Out
+        </button>
+        <div class="version">PhoneRent v2.4.0 (Build 2026.11) | End-to-End Escrow Protected</div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h4l2.5-6.5L9.5 18 12 13.5 14.5 18 18 11.5 19.5 12H22"/></svg>
+        Explore
+      </button>
+      <button class="nav-item" style="position:relative;">
+        <span class="nav-fab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        List Phone
+      </button>
+      <button class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        Contracts
+      </button>
+      <button class="nav-item active">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8a4" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        Profile
+      </button>
+    </div>
+  </div>
+</body>
+</html>
+
+
+

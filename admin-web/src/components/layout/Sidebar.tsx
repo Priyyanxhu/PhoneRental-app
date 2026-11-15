@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 
 export function Sidebar() {
-  const { logout, user } = useAuth();
+  const { logout, user, hasRole } = useAuth();
   const [stats, setStats] = useState<any>(null);
 
   useEffect(() => {
@@ -20,32 +20,45 @@ export function Sidebar() {
     return () => clearInterval(interval);
   }, []);
 
+  const roleMeta: Record<string, { label: string; bg: string; text: string }> = {
+    super_admin: { label: 'Super Admin (Full)', bg: 'bg-emerald-500/15', text: 'text-emerald-400 border-emerald-500/30' },
+    operations_admin: { label: 'Operations Admin', bg: 'bg-blue-500/15', text: 'text-blue-400 border-blue-500/30' },
+    finance_admin: { label: 'Finance Admin', bg: 'bg-purple-500/15', text: 'text-purple-400 border-purple-500/30' },
+    support_admin: { label: 'Support Admin', bg: 'bg-amber-500/15', text: 'text-amber-400 border-amber-500/30' },
+  };
+
+  const currentRole = user?.admin_role || (user?.is_admin ? 'super_admin' : 'admin');
+  const roleInfo = roleMeta[currentRole] || { label: 'Platform Admin', bg: 'bg-slate-800', text: 'text-slate-300 border-slate-700' };
+
   const items = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['super_admin', 'operations_admin', 'finance_admin', 'support_admin'] },
     {
       to: '/listings/approvals',
       label: 'Box Quality Audits',
       icon: CheckSquare,
       badge: stats?.pending_box_verification,
       badgeColor: 'bg-amber-500 text-slate-900',
+      roles: ['super_admin', 'operations_admin'],
     },
-    { to: '/listings', label: 'Device Inventory', icon: Smartphone },
-    { to: '/catalog', label: 'Master Catalog', icon: Layers },
+    { to: '/listings', label: 'Device Inventory', icon: Smartphone, roles: ['super_admin', 'operations_admin'] },
+    { to: '/catalog', label: 'Master Catalog', icon: Layers, roles: ['super_admin', 'operations_admin'] },
     {
       to: '/contracts',
       label: 'Rental Contracts',
       icon: FileText,
       badge: stats?.active_contracts,
       badgeColor: 'bg-emerald-600/60 text-emerald-100',
+      roles: ['super_admin', 'operations_admin', 'finance_admin'],
     },
-    { to: '/logistics', label: 'Logistics & Tracking', icon: Truck },
-    { to: '/finance', label: 'Finance & Payouts', icon: Wallet },
+    { to: '/logistics', label: 'Logistics & Tracking', icon: Truck, roles: ['super_admin', 'operations_admin'] },
+    { to: '/finance', label: 'Finance & Payouts', icon: Wallet, roles: ['super_admin', 'finance_admin'] },
     {
       to: '/disputes',
       label: 'Disputes & Claims',
       icon: Scale,
       badge: stats?.open_disputes,
       badgeColor: 'bg-red-500 text-white',
+      roles: ['super_admin', 'support_admin'],
     },
     {
       to: '/support',
@@ -53,6 +66,7 @@ export function Sidebar() {
       icon: MessageSquare,
       badge: stats?.open_support_tickets || stats?.open_tickets,
       badgeColor: 'bg-emerald-500 text-white',
+      roles: ['super_admin', 'support_admin'],
     },
     {
       to: '/users',
@@ -60,10 +74,13 @@ export function Sidebar() {
       icon: Users,
       badge: stats?.pending_kyc,
       badgeColor: 'bg-amber-500 text-slate-900',
+      roles: ['super_admin', 'support_admin', 'operations_admin'],
     },
-    { to: '/settings', label: 'Platform Settings', icon: Settings },
-    { to: '/profile', label: 'Admin Security', icon: UserRound },
+    { to: '/settings', label: 'Platform & RBAC', icon: Settings, roles: ['super_admin'] },
+    { to: '/profile', label: 'Admin Security', icon: UserRound, roles: ['super_admin', 'operations_admin', 'finance_admin', 'support_admin'] },
   ];
+
+  const visibleItems = items.filter((it) => hasRole(...it.roles));
 
   return (
     <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col h-screen border-r border-slate-800">
@@ -82,7 +99,7 @@ export function Sidebar() {
 
       {/* Nav List */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {items.map((it) => (
+        {visibleItems.map((it) => (
           <NavLink
             key={it.to}
             to={it.to}
@@ -109,7 +126,7 @@ export function Sidebar() {
 
       {/* Footer Profile & Sign Out */}
       <div className="p-4 border-t border-slate-800 bg-slate-950/40">
-        <div className="flex items-center gap-2.5 mb-3">
+        <div className="flex items-center gap-2.5 mb-2">
           <div className="w-8 h-8 rounded-full bg-slate-800 text-emerald-400 font-bold text-xs flex items-center justify-center border border-slate-700">
             {user?.full_name?.charAt(0) || 'A'}
           </div>
@@ -117,6 +134,11 @@ export function Sidebar() {
             <div className="text-xs font-semibold text-white truncate">{user?.full_name || 'Admin'}</div>
             <div className="text-[10px] text-slate-400 truncate">{user?.email}</div>
           </div>
+        </div>
+        <div className="mb-3">
+          <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded border ${roleInfo.bg} ${roleInfo.text}`}>
+            {roleInfo.label}
+          </span>
         </div>
         <button
           onClick={logout}

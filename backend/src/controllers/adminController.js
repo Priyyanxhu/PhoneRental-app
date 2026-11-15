@@ -213,6 +213,7 @@ async function listDisputes(req, res) {
 async function listUsers(req, res) {
   const { rows } = await pool.query(
     `SELECT u.id, u.email, u.phone, u.full_name, u.role, u.kyc_status, u.is_admin, u.created_at, u.updated_at,
+            u.admin_role, u.is_banned, u.ban_reason, u.admin_permissions,
             u.upi_id, u.bank_account_no, u.ifsc_code, u.account_holder_name,
             u.kyc_document_no, u.kyc_document_url, u.kyc_selfie_url, u.kyc_verified_at,
             u.kyc_rejection_reason, u.mfa_enabled,
@@ -390,8 +391,63 @@ async function toggleUserAdmin(req, res) {
   const { rows: u } = await pool.query('SELECT id, is_admin FROM users WHERE id = $1', [id]);
   if (!u.length) return res.status(404).json({ error: 'User not found' });
   const newStatus = !u[0].is_admin;
-  await pool.query('UPDATE users SET is_admin = $1 WHERE id = $2', [newStatus, id]);
-  return res.json({ success: true, is_admin: newStatus, message: `User admin status updated to ${newStatus}` });
+  const role = newStatus ? 'operations_admin' : null;
+  await pool.query('UPDATE users SET is_admin = $1, admin_role = $2 WHERE id = $3', [newStatus, role, id]);
+  return res.json({ success: true, is_admin: newStatus, admin_role: role, message: `User admin status updated to ${newStatus}` });
+}
+
+async function updateAdminRole(req, res) {
+  const { id } = req.params;
+  const { role, permissions, is_admin } = req.body;
+  const validRoles = ['super_admin', 'operations_admin', 'finance_admin', 'support_admin'];
+  if (role && !validRoles.includes(role)) {
+    return res.status(400).json({ error: `Invalid role. Must be one of: ${validRoles.join(', ')}` });
+  }
+
+  const adminFlag = is_admin !== undefined ? Boolean(is_admin) : true;
+  const assignedRole = adminFlag ? (role || 'operations_admin') : null;
+  const assignedPerms = Array.isArray(permissions) ? permissions : (role === 'super_admin' ? ['*'] : []);
+
+  const { rows } = await pool.query(
+    `UPDATE users
+     SET is_admin = $1, admin_role = $2, admin_permissions = $3, updated_at = NOW()
+     WHERE id = $4
+     RETURNING id, email, full_name, is_admin, admin_role, admin_permissions`,
+    [adminFlag, assignedRole, JSON.stringify(assignedPerms), id]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  return res.json({ success: true, user: rows[0], message: `Role updated to ${assignedRole || 'regular user'}` });
+}
+
+async function banUser(req, res) {
+  const { id } = req.params;
+  const { is_banned, reason } = req.body;
+  const banStatus = Boolean(is_banned);
+  const banReason = reason || (banStatus ? 'Account suspended by administrator' : null);
+
+  const { rows } = await pool.query(
+    `UPDATE users
+     SET is_banned = $1, ban_reason = $2, updated_at = NOW()
+     WHERE id = $3
+     RETURNING id, email, full_name, is_banned, ban_reason`,
+    [banStatus, banReason, id]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  return res.json({
+    success: true,
+    user: rows[0],
+    message: banStatus ? `User has been suspended: ${banReason}` : 'User suspension has been lifted'
+  });
+}
+
+async function listAdmins(req, res) {
+  const { rows } = await pool.query(
+    `SELECT id, email, phone, full_name, is_admin, admin_role, admin_permissions, is_banned, created_at, updated_at
+     FROM users
+     WHERE is_admin = true
+     ORDER BY created_at ASC`
+  );
+  return res.json(rows);
 }
 
 async function getUserFullData(req, res) {
@@ -608,5 +664,5 @@ module.exports = {
   stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
-  listPhoneImages, getRevenueAnalytics,
+  listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,
 };

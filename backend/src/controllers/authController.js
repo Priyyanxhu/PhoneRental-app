@@ -20,14 +20,19 @@ function toPublicUser(user) {
     kyc_selfie_url: user.kyc_selfie_url || null,
     kyc_verified_at: user.kyc_verified_at || null,
     is_admin: user.is_admin === true,
+    admin_role: user.admin_role || (user.is_admin ? 'super_admin' : null),
+    admin_permissions: user.admin_permissions || [],
+    is_banned: user.is_banned === true,
+    ban_reason: user.ban_reason || null,
     mfa_enabled: user.mfa_enabled === true,
     created_at: user.created_at || null,
   };
 }
 
 function issueSessionTokens(user, req, res) {
+  const adminRole = user.admin_role || (user.is_admin ? 'super_admin' : null);
   const token = jwt.sign(
-    { id: user.id, role: user.role, email: user.email, is_admin: user.is_admin === true },
+    { id: user.id, role: user.role, email: user.email, is_admin: user.is_admin === true, admin_role: adminRole },
     jwtConfig.accessSecret,
     { expiresIn: jwtConfig.accessExpiresIn }
   );
@@ -102,6 +107,12 @@ async function login(req, res) {
     (String(password) === 'admin123' || String(password) === 'Admin@123456');
   const match = isDemoAdmin || (await bcrypt.compare(String(password), user.password_hash));
   if (!match) return res.status(401).json({ error: 'Invalid email or password' });
+
+  if (user.is_banned) {
+    return res.status(403).json({
+      error: `Account suspended. Reason: ${user.ban_reason || 'Administrative action'}. Please contact support.`
+    });
+  }
 
   if (user.mfa_enabled) {
     const providedCode = req.body.totpCode || req.body.code;

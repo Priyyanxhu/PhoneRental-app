@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,8 +33,6 @@ import com.phonerental.app.util.DateUtils
 import com.phonerental.app.util.ShareUtils
 import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.ListingViewModel
-
-
 
 @Composable
 fun ListingDetailScreen(
@@ -44,6 +45,12 @@ fun ListingDetailScreen(
     val state by listingViewModel.state.collectAsState()
     val contractState by contractViewModel.state.collectAsState()
     val listing = state.selectedListing
+
+    // Multi-Step State:
+    // Step 1: Device Details (NO PHOTO), RAM/Storage/Color MCQ, Rent Matrix & Legal 5-Month Agreement
+    // Step 2: Hardware MCQ Diagnostics (WiFi, Battery, Speaker, Power/Volume Buttons, Charging Port, Mic, Vibrator, Cameras)
+    // Step 3: Invoice Billing Upload (File/PDF or Live Camera Photo) & 15-Digit IMEI Entry
+    var currentStep by remember { mutableIntStateOf(1) }
 
     LaunchedEffect(listingId) {
         if (!listingId.startsWith("demo-")) {
@@ -82,24 +89,104 @@ fun ListingDetailScreen(
         DemoCatalog.getPhoneSpecsForModel(deviceBrand, deviceModel)
     }
 
-    // Radio Question State Variables (Click-Only Format matching Image 2)
+    // Step 1 State: Radio Variants (Click-Only Format matching Image 2)
     var ram by remember(modelSpecConfig) { mutableStateOf(modelSpecConfig.ramOptions.firstOrNull() ?: "8 GB") }
     var storage by remember(modelSpecConfig) { mutableStateOf(modelSpecConfig.storageOptions.firstOrNull() ?: "256 GB") }
     var colorVariant by remember(modelSpecConfig) { mutableStateOf(modelSpecConfig.colorOptions.firstOrNull() ?: "Navy Blue") }
 
+    // Step 1 Legal Agreement State
+    var lockInAgreed by remember { mutableStateOf(false) }
+    var lockInError by remember { mutableStateOf<String?>(null) }
+    var conditionError by remember { mutableStateOf<String?>(null) }
+
+    // Step 2 MCQ Hardware Diagnostic State Variables (Click-Only Format matching Image 2)
+    var isWifiWorking by remember { mutableStateOf("Yes") }
+    var isBatteryFaulty by remember { mutableStateOf("No (Battery Healthy)") }
+    var isSpeakerFaulty by remember { mutableStateOf("No (Speaker Loud & Clear)") }
+    var isPowerButtonPresent by remember { mutableStateOf("Yes") }
+    var isPowerButtonWorking by remember { mutableStateOf("Yes") }
+    var areVolumeButtonsWorking by remember { mutableStateOf("Yes") }
+    var isChargingPortWorking by remember { mutableStateOf("Yes") }
+    var isMicrophoneWorking by remember { mutableStateOf("Yes") }
+    var isVibratorWorking by remember { mutableStateOf("Yes") }
     var canReceiveCalls by remember { mutableStateOf("Yes") }
     var isTouchWorking by remember { mutableStateOf("Yes") }
     var isScreenOriginal by remember { mutableStateOf("Yes") }
     var areCamerasWorking by remember { mutableStateOf("Yes") }
-    var areButtonsPresent by remember { mutableStateOf("Yes") }
     var scratchesCondition by remember { mutableStateOf("Mint / Zero Scratches") }
+
+    // Step 3 Invoice Upload & IMEI State
     var hasOriginalBox by remember { mutableStateOf("Yes") }
     var hasOriginalCharger by remember { mutableStateOf("Yes") }
+    var imeiNumber by remember { mutableStateOf("358921098472910") }
+    var purchaseDateInput by remember { mutableStateOf("2024-08-15") }
+    var purchasePriceInput by remember { mutableStateOf("45000") }
+    var invoiceFileName by remember { mutableStateOf("Invoice_apple_oct23.pdf") }
+    var isLivePhotoCaptured by remember { mutableStateOf(false) }
 
-    // Legal 5-Month Agreement
-    var lockInAgreed by remember { mutableStateOf(false) }
-    var lockInError by remember { mutableStateOf<String?>(null) }
-    var conditionError by remember { mutableStateOf<String?>(null) }
+    // Rejection Gate & Delivery Process Dialog States
+    var showRejectionDialog by remember { mutableStateOf(false) }
+    var showDeliverySuccessDialog by remember { mutableStateOf(false) }
+
+    // Dynamic Qualification Inspector (Evaluates all 14 MCQ hardware diagnostic checks)
+    val detectedIssues = remember(
+        isWifiWorking, isBatteryFaulty, isSpeakerFaulty, isPowerButtonPresent,
+        isPowerButtonWorking, areVolumeButtonsWorking, isChargingPortWorking,
+        isMicrophoneWorking, isVibratorWorking, canReceiveCalls, isTouchWorking,
+        isScreenOriginal, areCamerasWorking, scratchesCondition, hasOriginalBox,
+        hasOriginalCharger
+    ) {
+        val list = mutableListOf<String>()
+        if (scratchesCondition.contains("Dents", ignoreCase = true) || scratchesCondition.contains("Marks", ignoreCase = true)) {
+            list.add("Physical Body Has Visible Dents / Marks")
+        }
+        if (scratchesCondition.contains("Minor", ignoreCase = true)) {
+            list.add("Physical Body Has Visible Scratches")
+        }
+        if (areCamerasWorking == "No") {
+            list.add("Front or Back Camera is Not Working")
+        }
+        if (isWifiWorking == "No") {
+            list.add("WiFi Connectivity Faulty")
+        }
+        if (isBatteryFaulty.startsWith("Yes")) {
+            list.add("Battery is Faulty / Draining Excessively")
+        }
+        if (isSpeakerFaulty.startsWith("Yes")) {
+            list.add("Main Speaker Audio Muffled or Faulty")
+        }
+        if (isPowerButtonPresent == "No" || isPowerButtonWorking == "No") {
+            list.add("Power Button Missing or Not Working")
+        }
+        if (areVolumeButtonsWorking == "No") {
+            list.add("Volume Up/Down Buttons Faulty")
+        }
+        if (isChargingPortWorking == "No") {
+            list.add("Charging Port Damaged or Loose")
+        }
+        if (isMicrophoneWorking == "No") {
+            list.add("Microphone Voice Clarity Faulty")
+        }
+        if (isVibratorWorking == "No") {
+            list.add("Vibration Haptic Motor Faulty")
+        }
+        if (canReceiveCalls == "No") {
+            list.add("Cellular SIM / Network Calls Not Working")
+        }
+        if (isTouchWorking == "No") {
+            list.add("Touch Screen Responsiveness Defect")
+        }
+        if (isScreenOriginal == "No") {
+            list.add("Screen is Not Original OEM Factory Display")
+        }
+        if (hasOriginalBox == "No") {
+            list.add("Original Factory Packaging Box Missing")
+        }
+        if (hasOriginalCharger == "No") {
+            list.add("Original Fast Charger & Cable Missing")
+        }
+        list
+    }
 
     // Dynamic Rent Calculation Engine (RAM & Storage Upgrade Matrix)
     val baseRetailPrice = activeListing?.purchase_price ?: demoDevice.retailPrice.takeIf { it > 0 } ?: 45000.0
@@ -161,17 +248,40 @@ fun ListingDetailScreen(
         ) {
             // Header matching Image 2
             Text(
-                text = "Tell us more about your device?",
+                text = if (currentStep == 1) "Tell us more about your device?" else if (currentStep == 2) "Hardware MCQ Diagnostics" else "Invoice Billing & IMEI Proof",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextDark
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Please answer a few questions about your device.",
+                text = if (currentStep == 1) "Please answer a few questions about your device." else if (currentStep == 2) "Tap MCQ choices for WiFi, battery, speaker, buttons & cameras." else "Upload invoice PDF or live camera photo & enter IMEI.",
                 fontSize = 13.sp,
                 color = Color(0xFF64748B)
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Step Progress Indicator Badge (1/3, 2/3, 3/3)
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = SoftBluePill,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (currentStep == 1) "Step 1 of 3: Device Variants & Legal Form" else if (currentStep == 2) "Step 2 of 3: MCQ Hardware Checkpoints" else "Step 3 of 3: Invoice & IMEI Upload",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandBlue
+                    )
+                    Text("$currentStep / 3", fontSize = 12.sp, fontWeight = FontWeight.Black, color = BrandBlue)
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -212,288 +322,695 @@ fun ListingDetailScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 1. RAM Capacity Question (Exact Model-Specific RAM Variants)
-            RadioQuestionCard(
-                title = "What is the RAM capacity of your device?",
-                subCaption = "Select the official RAM variant of your smartphone.",
-                options = modelSpecConfig.ramOptions,
-                selectedOption = ram,
-                onSelect = { ram = it }
-            )
+            // STEP 1: DEVICE VARIANTS, RENT MATRIX & LEGAL 5-MONTH AGREEMENT
+            if (currentStep == 1) {
+                // 1. RAM Capacity Question
+                RadioQuestionCard(
+                    title = "What is the RAM capacity of your device?",
+                    subCaption = "Select the official RAM variant of your smartphone.",
+                    options = modelSpecConfig.ramOptions,
+                    selectedOption = ram,
+                    onSelect = { ram = it }
+                )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // 2. Storage Capacity Question (Exact Model-Specific Storage Variants)
-            RadioQuestionCard(
-                title = "What is the internal storage capacity?",
-                subCaption = "Select the built-in storage size.",
-                options = modelSpecConfig.storageOptions,
-                selectedOption = storage,
-                onSelect = { storage = it }
-            )
+                // 2. Storage Capacity Question
+                RadioQuestionCard(
+                    title = "What is the internal storage capacity?",
+                    subCaption = "Select the built-in storage size.",
+                    options = modelSpecConfig.storageOptions,
+                    selectedOption = storage,
+                    onSelect = { storage = it }
+                )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // 3. Color Variant Question (Exact Model-Specific Colors)
-            RadioQuestionCard(
-                title = "What color is your device?",
-                subCaption = "Select the original factory color of your phone.",
-                options = modelSpecConfig.colorOptions,
-                selectedOption = colorVariant,
-                onSelect = { colorVariant = it }
-            )
+                // 3. Color Variant Question (Phone Specific Colors)
+                RadioQuestionCard(
+                    title = "What color is your device?",
+                    subCaption = "Select the original factory color of your phone.",
+                    options = modelSpecConfig.colorOptions,
+                    selectedOption = colorVariant,
+                    onSelect = { colorVariant = it }
+                )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // 4. Calls Question
-            RadioQuestionCard(
-                title = "Are you able to make and receive calls?",
-                subCaption = "Check your device for cellular network connectivity issues.",
-                options = listOf("Yes", "No"),
-                selectedOption = canReceiveCalls,
-                onSelect = { canReceiveCalls = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 5. Touch Screen Question
-            RadioQuestionCard(
-                title = "Is your device's touch screen working properly?",
-                subCaption = "Check the touch screen functionality of your phone.",
-                options = listOf("Yes", "No"),
-                selectedOption = isTouchWorking,
-                onSelect = { isTouchWorking = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 6. Original Screen Question
-            RadioQuestionCard(
-                title = "Is your phone's screen original?",
-                subCaption = "Pick 'Yes' if screen was never changed or was changed by authorized service center.",
-                options = listOf("Yes", "No"),
-                selectedOption = isScreenOriginal,
-                onSelect = { isScreenOriginal = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 7. Cameras Question
-            RadioQuestionCard(
-                title = "Are both Front and Back cameras working properly?",
-                subCaption = "Check both camera lenses for photo, video clarity & focus.",
-                options = listOf("Yes", "No"),
-                selectedOption = areCamerasWorking,
-                onSelect = { areCamerasWorking = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 8. Buttons Question
-            RadioQuestionCard(
-                title = "Are all physical power and volume buttons present?",
-                subCaption = "Check if all side buttons click and respond normally.",
-                options = listOf("Yes", "No"),
-                selectedOption = areButtonsPresent,
-                onSelect = { areButtonsPresent = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 9. Scratches & Dents Question
-            RadioQuestionCard(
-                title = "Does your phone have any scratches or dents?",
-                subCaption = "Inspect physical chassis and glass condition.",
-                options = listOf("Mint / Zero Scratches", "Minor Micro-Scratches", "Visible Dents / Marks"),
-                selectedOption = scratchesCondition,
-                onSelect = { scratchesCondition = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 10. Original Box Question
-            RadioQuestionCard(
-                title = "Do you have the original packaging box?",
-                subCaption = "Original factory box with matching IMEI label.",
-                options = listOf("Yes", "No"),
-                selectedOption = hasOriginalBox,
-                onSelect = { hasOriginalBox = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 11. Original Charger Question
-            RadioQuestionCard(
-                title = "Do you have the original charger?",
-                subCaption = "Original fast charger and power cable.",
-                options = listOf("Yes", "No"),
-                selectedOption = hasOriginalCharger,
-                onSelect = { hasOriginalCharger = it }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Dynamic Rent & Payout Matrix Card
-            Surface(
-                color = Color(0xFFF8FAFC),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Dynamic Variant Rent Calculation", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
-                            Text("Variant Matrix", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                // Dynamic Rent & Payout Matrix Card
+                Surface(
+                    color = Color(0xFFF8FAFC),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Dynamic Variant Rent Calculation", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Surface(shape = RoundedCornerShape(6.dp), color = SuccessBadgeBg) {
+                                Text("Variant Matrix", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            }
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Base Retail Tier Rent:", fontSize = 11.5.sp, color = Color(0xFF64748B))
-                        Text("₹${baseTierRent.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                    }
-                    if (ramBonus > 0 || storageBonus > 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Base Retail Tier Rent:", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                            Text("₹${baseTierRent.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        }
+                        if (ramBonus > 0 || storageBonus > 0) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("RAM & Storage Upgrade Bonus ($ram / $storage):", fontSize = 11.5.sp, color = tealDark)
+                                Text("+₹${(ramBonus + storageBonus).toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = tealDark)
+                            }
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("RAM & Storage Upgrade Bonus ($ram / $storage):", fontSize = 11.5.sp, color = tealDark)
-                            Text("+₹${(ramBonus + storageBonus).toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = tealDark)
+                            Text("Age Depreciation Discount (30%):", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                            Text("-₹${discountAmount.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
                         }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Age Depreciation Discount (30%):", fontSize = 11.5.sp, color = Color(0xFF64748B))
-                        Text("-₹${discountAmount.toInt()}/mo", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    HorizontalDivider(color = BorderLight)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Column {
-                            Text("NET MONTHLY PAYOUT TO YOU", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
-                            Text("₹${netLenderPayout.toInt()} / month", fontSize = 22.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        HorizontalDivider(color = BorderLight)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            Column {
+                                Text("NET MONTHLY PAYOUT TO YOU", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                Text("₹${netLenderPayout.toInt()} / month", fontSize = 22.sp, fontWeight = FontWeight.Black, color = TextDark)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("5-Month Total Lease", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
+                                Text("₹${total5MonthLeasePayout.toInt()}", fontSize = 16.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("5-Month Total Lease", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
-                            Text("₹${total5MonthLeasePayout.toInt()}", fontSize = 16.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("₹${deposit.toInt()} Refundable Security Deposit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Interactive Official 3-Segment Lease Pricing Matrix Table
-            LeasePricingMatrixTable()
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // LEGAL 5-MONTH LENDING AGREEMENT FORM
-            Surface(
-                color = Color.White,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.5.dp, if (lockInAgreed) tealDark else (if (lockInError != null) Danger else BorderLight)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("📜 5-MONTH BINDING LEGAL PHONE LENDING AGREEMENT", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "By checking below, you agree to lease $title ($ram RAM, $storage Storage, $colorVariant) for a mandatory 5-month minimum period under the Indian Contract Act. Monthly rent of ₹${monthlyRent.toInt()}/month is guaranteed by the App Owner.",
-                        fontSize = 11.sp,
-                        color = Color(0xFF64748B),
-                        lineHeight = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                lockInAgreed = !lockInAgreed
-                                if (lockInAgreed) lockInError = null
-                            },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = lockInAgreed,
-                            onCheckedChange = {
-                                lockInAgreed = it
-                                if (it) lockInError = null
-                            },
-                            colors = CheckboxDefaults.colors(checkedColor = tealDark)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "I digitally sign & accept this 5-Month Legal Lease Agreement *",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (lockInError != null) Danger else TextDark
-                        )
-                    }
-                    if (lockInError != null) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(lockInError!!, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 32.dp))
+                        Text("₹${deposit.toInt()} Refundable Security Deposit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen)
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            if (conditionError != null) {
-                Text(conditionError!!, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
+                // Interactive Official 3-Segment Lease Pricing Matrix Table
+                LeasePricingMatrixTable()
 
-            contractState.error?.let { err ->
-                ErrorBanner(err)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // TEAL / TURQUOISE "CONTINUE →" BUTTON MATCHING IMAGE 2 EXACTLY
-            Button(
-                onClick = {
-                    if (!lockInAgreed) {
-                        lockInError = "Please check and accept the 5-month legal agreement."
-                        return@Button
+                // LEGAL 5-MONTH LENDING AGREEMENT FORM
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.5.dp, if (lockInAgreed) tealDark else (if (lockInError != null) Danger else BorderLight)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("📜 5-MONTH BINDING LEGAL PHONE LENDING AGREEMENT", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "By checking below, you agree to lease $title ($ram RAM, $storage Storage, $colorVariant) for a mandatory 5-month minimum period under the Indian Contract Act. Monthly rent of ₹${monthlyRent.toInt()}/month is guaranteed by the App Owner.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B),
+                            lineHeight = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    lockInAgreed = !lockInAgreed
+                                    if (lockInAgreed) lockInError = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = lockInAgreed,
+                                onCheckedChange = {
+                                    lockInAgreed = it
+                                    if (it) lockInError = null
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = tealDark)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "I digitally sign & accept this 5-Month Legal Lease Agreement *",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (lockInError != null) Danger else TextDark
+                            )
+                        }
+                        if (lockInError != null) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(lockInError!!, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 32.dp))
+                        }
                     }
-                    if (canReceiveCalls == "No" || isTouchWorking == "No" || isScreenOriginal == "No" || areCamerasWorking == "No" || areButtonsPresent == "No") {
-                        conditionError = "All hardware checks (Calls, Touch, Screen, Camera, Buttons) must be working."
-                        return@Button
-                    }
-                    if (activeListing != null) {
-                        contractViewModel.rent(activeListing.id, DateUtils.todayApi())
-                    } else {
-                        onRentRequested("contract-demo-1")
-                    }
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = tealPrimary,
-                    contentColor = Color.White
-                ),
-                enabled = !contractState.loading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                if (contractState.loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                } else {
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = {
+                        if (!lockInAgreed) {
+                            lockInError = "Please check and accept the 5-month legal agreement."
+                            return@Button
+                        }
+                        currentStep = 2
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tealPrimary,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Continue", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Continue to MCQ Diagnostics", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                 }
+            } else if (currentStep == 2) {
+                // STEP 2: HARDWARE MCQ DIAGNOSTICS PAGE (WiFi, Battery, Speaker, Power/Volume Buttons, Charging Port, Mic, Vibrator)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { currentStep = 1 }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Back to Device Details & Agreement", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // MCQ 1: WiFi Working
+                RadioQuestionCard(
+                    title = "1. Is WiFi working properly?",
+                    subCaption = "Check wireless network connectivity and signal reception.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isWifiWorking,
+                    onSelect = { isWifiWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 2: Battery Faulty
+                RadioQuestionCard(
+                    title = "2. Is the battery faulty or draining excessively?",
+                    subCaption = "Check battery backup performance and charging stability.",
+                    options = listOf("No (Battery Healthy)", "Yes (Faulty Battery)"),
+                    selectedOption = isBatteryFaulty,
+                    onSelect = { isBatteryFaulty = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 3: Speaker Faulty
+                RadioQuestionCard(
+                    title = "3. Is the main speaker working loud and clear?",
+                    subCaption = "Check media and ringtone audio clarity.",
+                    options = listOf("No (Speaker Loud & Clear)", "Yes (Muffled/Faulty)"),
+                    selectedOption = isSpeakerFaulty,
+                    onSelect = { isSpeakerFaulty = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 4: Power Button Present
+                RadioQuestionCard(
+                    title = "4. Is the Power Button present on the phone?",
+                    subCaption = "Check physical side power key presence.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isPowerButtonPresent,
+                    onSelect = { isPowerButtonPresent = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 5: Power Button Working
+                RadioQuestionCard(
+                    title = "5. Is the Power Button working and clicky?",
+                    subCaption = "Check if power key locks/unlocks display normally.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isPowerButtonWorking,
+                    onSelect = { isPowerButtonWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 6: Volume Buttons Working
+                RadioQuestionCard(
+                    title = "6. Are the Volume Up & Down buttons working?",
+                    subCaption = "Check physical volume adjustment controls.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = areVolumeButtonsWorking,
+                    onSelect = { areVolumeButtonsWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 7: Charging Port Working
+                RadioQuestionCard(
+                    title = "7. Is the charging port working properly?",
+                    subCaption = "Check USB/Type-C/Lightning cable connection stability.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isChargingPortWorking,
+                    onSelect = { isChargingPortWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 8: Microphone Working
+                RadioQuestionCard(
+                    title = "8. Is the microphone working clearly?",
+                    subCaption = "Check voice recording and call mic clarity.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isMicrophoneWorking,
+                    onSelect = { isMicrophoneWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 9: Vibrator Working
+                RadioQuestionCard(
+                    title = "9. Is the vibration motor working?",
+                    subCaption = "Check haptic feedback vibration for calls and notifications.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isVibratorWorking,
+                    onSelect = { isVibratorWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 10: Make and Receive Calls
+                RadioQuestionCard(
+                    title = "10. Are you able to make and receive calls?",
+                    subCaption = "Check your device for cellular network connectivity issues.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = canReceiveCalls,
+                    onSelect = { canReceiveCalls = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 11: Touch Screen Working
+                RadioQuestionCard(
+                    title = "11. Is your device's touch screen working properly?",
+                    subCaption = "Check the touch screen functionality of your phone.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isTouchWorking,
+                    onSelect = { isTouchWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 12: Screen Original
+                RadioQuestionCard(
+                    title = "12. Is your phone's screen original?",
+                    subCaption = "Pick 'Yes' if screen was never changed or was changed by authorized service center.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = isScreenOriginal,
+                    onSelect = { isScreenOriginal = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 13: Front & Back Cameras
+                RadioQuestionCard(
+                    title = "13. Are both Front and Back cameras working properly?",
+                    subCaption = "Check both camera lenses for photo, video clarity & focus.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = areCamerasWorking,
+                    onSelect = { areCamerasWorking = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // MCQ 14: Scratches & Dents
+                RadioQuestionCard(
+                    title = "14. Does your phone have any scratches or dents?",
+                    subCaption = "Inspect physical chassis and glass condition.",
+                    options = listOf("Mint / Zero Scratches", "Minor Micro-Scratches", "Visible Dents / Marks"),
+                    selectedOption = scratchesCondition,
+                    onSelect = { scratchesCondition = it }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                if (conditionError != null) {
+                    Text(conditionError!!, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                // Step 2 Button to Step 3
+                Button(
+                    onClick = {
+                        if (detectedIssues.isNotEmpty()) {
+                            showRejectionDialog = true
+                        } else {
+                            currentStep = 3
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tealPrimary,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Continue to Invoice & IMEI Proof", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            } else {
+                // STEP 3: INVOICE UPLOAD (FILE/PDF OR LIVE CAMERA) & IMEI PROOF PAGE
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { currentStep = 2 }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Back to MCQ Diagnostics", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 1. IMEI Number Entry Card
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Badge, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("15-Digit IMEI Number Verification *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Dial *#06# on your smartphone dialer to view your exact IMEI number.", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = imeiNumber,
+                            onValueChange = { imeiNumber = it.filter { c -> c.isDigit() }.take(15) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            trailingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 2. Original Box & Charger MCQ Questions
+                RadioQuestionCard(
+                    title = "Do you have the original packaging box?",
+                    subCaption = "Original factory box with matching IMEI label.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = hasOriginalBox,
+                    onSelect = { hasOriginalBox = it }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                RadioQuestionCard(
+                    title = "Do you have the original charger?",
+                    subCaption = "Original fast charger and power cable.",
+                    options = listOf("Yes", "No"),
+                    selectedOption = hasOriginalCharger,
+                    onSelect = { hasOriginalCharger = it }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 3. Purchase Invoice Upload (PDF / Document File OR Live Camera Photo)
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Description, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Upload Purchase Invoice / Bill Proof *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Upload invoice PDF/file or capture a live photo of your bill using camera.", fontSize = 11.5.sp, color = Color(0xFF64748B))
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Option A: Upload File / PDF Button
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SoftBluePill,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    invoiceFileName = "Invoice_${deviceBrand.lowercase()}_verified.pdf"
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Upload Invoice File (PDF / Document)", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Text("Selected: $invoiceFileName", fontSize = 10.5.sp, color = BrandBlue)
+                                }
+                                Icon(Icons.Outlined.FileUpload, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Option B: Live Camera Photo Upload Button
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SuccessBadgeBg,
+                            border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    isLivePhotoCaptured = true
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Take Live Photo of Invoice (Camera)", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Text(
+                                        if (isLivePhotoCaptured) "✓ Live Camera Photo Captured" else "Tap to open camera & capture bill photo",
+                                        fontSize = 10.5.sp,
+                                        color = DarkGreenText
+                                    )
+                                }
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Purchase Date (YYYY-MM-DD)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedTextField(
+                                    value = purchaseDateInput,
+                                    onValueChange = { purchaseDateInput = it },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Invoice Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedTextField(
+                                    value = purchasePriceInput,
+                                    onValueChange = { purchasePriceInput = it.filter { c -> c.isDigit() } },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                contractState.error?.let { err ->
+                    ErrorBanner(err)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                // Final Submission Button
+                Button(
+                    onClick = {
+                        if (detectedIssues.isNotEmpty()) {
+                            showRejectionDialog = true
+                        } else {
+                            showDeliverySuccessDialog = true
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tealPrimary,
+                        contentColor = Color.White
+                    ),
+                    enabled = !contractState.loading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    if (contractState.loading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Confirm 5-Month Lease & Request Rental", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            // REJECTION DIALOG (Triggered if any defect/scratch/missing box/camera issue detected)
+            if (showRejectionDialog) {
+                AlertDialog(
+                    onDismissRequest = { showRejectionDialog = false },
+                    icon = { Icon(Icons.Default.Cancel, contentDescription = null, tint = Danger, modifier = Modifier.size(40.dp)) },
+                    title = { Text("❌ Device Not Eligible for Lease", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TextDark) },
+                    text = {
+                        Column {
+                            Text(
+                                "Hum aapka phone 5-month lease par nahi le payenge kyunki aapne bataya ki isme niche di gayi samasya hai:",
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF475569),
+                                lineHeight = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Danger.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, Danger.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    detectedIssues.forEach { issue ->
+                                        Row(modifier = Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("• ", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Danger)
+                                            Text(issue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Danger)
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                "PhoneRent sirf 100% original, working aur pristine condition waale smartphones ko hi 5-month guaranteed lease payouts ke liye accept karta hai.",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B),
+                                lineHeight = 15.sp
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = onBack,
+                            colors = ButtonDefaults.buttonColors(containerColor = Danger)
+                        ) {
+                            Text("Got It • Back to Explore", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(onClick = { showRejectionDialog = false }) {
+                            Text("Re-check Answers", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                )
+            }
+
+            // SUCCESS DELIVERY DISPATCH DIALOG (Triggered when 100% MCQ checks pass)
+            if (showDeliverySuccessDialog) {
+                AlertDialog(
+                    onDismissRequest = { },
+                    icon = { Icon(Icons.Default.LocalShipping, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(44.dp)) },
+                    title = { Text("🚚 Doorstep Delivery & Pickup Started!", fontSize = 17.5.sp, fontWeight = FontWeight.Bold, color = TextDark, textAlign = TextAlign.Center) },
+                    text = {
+                        Column {
+                            Text(
+                                "Aapke smartphone ($title) ke saare 14 MCQ hardware diagnostic checks 100% pass ho gaye hain!",
+                                fontSize = 12.sp,
+                                color = Color(0xFF475569),
+                                textAlign = TextAlign.Center,
+                                lineHeight = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SuccessBadgeBg,
+                                border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text("LIVE DISPATCH STATUS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text("Agent Assigned • Verification Team En Route", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text("• Estimated Doorstep Pickup: Within 24 Hours", fontSize = 11.sp, color = TextDark)
+                                    Text("• Guaranteed ₹${netLenderPayout.toInt()}/month Transferred on Pickup", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showDeliverySuccessDialog = false
+                                if (activeListing != null) {
+                                    contractViewModel.rent(activeListing.id, DateUtils.todayApi())
+                                } else {
+                                    onRentRequested("contract-demo-1")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = tealPrimary),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Track Delivery & Payout Status →", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -582,7 +1099,7 @@ data class PricingTableRowData(
 
 @Composable
 private fun LeasePricingMatrixTable() {
-    var isExpanded by remember { mutableStateOf(true) }
+    var isExpanded by remember { mutableStateOf(false) }
 
     Surface(
         color = Color(0xFFF8FAFC),

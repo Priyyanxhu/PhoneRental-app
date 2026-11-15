@@ -2,9 +2,28 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 
-export type User = { id: string; email: string; full_name: string; role: string; is_admin: boolean; phone?: string; kyc_status?: string };
+export type User = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  is_admin: boolean;
+  admin_role?: string;
+  admin_permissions?: string[];
+  is_banned?: boolean;
+  ban_reason?: string | null;
+  phone?: string;
+  kyc_status?: string;
+};
 
-type AuthState = { user: User | null; token: string | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void };
+type AuthState = {
+  user: User | null;
+  token: string | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  hasRole: (...roles: string[]) => boolean;
+};
 
 const Ctx = createContext<AuthState | undefined>(undefined);
 
@@ -39,7 +58,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  return <Ctx.Provider value={{ user, token, loading, login, logout }}>{children}</Ctx.Provider>;
+  function hasRole(...roles: string[]): boolean {
+    if (!user || !user.is_admin) return false;
+    const current = user.admin_role || 'super_admin';
+    if (current === 'super_admin') return true;
+    return roles.includes(current);
+  }
+
+  return <Ctx.Provider value={{ user, token, loading, login, logout, hasRole }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {

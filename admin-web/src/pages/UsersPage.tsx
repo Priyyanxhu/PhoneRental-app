@@ -16,6 +16,10 @@ type AdminUser = {
   role: string;
   kyc_status: string;
   is_admin: boolean;
+  admin_role?: string;
+  admin_permissions?: string[];
+  is_banned?: boolean;
+  ban_reason?: string | null;
   created_at: string;
   updated_at?: string | null;
   user_code?: string;
@@ -97,13 +101,35 @@ export function UsersPage() {
     }
   }
 
-  async function toggleAdmin(userId: string) {
+  async function assignRole(userId: string, role: string) {
     try {
-      const res = await api.post(`/api/v1/admin/users/${userId}/toggle-admin`);
-      setSelected((prev) => prev && prev.id === userId ? { ...prev, is_admin: res.data.is_admin } : prev);
+      await api.post(`/api/v1/admin/users/${userId}/role`, { role, is_admin: true });
+      setSelected((prev) => prev && prev.id === userId ? { ...prev, is_admin: true, admin_role: role } : prev);
       load();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to toggle admin status');
+      alert(err?.response?.data?.error || 'Failed to update admin role');
+    }
+  }
+
+  async function revokeAdmin(userId: string) {
+    try {
+      await api.post(`/api/v1/admin/users/${userId}/role`, { is_admin: false, role: null });
+      setSelected((prev) => prev && prev.id === userId ? { ...prev, is_admin: false, admin_role: undefined } : prev);
+      load();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to revoke admin privileges');
+    }
+  }
+
+  async function toggleBan(userId: string, currentBanned: boolean) {
+    const reason = !currentBanned ? prompt('Enter reason for account suspension:', 'Suspicious activity or violation of rental terms') : null;
+    if (!currentBanned && reason === null) return;
+    try {
+      await api.post(`/api/v1/admin/users/${userId}/ban`, { is_banned: !currentBanned, reason });
+      setSelected((prev) => prev && prev.id === userId ? { ...prev, is_banned: !currentBanned, ban_reason: reason } : prev);
+      load();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to update user suspension status');
     }
   }
 
@@ -304,7 +330,21 @@ export function UsersPage() {
                   <Td>
                     <div className="font-medium flex items-center gap-2">
                       {u.full_name || 'Unnamed user'}
-                      {u.is_admin && <Badge variant="success">admin</Badge>}
+                      {u.is_admin && (
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                          u.admin_role === 'super_admin' ? 'bg-emerald-100 text-emerald-800' :
+                          u.admin_role === 'operations_admin' ? 'bg-blue-100 text-blue-800' :
+                          u.admin_role === 'finance_admin' ? 'bg-purple-100 text-purple-800' :
+                          u.admin_role === 'support_admin' ? 'bg-amber-100 text-amber-800' :
+                          'bg-emerald-100 text-emerald-800'
+                        }`}>
+                          {u.admin_role === 'super_admin' ? 'Super Admin' :
+                           u.admin_role === 'operations_admin' ? 'Ops Admin' :
+                           u.admin_role === 'finance_admin' ? 'Finance' :
+                           u.admin_role === 'support_admin' ? 'Support' : 'Admin'}
+                        </span>
+                      )}
+                      {u.is_banned && <Badge variant="danger">SUSPENDED</Badge>}
                     </div>
                     <div className="text-xs text-slate-500 font-mono">{u.user_code || u.id.slice(0, 8)}</div>
                   </Td>
@@ -416,21 +456,62 @@ export function UsersPage() {
               </section>
 
               <section>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Admin Controls</h4>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant={selected.is_admin ? "destructive" : "default"}
-                    onClick={() => toggleAdmin(selected.id)}
-                  >
-                    {selected.is_admin ? "Revoke Admin Role" : "Grant Admin Privileges"}
-                  </Button>
-                  <a
-                    href={`/support?user=${selected.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5" /> Support Conversation
-                  </a>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
+                  Role-Based Admin Control &amp; Account Status
+                </h4>
+                <div className="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-4">
+                  {selected.is_banned && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                      <span className="font-bold">Account Suspended:</span> {selected.ban_reason || 'Administrative penalty'}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold text-slate-700 block">
+                      Admin Access &amp; Role Delegation (RBAC)
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={selected.is_admin ? (selected.admin_role || 'operations_admin') : 'none'}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === 'none') {
+                            revokeAdmin(selected.id);
+                          } else {
+                            assignRole(selected.id, val);
+                          }
+                        }}
+                        className="h-9 text-xs rounded-lg border border-slate-300 px-3 bg-white font-medium text-slate-800"
+                      >
+                        <option value="none">No Admin Access (Regular User)</option>
+                        <option value="super_admin">Super Administrator (Full Master Control)</option>
+                        <option value="operations_admin">Operations Admin (Box Audits &amp; Inventory)</option>
+                        <option value="finance_admin">Finance Admin (Payouts &amp; Transactions)</option>
+                        <option value="support_admin">Support Admin (KYC &amp; Disputes)</option>
+                      </select>
+                      {selected.is_admin && (
+                        <Button size="sm" variant="outline" onClick={() => revokeAdmin(selected.id)}>
+                          Revoke Admin
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant={selected.is_banned ? "outline" : "destructive"}
+                      onClick={() => toggleBan(selected.id, Boolean(selected.is_banned))}
+                    >
+                      {selected.is_banned ? "Lift Suspension (Unban User)" : "Suspend / Ban User Account"}
+                    </Button>
+                    <a
+                      href={`/support?user=${selected.id}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5" /> Support Conversation
+                    </a>
+                  </div>
                 </div>
               </section>
 

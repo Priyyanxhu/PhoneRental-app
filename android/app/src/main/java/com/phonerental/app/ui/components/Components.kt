@@ -360,19 +360,19 @@ fun PhoneRentBottomNav(
             )
 
             NavItem(
-                icon = Icons.Outlined.AccountBalanceWallet,
-                selectedIcon = Icons.Filled.AccountBalanceWallet,
-                label = "My Earnings",
-                isSelected = currentRoute == "my_contracts" || currentRoute == "dashboard",
+                icon = Icons.Outlined.ShoppingCart,
+                selectedIcon = Icons.Filled.ShoppingCart,
+                label = "Cart",
+                isSelected = currentRoute == "my_contracts" || currentRoute == "cart" || currentRoute == "dashboard",
                 activeColor = SuccessGreen,
                 onClick = { onNavigate("my_contracts") }
             )
 
             NavItem(
-                icon = Icons.Outlined.CreditCard,
-                selectedIcon = Icons.Filled.CreditCard,
-                label = "Payments",
-                isSelected = currentRoute == "payments",
+                icon = Icons.Outlined.Devices,
+                selectedIcon = Icons.Filled.Devices,
+                label = "Devices",
+                isSelected = currentRoute == "payments" || currentRoute == "devices",
                 activeColor = SuccessGreen,
                 onClick = { onNavigate("payments") }
             )
