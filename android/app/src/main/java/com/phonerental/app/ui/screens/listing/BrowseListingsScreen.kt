@@ -590,7 +590,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(165.dp),
+                                .height(148.dp),
                             title = "Phone",
                             imageRes = R.drawable.category_phone,
                             iconFallback = Icons.Outlined.Smartphone,
@@ -599,7 +599,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(165.dp),
+                                .height(148.dp),
                             title = "Tablet",
                             imageRes = R.drawable.category_tablet,
                             iconFallback = Icons.Outlined.TabletMac,
@@ -613,7 +613,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(165.dp),
+                                .height(148.dp),
                             title = "Laptop",
                             imageRes = R.drawable.category_laptop,
                             iconFallback = Icons.Outlined.LaptopMac,
@@ -622,7 +622,7 @@ fun BrowseListingsScreen(
                         RentalCategoryCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(165.dp),
+                                .height(148.dp),
                             title = "Delivery Tracking",
                             imageRes = R.drawable.category_delivery,
                             iconFallback = Icons.Outlined.LocalShipping,
@@ -891,7 +891,7 @@ fun BrowseListingsScreen(
             modifier = modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = SurfaceWhite,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             shadowElevation = 0.dp
@@ -899,16 +899,15 @@ fun BrowseListingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 // Top Image Container matching reference image
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(width = 110.dp, height = 76.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFFF1F5F9)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -918,7 +917,7 @@ fun BrowseListingsScreen(
                             contentDescription = title,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(16.dp)),
+                                .clip(RoundedCornerShape(14.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else if (!imageUrl.isNullOrBlank()) {
@@ -930,7 +929,7 @@ fun BrowseListingsScreen(
                             contentDescription = title,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(16.dp)),
+                                .clip(RoundedCornerShape(14.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else {
@@ -943,7 +942,7 @@ fun BrowseListingsScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = title,
