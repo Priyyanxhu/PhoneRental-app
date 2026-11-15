@@ -17,5 +17,6 @@ router.get('/cashfree/return', (req, res) => {
 });
 
 router.get('/', authenticate, asyncHandler(myPayments));
+router.get('/my', authenticate, asyncHandler(myPayments));
 
 module.exports = router;

@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.DateUtils
+import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.PaymentViewModel
 
 data class LeasedDeviceDetailModel(
@@ -34,10 +36,10 @@ data class LeasedDeviceDetailModel(
     val monthlyRent: Double,
     val elapsedMonths: Int,
     val totalMonths: Int = 5,
-    val isCurrentMonthPaid: Boolean = true,
-    val currentMonthPaidDate: String = "1st Nov 2026",
-    val utrNumber: String = "NPCI892109823",
-    val bankAccount: String = "user@okhdfcbank",
+    val isCurrentMonthPaid: Boolean = false,
+    val currentMonthPaidDate: String = "",
+    val utrNumber: String = "",
+    val bankAccount: String = "",
     val isManageActionOnly: Boolean = false
 )
 
@@ -45,44 +47,54 @@ data class LeasedDeviceDetailModel(
 fun PaymentHistoryScreen(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit = {},
-    viewModel: PaymentViewModel = hiltViewModel()
+    viewModel: PaymentViewModel = hiltViewModel(),
+    contractViewModel: ContractViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.loadHistory() }
 
-    val leasedDevices = remember {
-        listOf(
+    val contractState by contractViewModel.state.collectAsState()
+    LaunchedEffect(Unit) { contractViewModel.loadContracts(null) }
+
+    val totalReceived = state.payments.filter { it.status == "paid" }.sumOf { it.amount }
+
+    val remainingRent = state.payments.filter { it.status == "pending" || it.status == "late" }.sumOf { it.amount }
+
+    val monthlyIncome = state.payments
+        .sortedByDescending { it.due_date }
+        .take(1)
+        .sumOf { it.amount }
+
+    val activeCount = state.payments.map { it.contract_id }.distinct().size
+
+    val contractsById = remember(contractState.contracts) {
+        contractState.contracts.associateBy { it.id }
+    }
+
+    val displayDevices = remember(state.payments, contractsById) {
+        state.payments.groupBy { it.contract_id }.mapNotNull { (contractId, contractPayments) ->
+            val firstPay = contractPayments.minByOrNull { it.due_date } ?: return@mapNotNull null
+            val contract = contractsById[contractId]
+            val paidCount = contractPayments.count { it.status == "paid" }
+
             LeasedDeviceDetailModel(
-                id = "PR-88219",
-                brand = "Google",
-                model = "Pixel 8 Pro",
-                specs = "Obsidian • 128 GB • Physical SIM + eSIM",
-                imei = "4092",
-                monthlyRent = 2350.0,
-                elapsedMonths = 2,
-                totalMonths = 5,
-                isCurrentMonthPaid = true,
-                currentMonthPaidDate = "1st Nov 2026",
-                utrNumber = "NPCI892109823",
-                bankAccount = "user@okhdfcbank",
+                id = contractId,
+                brand = contract?.brand ?: "Smartphone",
+                model = contract?.model?.trim().orEmpty(),
+                specs = "",
+                imei = "",
+                monthlyRent = contract?.monthly_rent ?: firstPay.amount,
+                elapsedMonths = paidCount,
+                totalMonths = contract?.let {
+                    (DateUtils.monthsBetween(it.start_date, it.lock_in_end_date)).coerceAtLeast(1)
+                } ?: 5,
+                isCurrentMonthPaid = contractPayments.any { it.status == "paid" && it.due_date == firstPay.due_date },
+                currentMonthPaidDate = firstPay.paid_at?.take(10).orEmpty(),
+                utrNumber = firstPay.gateway_payment_id.orEmpty(),
+                bankAccount = "",
                 isManageActionOnly = false
-            ),
-            LeasedDeviceDetailModel(
-                id = "PR-89302",
-                brand = "Apple",
-                model = "iPhone 15",
-                specs = "Blue • 256 GB • eSIM",
-                imei = "8104",
-                monthlyRent = 1950.0,
-                elapsedMonths = 1,
-                totalMonths = 5,
-                isCurrentMonthPaid = true,
-                currentMonthPaidDate = "5th Nov 2026",
-                utrNumber = "NPCI901844211",
-                bankAccount = "user@okhdfcbank",
-                isManageActionOnly = true
             )
-        )
+        }
     }
 
     Scaffold(
@@ -276,7 +288,7 @@ fun PaymentHistoryScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    "2 Active",
+                                    "$activeCount Active",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF065F46)
@@ -332,14 +344,14 @@ fun PaymentHistoryScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                "₹4,300 / mo",
+                                "₹${monthlyIncome.toInt()} / mo",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color(0xFF0F172A)
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                "₹6,650 total received",
+                                "₹${totalReceived.toInt()} total received",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF16A34A)
@@ -380,7 +392,7 @@ fun PaymentHistoryScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                "₹14,850",
+                                "₹${remainingRent.toInt()}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color(0xFF0F172A)
@@ -397,7 +409,7 @@ fun PaymentHistoryScreen(
             }
 
             // 3. Leased Devices List
-            items(leasedDevices, key = { it.id }) { device ->
+            items(displayDevices, key = { it.id }) { device ->
                 LeasedDeviceCard(
                     device = device,
                     onClick = { onNavigate("contract_detail/${device.id}") }

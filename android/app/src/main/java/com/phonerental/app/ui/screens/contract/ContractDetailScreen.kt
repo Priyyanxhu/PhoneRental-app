@@ -911,9 +911,9 @@ fun ContractDetailScreen(
         }
 
         if (showSellDialog) {
-            val invoicePrice = 45000.0
-            val ageMonths = 5 // Age at post-lockin buyout
-            val isAgeAcceptable = ageMonths <= 9
+            val invoicePrice = contract?.buyout_price?.takeIf { it > 0 } ?: 0.0
+            val ageMonths = contract?.let { DateUtils.monthsBetween(it.start_date) } ?: 0
+            val isAgeAcceptable = invoicePrice > 0 && ageMonths <= 9
             val buyoutRatePercent = if (ageMonths <= 6) 70 else 60
             val buyoutPayout = invoicePrice * (buyoutRatePercent / 100.0)
 
@@ -924,7 +924,11 @@ fun ContractDetailScreen(
                         Text("Sell Phone to App Owner", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            if (isAgeAcceptable) "5-Month Lock-in Completed • Buyout Eligible" else "❌ Ineligible (Phone Age > 9 Months)",
+                            when {
+                                invoicePrice <= 0.0 -> "Buyout price not set for this device"
+                                ageMonths > 9 -> "Ineligible: phone is $ageMonths months old (limit 9)"
+                                else -> "Lock-in complete • Buyout eligible"
+                            },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isAgeAcceptable) SuccessGreen else AlertDark
@@ -946,6 +950,26 @@ fun ContractDetailScreen(
                             }
                         }
 
+                        if (invoicePrice <= 0.0) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = AlertLight,
+                                border = BorderStroke(1.dp, AlertDark.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Error, contentDescription = null, tint = AlertDark, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        "No verified buyout price is on file for this device. Contact support to set it before selling.",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AlertDark
+                                    )
+                                }
+                            }
+                        }
+
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = LightBg,
@@ -955,7 +979,12 @@ fun ContractDetailScreen(
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Original Invoice Price", fontSize = 12.sp, color = TextMuted)
-                                    Text("₹${invoicePrice.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                    Text(
+                                        if (invoicePrice > 0) "₹${invoicePrice.toInt()}" else "Not available",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (invoicePrice > 0) TextDark else TextMuted
+                                    )
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -972,12 +1001,17 @@ fun ContractDetailScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("YOUR BUYOUT PAYOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                    Text("₹${buyoutPayout.toInt()}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = NavyBlue)
+                                    Text(
+                                        if (invoicePrice > 0) "₹${buyoutPayout.toInt()}" else "—",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = NavyBlue
+                                    )
                                 }
                             }
                         }
 
-                        Text("Instant Payout destination: Linked UPI (user@okhdfcbank)", fontSize = 11.sp, color = TextMuted)
+                        Text("Payout is credited to the UPI ID linked to your account.", fontSize = 11.sp, color = TextMuted)
                     }
                 },
                 confirmButton = {

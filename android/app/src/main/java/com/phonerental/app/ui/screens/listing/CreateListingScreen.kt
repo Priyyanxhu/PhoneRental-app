@@ -24,13 +24,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.remote.dto.CreateListingRequest
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.InvoiceExtractor
 import com.phonerental.app.viewmodel.ListingViewModel
+import java.io.File
 import java.util.Calendar
 
 data class PresetPhoneModel(
@@ -51,6 +57,7 @@ fun CreateListingScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val catalogModels by viewModel.catalog.collectAsState()
+    val context = LocalContext.current
 
     // Step state: 1 = Device Specs & Legal 5-Month Agreement, 2 = Physical Condition, Charger/Box & Invoice Upload
     var currentStep by remember { mutableIntStateOf(1) }
@@ -129,11 +136,33 @@ fun CreateListingScreen(
         }
     }
 
-    var batteryHealth by remember { mutableStateOf("98%") }
-    var purchaseDate by remember { mutableStateOf("2024-08-15") }
-    var purchasePrice by remember { mutableStateOf("45000") }
-    var cosmeticState by remember { mutableStateOf("Mint / Like New") }
-    var imei by remember { mutableStateOf("358921098472910") }
+    var batteryHealth by remember { mutableStateOf("") }
+    var purchaseDate by remember { mutableStateOf("") }
+    var purchasePrice by remember { mutableStateOf("") }
+    var cosmeticState by remember { mutableStateOf("") }
+    var imei by remember { mutableStateOf("") }
+    var rentalMonths by remember { mutableStateOf(5) }
+    var invoiceFile by remember { mutableStateOf<File?>(null) }
+    var extractionMessage by remember { mutableStateOf<String?>(null) }
+
+    val invoiceGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val file = File(context.cacheDir, "invoice_${System.currentTimeMillis()}.jpg")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (file.exists() && file.length() > 0) {
+                    invoiceFile = file
+                    extractionMessage = null
+                } else {
+                    extractionMessage = "Could not read selected invoice image."
+                }
+            } catch (e: Exception) {
+                extractionMessage = "Failed to load invoice: ${e.message}"
+            }
+        }
+    }
     var lockInAgreed by remember { mutableStateOf(false) }
     var lockInError by remember { mutableStateOf<String?>(null) }
 
@@ -164,24 +193,26 @@ fun CreateListingScreen(
     }
     val isAgeEligible = phoneAgeMonths <= 6
 
-    val priceVal = purchasePrice.toDoubleOrNull() ?: 45000.0
-    val autoTieredRent = when (priceVal) {
-        in 30000.0..<40000.0 -> 1500.0
-        in 40000.0..<50000.0 -> 2000.0
-        in 50000.0..60000.0 -> 2500.0
-        in 0.0..<30000.0 -> 1000.0
-        else -> if (priceVal > 60000.0) 3000.0 else 2000.0
+    val priceVal = purchasePrice.toDoubleOrNull() ?: 0.0
+    val autoTieredRent = when {
+        priceVal <= 0.0 -> 0.0
+        priceVal in 30000.0..<40000.0 -> 1500.0
+        priceVal in 40000.0..<50000.0 -> 2000.0
+        priceVal in 50000.0..60000.0 -> 2500.0
+        priceVal > 60000.0 -> 3000.0
+        else -> 1000.0
     }
     var userCustomRent by remember { mutableStateOf<String?>(null) }
     var baseRentInput by remember(priceVal) { mutableStateOf(autoTieredRent.toInt().toString()) }
     val baseRentVal = userCustomRent?.toDoubleOrNull() ?: baseRentInput.toDoubleOrNull() ?: autoTieredRent
+    val hasPrice = priceVal > 0.0
 
     // Dynamic 5-Month Lease payout transferred by App Owner to Lender
     val discountPercent = 0.30
     val discountAmount = baseRentVal * discountPercent
     val calculatedRenterRent = baseRentVal - discountAmount
     val netPayout = calculatedRenterRent * 0.90
-    val totalLeasePayout = netPayout * 5
+    val totalLeasePayout = netPayout * rentalMonths
 
     LaunchedEffect(state.createdListingId) {
         state.createdListingId?.let { onCreated(it) }
@@ -563,15 +594,24 @@ fun CreateListingScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Net Monthly Lease Payout:", fontSize = 12.sp, color = TextMuted)
-                            Text("₹${netPayout.toInt()} / month", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
+                        if (hasPrice) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Net Monthly Lease Payout:", fontSize = 12.sp, color = TextMuted)
+                                Text("₹${netPayout.toInt()} / month", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
+                            }
+                            Text("Total $rentalMonths-Month Guaranteed Earnings: ₹${totalLeasePayout.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                        } else {
+                            Text(
+                                "Enter the invoice price in Step 2 to see your exact monthly payout.",
+                                fontSize = 12.sp,
+                                color = TextMuted,
+                                lineHeight = 16.sp
+                            )
                         }
-                        Text("Total 5-Month Guaranteed Earnings: ₹${totalLeasePayout.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
                     }
                 }
 
@@ -609,7 +649,7 @@ fun CreateListingScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a mandatory 5-month minimum lock-in period.\n\n1. The App Owner guarantees monthly lease payments of ₹${netPayout.toInt()}/month directly to the Owner's bank account.\n2. The Phone Owner cannot recall or withdraw the phone before the 5-month term ends.\n3. The App Owner holds zero default escrow security for full device value.",
+                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a mandatory 5-month minimum lock-in period.\n\n1. The App Owner guarantees monthly lease payments of ₹${netPayout.toInt()}/month directly to the Owner's bank account.\n2. The Phone Owner cannot recall or withdraw the phone before the lock-in term ends.\n3. The device must remain in declared condition; undisclosed damage may void payouts.\n4. Security deposit and rental terms are as per the selected rental duration.\n5. Disputes are resolved via the in-app dispute desk.",
                                     fontSize = 11.sp,
                                     color = TextDark,
                                     lineHeight = 15.sp
@@ -993,27 +1033,104 @@ fun CreateListingScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Uploaded Invoice File Card
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SuccessBadgeBg,
-                            border = BorderStroke(1.dp, BorderLight),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.Description, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column {
-                                        Text("Invoice_apple_oct23.pdf", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                        Text("Verified by OCR match", fontSize = 10.sp, color = DarkGreenText)
+                        // Rental Duration Selection
+                        Text("Rental Duration (Months) *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(5, 6, 9, 12).forEach { m ->
+                                val sel = rentalMonths == m
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (sel) NavyBlue else LightBg,
+                                    border = BorderStroke(1.dp, if (sel) NavyBlue else BorderLight),
+                                    modifier = Modifier.clickable { rentalMonths = m }
+                                ) {
+                                    Text("$m mo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (sel) SurfaceWhite else TextDark, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Button(
+                            onClick = {
+                                val f = invoiceFile
+                                if (f == null) {
+                                    invoiceGalleryLauncher.launch("image/*")
+                                } else {
+                                    InvoiceExtractor.extractFromFile(f) { extracted ->
+                                        extracted.imei?.let { imei = it }
+                                        extracted.purchaseDate?.let { purchaseDate = it }
+                                        extracted.purchasePrice?.let { purchasePrice = it.toInt().toString() }
+                                        extractionMessage = "Invoice details extracted. Please verify."
                                     }
                                 }
-                                Icon(Icons.Outlined.Lock, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(16.dp))
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Select/Extract Invoice Details (OCR)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        extractionMessage?.let {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(it, fontSize = 11.sp, color = NavyBlue)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Uploaded Invoice File Card
+                        val uploadedInvoice = invoiceFile
+                        if (uploadedInvoice != null) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SuccessBadgeBg,
+                                border = BorderStroke(1.dp, BorderLight),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.Description, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(uploadedInvoice.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark, maxLines = 1)
+                                            Text(
+                                                extractionMessage ?: "Tap extract to read invoice details",
+                                                fontSize = 10.sp,
+                                                color = DarkGreenText
+                                            )
+                                        }
+                                    }
+                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = LightBg,
+                                border = BorderStroke(1.dp, BorderLight),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.Description, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text("No invoice uploaded yet", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                            Text("Select an invoice image to continue", fontSize = 10.sp, color = TextMuted)
+                                        }
+                                    }
+                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
@@ -1028,7 +1145,7 @@ fun CreateListingScreen(
                 }
 
                 PrimaryNavyButton(
-                    text = "Submit Phone on 5-Month Lease & Proceed to Box Audit",
+                    text = "Submit Phone on $rentalMonths-Month Lease & Proceed to Box Audit",
                     onClick = {
                         if (!isAgeEligible) {
                             accessoriesError = "Device is $phoneAgeMonths months old. PhoneRent accepts phones purchased within the last 6 months only."
@@ -1042,16 +1159,33 @@ fun CreateListingScreen(
                             accessoriesError = "Both original factory box and original fast charger are required."
                             return@PrimaryNavyButton
                         }
+                        if (imei.trim().length != 15) {
+                            accessoriesError = "Enter the valid 15-digit IMEI (dial *#06# to check)."
+                            return@PrimaryNavyButton
+                        }
+                        val price = purchasePrice.toDoubleOrNull()
+                        if (price == null || price <= 0) {
+                            accessoriesError = "Enter the invoice price from your bill."
+                            return@PrimaryNavyButton
+                        }
+                        if (purchaseDate.trim().length != 10) {
+                            accessoriesError = "Enter the purchase date as YYYY-MM-DD."
+                            return@PrimaryNavyButton
+                        }
+                        if (invoiceFile == null) {
+                            accessoriesError = "Upload your purchase invoice to continue."
+                            return@PrimaryNavyButton
+                        }
                         viewModel.createListing(
                             CreateListingRequest(
                                 brand = brand,
                                 model = model,
-                                imei = imei,
-                                purchase_date = purchaseDate,
-                                purchase_price = purchasePrice.toDoubleOrNull() ?: 45000.0,
+                                imei = imei.trim(),
+                                purchase_date = purchaseDate.trim(),
+                                purchase_price = price,
                                 condition_grade = "excellent",
                                 base_monthly_rent = baseRentVal,
-                                buyout_price = 45000.0,
+                                buyout_price = price,
                                 is_manual_entry = isManual,
                                 manual_brand = brand,
                                 manual_model = model

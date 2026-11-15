@@ -659,6 +659,97 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   // AGGREGATE COUNTS & FINANCIALS
+  if (upper.includes('TOTAL_EARNED') && upper.includes('COLLECTED') && upper.includes('WHERE LENDER_ID = $1')) {
+    const lenderId = params[0];
+    const txns = (store.transactions || store.payments || []).filter((t) => t.lender_id === lenderId);
+    const total_earned = txns.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const collected = txns.filter((t) => t.status === 'paid').reduce((s, t) => s + Number(t.amount || 0), 0);
+    return { rows: [{ total_earned, collected }], rowCount: 1 };
+  }
+
+  if (upper.includes('COUNT(*) FILTER') && upper.includes('FROM LISTINGS WHERE LENDER_ID = $1')) {
+    const lenderId = params[0];
+    const userListings = (store.listings || []).filter((l) => l.lender_id === lenderId);
+    const total = userListings.length;
+    const active = userListings.filter((l) => l.status === 'active').length;
+    const rented = userListings.filter((l) => l.status === 'rented').length;
+    const sold = userListings.filter((l) => l.status === 'sold').length;
+    return { rows: [{ total, active, rented, sold }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM CONTRACTS WHERE LENDER_ID = $1') && upper.includes("STATUS = 'ACTIVE'")) {
+    const lenderId = params[0];
+    const count = (store.contracts || []).filter((c) => c.lender_id === lenderId && c.status === 'active').length;
+    return { rows: [{ count }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM CONTRACTS WHERE RENTER_ID = $1') && upper.includes("STATUS = 'ACTIVE'")) {
+    const renterId = params[0];
+    const count = (store.contracts || []).filter((c) => c.renter_id === renterId && c.status === 'active').length;
+    return { rows: [{ count }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM TRANSACTIONS WHERE LENDER_ID = $1') && upper.includes("STATUS = 'LATE'")) {
+    const lenderId = params[0];
+    const lateTxns = (store.transactions || store.payments || []).filter((t) => t.lender_id === lenderId && t.status === 'late');
+    const late_fees = lateTxns.reduce((s, t) => s + Number(t.late_fee || 0), 0);
+    return { rows: [{ count: lateTxns.length, late_fees }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM CONTRACTS WHERE LENDER_ID = $1') && upper.includes("STATUS = 'SOLD'")) {
+    const lenderId = params[0];
+    const count = (store.contracts || []).filter((c) => c.lender_id === lenderId && c.status === 'sold').length;
+    return { rows: [{ count }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM TRANSACTIONS T') && upper.includes('JOIN CONTRACTS C') && upper.includes('JOIN LISTINGS L') && upper.includes('WHERE T.LENDER_ID = $1')) {
+    const lenderId = params[0];
+    const txns = (store.transactions || store.payments || []).filter((t) => t.lender_id === lenderId);
+    const rows = txns.map((t) => {
+      const c = (store.contracts || []).find((x) => x.id === t.contract_id) || {};
+      const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
+      return {
+        id: t.id,
+        amount: Number(t.amount || 0),
+        status: t.status || 'pending',
+        due_date: t.due_date || t.created_at,
+        paid_at: t.paid_at || null,
+        brand: l.brand || 'Device',
+        model: l.model || ''
+      };
+    }).sort((a, b) => new Date(b.due_date) - new Date(a.due_date)).slice(0, 20);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM TRANSACTIONS WHERE STATUS = \'PAID\'')) {
+    const txns = (store.transactions || store.payments || []).filter((t) => t.status === 'paid');
+    return { rows: txns, rowCount: txns.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM TRANSACTIONS WHERE STATUS IN')) {
+    const txns = (store.transactions || store.payments || []).filter((t) => ['pending', 'late', 'failed'].includes(t.status));
+    return { rows: txns, rowCount: txns.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM CONTRACTS WHERE STATUS = \'ACTIVE\'')) {
+    const rows = (store.contracts || []).filter((c) => c.status === 'active');
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM PAYOUT_REQUESTS')) {
+    const rows = store.payouts || [];
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT BRAND, MODEL, BASE_MONTHLY_RENT FROM LISTINGS')) {
+    const rows = (store.listings || []).map((l) => ({
+      brand: l.brand,
+      model: l.model,
+      base_monthly_rent: Number(l.base_monthly_rent || 0),
+    }));
+    return { rows, rowCount: rows.length };
+  }
+
   if (upper.includes('SELECT COUNT(*)::INT AS COUNT') || upper.includes('SELECT COUNT(*) AS COUNT')) {
     let tableName = 'users';
     if (upper.includes('FROM LISTINGS')) tableName = 'listings';
@@ -789,7 +880,22 @@ function executeLocalQuery(rawSql, params = []) {
   // CONTRACTS / RENTALS LIST
   if (upper.includes('FROM CONTRACTS C') && upper.includes('JOIN LISTINGS L')) {
     const txns = store.transactions || store.payments || [];
-    const rows = (store.contracts || []).map((c) => {
+    let contractsList = store.contracts || [];
+    if (upper.includes('WHERE C.LENDER_ID = $1 OR C.RENTER_ID = $1') || upper.includes('WHERE (C.LENDER_ID = $1 OR C.RENTER_ID = $1)')) {
+      const uid = params[0];
+      contractsList = contractsList.filter((c) => c.lender_id === uid || c.renter_id === uid);
+    } else if (upper.includes('WHERE C.LENDER_ID = $1')) {
+      const uid = params[0];
+      contractsList = contractsList.filter((c) => c.lender_id === uid);
+    } else if (upper.includes('WHERE C.RENTER_ID = $1')) {
+      const uid = params[0];
+      contractsList = contractsList.filter((c) => c.renter_id === uid);
+    } else if (upper.includes('WHERE C.ID = $1')) {
+      const cid = params[0];
+      contractsList = contractsList.filter((c) => c.id === cid);
+    }
+
+    const rows = contractsList.map((c) => {
       const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
       const lu = store.users.find((x) => x.id === c.lender_id) || {};
       const ru = store.users.find((x) => x.id === c.renter_id) || {};
@@ -805,6 +911,9 @@ function executeLocalQuery(rawSql, params = []) {
 
       return {
         ...c,
+        monthly_rent: Number(c.monthly_rent || 0),
+        total_paid: Number(c.total_paid || 0),
+        buyout_price: c.buyout_price ? Number(c.buyout_price) : null,
         brand: l.brand || 'Device',
         model: l.model || '',
         imei: l.imei || '',
@@ -834,9 +943,22 @@ function executeLocalQuery(rawSql, params = []) {
   if (upper.includes('FROM TRANSACTIONS T') && upper.includes('JOIN CONTRACTS C')) {
     const txns = store.transactions || store.payments || [];
     let filtered = txns;
-    if (params.length && params[0]) {
+    if (upper.includes('WHERE T.RENTER_ID = $1 OR T.LENDER_ID = $1') || upper.includes('WHERE (T.RENTER_ID = $1 OR T.LENDER_ID = $1)')) {
+      const uid = params[0];
+      filtered = txns.filter((t) => t.renter_id === uid || t.lender_id === uid);
+    } else if (upper.includes('WHERE T.LENDER_ID = $1')) {
+      const uid = params[0];
+      filtered = txns.filter((t) => t.lender_id === uid);
+    } else if (upper.includes('WHERE T.RENTER_ID = $1')) {
+      const uid = params[0];
+      filtered = txns.filter((t) => t.renter_id === uid);
+    } else if (upper.includes('WHERE T.GATEWAY_ORDER_ID = $1')) {
+      const oid = params[0];
+      filtered = txns.filter((t) => t.gateway_order_id === oid);
+    } else if (upper.includes('WHERE T.STATUS = $1') || upper.includes('WHERE STATUS = $1')) {
       filtered = txns.filter((t) => t.status === params[0]);
     }
+
     const rows = filtered.map((t) => {
       const c = (store.contracts || []).find((x) => x.id === t.contract_id) || {};
       const l = (store.listings || []).find((x) => x.id === c.listing_id) || {};
@@ -844,7 +966,9 @@ function executeLocalQuery(rawSql, params = []) {
       const ru = store.users.find((x) => x.id === t.renter_id || x.id === c.renter_id) || {};
       return {
         ...t,
-        monthly_rent: c.monthly_rent || t.amount,
+        amount: Number(t.amount || 0),
+        late_fee: Number(t.late_fee || 0),
+        monthly_rent: Number(c.monthly_rent || t.amount || 0),
         start_date: c.start_date || null,
         lock_in_end_date: c.lock_in_end_date || null,
         contract_status: c.status || 'active',
@@ -1233,6 +1357,52 @@ function executeLocalQuery(rawSql, params = []) {
       return { rows: [{ id: userId }], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('INSERT INTO ESCROW')) {
+    const [contract_id, amount_held, amount_released, status] = params;
+    const entry = {
+      id: uuidv4(),
+      contract_id,
+      amount_held: Number(amount_held || 0),
+      amount_released: Number(amount_released || 0),
+      status: status || 'held',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    store.escrow = store.escrow || [];
+    store.escrow.push(entry);
+    saveStore(store);
+    return { rows: [entry], rowCount: 1 };
+  }
+
+  if (upper.startsWith('SELECT ') && upper.includes('FROM ESCROW')) {
+    const escrowItems = store.escrow || [];
+    if (upper.includes('JOIN CONTRACTS C') && upper.includes('WHERE (C.RENTER_ID = $1 OR C.LENDER_ID = $1)')) {
+      const uid = params[0];
+      const matchingContracts = (store.contracts || []).filter((c) => c.renter_id === uid || c.lender_id === uid).map((c) => c.id);
+      const rows = escrowItems.filter((e) => matchingContracts.includes(e.contract_id) && e.status === 'held');
+      return { rows, rowCount: rows.length };
+    }
+    return { rows: escrowItems, rowCount: escrowItems.length };
+  }
+
+  if (upper.startsWith('INSERT INTO INSURANCE_POLICIES')) {
+    const [contract_id, renter_id, lender_id, coverage_amount, premium_amount, status] = params;
+    const policy = {
+      id: uuidv4(),
+      contract_id,
+      renter_id,
+      lender_id,
+      coverage_amount: Number(coverage_amount || 0),
+      premium_amount: Number(premium_amount || 0),
+      status: status || 'active',
+      created_at: new Date().toISOString(),
+    };
+    store.insurance = store.insurance || [];
+    store.insurance.push(policy);
+    saveStore(store);
+    return { rows: [policy], rowCount: 1 };
   }
 
   // GENERIC SAFE EMPTY FALLBACK

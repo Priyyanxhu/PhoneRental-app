@@ -1,6 +1,10 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const { executeLocalQuery } = require('./localFallbackDb');
 require('dotenv').config();
+
+// Ensure NUMERIC and BIGINT types are parsed as standard JavaScript numbers
+types.setTypeParser(1700, (val) => parseFloat(val));
+types.setTypeParser(20, (val) => parseInt(val, 10));
 
 function resolvePgSsl(connectionString) {
   if (process.env.DATABASE_SSL === 'true') return { rejectUnauthorized: false };
@@ -34,11 +38,25 @@ rawPool.on('error', (err) => {
 
 function isConnRefused(err) {
   if (!err) return false;
-  if (err.code === 'ECONNREFUSED') return true;
-  if (Array.isArray(err.errors)) {
-    return err.errors.some((e) => e && e.code === 'ECONNREFUSED');
+  const code = err.code || '';
+  const msg = String(err.message || '');
+  if (['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'EHOSTUNREACH', '28P01', '3D000'].includes(code)) {
+    return true;
   }
-  return String(err.message || '').includes('ECONNREFUSED');
+  if (
+    msg.includes('ECONNREFUSED') ||
+    msg.includes('ETIMEDOUT') ||
+    msg.includes('ENOTFOUND') ||
+    msg.includes('Connection terminated') ||
+    msg.includes('timeout exceeded') ||
+    msg.includes('connect ECONNREFUSED')
+  ) {
+    return true;
+  }
+  if (Array.isArray(err.errors)) {
+    return err.errors.some((e) => isConnRefused(e));
+  }
+  return false;
 }
 
 const pool = {

@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.InvoiceExtractor
 import com.phonerental.app.viewmodel.ListingViewModel
 import java.io.File
 
@@ -49,8 +50,24 @@ fun BoxVerificationScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsState()
     var boxPhoto by remember { mutableStateOf<File?>(null) }
-    var simulatedScan by remember { mutableStateOf(true) }
+    var scannedImei by remember { mutableStateOf<String?>(null) }
+    var scanNote by remember { mutableStateOf<String?>(null) }
+    var scanRunning by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
+
+    fun runScan(file: File) {
+        scanRunning = true
+        scanNote = null
+        scannedImei = null
+        InvoiceExtractor.extractFromFile(file) { extracted ->
+            scannedImei = extracted.imei
+            scanNote = when {
+                extracted.imei != null -> "IMEI detected from box label"
+                else -> "No IMEI found — retake with the label in focus"
+            }
+            scanRunning = false
+        }
+    }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
@@ -58,7 +75,7 @@ fun BoxVerificationScreen(
                 val file = File(context.cacheDir, "box_${System.currentTimeMillis()}.jpg")
                 file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out) }
                 boxPhoto = file
-                simulatedScan = true
+                runScan(file)
                 localError = null
             } catch (e: Exception) {
                 localError = "Unable to save captured photo: ${e.message}"
@@ -101,7 +118,7 @@ fun BoxVerificationScreen(
                 }
                 if (file.exists() && file.length() > 0) {
                     boxPhoto = file
-                    simulatedScan = true
+                    runScan(file)
                     localError = null
                 } else {
                     localError = "Could not read selected image."
@@ -396,14 +413,49 @@ fun BoxVerificationScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("OCR Extraction Preview", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
                         }
-                        Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = when {
+                                scanRunning -> SoftBluePill
+                                scannedImei != null -> SuccessBadgeBg
+                                boxPhoto == null -> LightBg
+                                else -> AlertLight
+                            }
+                        ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(12.dp))
+                                Icon(
+                                    when {
+                                        scanRunning -> Icons.Outlined.Schedule
+                                        scannedImei != null -> Icons.Default.Check
+                                        else -> Icons.Default.Error
+                                    },
+                                    contentDescription = null,
+                                    tint = when {
+                                        scanRunning -> SoftBlueText
+                                        scannedImei != null -> DarkGreenText
+                                        else -> AlertDark
+                                    },
+                                    modifier = Modifier.size(12.dp)
+                                )
                                 Spacer(modifier = Modifier.width(2.dp))
-                                Text("Format Valid", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                Text(
+                                    when {
+                                        scanRunning -> "Scanning"
+                                        scannedImei != null -> "IMEI Found"
+                                        boxPhoto == null -> "Awaiting Scan"
+                                        else -> "Not Detected"
+                                    },
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        scanRunning -> SoftBlueText
+                                        scannedImei != null -> DarkGreenText
+                                        else -> AlertDark
+                                    }
+                                )
                             }
                         }
                     }
@@ -411,7 +463,7 @@ fun BoxVerificationScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        // Thumbnail
+                        // Thumbnail of the actual captured box photo
                         Box(
                             modifier = Modifier
                                 .size(76.dp)
@@ -419,26 +471,36 @@ fun BoxVerificationScreen(
                                 .background(Color(0xFFF1F5F9))
                                 .border(1.dp, BorderLight, RoundedCornerShape(8.dp))
                         ) {
-                            AsyncImage(
-                                model = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=300&auto=format&fit=crop",
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Surface(
-                                color = NavyDark.copy(alpha = 0.85f),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .align(Alignment.BottomCenter)
-                            ) {
-                                Text(
-                                    "SCANNED",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SurfaceWhite,
+                            val photo = boxPhoto
+                            if (photo != null) {
+                                AsyncImage(
+                                    model = photo,
+                                    contentDescription = "Captured retail box photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Surface(
+                                    color = NavyDark.copy(alpha = 0.85f),
                                     modifier = Modifier
-                                        .padding(vertical = 2.dp)
-                                        .align(Alignment.Center)
+                                        .fillMaxWidth()
+                                        .align(Alignment.BottomCenter)
+                                ) {
+                                    Text(
+                                        "SCANNED",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SurfaceWhite,
+                                        modifier = Modifier
+                                            .padding(vertical = 2.dp)
+                                            .align(Alignment.Center)
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    Icons.Outlined.DocumentScanner,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.align(Alignment.Center)
                                 )
                             }
                         }
@@ -449,18 +511,30 @@ fun BoxVerificationScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("EXTRACTED IDENTIFIERS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
                             Spacer(modifier = Modifier.height(4.dp))
+                            val imei = scannedImei
                             Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill, modifier = Modifier.fillMaxWidth()) {
-                                Text("IMEI 1:  358921098472910", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(6.dp))
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill, modifier = Modifier.fillMaxWidth()) {
-                                Text("IMEI 2:  358921098472911", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(6.dp))
+                                Text(
+                                    if (imei != null) "IMEI:  $imei" else "IMEI:  Not detected yet",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (imei != null) SoftBlueText else TextMuted,
+                                    modifier = Modifier.padding(6.dp)
+                                )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(12.dp))
+                                Icon(
+                                    if (boxPhoto != null) Icons.Default.CheckCircle else Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = if (boxPhoto != null) SuccessGreen else TextMuted,
+                                    modifier = Modifier.size(12.dp)
+                                )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Hardware hash matches Apple G...", fontSize = 10.sp, color = TextMuted)
+                                Text(
+                                    scanNote ?: "Capture the box label to run OCR",
+                                    fontSize = 10.sp,
+                                    color = TextMuted
+                                )
                             }
                         }
                     }
@@ -480,7 +554,7 @@ fun BoxVerificationScreen(
                                 Text("Pending Human & Optical Audit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = SoftBlueText)
                             }
                             Surface(shape = RoundedCornerShape(6.dp), color = SurfaceWhite) {
-                                Text("Est. 15 mins", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                Text("Runs after submit", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
                     }
@@ -524,7 +598,7 @@ fun BoxVerificationScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     StandardItem(
                         title = "Model, storage & color symmetry",
-                        desc = "Packaging label matches listing payload: iPhone 15 Pro • 256GB • Natural Titanium."
+                        desc = "Packaging label must match the brand, model, storage and colour declared on your listing."
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     StandardItem(

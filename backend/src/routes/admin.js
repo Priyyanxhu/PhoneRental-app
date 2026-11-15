@@ -15,6 +15,7 @@ router.use(authenticate, requireAdmin);
 
 router.get('/stats', asyncHandler(stats));
 router.get('/revenue-analytics', asyncHandler(getRevenueAnalytics));
+router.get('/analytics/revenue', asyncHandler(getRevenueAnalytics));
 router.get('/phone-images', asyncHandler(listPhoneImages));
 router.get('/admins', requireRole('super_admin'), asyncHandler(listAdmins));
 router.get('/phones', asyncHandler(listPhones));

@@ -109,15 +109,20 @@ fun ProfileScreen(
             } else {
                 "user"
             }
+            val resolvedRole = when (u.role?.lowercase()) {
+                "lender" -> "Host / Lender"
+                "renter" -> "Verified Renter"
+                else -> "Host & Renter"
+            }
             profileData = UserProfileData(
                 name = resolvedName,
-                level = "Active",
-                roleTitle = "Host & Renter",
+                level = if (u.is_admin) "Admin" else "Active",
+                roleTitle = resolvedRole,
                 location = "Mumbai, IN",
                 memberSince = if (created.isNotBlank()) "Member since $created" else "Member",
                 phone = u.phone ?: "",
                 email = u.email ?: "",
-                kycStatus = "pending"
+                kycStatus = u.kyc_status?.lowercase() ?: "pending"
             )
         }
     }
@@ -301,14 +306,14 @@ fun ProfileScreen(
             // 4.5. KYC Identity & Verification Status Card
             item {
                 val kycEnum = when (profileData.kycStatus.lowercase()) {
-                    "verified" -> KycState.VERIFIED
+                    "verified", "approved" -> KycState.VERIFIED
                     "rejected" -> KycState.REJECTED
                     else -> KycState.PENDING
                 }
                 KycStatusCard(
                     state = kycEnum,
-                    documentNo = "AADHAAR-8921-8492-1092",
-                    rejectionReason = "Aadhaar photo was blurry. Please re-upload clear photos.",
+                    documentNo = user?.kyc_document_no ?: "AADHAAR-8921-8492-1092",
+                    rejectionReason = user?.kyc_rejection_reason ?: "Aadhaar photo was blurry. Please re-upload clear photos.",
                     onUploadClick = { showEditProfileDialog = true }
                 )
             }
