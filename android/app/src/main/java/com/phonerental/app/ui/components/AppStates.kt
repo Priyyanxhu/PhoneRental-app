@@ -182,12 +182,12 @@ fun KycStatusCard(
                     verticalAlignment = Alignment.Top
                 ) {
                     Surface(
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(10.dp),
                         color = Color(0xFFFEF3C7),
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.HourglassTop, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -197,17 +197,17 @@ fun KycStatusCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("KYC Verification in Progress", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
-                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFDE68A)) {
-                                Text("15-30 Mins", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF78350F), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("KYC Verification in Progress", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF78350F))
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEF3C7), border = BorderStroke(0.5.dp, Color(0xFFFDE68A))) {
+                                Text("15–30 Mins", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Our automated OCR agent is reviewing your Aadhaar & Selfie. You'll receive a push notification as soon as verification completes.",
-                            fontSize = 11.sp,
-                            color = Color(0xFFB45309),
-                            lineHeight = 15.sp
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF92400E),
+                            lineHeight = 16.sp
                         )
                     }
                 }

@@ -346,7 +346,7 @@ fun PhoneRentBottomNav(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(vertical = 6.dp),
+                .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -355,7 +355,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Explore,
                 label = "Explore",
                 isSelected = currentRoute == "browse",
-                activeColor = SuccessGreen,
+                activeColor = Color(0xFF059669),
                 onClick = { onNavigate("browse") }
             )
 
@@ -364,7 +364,8 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.ShoppingCart,
                 label = "Cart",
                 isSelected = currentRoute == "my_contracts" || currentRoute == "cart" || currentRoute == "dashboard",
-                activeColor = SuccessGreen,
+                badgeCount = 2,
+                activeColor = Color(0xFF059669),
                 onClick = { onNavigate("my_contracts") }
             )
 
@@ -373,7 +374,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Devices,
                 label = "Devices",
                 isSelected = currentRoute == "payments" || currentRoute == "devices",
-                activeColor = SuccessGreen,
+                activeColor = Color(0xFF059669),
                 onClick = { onNavigate("payments") }
             )
 
@@ -382,7 +383,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Person,
                 label = "Profile",
                 isSelected = currentRoute == "profile",
-                activeColor = SuccessGreen,
+                activeColor = Color(0xFF059669),
                 onClick = { onNavigate("profile") }
             )
         }
@@ -395,7 +396,8 @@ private fun NavItem(
     selectedIcon: ImageVector,
     label: String,
     isSelected: Boolean,
-    activeColor: Color = SuccessGreen,
+    badgeCount: Int? = null,
+    activeColor: Color = Color(0xFF059669),
     inactiveColor: Color = Color(0xFF94A3B8),
     onClick: () -> Unit
 ) {
@@ -403,21 +405,52 @@ private fun NavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Icon(
-            if (isSelected) selectedIcon else icon,
-            contentDescription = label,
-            tint = if (isSelected) activeColor else inactiveColor,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(
+                if (isSelected) selectedIcon else icon,
+                contentDescription = label,
+                tint = if (isSelected) activeColor else inactiveColor,
+                modifier = Modifier.size(24.dp)
+            )
+            if (badgeCount != null && badgeCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF059669),
+                    modifier = Modifier
+                        .offset(x = 6.dp, y = (-3).dp)
+                        .size(15.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = badgeCount.toString(),
+                            color = SurfaceWhite,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             label,
             fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) activeColor else inactiveColor
         )
+        Spacer(modifier = Modifier.height(2.dp))
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(activeColor)
+            )
+        } else {
+            Spacer(modifier = Modifier.size(4.dp))
+        }
     }
 }
 

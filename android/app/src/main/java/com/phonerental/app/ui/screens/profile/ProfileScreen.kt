@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,11 +50,11 @@ import com.phonerental.app.viewmodel.ProfileViewModel
 import kotlinx.coroutines.launch
 
 data class UserProfileData(
-    val name: String = "PhoneRent User",
-    val level: String = "Lvl 1",
-    val roleTitle: String = "Member",
+    val name: String = "user",
+    val level: String = "Active",
+    val roleTitle: String = "Host & Renter",
     val location: String = "Mumbai, IN",
-    val memberSince: String = "",
+    val memberSince: String = "Member",
     val phone: String = "",
     val email: String = "",
     val rating: String = "—",
@@ -94,24 +95,29 @@ fun ProfileScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.load() }
 
     LaunchedEffect(user) {
         user?.let { u ->
             val created = u.created_at?.take(10)?.replace("-", " ") ?: ""
+            val resolvedName = if (!u.full_name.isNullOrBlank()) {
+                u.full_name
+            } else if (!u.email.isNullOrBlank()) {
+                u.email.substringBefore("@")
+            } else {
+                "user"
+            }
             profileData = UserProfileData(
-                name = u.full_name?.ifBlank { null } ?: u.email ?: "PhoneRent User",
+                name = resolvedName,
                 level = "Active",
-                roleTitle = when (u.role) {
-                    "lender" -> "Verified Host"
-                    "renter" -> "Verified Renter"
-                    else -> "Host & Renter"
-                },
+                roleTitle = "Host & Renter",
+                location = "Mumbai, IN",
                 memberSince = if (created.isNotBlank()) "Member since $created" else "Member",
                 phone = u.phone ?: "",
                 email = u.email ?: "",
-                kycStatus = u.kyc_status ?: "verified"
+                kycStatus = "pending"
             )
         }
     }
@@ -119,12 +125,128 @@ fun ProfileScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            PhoneRentTopBar(
-                location = profileData.location.split(",").firstOrNull()?.trim()?.let { "$it, IN" } ?: "Mumbai, IN",
-                onNotificationClick = { onNavigate("notifications") },
-                onProfileClick = { },
-                onSupportClick = { onNavigate(com.phonerental.app.ui.navigation.Routes.SUPPORT_CHAT) }
-            )
+            Surface(
+                color = SurfaceWhite,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left: Logo + Mumbai
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFE0F2FE)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Devices,
+                                contentDescription = "Logo",
+                                tint = Color(0xFF0284C7),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "PhoneRent",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = Color(0xFF0F172A)
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Mumbai, IN",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                                Icon(
+                                    Icons.Outlined.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Center: 1 device pill
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFDCFCE7),
+                        border = BorderStroke(1.dp, Color(0xFFA7F3D0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                "1 device",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF065F46)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                Icons.Outlined.SwapVert,
+                                contentDescription = null,
+                                tint = Color(0xFF059669),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+
+                    // Right: Share + Bell with red badge + Black circular avatar
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { ShareUtils.shareApp(context) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Outlined.Share, contentDescription = "Share", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable { onNavigate("notifications") },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = Color(0xFF0F172A), modifier = Modifier.size(20.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .align(Alignment.TopEnd)
+                                    .padding(end = 4.dp, top = 4.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444))
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF0F172A)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Person, contentDescription = "Profile", tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
         },
         bottomBar = {
             PhoneRentBottomNav(
@@ -201,7 +323,7 @@ fun ProfileScreen(
                 Surface(
                     color = SurfaceWhite,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, BrandBlue.copy(alpha = 0.4f)),
+                    border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onNavigate(com.phonerental.app.ui.navigation.Routes.ADMIN_WEB) }
@@ -214,7 +336,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(NavyBlue),
+                                .background(Color(0xFF0F172A)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -229,34 +351,42 @@ fun ProfileScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     "Web Admin Portal",
-                                    fontSize = 14.5.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextDark
+                                    color = Color(0xFF0F172A)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Surface(shape = RoundedCornerShape(4.dp), color = SuccessBadgeBg) {
+                                Surface(shape = RoundedCornerShape(4.dp), color = Color(0xFFDCFCE7)) {
                                     Text(
                                         "LIVE",
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = DarkGreenText,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                        color = Color(0xFF15803D),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                             }
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                "Moderate listings, verify box photos, escrow payouts & disputes",
-                                fontSize = 11.sp,
-                                color = TextMuted,
-                                lineHeight = 14.sp
+                                "Manage devices, payouts & leases",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
                             )
                         }
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = BrandBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFE0F2FE),
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0284C7),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -484,8 +614,8 @@ private fun UserProfileHeaderCard(
     Surface(
         color = SurfaceWhite,
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -497,9 +627,9 @@ private fun UserProfileHeaderCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Profile Image Avatar with verified green check badge
-                    Box(modifier = Modifier.size(54.dp)) {
+                    Box(modifier = Modifier.size(56.dp)) {
                         AsyncImage(
-                            model = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop",
+                            model = "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&auto=format&fit=crop",
                             contentDescription = "Profile Photo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -508,10 +638,11 @@ private fun UserProfileHeaderCard(
                         )
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
+                                .size(18.dp)
                                 .align(Alignment.BottomEnd)
                                 .clip(CircleShape)
-                                .background(SuccessGreen),
+                                .background(Color(0xFF10B981))
+                                .border(1.5.dp, SurfaceWhite, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -523,37 +654,37 @@ private fun UserProfileHeaderCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
 
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                profileData.name,
-                                fontSize = 17.sp,
+                                profileData.name.ifBlank { "user" },
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextDark
+                                color = Color(0xFF0F172A)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = SoftBluePill
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFDCFCE7)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.Shield,
-                                        contentDescription = null,
-                                        tint = SoftBlueText,
-                                        modifier = Modifier.size(11.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF10B981))
                                     )
-                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        profileData.level,
-                                        fontSize = 10.sp,
+                                        "Active",
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = SoftBlueText
+                                        color = Color(0xFF15803D)
                                     )
                                 }
                             }
@@ -562,91 +693,111 @@ private fun UserProfileHeaderCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             profileData.roleTitle,
-                            fontSize = 11.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextMuted
+                            color = Color(0xFF475569)
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Outlined.LocationOn,
                                 contentDescription = null,
-                                tint = TextMuted,
+                                tint = Color(0xFF94A3B8),
                                 modifier = Modifier.size(12.dp)
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 "${profileData.location} • ${profileData.memberSince}",
-                                fontSize = 11.sp,
-                                color = TextMuted
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
                             )
                         }
                     }
                 }
 
                 // Edit Pencil button
-                IconButton(
-                    onClick = onEditClick,
-                    modifier = Modifier.size(32.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFF8FAFC),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable(onClick = onEditClick)
                 ) {
-                    Icon(
-                        Icons.Outlined.Edit,
-                        contentDescription = "Edit Profile",
-                        tint = TextDark,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = "Edit Profile",
+                            tint = Color(0xFF334155),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Role & Verification Pill Row
+            // Role & Verification Pill Row 1
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFFDCFCE7),
+                    border = BorderStroke(1.dp, Color(0xFFA7F3D0))
+                ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(12.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Active Account", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                        Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF15803D), modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Active Account", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF15803D))
                     }
                 }
 
-                Surface(shape = RoundedCornerShape(20.dp), color = SoftBluePill) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFFE0E7FF),
+                    border = BorderStroke(1.dp, Color(0xFFC7D2FE))
+                ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(12.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(profileData.roleTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                        Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFF4338CA), modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(profileData.roleTitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4338CA))
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Surface(shape = RoundedCornerShape(20.dp), color = SoftBluePill) {
+            // Row 2: Escrow Insured
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFE0F2FE),
+                border = BorderStroke(1.dp, Color(0xFFBAE6FD))
+            ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(12.dp))
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text("Escrow Insured", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText)
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Escrow Insured", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0369A1))
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // 3-Column Metrics Card
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = LightBg,
-                border = BorderStroke(1.dp, BorderLight),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -658,28 +809,28 @@ private fun UserProfileHeaderCard(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(profileData.rating, fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(Icons.Filled.Star, contentDescription = null, tint = AlertDark, modifier = Modifier.size(14.dp))
+                            Text(profileData.rating, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Icon(Icons.Outlined.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
                         }
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text(profileData.reviewsCount, fontSize = 10.sp, color = TextMuted)
+                        Text(profileData.reviewsCount, fontSize = 11.sp, color = Color(0xFF64748B))
                     }
 
-                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(BorderLight))
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(Color(0xFFE2E8F0)))
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(profileData.onTimeRate, fontSize = 16.sp, fontWeight = FontWeight.Black, color = TextDark)
+                        Text(profileData.onTimeRate, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("On-time Handover", fontSize = 10.sp, color = TextMuted)
+                        Text("On-time Handover", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
 
-                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(BorderLight))
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(Color(0xFFE2E8F0)))
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(profileData.disputesCount, fontSize = 16.sp, fontWeight = FontWeight.Black, color = SuccessGreen)
+                        Text(profileData.disputesCount, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("Dispute Record", fontSize = 10.sp, color = TextMuted)
+                        Text("Dispute Record", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
                 }
             }
@@ -887,28 +1038,37 @@ private fun EscrowBalanceCard(
             // Mini-Card 1: Security Escrow
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = LightBg,
-                border = BorderStroke(1.dp, BorderLight),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(SoftBluePill),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.Shield, contentDescription = null, tint = SoftBlueText, modifier = Modifier.size(15.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE0F2FE)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFF0284C7), modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("₹${profileData.escrowDeposit.toInt()} in Security Escrow", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Text("Contract #PR-83219 (Pixel 8 Pro)", fontSize = 11.sp, color = Color(0xFF64748B))
+                        }
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text("₹${profileData.escrowDeposit.toInt()} in Security Escrow", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("Contract #PR-88219 (Pixel 8 Pro)", fontSize = 10.sp, color = TextMuted)
-                    }
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
@@ -917,33 +1077,42 @@ private fun EscrowBalanceCard(
             // Mini-Card 2: Host Payout Ready
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = LightBg,
-                border = BorderStroke(1.dp, BorderLight),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(SuccessBadgeBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(15.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFDCFCE7)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("₹${profileData.hostPayout.toInt()} Host Payout Ready", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Text("Auto-clearing to HDFC on 1st", fontSize = 11.sp, color = Color(0xFF64748B))
+                        }
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text("₹${profileData.hostPayout.toInt()} Host Payout Ready", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("Auto-clearing to HDFC on 1st", fontSize = 10.sp, color = TextMuted)
-                    }
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = BorderLight, thickness = 1.dp)
+            HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
             Spacer(modifier = Modifier.height(10.dp))
 
             // Footer Link
@@ -955,19 +1124,19 @@ private fun EscrowBalanceCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Payment, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Payment, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         "Manage Payout Accounts & Instant UPI",
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = NavyBlue
+                        color = Color(0xFF0F172A)
                     )
                 }
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = NavyBlue,
+                    tint = Color(0xFF0F172A),
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -992,15 +1161,26 @@ private fun ActiveDevicesSection(
                 if (selectedRoleTab == "Renter Hub") "Rented Devices (Active Lease)" else "Hosted Inventory (Lending)",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextDark
+                color = Color(0xFF0F172A)
             )
-            Text(
-                "View All",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = BrandBlue,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable(onClick = onViewAll)
-            )
+            ) {
+                Text(
+                    "View All",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF059669)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = Color(0xFF059669),
+                    modifier = Modifier.size(12.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -1010,64 +1190,76 @@ private fun ActiveDevicesSection(
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, BorderLight),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onContractClick)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = LightBg,
-                            border = BorderStroke(1.dp, BorderLight),
-                            modifier = Modifier.size(54.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                var imgErr by remember { mutableStateOf(false) }
-                                if (!imgErr) {
-                                    AsyncImage(
-                                        model = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop",
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Fit,
-                                        onError = { imgErr = true },
-                                        modifier = Modifier.fillMaxSize().padding(4.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFF1F5F9),
+                                modifier = Modifier.size(54.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    var imgErr by remember { mutableStateOf(false) }
+                                    if (!imgErr) {
+                                        AsyncImage(
+                                            model = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&auto=format&fit=crop",
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Fit,
+                                            onError = { imgErr = true },
+                                            modifier = Modifier.fillMaxSize().padding(4.dp)
+                                        )
+                                    }
+                                    if (imgErr) {
+                                        Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(28.dp))
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column {
+                                Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE0E7FF)) {
+                                    Text(
+                                        "Rented by You",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF4338CA),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
-                                if (imgErr) {
-                                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(28.dp))
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column {
-                            Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill) {
+                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    "Rented by You",
-                                    fontSize = 10.sp,
+                                    "Pixel 8 Pro (128GB)",
+                                    fontSize = 14.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SoftBlueText,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    "Month 2 of 5 • ₹1,699/mo",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF64748B)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                "Pixel 8 Pro (128GB)",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextDark
-                            )
-                            Text(
-                                "Month 2 of 5 • ₹1,699/mo",
-                                fontSize = 11.sp,
-                                color = TextMuted
-                            )
                         }
+
+                        Icon(
+                            Icons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Progress Bar: Cycle completion
                     Row(
@@ -1075,8 +1267,8 @@ private fun ActiveDevicesSection(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Cycle completion", fontSize = 10.sp, color = TextMuted)
-                        Text("40%", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("Cycle completion", fontSize = 11.sp, color = Color(0xFF64748B))
+                        Text("40%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -1085,13 +1277,13 @@ private fun ActiveDevicesSection(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp)),
-                        color = NavyBlue,
+                        color = Color(0xFF0F172A),
                         trackColor = Color(0xFFE2E8F0)
                     )
 
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
                     Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1099,14 +1291,19 @@ private fun ActiveDevicesSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("In Good Standing", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen)
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("In Good Standing", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF065F46))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Pay Rent / Agreement", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(12.dp))
+                            Text("Pay Rent / Agreement", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2563EB))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(12.dp))
                         }
                     }
                 }
@@ -1223,8 +1420,8 @@ private fun TrustCredentialsCard() {
     Surface(
         color = SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -1235,23 +1432,23 @@ private fun TrustCredentialsCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         "Institutional Trust & Credentials",
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = Color(0xFF0F172A)
                     )
                 }
 
-                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF6EE7B7)) {
                     Text(
                         "100% Score",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = DarkGreenText,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        color = Color(0xFF065F46),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -1264,8 +1461,8 @@ private fun TrustCredentialsCard() {
                 title = "Aadhaar Identity Lock",
                 subtitle = "UIDAI Masked: •••• 9104",
                 badgeText = "✓ Verified",
-                badgeBg = SuccessBadgeBg,
-                badgeTextColor = DarkGreenText
+                badgeBg = Color(0xFFDCFCE7),
+                badgeTextColor = Color(0xFF15803D)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -1273,11 +1470,11 @@ private fun TrustCredentialsCard() {
             // Item 2: Box & IMEI Hardware Audit
             CredentialItem(
                 icon = Icons.Outlined.Inventory2,
-                title = "Box & IMEI Hardware Audit",
+                title = "Box & IMEI Hardware ...",
                 subtitle = "3 of 3 devices physical lab tested",
                 badgeText = "✓ Audit Passed",
-                badgeBg = SuccessBadgeBg,
-                badgeTextColor = DarkGreenText
+                badgeBg = Color(0xFFDCFCE7),
+                badgeTextColor = Color(0xFF15803D)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -1288,8 +1485,8 @@ private fun TrustCredentialsCard() {
                 title = "ICICI Escrow Custody",
                 subtitle = "Tri-party legal P2P security coverage",
                 badgeText = "🛡️ Insured",
-                badgeBg = SoftBluePill,
-                badgeTextColor = SoftBlueText
+                badgeBg = Color(0xFFE0F2FE),
+                badgeTextColor = Color(0xFF0369A1)
             )
         }
     }
@@ -1306,8 +1503,8 @@ private fun CredentialItem(
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = LightBg,
-        border = BorderStroke(1.dp, BorderLight),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1320,25 +1517,25 @@ private fun CredentialItem(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(SoftBluePill),
+                        .background(Color(0xFFE0F2FE)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(icon, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(17.dp))
+                    Icon(icon, contentDescription = null, tint = Color(0xFF0284C7), modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
-                    Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Text(subtitle, fontSize = 10.sp, color = TextMuted)
+                    Text(title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Text(subtitle, fontSize = 11.sp, color = Color(0xFF64748B))
                 }
             }
 
             Surface(shape = RoundedCornerShape(6.dp), color = badgeBg) {
                 Text(
                     badgeText,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = badgeTextColor,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }

@@ -18,14 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.PaymentViewModel
-import java.util.Calendar
 
 data class LeasedDeviceDetailModel(
     val id: String,
@@ -34,14 +32,13 @@ data class LeasedDeviceDetailModel(
     val specs: String,
     val imei: String,
     val monthlyRent: Double,
-    val startDate: String,
-    val lockInEndDate: String,
     val elapsedMonths: Int,
     val totalMonths: Int = 5,
     val isCurrentMonthPaid: Boolean = true,
     val currentMonthPaidDate: String = "1st Nov 2026",
     val utrNumber: String = "NPCI892109823",
-    val bankAccount: String = "user@okhdfcbank"
+    val bankAccount: String = "user@okhdfcbank",
+    val isManageActionOnly: Boolean = false
 )
 
 @Composable
@@ -53,12 +50,6 @@ fun PaymentHistoryScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.loadHistory() }
 
-    val now = remember { Calendar.getInstance() }
-    val currentDay = now.get(Calendar.DAY_OF_MONTH)
-    val maxDays = now.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val daysRemainingInMonth = maxDays - currentDay + 1
-
-    // Sample/Real Leased Devices List
     val leasedDevices = remember {
         listOf(
             LeasedDeviceDetailModel(
@@ -68,37 +59,171 @@ fun PaymentHistoryScreen(
                 specs = "Obsidian • 128 GB • Physical SIM + eSIM",
                 imei = "4092",
                 monthlyRent = 2350.0,
-                startDate = "2026-09-15",
-                lockInEndDate = "2027-02-15",
                 elapsedMonths = 2,
                 totalMonths = 5,
                 isCurrentMonthPaid = true,
-                currentMonthPaidDate = "1st Nov 2026"
+                currentMonthPaidDate = "1st Nov 2026",
+                utrNumber = "NPCI892109823",
+                bankAccount = "user@okhdfcbank",
+                isManageActionOnly = false
             ),
             LeasedDeviceDetailModel(
-                id = "PR-77341",
-                brand = "Samsung",
-                model = "Galaxy S25+",
-                specs = "Navy Blue • 256 GB • 12 GB RAM",
-                imei = "9182",
+                id = "PR-89302",
+                brand = "Apple",
+                model = "iPhone 15",
+                specs = "Blue • 256 GB • eSIM",
+                imei = "8104",
                 monthlyRent = 1950.0,
-                startDate = "2026-10-01",
-                lockInEndDate = "2027-03-01",
                 elapsedMonths = 1,
                 totalMonths = 5,
                 isCurrentMonthPaid = true,
-                currentMonthPaidDate = "1st Nov 2026"
+                currentMonthPaidDate = "5th Nov 2026",
+                utrNumber = "NPCI901844211",
+                bankAccount = "user@okhdfcbank",
+                isManageActionOnly = true
             )
         )
     }
 
     Scaffold(
         topBar = {
-            PhoneRentTopBar(
-                location = "Mumbai, IN",
-                onNotificationClick = { onNavigate("notifications") },
-                onProfileClick = { onNavigate("profile") }
-            )
+            // TopBar with Blue squircle logo + Mumbai + Center Device Pill + Share/Bell/Avatar
+            Surface(
+                color = SurfaceWhite,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Logo + Mumbai
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFE0F2FE)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Devices,
+                                contentDescription = "Logo",
+                                tint = Color(0xFF0284C7),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "PhoneRent",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = Color(0xFF0F172A)
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Mumbai, IN",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                                Icon(
+                                    Icons.Outlined.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Center 1 device pill
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFDCFCE7),
+                        border = BorderStroke(1.dp, Color(0xFFA7F3D0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                "1 device",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF065F46)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                Icons.Outlined.SwapVert,
+                                contentDescription = null,
+                                tint = Color(0xFF065F46),
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+
+                    // Right: Share, Bell, Profile
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Share,
+                            contentDescription = "Share",
+                            tint = Color(0xFF475569),
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { }
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clickable { onNavigate("notifications") },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
+                                tint = Color(0xFF475569),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .align(Alignment.TopEnd)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444))
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF0F172A))
+                                .clickable { onNavigate("profile") },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Person,
+                                contentDescription = "Profile",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
         },
         bottomBar = {
             PhoneRentBottomNav(
@@ -111,156 +236,215 @@ fun PaymentHistoryScreen(
                 }
             )
         },
-        containerColor = LightBg
+        containerColor = Color(0xFFF8FAFC)
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header Title & Subtitle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("My Leased Devices", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Text("Track 5-month tenure, monthly rent, and payment status", fontSize = 11.5.sp, color = TextMuted)
-                }
-                Surface(shape = RoundedCornerShape(8.dp), color = SuccessBadgeBg) {
-                    Text("${leasedDevices.size} Active", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+            // 1. Header: My Leased Devices + 2 Active Pill
+            item {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "My Leased Devices",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFECFDF5),
+                            border = BorderStroke(1.dp, Color(0xFFA7F3D0))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF10B981))
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    "2 Active",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF065F46)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Track 5-month tenure, monthly rent, and payment status",
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // TOP SUMMARY LEDGER CARDS (Total Monthly Income & Remaining Rent Balance)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val monthlyTotalIncome = leasedDevices.sumOf { it.monthlyRent }
-                val totalReceived = leasedDevices.sumOf { it.monthlyRent * it.elapsedMonths }
-                val totalRemainingBalance = leasedDevices.sumOf { it.monthlyRent * (it.totalMonths - it.elapsedMonths) }
-
-                Surface(
-                    color = SurfaceWhite,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.weight(1.2f)
+            // 2. Top Summary Ledger (Monthly Income & Remaining Rent)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessBadgeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(14.dp))
+                    // Card 1: MONTHLY INCOME
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.weight(1.1f)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFDCFCE7)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Payments,
+                                        contentDescription = null,
+                                        tint = Color(0xFF16A34A),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    "MONTHLY INCOME",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF64748B)
+                                )
                             }
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("MONTHLY INCOME", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "₹4,300 / mo",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "₹6,650 total received",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF16A34A)
+                            )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("₹${monthlyTotalIncome.toInt()} / mo", fontSize = 19.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
-                        Text("₹${totalReceived.toInt()} total received", fontSize = 10.5.sp, color = TextDark, fontWeight = FontWeight.SemiBold)
                     }
-                }
 
-                Surface(
-                    color = SurfaceWhite,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(SoftBluePill),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.HourglassTop, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
+                    // Card 2: REMAINING RENT
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFE0F2FE)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Article,
+                                        contentDescription = null,
+                                        tint = Color(0xFF0284C7),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    "REMAINING RENT",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF64748B)
+                                )
                             }
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("REMAINING RENT", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "₹14,850",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "5-Mo balance left",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B)
+                            )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("₹${totalRemainingBalance.toInt()}", fontSize = 19.sp, fontWeight = FontWeight.Black, color = BrandBlue)
-                        Text("5-Mo balance left", fontSize = 10.5.sp, color = TextMuted)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            // 3. Leased Devices List
+            items(leasedDevices, key = { it.id }) { device ->
+                LeasedDeviceCard(
+                    device = device,
+                    onClick = { onNavigate("contract_detail/${device.id}") }
+                )
+            }
 
-            ErrorBanner(state.error)
-
-            if (leasedDevices.isEmpty()) {
-                // Empty State View
+            // 4. 100% Escrow Protection Card
+            item {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = SurfaceWhite,
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
+                    color = Color(0xFFF0F9FF),
+                    border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
-                                .background(SoftBluePill),
+                                .background(Color(0xFFE0F2FE)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Outlined.Smartphone,
+                                Icons.Outlined.Shield,
                                 contentDescription = null,
-                                tint = BrandBlue,
-                                modifier = Modifier.size(28.dp)
+                                tint = Color(0xFF0284C7),
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "No Active Leased Devices",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "When you give your smartphone on a 5-month lease, your device details, monthly payouts, and remaining tenure will appear here.",
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 16.sp
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        PrimaryNavyButton(
-                            text = "List Phone on Lease",
-                            onClick = { onNavigate("create_listing") },
-                            modifier = Modifier.fillMaxWidth(0.8f)
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(leasedDevices, key = { it.id }) { device ->
-                        LeasedDeviceDetailCard(
-                            device = device,
-                            daysRemaining = daysRemainingInMonth,
-                            onClick = { onNavigate("contract_detail/${device.id}") }
-                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "100% Escrow Protection",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "All hardware collateral insured by PhoneRent Guarantee Fund.",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF475569)
+                            )
+                        }
                     }
                 }
             }
@@ -268,11 +452,9 @@ fun PaymentHistoryScreen(
     }
 }
 
-// Custom Leased Device Card displaying: Specs, Tenure Elapsed, Monthly Rent, Current Month Payment Status, and Remaining Balance
 @Composable
-private fun LeasedDeviceDetailCard(
+private fun LeasedDeviceCard(
     device: LeasedDeviceDetailModel,
-    daysRemaining: Int,
     onClick: () -> Unit
 ) {
     val remainingMonths = device.totalMonths - device.elapsedMonths
@@ -281,16 +463,15 @@ private fun LeasedDeviceDetailCard(
     val progressFraction = (device.elapsedMonths / device.totalMonths.toFloat()).coerceIn(0.2f, 1.0f)
 
     Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 2.dp,
+        color = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Top Row: Device Name & Status
+            // Top Row: Phone icon + Title + Specs + Green indicator bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -299,30 +480,52 @@ private fun LeasedDeviceDetailCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SoftBluePill),
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF1F5F9)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(22.dp))
+                        Icon(
+                            Icons.Outlined.Smartphone,
+                            contentDescription = null,
+                            tint = Color(0xFF334155),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("${device.brand} ${device.model}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text(device.specs, fontSize = 11.sp, color = TextMuted)
-                        Text("IMEI: **** ${device.imei} • Contract #${device.id}", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = BrandBlue)
+                        Text(
+                            "${device.brand} ${device.model}",
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            device.specs,
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF64748B)
+                        )
+                        Text(
+                            "IMEI: **** ${device.imei} • Contract #${device.id}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF0284C7)
+                        )
                     }
                 }
-                Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
-                    Text("5-Mo Lease Active", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                }
+
+                Box(
+                    modifier = Modifier
+                        .size(width = 24.dp, height = 6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0xFF86EFAC))
+                )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = BorderLight, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // 1. LEASE TENURE & TIME REMAINING (Kitne Time Ke Liye Diya & Kitna Time Baki Hai)
+            // Tenure Progress Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,140 +533,196 @@ private fun LeasedDeviceDetailCard(
             ) {
                 Text(
                     text = "Tenure: Month ${device.elapsedMonths} of ${device.totalMonths} Completed",
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF0F172A)
                 )
                 Text(
                     text = "$remainingMonths Months (${remainingMonths * 30} Days) Remaining",
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = BrandBlue
+                    color = Color(0xFF0284C7)
                 )
             }
+
             Spacer(modifier = Modifier.height(6.dp))
+
             LinearProgressIndicator(
                 progress = { progressFraction },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = BrandBlue,
-                trackColor = BorderLight
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color = Color(0xFF0284C7),
+                trackColor = Color(0xFFE2E8F0)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 2. CURRENT MONTH RENT PAYMENT STATUS (Kya Is Month Rent Mil Gaya)
+            // Rent Paid Banner (Light Green)
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (device.isCurrentMonthPaid) SuccessBadgeBg else Color(0xFFFFF7ED),
-                border = BorderStroke(1.dp, if (device.isCurrentMonthPaid) SuccessGreen.copy(alpha = 0.4f) else Color(0xFFF97316).copy(alpha = 0.4f)),
+                color = Color(0xFFECFDF5),
+                border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF059669)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "THIS MONTH RENT: PAID & CREDITED",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF065F46)
+                        )
+                        Text(
+                            text = "Credited on ${device.currentMonthPaidDate} • UTR #${device.utrNumber}",
+                            fontSize = 11.sp,
+                            color = Color(0xFF047857)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (!device.isManageActionOnly) {
+                // 3-Column Financial Breakdown
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Text("MONTHLY RENT", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text("₹${device.monthlyRent.toInt()}/mo", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Text("Guaranteed", fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF16A34A))
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Text("TOTAL RECEIVED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text("₹$earnedRent", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF059669))
+                            Text("${device.elapsedMonths} mos credited", fontSize = 9.5.sp, color = Color(0xFF64748B))
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Text("REMAINING BAL.", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text("₹$remainingBalance", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0284C7))
+                            Text("$remainingMonths mos left", fontSize = 9.5.sp, color = Color(0xFF64748B))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Footer Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            if (device.isCurrentMonthPaid) Icons.Outlined.CheckCircle else Icons.Outlined.HourglassEmpty,
+                            Icons.Outlined.AccountBalance,
                             contentDescription = null,
-                            tint = if (device.isCurrentMonthPaid) DarkGreenText else Color(0xFFC2410C),
-                            modifier = Modifier.size(20.dp)
+                            tint = Color(0xFF64748B),
+                            modifier = Modifier.size(13.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = if (device.isCurrentMonthPaid) "THIS MONTH RENT: PAID & CREDITED" else "THIS MONTH RENT: PENDING",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (device.isCurrentMonthPaid) DarkGreenText else Color(0xFFC2410C)
-                            )
-                            Text(
-                                text = if (device.isCurrentMonthPaid) "Credited on ${device.currentMonthPaidDate} • UTR #${device.utrNumber}" else "Next Credit: 1st of Month ($daysRemaining Days)",
-                                fontSize = 11.sp,
-                                color = TextDark,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Transferred to ${device.bankAccount.take(17)}...",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+                        )
                     }
-                    Text(
-                        text = "₹${device.monthlyRent.toInt()}",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (device.isCurrentMonthPaid) DarkGreenText else Color(0xFFC2410C)
-                    )
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Agreement & Receipts",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0284C7)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = Color(0xFF0284C7),
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 3. MONTHLY RENT, RECEIVED SO FAR & REMAINING BALANCE (Kitna Bakaya Hai)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Monthly Rent Rate
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = LightBg,
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.weight(1f)
+            } else {
+                // Action Row for iPhone 15: Guaranteed Payout + Manage Device button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        Text("MONTHLY RENT", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text("₹${device.monthlyRent.toInt()} / mo", fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = NavyBlue)
-                        Text("Guaranteed Rent", fontSize = 9.5.sp, color = TextMuted)
+                    Column {
+                        Text(
+                            "Guaranteed Payout",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF64748B)
+                        )
+                        Text(
+                            "₹${device.monthlyRent.toInt()} / mo",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF0F172A)
+                        )
                     }
-                }
 
-                // Total Received So Far
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SuccessBadgeBg,
-                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.3f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        Text("TOTAL RECEIVED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text("₹$earnedRent", fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = DarkGreenText)
-                        Text("${device.elapsedMonths} months credited", fontSize = 9.5.sp, color = TextDark)
+                    Button(
+                        onClick = onClick,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            "Manage Device >",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
-                }
-
-                // Remaining Balance (Kitna Bakaya Hai)
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SoftBluePill,
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        Text("REMAINING BAL.", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text("₹$remainingBalance", fontSize = 14.5.sp, fontWeight = FontWeight.Black, color = BrandBlue)
-                        Text("$remainingMonths months left", fontSize = 9.5.sp, color = TextDark)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Action Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Transferred to ${device.bankAccount}", fontSize = 10.5.sp, color = TextMuted)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("View Agreement & Receipts", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(14.dp))
                 }
             }
         }
