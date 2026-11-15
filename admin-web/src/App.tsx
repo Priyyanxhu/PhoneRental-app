@@ -32,10 +32,18 @@ function Guard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+const getBasename = () => {
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+    return '/admin';
+  }
+  return (import.meta.env.VITE_ROUTER_BASENAME as string | undefined) || '/';
+};
+
 export default function App() {
+  const basename = getBasename();
   return (
     <AuthProvider>
-      <BrowserRouter basename="/admin">
+      <BrowserRouter basename={basename}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<Guard><Layout /></Guard>}>

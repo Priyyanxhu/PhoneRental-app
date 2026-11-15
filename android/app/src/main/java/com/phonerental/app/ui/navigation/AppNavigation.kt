@@ -19,6 +19,8 @@ import androidx.navigation.navArgument
 import com.phonerental.app.ui.screens.auth.LoginScreen
 import com.phonerental.app.ui.screens.auth.RegisterScreen
 import com.phonerental.app.ui.screens.catalog.CatalogSearchScreen
+import com.phonerental.app.ui.screens.catalog.LaptopCatalogScreen
+import com.phonerental.app.ui.screens.catalog.TabletCatalogScreen
 import com.phonerental.app.ui.screens.chat.ChatListScreen
 import com.phonerental.app.ui.screens.chat.ChatThreadScreen
 import com.phonerental.app.ui.screens.support.SupportChatScreen
@@ -45,6 +47,8 @@ object Routes {
     const val REGISTER = "register"
     const val BROWSE = "browse"
     const val CATALOG = "catalog"
+    const val TABLET_CATALOG = "tablet_catalog"
+    const val LAPTOP_CATALOG = "laptop_catalog"
     const val CREATE_LISTING = "create_listing"
     const val LISTING_DETAIL = "listing_detail/{listingId}"
     const val BOX_VERIFICATION = "box_verification/{listingId}"
@@ -164,11 +168,25 @@ fun AppNavHost(
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onTrackDelivery = { navController.navigate(Routes.deliveryTracking()) },
                 onPhoneSelection = { navController.navigate(Routes.PHONE_SELECTION) },
+                onTabletClick = { navController.navigate(Routes.TABLET_CATALOG) },
+                onLaptopClick = { navController.navigate(Routes.LAPTOP_CATALOG) },
                 onProfile = { navController.navigate(Routes.PROFILE) }
             )
         }
         composable(Routes.CATALOG) {
             CatalogSearchScreen(onModelSelected = { navController.popBackStack() })
+        }
+        composable(Routes.TABLET_CATALOG) {
+            TabletCatalogScreen(
+                onBack = { navController.popBackStack() },
+                onTabletClick = { tabletId -> navController.navigate(Routes.listingDetail(tabletId)) }
+            )
+        }
+        composable(Routes.LAPTOP_CATALOG) {
+            LaptopCatalogScreen(
+                onBack = { navController.popBackStack() },
+                onLaptopClick = { laptopId -> navController.navigate(Routes.listingDetail(laptopId)) }
+            )
         }
         composable(Routes.CREATE_LISTING) {
             CreateListingScreen(

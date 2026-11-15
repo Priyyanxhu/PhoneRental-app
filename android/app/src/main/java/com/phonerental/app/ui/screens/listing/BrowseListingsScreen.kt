@@ -55,6 +55,8 @@ fun BrowseListingsScreen(
     onNotifications: () -> Unit = {},
     onTrackDelivery: () -> Unit = {},
     onPhoneSelection: () -> Unit = {},
+    onTabletClick: () -> Unit = {},
+    onLaptopClick: () -> Unit = {},
     onProfile: () -> Unit = onDashboard,
     viewModel: ListingViewModel = hiltViewModel()
 ) {
@@ -64,8 +66,6 @@ fun BrowseListingsScreen(
 
     // Dialog States
     var showRentToCompanyDialog by remember { mutableStateOf(false) }
-    var showTabletDialog by remember { mutableStateOf(false) }
-    var showLaptopDialog by remember { mutableStateOf(false) }
 
     // Calculator States
     var calcBrand by remember { mutableStateOf("Apple") }
@@ -355,88 +355,6 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 1. Structured Search & Filter Bar (Matching Stitch UI)
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search iPhone, Samsung Galaxy, Pixel...",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = Color(0xFF94A3B8),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    textStyle = TextStyle(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF0F172A)
-                    ),
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = "Search",
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Clear,
-                                        contentDescription = "Clear search",
-                                        tint = Color(0xFF94A3B8),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .height(20.dp)
-                                    .width(1.dp)
-                                    .background(Color(0xFFE2E8F0))
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            IconButton(
-                                onClick = { },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Tune,
-                                    contentDescription = "Filter",
-                                    tint = Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    singleLine = true,
-                    maxLines = 1,
-                    shape = RoundedCornerShape(26.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = Color(0xFFCBD5E1),
-                        unfocusedBorderColor = Color(0xFFE2E8F0)
-                    )
-                )
-            }
-
             // 2. RENTAL CATEGORIES HEADER (Matching Reference Screen)
             item {
                 Text(
@@ -471,7 +389,7 @@ fun BrowseListingsScreen(
                             title = "Tablet",
                             imageRes = R.drawable.category_tablet,
                             iconFallback = Icons.Outlined.TabletMac,
-                            onClick = { showTabletDialog = true }
+                            onClick = { onTabletClick() }
                         )
                     }
                     Row(
@@ -485,7 +403,7 @@ fun BrowseListingsScreen(
                             title = "Laptop",
                             imageRes = R.drawable.category_laptop,
                             iconFallback = Icons.Outlined.LaptopMac,
-                            onClick = { showLaptopDialog = true }
+                            onClick = { onLaptopClick() }
                         )
                         RentalCategoryCard(
                             modifier = Modifier
@@ -622,129 +540,11 @@ fun BrowseListingsScreen(
                 onDismiss = { showRentToCompanyDialog = false }
             )
         }
-
-        // DIALOG 2: TABLET RENTALS
-        if (showTabletDialog) {
-            Dialog(onDismissRequest = { showTabletDialog = false }) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = SurfaceWhite,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(SoftBluePill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.TabletMac,
-                                contentDescription = null,
-                                tint = SoftBlueText,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            "Tablet Rentals",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "iPads, Android tablets & stylus accessories",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B),
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "Rent Apple iPad Pro M4, iPad Air 13\", and Samsung Galaxy Tab S10 Ultra with genuine Apple Pencil or S-Pen. Protected by PhoneRent Escrow & Doorstep Delhivery delivery.",
-                            fontSize = 13.sp,
-                            color = Color(0xFF334155),
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
-                        )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        PrimaryNavyButton(
-                            text = "Explore Tablets",
-                            onClick = { showTabletDialog = false }
-                        )
-                    }
-                }
-            }
-        }
-
-        // DIALOG 3: LAPTOP RENTALS
-        if (showLaptopDialog) {
-            Dialog(onDismissRequest = { showLaptopDialog = false }) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = SurfaceWhite,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(SoftBluePill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.LaptopMac,
-                                contentDescription = null,
-                                tint = SoftBlueText,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            "Laptop Rentals",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "MacBooks, high-end gaming & work laptops",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B),
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "MacBook Pro M3 Max, Dell XPS 16, and Asus ROG Gaming laptops available for rent with zero-deposit verified corporate terms and full transit insurance.",
-                            fontSize = 13.sp,
-                            color = Color(0xFF334155),
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
-                        )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        PrimaryNavyButton(
-                            text = "Explore Laptops",
-                            onClick = { showLaptopDialog = false }
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
 
-    // 2x2 RENTAL CATEGORY CARD COMPONENT (Matching Reference Screen Exactly)
+    // 2x2 RENTAL CATEGORY CARD COMPONENT (100% Full View, Zero Cut-off)
     @Composable
     fun RentalCategoryCard(
         title: String,
@@ -755,6 +555,19 @@ fun BrowseListingsScreen(
         iconFallback: ImageVector,
         onClick: () -> Unit
     ) {
+        val pillBg = when (title) {
+            "Phone" -> SoftBluePill
+            "Tablet" -> Color(0xFFF1F5F9)
+            "Laptop" -> Color(0xFFEFF6FF)
+            else -> SuccessBadgeBg
+        }
+        val iconTint = when (title) {
+            "Phone" -> BrandBlue
+            "Tablet" -> Color(0xFF0F172A)
+            "Laptop" -> Color(0xFF1E40AF)
+            else -> DarkGreenText
+        }
+
         Surface(
             modifier = modifier
                 .fillMaxWidth()
@@ -767,48 +580,31 @@ fun BrowseListingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Top Image Container (clean transparent background)
+                // Top Icon / Image Container (Clean 100% full view)
                 Box(
                     modifier = Modifier
-                        .size(width = 110.dp, height = 76.dp),
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .background(pillBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (imageRes != null) {
-                        Image(
-                            painter = painterResource(id = imageRes),
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else if (!imageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(imageUrl)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Icon(
-                            iconFallback,
-                            contentDescription = title,
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
+                    Icon(
+                        iconFallback,
+                        contentDescription = title,
+                        tint = iconTint,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = title,
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A),
                     textAlign = TextAlign.Center,

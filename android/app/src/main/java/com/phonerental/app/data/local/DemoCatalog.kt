@@ -55,8 +55,8 @@ object DemoCatalog {
         discount = "30% Auto-Discount",
         deposit = deposit,
         audit = "AUDIT #${id.uppercase()}",
-        imageUrl = "/images/phones/$imageFileName",
-        galleryPhotos = listOf("/images/phones/$imageFileName"),
+        imageUrl = com.phonerental.app.util.ImageUrlResolver.resolve("/images/phones/$imageFileName"),
+        galleryPhotos = listOf(com.phonerental.app.util.ImageUrlResolver.resolve("/images/phones/$imageFileName")),
         retailPrice = retailPrice,
         launchYear = 2026,
         processor = "Flagship Octa-Core",
@@ -201,7 +201,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 6300.0,
             audit = "AUDIT #16PRO",
-            imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
@@ -259,7 +259,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5500.0,
             audit = "AUDIT #S25P",
-            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
@@ -347,7 +347,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5700.0,
             audit = "AUDIT #ZFLIP6",
-            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
@@ -376,7 +376,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5300.0,
             audit = "AUDIT #VX200",
-            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
@@ -406,7 +406,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3700.0,
             audit = "AUDIT #IQ13",
-            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
@@ -435,7 +435,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3300.0,
             audit = "AUDIT #13R",
-            imageUrl = "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
@@ -464,7 +464,7 @@ object DemoCatalog {
             discount = "31% Auto-Discount",
             deposit = 2900.0,
             audit = "AUDIT #12R",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
             ),
@@ -491,7 +491,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2500.0,
             audit = "AUDIT #NORD4",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
             ),
@@ -518,7 +518,7 @@ object DemoCatalog {
             discount = "32% Auto-Discount",
             deposit = 1900.0,
             audit = "AUDIT #CE4M",
-            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
             ),
@@ -545,7 +545,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5900.0,
             audit = "AUDIT #PX9",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
@@ -574,7 +574,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4400.0,
             audit = "AUDIT #P9",
-            imageUrl = "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
@@ -603,7 +603,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3900.0,
             audit = "AUDIT #GT7P",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
@@ -632,7 +632,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4300.0,
             audit = "AUDIT #XM15",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
@@ -661,7 +661,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5100.0,
             audit = "AUDIT #RZR50",
-            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
@@ -690,7 +690,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2900.0,
             audit = "AUDIT #NP2",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
@@ -719,7 +719,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3500.0,
             audit = "AUDIT #S24FE",
-            imageUrl = "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
@@ -748,7 +748,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4900.0,
             audit = "AUDIT #16PLS",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1589492477829-5e65395b66cc?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
@@ -776,7 +776,7 @@ object DemoCatalog {
             discount = "27% Auto-Discount",
             deposit = 5700.0,
             audit = "AUDIT #15PRO",
-            imageUrl = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1563203369-26f2e4a5ccf7?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
             ),
@@ -803,7 +803,7 @@ object DemoCatalog {
             discount = "28% Auto-Discount",
             deposit = 4300.0,
             audit = "AUDIT #IP15B",
-            imageUrl = "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1556656793-08538906a9f8?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
             ),
@@ -830,7 +830,7 @@ object DemoCatalog {
             discount = "31% Auto-Discount",
             deposit = 3300.0,
             audit = "AUDIT #SE4N",
-            imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop"
             ),
@@ -857,7 +857,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 9000.0,
             audit = "AUDIT #P9PF",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1533228876829-65c94e7b5025?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
@@ -885,7 +885,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 7900.0,
             audit = "AUDIT #OPOPEN",
-            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
@@ -913,7 +913,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5700.0,
             audit = "AUDIT #FX8P",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1569770218135-bea267ed7e84?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
@@ -941,7 +941,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4300.0,
             audit = "AUDIT #FX8",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
             ),
@@ -968,7 +968,7 @@ object DemoCatalog {
             discount = "31% Auto-Discount",
             deposit = 3300.0,
             audit = "AUDIT #RN13P",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
             ),
@@ -995,7 +995,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2700.0,
             audit = "AUDIT #RN12P",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
             ),
@@ -1022,7 +1022,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5700.0,
             audit = "AUDIT #N3FLIP",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1583573636246-18cb2246697f?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1049,7 +1049,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4100.0,
             audit = "AUDIT #VX200",
-            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1575695342320-d2d2d2f9b73f?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
             ),
@@ -1076,7 +1076,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 4900.0,
             audit = "AUDIT #MI15P",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
             ),
@@ -1103,7 +1103,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5900.0,
             audit = "AUDIT #14ULTRA",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1130,7 +1130,7 @@ object DemoCatalog {
             discount = "29% Auto-Discount",
             deposit = 3700.0,
             audit = "AUDIT #MI14",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1565630916779-e303be97b6f5?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
             ),
@@ -1157,7 +1157,7 @@ object DemoCatalog {
             discount = "31% Auto-Discount",
             deposit = 2900.0,
             audit = "AUDIT #14CIVI",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1510519138161-58474ebf899a?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
             ),
@@ -1184,7 +1184,7 @@ object DemoCatalog {
             discount = "32% Auto-Discount",
             deposit = 2300.0,
             audit = "AUDIT #RN14P",
-            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1520333789090-1afc82db536a?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
             ),
@@ -1211,7 +1211,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2900.0,
             audit = "AUDIT #NEO10",
-            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
             ),
@@ -1238,7 +1238,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3900.0,
             audit = "AUDIT #RZR50",
-            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
             ),
@@ -1265,7 +1265,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3300.0,
             audit = "AUDIT #E50U",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1292,7 +1292,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2500.0,
             audit = "AUDIT #E50P",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1468436139062-f60a71c5c892?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1319,7 +1319,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2700.0,
             audit = "AUDIT #GT6",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
             ),
@@ -1346,7 +1346,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2380.0,
             audit = "AUDIT #GT6T",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
             ),
@@ -1373,7 +1373,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2500.0,
             audit = "AUDIT #14PROP",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
             ),
@@ -1400,7 +1400,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 5900.0,
             audit = "AUDIT #ROG9P",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1427,7 +1427,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 3300.0,
             audit = "AUDIT #V40P",
-            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
             ),
@@ -1454,7 +1454,7 @@ object DemoCatalog {
             discount = "30% Auto-Discount",
             deposit = 2500.0,
             audit = "AUDIT #NP2AP",
-            imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
+            imageUrl = "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800&auto=format&fit=crop",
             galleryPhotos = listOf(
                 "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
             ),
@@ -1559,63 +1559,747 @@ object DemoCatalog {
         makeDemoDevice("demo-motorola-edge-70-max", "Motorola Edge 70 Max • 256 GB", "Motorola", "Motorola Edge 70 Max", "Ice Melt", "Max Screen & Power • Ice Melt Finish", 2310.0, 7700.0, 54999.0, "phone_motorola_edge_70_max.png")
     )
 
-    val devices: List<DemoDevice> = baseDevices + batch1Devices + batch2Devices
+    val tabletDevices = listOf(
+        DemoDevice(
+            id = "demo-tablet-apple-ipad-pro-13-m4",
+            title = "iPad Pro 13\" (M4) • 256 GB",
+            brand = "Apple",
+            model = "iPad Pro 13\" (M4)",
+            color = "Space Black • ₹1,29,900 Retail",
+            condition = "13.0\" Ultra Retina XDR Tandem OLED • Apple M4",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "34 rentals",
+            distance = "Bandra (1.2 km)",
+            rent = 3999.0,
+            originalRent = 5699.0,
+            discount = "30% Auto-Discount",
+            deposit = 7999.0,
+            audit = "AUDIT #IPADPRO13M4",
+            imageUrl = "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 129900.0,
+            launchYear = 2024,
+            processor = "Apple M4 Chip (9-core CPU, 10-core GPU)",
+            camera = "12MP Wide + LiDAR Scanner • 12MP Center Stage"
+        ),
+        DemoDevice(
+            id = "demo-tablet-apple-ipad-air-11-m2",
+            title = "iPad Air 11\" (M2) • 128 GB",
+            brand = "Apple",
+            model = "iPad Air 11\" (M2)",
+            color = "Space Grey • ₹59,900 Retail",
+            condition = "11.0\" Liquid Retina • Apple M2",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "29 rentals",
+            distance = "Andheri (2.0 km)",
+            rent = 2499.0,
+            originalRent = 3599.0,
+            discount = "30% Auto-Discount",
+            deposit = 5000.0,
+            audit = "AUDIT #IPADAIR11M2",
+            imageUrl = "https://images.unsplash.com/photo-1561154464-82e9adf32764?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1561154464-82e9adf32764?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 59900.0,
+            launchYear = 2024,
+            processor = "Apple M2 Chip (8-core CPU, 10-core GPU)",
+            camera = "12MP Wide Camera • 12MP Landscape Ultra Wide"
+        ),
+        DemoDevice(
+            id = "demo-tablet-apple-ipad-mini-7",
+            title = "iPad mini 7 • 128 GB",
+            brand = "Apple",
+            model = "iPad mini 7",
+            color = "Starlight • ₹49,900 Retail",
+            condition = "8.3\" Liquid Retina • Apple A17 Pro",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "22 rentals",
+            distance = "Powai (3.1 km)",
+            rent = 1999.0,
+            originalRent = 2899.0,
+            discount = "30% Auto-Discount",
+            deposit = 4000.0,
+            audit = "AUDIT #IPADMINI7",
+            imageUrl = "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49900.0,
+            launchYear = 2024,
+            processor = "Apple A17 Pro (Apple Intelligence)",
+            camera = "12MP Wide with Smart HDR 4"
+        ),
+        DemoDevice(
+            id = "demo-tablet-samsung-tab-s10-ultra",
+            title = "Galaxy Tab S10 Ultra • 256 GB",
+            brand = "Samsung",
+            model = "Galaxy Tab S10 Ultra",
+            color = "Moonstone Gray • ₹1,08,999 Retail",
+            condition = "14.6\" Dynamic AMOLED 2X 120Hz • Dimensity 9300+",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "31 rentals",
+            distance = "Bandra (1.5 km)",
+            rent = 3799.0,
+            originalRent = 5399.0,
+            discount = "30% Auto-Discount",
+            deposit = 7500.0,
+            audit = "AUDIT #TABS10ULTRA",
+            imageUrl = "https://images.unsplash.com/photo-1527698266440-12104e498b76?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1527698266440-12104e498b76?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 108999.0,
+            launchYear = 2024,
+            processor = "MediaTek Dimensity 9300+ (4nm)",
+            camera = "13MP + 8MP Ultra-Wide • Dual 12MP Front"
+        ),
+        DemoDevice(
+            id = "demo-tablet-samsung-tab-s10-plus",
+            title = "Galaxy Tab S10+ • 256 GB",
+            brand = "Samsung",
+            model = "Galaxy Tab S10+",
+            color = "Platinum Silver • ₹90,999 Retail",
+            condition = "12.4\" Dynamic AMOLED 2X 120Hz • S-Pen Included",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "26 rentals",
+            distance = "Juhu (2.2 km)",
+            rent = 2999.0,
+            originalRent = 4299.0,
+            discount = "30% Auto-Discount",
+            deposit = 6000.0,
+            audit = "AUDIT #TABS10PLUS",
+            imageUrl = "https://images.unsplash.com/photo-1546054454-aa26e2b734c7?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1546054454-aa26e2b734c7?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 90999.0,
+            launchYear = 2024,
+            processor = "MediaTek Dimensity 9300+ (4nm)",
+            camera = "13MP + 8MP Ultra-Wide • 12MP Ultra-Wide Front"
+        ),
+        DemoDevice(
+            id = "demo-tablet-samsung-tab-s9-fe",
+            title = "Galaxy Tab S9 FE • 128 GB",
+            brand = "Samsung",
+            model = "Galaxy Tab S9 FE",
+            color = "Mint • ₹36,999 Retail",
+            condition = "10.9\" 90Hz WQXGA • IP68 Water Resistant",
+            lender = "Official Partner",
+            rating = "4.7",
+            rentalsCount = "38 rentals",
+            distance = "Dadar (2.8 km)",
+            rent = 1499.0,
+            originalRent = 2199.0,
+            discount = "30% Auto-Discount",
+            deposit = 3000.0,
+            audit = "AUDIT #TABS9FE",
+            imageUrl = "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 36999.0,
+            launchYear = 2023,
+            processor = "Exynos 1380 Octa-Core",
+            camera = "8MP Rear Camera • 12MP Ultra-Wide Front"
+        ),
+        DemoDevice(
+            id = "demo-tablet-xiaomi-pad-7-pro",
+            title = "Xiaomi Pad 7 Pro • 128 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi Pad 7 Pro",
+            color = "Cyan • ₹39,999 Retail",
+            condition = "11.2\" 3.2K 144Hz 3:2 • Snapdragon 8s Gen 3",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "24 rentals",
+            distance = "Thane (4.0 km)",
+            rent = 1899.0,
+            originalRent = 2699.0,
+            discount = "30% Auto-Discount",
+            deposit = 3800.0,
+            audit = "AUDIT #PAD7PRO",
+            imageUrl = "https://images.unsplash.com/photo-1569683795645-b62e50fbf103?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1569683795645-b62e50fbf103?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 39999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8s Gen 3",
+            camera = "50MP Main Camera • 32MP Front Camera"
+        ),
+        DemoDevice(
+            id = "demo-tablet-xiaomi-pad-6",
+            title = "Xiaomi Pad 6 • 128 GB",
+            brand = "Xiaomi",
+            model = "Xiaomi Pad 6",
+            color = "Mist Blue • ₹26,999 Retail",
+            condition = "11.0\" 2.8K 144Hz Dolby Vision • Snapdragon 870",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "45 rentals",
+            distance = "Kurla (1.8 km)",
+            rent = 1299.0,
+            originalRent = 1899.0,
+            discount = "30% Auto-Discount",
+            deposit = 2600.0,
+            audit = "AUDIT #PAD6",
+            imageUrl = "https://images.unsplash.com/photo-1587033411391-5d9e51cce126?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1587033411391-5d9e51cce126?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 26999.0,
+            launchYear = 2023,
+            processor = "Qualcomm Snapdragon 870",
+            camera = "13MP Rear Camera • 8MP Front Camera"
+        ),
+        DemoDevice(
+            id = "demo-tablet-xiaomi-redmi-pad-pro",
+            title = "Redmi Pad Pro 5G • 128 GB",
+            brand = "Xiaomi",
+            model = "Redmi Pad Pro 5G",
+            color = "Quick Silver • ₹24,999 Retail",
+            condition = "12.1\" 2.5K 120Hz Quad Speakers • Snapdragon 7s Gen 2",
+            lender = "Official Partner",
+            rating = "4.7",
+            rentalsCount = "33 rentals",
+            distance = "Ghatkopar (2.5 km)",
+            rent = 1199.0,
+            originalRent = 1699.0,
+            discount = "30% Auto-Discount",
+            deposit = 2400.0,
+            audit = "AUDIT #REDMIPADPRO",
+            imageUrl = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 24999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 7s Gen 2 5G",
+            camera = "8MP Rear Camera • 8MP Front Camera"
+        ),
+        DemoDevice(
+            id = "demo-tablet-oneplus-pad-2",
+            title = "OnePlus Pad 2 • 128 GB",
+            brand = "OnePlus",
+            model = "OnePlus Pad 2",
+            color = "Nimbus Gray • ₹42,999 Retail",
+            condition = "12.1\" 3K 144Hz 7:5 ReadFit • Snapdragon 8 Gen 3",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "28 rentals",
+            distance = "Andheri (1.9 km)",
+            rent = 2199.0,
+            originalRent = 3199.0,
+            discount = "30% Auto-Discount",
+            deposit = 4400.0,
+            audit = "AUDIT #OPPAD2",
+            imageUrl = "https://images.unsplash.com/photo-1542744094-3a31f272c490?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1542744094-3a31f272c490?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 42999.0,
+            launchYear = 2024,
+            processor = "Qualcomm Snapdragon 8 Gen 3",
+            camera = "13MP Clear Rear • 8MP Selfie"
+        ),
+        DemoDevice(
+            id = "demo-tablet-oneplus-pad-go",
+            title = "OnePlus Pad Go • 128 GB",
+            brand = "OnePlus",
+            model = "OnePlus Pad Go",
+            color = "Twin Mint • ₹19,999 Retail",
+            condition = "11.35\" 2.4K 90Hz Eye-Care • 4G LTE Supported",
+            lender = "Official Partner",
+            rating = "4.7",
+            rentalsCount = "40 rentals",
+            distance = "Malad (3.5 km)",
+            rent = 999.0,
+            originalRent = 1499.0,
+            discount = "30% Auto-Discount",
+            deposit = 2000.0,
+            audit = "AUDIT #OPPADGO",
+            imageUrl = "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 19999.0,
+            launchYear = 2023,
+            processor = "MediaTek Helio G99 Octa-Core",
+            camera = "8MP Rear Camera • 8MP Front Camera"
+        ),
+        DemoDevice(
+            id = "demo-tablet-oneplus-pad-pro",
+            title = "OnePlus Pad Pro • 256 GB",
+            brand = "OnePlus",
+            model = "OnePlus Pad Pro",
+            color = "Khaki Green • ₹54,999 Retail",
+            condition = "12.1\" 3K 144Hz 900 nits • 67W SUPERVOOC",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "21 rentals",
+            distance = "Bandra (2.1 km)",
+            rent = 2799.0,
+            originalRent = 3999.0,
+            discount = "30% Auto-Discount",
+            deposit = 5500.0,
+            audit = "AUDIT #OPPADPRO",
+            imageUrl = "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 54999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8 Gen 3 Leading Version",
+            camera = "13MP Ultra-HD • 8MP Front"
+        ),
+        DemoDevice(
+            id = "demo-tablet-lenovo-tab-p12-pro",
+            title = "Lenovo Tab P12 Pro • 128 GB",
+            brand = "Lenovo",
+            model = "Lenovo Tab P12 Pro",
+            color = "Storm Grey • ₹49,999 Retail",
+            condition = "12.6\" 2K AMOLED 120Hz Dolby Vision • JBL Quad Audio",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "27 rentals",
+            distance = "Vashi (5.2 km)",
+            rent = 2399.0,
+            originalRent = 3399.0,
+            discount = "30% Auto-Discount",
+            deposit = 4800.0,
+            audit = "AUDIT #TABP12PRO",
+            imageUrl = "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 49999.0,
+            launchYear = 2023,
+            processor = "Snapdragon 870 Octa-Core",
+            camera = "13MP + 5MP Wide • 8MP Front + ToF"
+        ),
+        DemoDevice(
+            id = "demo-tablet-lenovo-legion-tab",
+            title = "Lenovo Legion Tab • 256 GB",
+            brand = "Lenovo",
+            model = "Lenovo Legion Tab",
+            color = "Storm Grey • ₹39,999 Retail",
+            condition = "8.8\" QHD+ 144Hz PureSight Gaming • Dual USB-C",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "36 rentals",
+            distance = "Chembur (3.0 km)",
+            rent = 1999.0,
+            originalRent = 2899.0,
+            discount = "30% Auto-Discount",
+            deposit = 4000.0,
+            audit = "AUDIT #LEGIONTAB",
+            imageUrl = "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 39999.0,
+            launchYear = 2024,
+            processor = "Snapdragon 8+ Gen 1 Gaming",
+            camera = "13MP Main + 2MP Macro • 8MP Front"
+        ),
+        DemoDevice(
+            id = "demo-tablet-lenovo-tab-m11",
+            title = "Lenovo Tab M11 • 64 GB",
+            brand = "Lenovo",
+            model = "Lenovo Tab M11",
+            color = "Seafoam Green • ₹14,999 Retail",
+            condition = "11.0\" 90Hz WUXGA • Lenovo Tab Pen Included",
+            lender = "Official Partner",
+            rating = "4.6",
+            rentalsCount = "52 rentals",
+            distance = "Borivali (4.5 km)",
+            rent = 899.0,
+            originalRent = 1299.0,
+            discount = "30% Auto-Discount",
+            deposit = 1800.0,
+            audit = "AUDIT #TABM11",
+            imageUrl = "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 14999.0,
+            launchYear = 2024,
+            processor = "MediaTek Helio G88",
+            camera = "8MP Rear Camera • 8MP Front Camera"
+        )
+    )
+
+    val laptopDevices = listOf(
+        DemoDevice(
+            id = "demo-laptop-apple-macbook-pro-16-m3",
+            title = "MacBook Pro 16\" (M3 Max) • 1 TB",
+            brand = "Apple",
+            model = "MacBook Pro 16\" (M3 Max)",
+            color = "Space Black • ₹3,49,900 Retail",
+            condition = "16.2\" Liquid Retina XDR 120Hz • M3 Max (16C CPU, 40C GPU)",
+            lender = "Official Partner",
+            rating = "5.0",
+            rentalsCount = "19 rentals",
+            distance = "Bandra (1.0 km)",
+            rent = 5999.0,
+            originalRent = 8499.0,
+            discount = "30% Auto-Discount",
+            deposit = 12000.0,
+            audit = "AUDIT #MBP16M3MAX",
+            imageUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 349900.0,
+            launchYear = 2024,
+            processor = "Apple M3 Max (16-core CPU, 40-core GPU, 16-core Neural Engine)",
+            camera = "1080p FaceTime HD Camera • Studio-quality 3-mic array"
+        ),
+        DemoDevice(
+            id = "demo-laptop-apple-macbook-air-15-m3",
+            title = "MacBook Air 15\" (M3) • 512 GB",
+            brand = "Apple",
+            model = "MacBook Air 15\" (M3)",
+            color = "Midnight • ₹1,54,900 Retail",
+            condition = "15.3\" Liquid Retina 500 nits • Apple M3 (8C CPU, 10C GPU)",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "35 rentals",
+            distance = "Juhu (1.8 km)",
+            rent = 3499.0,
+            originalRent = 4999.0,
+            discount = "30% Auto-Discount",
+            deposit = 7000.0,
+            audit = "AUDIT #MBA15M3",
+            imageUrl = "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 154900.0,
+            launchYear = 2024,
+            processor = "Apple M3 (8-core CPU, 10-core GPU)",
+            camera = "1080p FaceTime HD Camera • MagSafe 3"
+        ),
+        DemoDevice(
+            id = "demo-laptop-dell-xps-16",
+            title = "Dell XPS 16 (9640) • 1 TB",
+            brand = "Dell",
+            model = "Dell XPS 16 (9640)",
+            color = "Platinum Silver • ₹2,89,990 Retail",
+            condition = "16.3\" 4K+ OLED Touch • Core Ultra 9 185H + RTX 4070",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "23 rentals",
+            distance = "Andheri (2.4 km)",
+            rent = 4999.0,
+            originalRent = 6999.0,
+            discount = "30% Auto-Discount",
+            deposit = 10000.0,
+            audit = "AUDIT #DELLXPS16",
+            imageUrl = "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 289990.0,
+            launchYear = 2024,
+            processor = "Intel Core Ultra 9 185H (16 cores, up to 5.1 GHz) + NVIDIA RTX 4070 (8GB)",
+            camera = "FHD (1080p) Webcam with Windows Hello"
+        ),
+        DemoDevice(
+            id = "demo-laptop-dell-alienware-m18-r2",
+            title = "Alienware m18 R2 Gaming • 1 TB",
+            brand = "Dell",
+            model = "Alienware m18 R2 Gaming",
+            color = "Dark Metallic Moon • ₹3,99,990 Retail",
+            condition = "18.0\" QHD+ 165Hz ComfortView Plus • Core i9-14900HX + RTX 4090",
+            lender = "Official Partner",
+            rating = "5.0",
+            rentalsCount = "15 rentals",
+            distance = "Powai (3.3 km)",
+            rent = 6499.0,
+            originalRent = 8999.0,
+            discount = "30% Auto-Discount",
+            deposit = 13000.0,
+            audit = "AUDIT #ALIENWAREM18",
+            imageUrl = "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 399990.0,
+            launchYear = 2024,
+            processor = "Intel Core i9-14900HX (24 cores) + NVIDIA RTX 4090 (16GB GDDR6)",
+            camera = "FHD HDR IR Camera • CherryMX Mechanical Keyboard"
+        ),
+        DemoDevice(
+            id = "demo-laptop-lenovo-thinkpad-x1-carbon-gen-12",
+            title = "ThinkPad X1 Carbon Gen 12 • 512 GB",
+            brand = "Lenovo",
+            model = "ThinkPad X1 Carbon Gen 12",
+            color = "Eclipse Black • ₹1,98,000 Retail",
+            condition = "14.0\" 2.8K OLED 120Hz • Intel Core Ultra 7 155H",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "31 rentals",
+            distance = "BKC (1.4 km)",
+            rent = 3899.0,
+            originalRent = 5499.0,
+            discount = "30% Auto-Discount",
+            deposit = 7800.0,
+            audit = "AUDIT #THINKPADX1",
+            imageUrl = "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 198000.0,
+            launchYear = 2024,
+            processor = "Intel Core Ultra 7 155H with Intel Arc Graphics",
+            camera = "8MP MIPI Computer Vision Webcam"
+        ),
+        DemoDevice(
+            id = "demo-laptop-lenovo-legion-pro-7i-gen-9",
+            title = "Legion Pro 7i Gen 9 • 1 TB",
+            brand = "Lenovo",
+            model = "Legion Pro 7i Gen 9",
+            color = "Onyx Grey • ₹2,69,990 Retail",
+            condition = "16.0\" WQXGA 240Hz PureSight • i9-14900HX + RTX 4080",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "20 rentals",
+            distance = "Vile Parle (2.1 km)",
+            rent = 5299.0,
+            originalRent = 7499.0,
+            discount = "30% Auto-Discount",
+            deposit = 10500.0,
+            audit = "AUDIT #LEGIONPRO7I",
+            imageUrl = "https://images.unsplash.com/photo-1602080858428-57174f9431cf?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1602080858428-57174f9431cf?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 269990.0,
+            launchYear = 2024,
+            processor = "Intel Core i9-14900HX + NVIDIA RTX 4080 (12GB GDDR6 175W)",
+            camera = "1080p FHD with E-shutter • Coldfront Vapor Cooling"
+        ),
+        DemoDevice(
+            id = "demo-laptop-hp-spectre-x360-16",
+            title = "HP Spectre x360 16\" 2-in-1 • 1 TB",
+            brand = "HP",
+            model = "HP Spectre x360 16\" 2-in-1",
+            color = "Nightfall Black • ₹1,89,999 Retail",
+            condition = "16.0\" 2.8K OLED Touch 120Hz + Stylus • Core Ultra 7 + RTX 4050",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "25 rentals",
+            distance = "Bandra (1.6 km)",
+            rent = 4199.0,
+            originalRent = 5999.0,
+            discount = "30% Auto-Discount",
+            deposit = 8400.0,
+            audit = "AUDIT #HPSPECTRE16",
+            imageUrl = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 189999.0,
+            launchYear = 2024,
+            processor = "Intel Core Ultra 7 155H + NVIDIA RTX 4050 (6GB)",
+            camera = "HP Wide Vision 9MP IR Camera with privacy shutter"
+        ),
+        DemoDevice(
+            id = "demo-laptop-hp-omen-transcend-14",
+            title = "HP OMEN Transcend 14 • 1 TB",
+            brand = "HP",
+            model = "HP OMEN Transcend 14",
+            color = "Shadow Black • ₹1,74,999 Retail",
+            condition = "14.0\" 2.8K 120Hz OLED 0.2ms • Core Ultra 9 + RTX 4060",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "28 rentals",
+            distance = "Santa Cruz (2.0 km)",
+            rent = 3799.0,
+            originalRent = 5399.0,
+            discount = "30% Auto-Discount",
+            deposit = 7600.0,
+            audit = "AUDIT #HPOMEN14",
+            imageUrl = "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 174999.0,
+            launchYear = 2024,
+            processor = "Intel Core Ultra 9 185H + NVIDIA RTX 4060 (8GB)",
+            camera = "HP True Vision 1080p FHD IR Camera • HyperX Audio"
+        ),
+        DemoDevice(
+            id = "demo-laptop-asus-rog-zephyrus-g16",
+            title = "ROG Zephyrus G16 (2025) • 1 TB",
+            brand = "ASUS",
+            model = "ROG Zephyrus G16 (2025)",
+            color = "Eclipse Gray • ₹2,19,990 Retail",
+            condition = "16.0\" 2.5K 240Hz ROG Nebula OLED • Ryzen AI 9 + RTX 4070",
+            lender = "Official Partner",
+            rating = "4.9",
+            rentalsCount = "33 rentals",
+            distance = "Andheri (2.2 km)",
+            rent = 4799.0,
+            originalRent = 6799.0,
+            discount = "30% Auto-Discount",
+            deposit = 9600.0,
+            audit = "AUDIT #ROGZEPHYRUSG16",
+            imageUrl = "https://images.unsplash.com/photo-1587614382346-4ec70e388b28?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1587614382346-4ec70e388b28?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 219990.0,
+            launchYear = 2025,
+            processor = "AMD Ryzen AI 9 HX 370 + NVIDIA RTX 4070 (8GB)",
+            camera = "1080p FHD IR Camera with Windows Hello"
+        ),
+        DemoDevice(
+            id = "demo-laptop-asus-zenbook-duo",
+            title = "Zenbook Duo Dual OLED • 1 TB",
+            brand = "ASUS",
+            model = "Zenbook Duo Dual OLED",
+            color = "Inkwell Gray • ₹1,99,990 Retail",
+            condition = "Dual 14.0\" 3K 120Hz Lumina OLEDs • Core Ultra 9 185H",
+            lender = "Official Partner",
+            rating = "4.8",
+            rentalsCount = "18 rentals",
+            distance = "Juhu (2.5 km)",
+            rent = 3999.0,
+            originalRent = 5699.0,
+            discount = "30% Auto-Discount",
+            deposit = 8000.0,
+            audit = "AUDIT #ZENBOOKDUO",
+            imageUrl = "https://images.unsplash.com/photo-1537498425277-c283d32ef9db?w=800&auto=format&fit=crop",
+            galleryPhotos = listOf(
+                "https://images.unsplash.com/photo-1537498425277-c283d32ef9db?w=800&auto=format&fit=crop"
+            ),
+            retailPrice = 199990.0,
+            launchYear = 2024,
+            processor = "Intel Core Ultra 9 185H (Intel Arc Graphics)",
+            camera = "FHD IR camera with ambient light sensor"
+        )
+    )
+
+    val devices: List<DemoDevice> = baseDevices + batch1Devices + batch2Devices + tabletDevices + laptopDevices
 
     fun getDeviceById(id: String): DemoDevice {
         return devices.find { it.id == id } ?: devices.first()
     }
 
     fun getPhonePhoto(brand: String, model: String): String {
-        val b = brand.lowercase()
-        val m = model.lowercase()
+        val b = brand.lowercase().trim()
+        val m = model.lowercase().trim()
+
         return when {
-            m.contains("16 pro") || m.contains("18 pro") ->
-                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+            // Apple iPhone
+            m.contains("16 pro max") -> "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop"
+            m.contains("16 pro") -> "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop"
+            m.contains("16 plus") -> "https://images.unsplash.com/photo-1589492477829-5e65395b66cc?w=800&auto=format&fit=crop"
+            m.contains("16") && (b.contains("apple") || m.contains("iphone")) -> "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            m.contains("15 pro") -> "https://images.unsplash.com/photo-1563203369-26f2e4a5ccf7?w=800&auto=format&fit=crop"
+            m.contains("15") && (b.contains("apple") || m.contains("iphone")) -> "https://images.unsplash.com/photo-1556656793-08538906a9f8?w=800&auto=format&fit=crop"
+            m.contains("se 4") || (m.contains("se") && b.contains("apple")) -> "https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=800&auto=format&fit=crop"
 
-            m.contains("16") || m.contains("15") || b.contains("apple") ->
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            // Samsung Galaxy
+            m.contains("s25 ultra") -> "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+            m.contains("s25+") || m.contains("s25 plus") -> "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            m.contains("s25") -> "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop"
+            m.contains("s24 fe") || m.contains("s24fe") -> "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop"
+            m.contains("z fold 6") || m.contains("z fold") -> "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+            m.contains("z flip 6") || m.contains("z flip") -> "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
 
-            m.contains("s25 ultra") || m.contains("s26 ultra") || (b.contains("samsung") && m.contains("ultra")) ->
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
+            // Google Pixel
+            m.contains("pixel 9 pro xl") -> "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            m.contains("pixel 9 pro fold") -> "https://images.unsplash.com/photo-1533228876829-65c94e7b5025?w=800&auto=format&fit=crop"
+            m.contains("pixel 9 pro") -> "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop"
+            m.contains("pixel 9") -> "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop"
 
-            m.contains("s25") || m.contains("s24") || m.contains("s23") ->
-                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop"
+            // OnePlus
+            m.contains("oneplus 13r") || m.contains("13r") -> "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop"
+            m.contains("oneplus 13") -> "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
+            m.contains("oneplus 12r") || m.contains("12r") -> "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop"
+            m.contains("nord ce 4") || m.contains("nord ce") -> "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
+            m.contains("nord 4") -> "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop"
+            m.contains("open apex") || (b.contains("oneplus") && m.contains("open")) -> "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop"
 
-            m.contains("fold") || m.contains("flip") || m.contains("razr") ->
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
+            // Vivo & iQOO
+            m.contains("x200 pro") -> "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            m.contains("x200") -> "https://images.unsplash.com/photo-1575695342320-d2d2d2f9b73f?w=800&auto=format&fit=crop"
+            m.contains("v40 pro") || m.contains("v40") -> "https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&auto=format&fit=crop"
+            m.contains("iqoo 13") -> "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            m.contains("neo 10") -> "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&auto=format&fit=crop"
 
-            m.contains("pixel") || b.contains("google") ->
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            // Oppo & Realme
+            m.contains("find x8 pro") -> "https://images.unsplash.com/photo-1569770218135-bea267ed7e84?w=800&auto=format&fit=crop"
+            m.contains("find x8") -> "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=800&auto=format&fit=crop"
+            m.contains("reno 13") -> "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=800&auto=format&fit=crop"
+            m.contains("reno 12") -> "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop"
+            m.contains("find n3 flip") || (b.contains("oppo") && m.contains("flip")) -> "https://images.unsplash.com/photo-1583573636246-18cb2246697f?w=800&auto=format&fit=crop"
 
-            m.contains("oneplus") || b.contains("oneplus") ->
-                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
+            m.contains("gt 7 pro") || m.contains("gt7") -> "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop"
+            m.contains("gt 6t") -> "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop"
+            m.contains("gt 6") -> "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop"
+            m.contains("14 pro+") || m.contains("14 pro plus") -> "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&auto=format&fit=crop"
 
-            m.contains("x200") || b.contains("vivo") ->
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
+            // Xiaomi
+            m.contains("xiaomi 15 pro") -> "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&auto=format&fit=crop"
+            m.contains("xiaomi 15") -> "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop"
+            m.contains("14 ultra") -> "https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=800&auto=format&fit=crop"
+            m.contains("14 civi") -> "https://images.unsplash.com/photo-1510519138161-58474ebf899a?w=800&auto=format&fit=crop"
+            m.contains("xiaomi 14") -> "https://images.unsplash.com/photo-1565630916779-e303be97b6f5?w=800&auto=format&fit=crop"
+            m.contains("note 14") -> "https://images.unsplash.com/photo-1520333789090-1afc82db536a?w=800&auto=format&fit=crop"
 
-            m.contains("iqoo") || b.contains("iqoo") ->
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
+            // Motorola
+            m.contains("razr 50 ultra") -> "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
+            m.contains("razr 50") || m.contains("razr") -> "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop"
+            m.contains("edge 50 ultra") -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&auto=format&fit=crop"
+            m.contains("edge 50 pro") -> "https://images.unsplash.com/photo-1468436139062-f60a71c5c892?w=800&auto=format&fit=crop"
 
-            m.contains("realme") || m.contains("gt") || b.contains("realme") ->
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
+            // Nothing & Asus
+            m.contains("phone (2a)") || m.contains("2a plus") -> "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800&auto=format&fit=crop"
+            m.contains("phone (2)") || (b.contains("nothing") && m.contains("2")) -> "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop"
+            m.contains("rog 9") || m.contains("rog") -> "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=800&auto=format&fit=crop"
 
-            m.contains("motorola") || m.contains("moto") || m.contains("edge") || b.contains("motorola") ->
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
+            // Tablets
+            m.contains("ipad pro 13") -> "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop"
+            m.contains("ipad air 11") -> "https://images.unsplash.com/photo-1561154464-82e9adf32764?w=800&auto=format&fit=crop"
+            m.contains("ipad mini 7") -> "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?w=800&auto=format&fit=crop"
+            m.contains("tab s10 ultra") -> "https://images.unsplash.com/photo-1527698266440-12104e498b76?w=800&auto=format&fit=crop"
+            m.contains("tab s10+") || m.contains("tab s10 plus") -> "https://images.unsplash.com/photo-1546054454-aa26e2b734c7?w=800&auto=format&fit=crop"
+            m.contains("tab s9 fe") -> "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?w=800&auto=format&fit=crop"
+            m.contains("pad 7 pro") -> "https://images.unsplash.com/photo-1569683795645-b62e50fbf103?w=800&auto=format&fit=crop"
+            m.contains("pad 6") -> "https://images.unsplash.com/photo-1587033411391-5d9e51cce126?w=800&auto=format&fit=crop"
+            m.contains("redmi pad pro") -> "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop"
+            m.contains("oneplus pad 2") -> "https://images.unsplash.com/photo-1542744094-3a31f272c490?w=800&auto=format&fit=crop"
+            m.contains("oneplus pad go") -> "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=800&auto=format&fit=crop"
+            m.contains("oneplus pad pro") -> "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop"
+            m.contains("tab p12 pro") -> "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop"
+            m.contains("legion tab") -> "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop"
+            m.contains("tab m11") -> "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop"
 
-            m.contains("oppo") || m.contains("reno") || b.contains("oppo") ->
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
+            // Laptops
+            m.contains("macbook pro 16") -> "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop"
+            m.contains("macbook air 15") -> "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop"
+            m.contains("xps 16") -> "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop"
+            m.contains("alienware m18") -> "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop"
+            m.contains("thinkpad x1") -> "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop"
+            m.contains("legion pro 7i") -> "https://images.unsplash.com/photo-1602080858428-57174f9431cf?w=800&auto=format&fit=crop"
+            m.contains("spectre x360") -> "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop"
+            m.contains("omen transcend") -> "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=800&auto=format&fit=crop"
+            m.contains("zephyrus g16") -> "https://images.unsplash.com/photo-1587614382346-4ec70e388b28?w=800&auto=format&fit=crop"
+            m.contains("zenbook duo") -> "https://images.unsplash.com/photo-1537498425277-c283d32ef9db?w=800&auto=format&fit=crop"
 
-            m.contains("xiaomi") || m.contains("redmi") || b.contains("xiaomi") ->
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-
-            m.contains("nothing") || b.contains("nothing") ->
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-
-            m.contains("rog") || b.contains("asus") ->
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-
-            else ->
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
+            else -> getServerImageUrl(brand, model)
         }
     }
 
@@ -1818,6 +2502,135 @@ object DemoCatalog {
         val m = model.lowercase()
 
         return when {
+            // Tablets
+            m.contains("ipad pro 13") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB", "2 TB"),
+                colorOptions = listOf("Space Black", "Silver")
+            )
+            m.contains("ipad air 11") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Space Grey", "Starlight", "Blue", "Purple")
+            )
+            m.contains("ipad mini 7") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Space Grey", "Starlight", "Blue", "Purple")
+            )
+            m.contains("tab s10 ultra") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                colorOptions = listOf("Moonstone Gray", "Platinum Silver")
+            )
+            m.contains("tab s10+") || m.contains("tab s10 plus") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Moonstone Gray", "Platinum Silver")
+            )
+            m.contains("tab s9 fe") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Gray", "Mint", "Silver", "Lavender")
+            )
+            m.contains("pad 7 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Black", "Cyan", "Green")
+            )
+            m.contains("pad 6") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Graphite Grey", "Mist Blue")
+            )
+            m.contains("redmi pad pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("6 GB", "8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Graphite Gray", "Quick Silver")
+            )
+            m.contains("oneplus pad 2") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Nimbus Gray")
+            )
+            m.contains("oneplus pad go") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Twin Mint")
+            )
+            m.contains("oneplus pad pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB", "16 GB"),
+                storageOptions = listOf("256 GB", "512 GB"),
+                colorOptions = listOf("Space Gray", "Khaki Green")
+            )
+            m.contains("tab p12 pro") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB"),
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Storm Grey")
+            )
+            m.contains("legion tab") -> PhoneModelSpecConfig(
+                ramOptions = listOf("12 GB"),
+                storageOptions = listOf("256 GB"),
+                colorOptions = listOf("Storm Grey")
+            )
+            m.contains("tab m11") -> PhoneModelSpecConfig(
+                ramOptions = listOf("4 GB", "8 GB"),
+                storageOptions = listOf("64 GB", "128 GB"),
+                colorOptions = listOf("Seafoam Green", "Luna Grey")
+            )
+
+            // Laptops
+            m.contains("macbook pro 16") -> PhoneModelSpecConfig(
+                ramOptions = listOf("36 GB", "48 GB", "64 GB", "128 GB"),
+                storageOptions = listOf("1 TB", "2 TB", "4 TB"),
+                colorOptions = listOf("Space Black", "Silver")
+            )
+            m.contains("macbook air 15") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB", "24 GB"),
+                storageOptions = listOf("512 GB", "1 TB"),
+                colorOptions = listOf("Midnight", "Starlight", "Space Grey", "Silver")
+            )
+            m.contains("xps 16") -> PhoneModelSpecConfig(
+                ramOptions = listOf("32 GB", "64 GB"),
+                storageOptions = listOf("1 TB", "2 TB"),
+                colorOptions = listOf("Platinum Silver", "Graphite")
+            )
+            m.contains("alienware m18") -> PhoneModelSpecConfig(
+                ramOptions = listOf("32 GB", "64 GB"),
+                storageOptions = listOf("1 TB", "2 TB", "4 TB"),
+                colorOptions = listOf("Dark Metallic Moon")
+            )
+            m.contains("thinkpad x1") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB", "32 GB"),
+                storageOptions = listOf("512 GB", "1 TB"),
+                colorOptions = listOf("Eclipse Black")
+            )
+            m.contains("legion pro 7i") -> PhoneModelSpecConfig(
+                ramOptions = listOf("32 GB"),
+                storageOptions = listOf("1 TB", "2 TB"),
+                colorOptions = listOf("Onyx Grey")
+            )
+            m.contains("spectre x360") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB", "32 GB"),
+                storageOptions = listOf("1 TB", "2 TB"),
+                colorOptions = listOf("Nightfall Black", "Slate Blue")
+            )
+            m.contains("omen transcend") -> PhoneModelSpecConfig(
+                ramOptions = listOf("16 GB", "32 GB"),
+                storageOptions = listOf("1 TB"),
+                colorOptions = listOf("Shadow Black", "Ceramic White")
+            )
+            m.contains("zephyrus g16") -> PhoneModelSpecConfig(
+                ramOptions = listOf("32 GB"),
+                storageOptions = listOf("1 TB", "2 TB"),
+                colorOptions = listOf("Eclipse Gray", "Platinum White")
+            )
+            m.contains("zenbook duo") -> PhoneModelSpecConfig(
+                ramOptions = listOf("32 GB"),
+                storageOptions = listOf("1 TB", "2 TB"),
+                colorOptions = listOf("Inkwell Gray")
+            )
+
             // --- 48 NEW SMARTPHONES SPEC CONFIGS ---
             // Xiaomi / Redmi
             m.contains("17 ultra") -> PhoneModelSpecConfig(

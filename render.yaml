@@ -26,6 +26,9 @@ services:
     rootDir: admin-web
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://phonerent-api.onrender.com
     routes:
       - type: rewrite
         source: /*

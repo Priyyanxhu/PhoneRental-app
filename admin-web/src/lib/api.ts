@@ -1,13 +1,25 @@
 import axios from 'axios';
 
-const envUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-const isDev = import.meta.env.DEV;
+function getApiBaseUrl(): string {
+  const envUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+  if (envUrl) {
+    const formatted = envUrl.startsWith('http://') || envUrl.startsWith('https://')
+      ? envUrl
+      : `https://${envUrl}`;
+    return formatted.replace(/\/+$/, '');
+  }
 
-// In production, when served from same host (e.g. Render at /admin), use origin.
-// In dev with Vite port 5173, use localhost:4000.
-const base = (!isDev && typeof window !== 'undefined' && (!envUrl || envUrl.includes('localhost')))
-  ? window.location.origin
-  : (envUrl || (typeof window !== 'undefined' && window.location.port === '5173' ? 'http://localhost:4000' : ''));
+  if (typeof window !== 'undefined') {
+    if (window.location.port === '5173') {
+      return 'http://localhost:4000';
+    }
+    return window.location.origin;
+  }
+
+  return 'http://localhost:4000';
+}
+
+const base = getApiBaseUrl();
 
 export const api = axios.create({ baseURL: base });
 
@@ -24,7 +36,8 @@ api.interceptors.response.use(
       localStorage.removeItem('phonerent_token');
       localStorage.removeItem('phonerent_user');
       if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-        window.location.href = '/admin/login';
+        const loginPath = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
+        window.location.href = loginPath;
       }
     }
     return Promise.reject(err);
