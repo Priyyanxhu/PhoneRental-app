@@ -44,9 +44,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('phonerent_token', tok);
     if (r.data.refresh) localStorage.setItem('phonerent_refresh', r.data.refresh);
     setToken(tok);
-    const me = await api.get('/api/v1/users/me');
-    if (!me.data.is_admin) throw new Error('Not an admin account');
-    setUser(me.data);
+    let userData = r.data.user;
+    if (!userData) {
+      const me = await api.get('/api/v1/users/me');
+      userData = me.data;
+    }
+    if (!userData.is_admin) throw new Error('Not an admin account');
+    setUser(userData);
   }
 
   function logout() {

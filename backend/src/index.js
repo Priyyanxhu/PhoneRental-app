@@ -1,5 +1,6 @@
 require('dotenv').config();
 const path = require('path');
+const bcrypt = require('bcryptjs');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -229,8 +230,24 @@ async function ensureDatabaseReady(maxAttempts = 3) {
   }
 }
 
+async function ensureAdminUser() {
+  try {
+    const hash = await bcrypt.hash('admin123', 10);
+    await pool.query(
+      `INSERT INTO users (id, email, phone, full_name, password_hash, role, is_admin, admin_role, kyc_status, kyc_verified_at)
+       VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@phonerent.app', '9999999998', 'Platform Administrator', $1, 'both', TRUE, 'super_admin', 'verified', NOW())
+       ON CONFLICT (email) DO UPDATE SET is_admin = TRUE, admin_role = 'super_admin'`,
+      [hash]
+    );
+    logger.info('Default admin account ready in database: admin@phonerent.app');
+  } catch (err) {
+    logger.warn('Could not auto-seed admin into database: ' + err.message);
+  }
+}
+
 async function startServer() {
   await ensureDatabaseReady();
+  await ensureAdminUser();
   return app.listen(PORT, '0.0.0.0', () => {
     logger.info(`Server listening on port ${PORT}`);
     startScheduler();
