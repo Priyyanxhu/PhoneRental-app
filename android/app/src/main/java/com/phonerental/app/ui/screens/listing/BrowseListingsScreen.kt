@@ -437,139 +437,7 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 2. LENDER PROMOTIONAL HERO BANNER (Matching Reference Screen)
-            item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFF07241E),
-                                        Color(0xFF063B31),
-                                        Color(0xFF092921)
-                                    )
-                                )
-                            )
-                            .padding(20.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // Top Row: Bolt Icon on Left, 100% SAFE Badge on Right
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF133E35)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Bolt,
-                                        contentDescription = null,
-                                        tint = Color(0xFF34D399),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = Color(0xFF133E35).copy(alpha = 0.85f),
-                                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
-                                    modifier = Modifier.padding(start = 8.dp)
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Payments,
-                                            contentDescription = null,
-                                            tint = Color(0xFF34D399),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "100% SAFE",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color.White,
-                                            letterSpacing = 0.5.sp
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            // Heading
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    text = "Earn up to ",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "₹4,000",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF34D399)
-                                )
-                                Text(
-                                    text = "/mo",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                            Text(
-                                text = "renting your idle devices",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Text(
-                                text = "Guaranteed payouts backed by secure escrow custody & full damage protection.",
-                                fontSize = 12.sp,
-                                color = Color(0xFFCBD5E1),
-                                lineHeight = 16.sp,
-                                maxLines = 2
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Button(
-                                onClick = onCreateListing,
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = "List Device Now →",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. RENTAL CATEGORIES HEADER (Matching Reference Screen)
+            // 2. RENTAL CATEGORIES HEADER (Matching Reference Screen)
             item {
                 Text(
                     text = "Rental Categories",
@@ -903,22 +771,18 @@ fun BrowseListingsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Top Image Container matching reference image
+                // Top Image Container (clean transparent background)
                 Box(
                     modifier = Modifier
-                        .size(width = 110.dp, height = 76.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFF1F5F9)),
+                        .size(width = 110.dp, height = 76.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (imageRes != null) {
                         Image(
                             painter = painterResource(id = imageRes),
                             contentDescription = title,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp)),
-                            contentScale = ContentScale.Crop
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
                         )
                     } else if (!imageUrl.isNullOrBlank()) {
                         AsyncImage(
@@ -927,10 +791,8 @@ fun BrowseListingsScreen(
                                 .crossfade(true)
                                 .build(),
                             contentDescription = title,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp)),
-                            contentScale = ContentScale.Crop
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
                         )
                     } else {
                         Icon(
