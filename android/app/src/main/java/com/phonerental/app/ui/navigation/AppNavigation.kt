@@ -37,6 +37,7 @@ import com.phonerental.app.ui.screens.listing.BrowseListingsScreen
 import com.phonerental.app.ui.screens.listing.CreateListingScreen
 import com.phonerental.app.ui.screens.listing.DeviceDetailsVariantScreen
 import com.phonerental.app.ui.screens.listing.DeviceDiagnosticsMcqScreen
+import com.phonerental.app.ui.screens.listing.DeviceInvoiceProofScreen
 import com.phonerental.app.ui.screens.listing.ListingDetailScreen
 import com.phonerental.app.ui.screens.payment.PaymentHistoryScreen
 import com.phonerental.app.ui.screens.payment.PaymentMethodsScreen
@@ -93,12 +94,16 @@ object Routes {
     const val ADMIN_WEB = "admin_web"
     const val DEVICE_DETAILS = "device_details?brand={brand}&model={model}"
     const val MCQ_DIAGNOSTICS = "mcq_diagnostics?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&baseRent={baseRent}"
+    const val INVOICE_PROOF = "invoice_proof?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&monthlyRent={monthlyRent}"
 
     fun deviceDetails(brand: String, model: String) =
         "device_details?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}"
 
     fun mcqDiagnostics(brand: String, model: String, ram: String, storage: String, color: String, baseRent: Double) =
         "mcq_diagnostics?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${Uri.encode(storage)}&color=${Uri.encode(color)}&baseRent=$baseRent"
+
+    fun invoiceProof(brand: String, model: String, ram: String, storage: String, color: String, monthlyRent: Double) =
+        "invoice_proof?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${Uri.encode(storage)}&color=${Uri.encode(color)}&monthlyRent=$monthlyRent"
 
     fun dedicatedPage(slug: String) = "page/$slug"
 
@@ -638,8 +643,41 @@ fun AppNavHost(
                 color = color,
                 baseRent = baseRent,
                 onBack = { navController.popBackStack() },
-                onProceedToVerification = {
-                    navigateSafe(Routes.CREATE_LISTING)
+                onProceedToVerification = { finalRent ->
+                    navigateSafe(Routes.invoiceProof(brand, model, ram, storage, color, finalRent))
+                },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
+            )
+        }
+        composable(
+            route = Routes.INVOICE_PROOF,
+            arguments = listOf(
+                navArgument("brand") { type = NavType.StringType; defaultValue = "Redmi" },
+                navArgument("model") { type = NavType.StringType; defaultValue = "Redmi Note 15 Pro 5G" },
+                navArgument("ram") { type = NavType.StringType; defaultValue = "8 GB" },
+                navArgument("storage") { type = NavType.StringType; defaultValue = "128 GB" },
+                navArgument("color") { type = NavType.StringType; defaultValue = "Silver Ash" },
+                navArgument("monthlyRent") { type = NavType.FloatType; defaultValue = 1500f }
+            )
+        ) { backStackEntry ->
+            val brand = backStackEntry.arguments?.getString("brand") ?: "Redmi"
+            val model = backStackEntry.arguments?.getString("model") ?: "Redmi Note 15 Pro 5G"
+            val ram = backStackEntry.arguments?.getString("ram") ?: "8 GB"
+            val storage = backStackEntry.arguments?.getString("storage") ?: "128 GB"
+            val color = backStackEntry.arguments?.getString("color") ?: "Silver Ash"
+            val monthlyRent = backStackEntry.arguments?.getFloat("monthlyRent")?.toDouble() ?: 1500.0
+            DeviceInvoiceProofScreen(
+                brand = brand,
+                model = model,
+                ram = ram,
+                storage = storage,
+                color = color,
+                monthlyRent = monthlyRent,
+                onBack = { navController.popBackStack() },
+                onConfirmLease = { imei, months ->
+                    navController.navigate(Routes.MY_CONTRACTS) {
+                        popUpTo(Routes.BROWSE) { inclusive = false }
+                    }
                 },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
             )

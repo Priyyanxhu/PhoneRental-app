@@ -36,7 +36,7 @@ fun DeviceDiagnosticsMcqScreen(
     color: String,
     baseRent: Double,
     onBack: () -> Unit,
-    onProceedToVerification: () -> Unit,
+    onProceedToVerification: (finalRent: Double) -> Unit,
     onNotifications: () -> Unit = {}
 ) {
     var screenCondition by remember { mutableStateOf("Flawless & Original (Grade A+)") }
@@ -125,7 +125,7 @@ fun DeviceDiagnosticsMcqScreen(
                         .padding(16.dp)
                 ) {
                     Button(
-                        onClick = onProceedToVerification,
+                        onClick = { onProceedToVerification(finalRent) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
