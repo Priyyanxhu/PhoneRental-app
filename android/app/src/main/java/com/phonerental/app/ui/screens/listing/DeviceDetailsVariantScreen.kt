@@ -452,11 +452,11 @@ private fun VariantQuestionGroup(
             options.forEach { option ->
                 val isSelected = option == selectedOption
                 Surface(
-                    color = SurfaceWhite,
+                    color = if (isSelected) Color(0xFFF8FAFC) else SurfaceWhite,
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) Color(0xFF00BFA5) else Color(0xFFE2E8F0)
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -475,7 +475,7 @@ private fun VariantQuestionGroup(
                                 .clip(CircleShape)
                                 .border(
                                     width = if (isSelected) 5.dp else 1.5.dp,
-                                    color = if (isSelected) Color(0xFF00BFA5) else Color(0xFFCBD5E1),
+                                    color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
                                     shape = CircleShape
                                 )
                                 .background(Color.White)

@@ -133,13 +133,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     AppNavHost(navController = navController)
-
-                                    com.phonerental.app.ui.components.NetworkConnectivityBanner(
-                                        state = networkState,
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .statusBarsPadding()
-                                    )
                                 }
                                 if (showRootWarning) {
                                     AlertDialog(

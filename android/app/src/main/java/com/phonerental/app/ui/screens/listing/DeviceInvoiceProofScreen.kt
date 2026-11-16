@@ -521,11 +521,11 @@ fun DeviceInvoiceProofScreen(
                         listOf(5, 6, 9, 12).forEach { months ->
                             val isSelected = selectedDurationMonths == months
                             Surface(
-                                color = if (isSelected) Color(0xFF0F766E) else SurfaceWhite,
+                                color = if (isSelected) Color(0xFF0F172A) else SurfaceWhite,
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (isSelected) Color(0xFF0F766E) else Color(0xFFE2E8F0)
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
@@ -590,13 +590,20 @@ fun DeviceInvoiceProofScreen(
                     )
 
                     // Option 1: PDF Document Upload
+                    val isPdfSelected = !hasCapturedPhoto
                     Surface(
-                        color = Color(0xFFEFF6FF),
+                        color = if (isPdfSelected) Color(0xFFF8FAFC) else Color(0xFFEFF6FF),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                        border = BorderStroke(
+                            width = if (isPdfSelected) 2.dp else 1.dp,
+                            color = if (isPdfSelected) Color(0xFF0F172A) else Color(0xFFBFDBFE)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { docPickerLauncher.launch("application/pdf") }
+                            .clickable {
+                                hasCapturedPhoto = false
+                                docPickerLauncher.launch("application/pdf")
+                            }
                     ) {
                         Row(
                             modifier = Modifier
@@ -653,13 +660,20 @@ fun DeviceInvoiceProofScreen(
                     }
 
                     // Option 2: Live Camera Capture (Selected State)
+                    val isCameraSelected = hasCapturedPhoto
                     Surface(
-                        color = Color(0xFFECFDF5),
+                        color = if (isCameraSelected) Color(0xFFF8FAFC) else Color(0xFFECFDF5),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(2.dp, Color(0xFF10B981)),
+                        border = BorderStroke(
+                            width = if (isCameraSelected) 2.dp else 1.dp,
+                            color = if (isCameraSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { launchCameraSafe() }
+                            .clickable {
+                                hasCapturedPhoto = true
+                                launchCameraSafe()
+                            }
                     ) {
                         Row(
                             modifier = Modifier
@@ -709,7 +723,7 @@ fun DeviceInvoiceProofScreen(
                             Icon(
                                 Icons.Filled.CheckCircle,
                                 contentDescription = "Checked",
-                                tint = Color(0xFF059669),
+                                tint = Color(0xFF0F172A),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -865,7 +879,7 @@ fun DeviceInvoiceProofScreen(
                     Surface(
                         color = Color(0xFFF8FAFC),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        border = BorderStroke(if (agreementAccepted) 1.5.dp else 1.dp, if (agreementAccepted) Color(0xFF0F172A) else Color(0xFFE2E8F0)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { agreementAccepted = !agreementAccepted }
@@ -880,7 +894,7 @@ fun DeviceInvoiceProofScreen(
                                 checked = agreementAccepted,
                                 onCheckedChange = { agreementAccepted = it },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = Color(0xFF0D9488),
+                                    checkedColor = Color(0xFF0F172A),
                                     uncheckedColor = Color(0xFF94A3B8)
                                 )
                             )
@@ -958,11 +972,11 @@ private fun YesNoPillOption(
     onClick: () -> Unit
 ) {
     Surface(
-        color = if (isSelected) Color(0xFFF0FDFA) else SurfaceWhite,
+        color = if (isSelected) Color(0xFFF8FAFC) else SurfaceWhite,
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(
             width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) Color(0xFF0D9488) else Color(0xFFE2E8F0)
+            color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
         ),
         modifier = modifier.clickable(onClick = onClick)
     ) {
@@ -977,8 +991,8 @@ private fun YesNoPillOption(
                     .size(16.dp)
                     .clip(CircleShape)
                     .border(
-                        width = if (isSelected) 4.5.dp else 1.5.dp,
-                        color = if (isSelected) Color(0xFF0D9488) else Color(0xFFCBD5E1),
+                        width = if (isSelected) 5.dp else 1.5.dp,
+                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
                         shape = CircleShape
                     )
                     .background(Color.White)
