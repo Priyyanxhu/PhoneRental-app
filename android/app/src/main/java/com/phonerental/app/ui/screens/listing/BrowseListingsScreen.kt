@@ -365,7 +365,7 @@ fun BrowseListingsScreen(
             // 1. STITCH PASSIVE INCOME HERO CARD (Screen 46511750fb0240ed87c6b9e001fa5ebf)
             item {
                 StitchPassiveIncomeHeroCard(
-                    onExploreClick = { onDeviceDetailsClick("Redmi", "Redmi Note 15 Pro 5G") }
+                    onExploreClick = { onPhoneSelection() }
                 )
             }
 
