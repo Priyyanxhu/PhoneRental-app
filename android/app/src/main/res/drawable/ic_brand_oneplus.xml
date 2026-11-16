@@ -1,15 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="36dp"
-    android:height="36dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <!-- Square Box Outline -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M6,6 h26 a2,2 0 0 1 2,2 v26 a2,2 0 0 1 -2,2 h-26 a2,2 0 0 1 -2,-2 v-26 a2,2 0 0 1 2,-2 z M8,10 v22 h22 v-22 z"/>
-    <!-- Numeral 1 -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M16.5,18 L19.5,15.5 L19.5,30 L16,30 L16,32 L24,32 L24,30 L21.5,30 L21.5,15.5 L20,15.5 L16.5,18 Z"/>
-    <!-- Top-Right Plus Sign -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M38,4 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z"/>
+    android:width="48.0dp"
+    android:height="48.0dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#EB0029"
+        android:pathData="M0 3.74V24h20.26V12.428h-2.256v9.317H2.254V5.995h9.318V3.742zM18.004 0v3.74h-3.758v2.256h3.758v3.758h2.255V5.996H24V3.74h-3.758V0zm-6.45 18.756V8.862H9.562c0 .682-.228 1.189-.577 1.504-.367.297-.91.437-1.556.437h-.245v1.625h2.133v6.31h2.237z" />
 </vector>

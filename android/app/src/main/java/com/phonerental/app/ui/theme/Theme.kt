@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.phonerental.app.util.ThemeManager
 
 private val LightColors = lightColorScheme(
     primary = NavyBlue,
@@ -32,7 +33,11 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun PhoneRentalTheme(
-    darkTheme: Boolean = false, // Default to professional light mode per specification
+    darkTheme: Boolean = when (ThemeManager.themeMode) {
+        "dark" -> true
+        "system" -> isSystemInDarkTheme()
+        else -> false
+    },
     content: @Composable () -> Unit
 ) {
     val colors = if (darkTheme) DarkColors else LightColors

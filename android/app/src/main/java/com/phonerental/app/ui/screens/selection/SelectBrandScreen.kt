@@ -391,7 +391,12 @@ fun SelectBrandScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BrandBadge(brand.logoType)
+                            BrandBadge(
+                                type = brand.logoType,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .height(44.dp)
+                            )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
@@ -544,7 +549,12 @@ private fun BrandCard(
             modifier = Modifier.padding(14.dp)
         ) {
             // Brand Logo Box
-            BrandBadge(brand.logoType)
+            BrandBadge(
+                type = brand.logoType,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -573,44 +583,41 @@ private fun BrandCard(
 }
 
 @Composable
-private fun BrandBadge(type: BrandLogoType) {
-    val (bgColor, logoRes, shape) = when (type) {
-        BrandLogoType.APPLE        -> Triple(Color(0xFFF1F5F9), R.drawable.ic_brand_apple,    RoundedCornerShape(10.dp))
-        BrandLogoType.SAMSUNG      -> Triple(Color(0xFF1428A0), R.drawable.ic_brand_samsung,  RoundedCornerShape(10.dp))
-        BrandLogoType.ONEPLUS      -> Triple(Color(0xFFEB0029), R.drawable.ic_brand_oneplus,  RoundedCornerShape(10.dp))
-        BrandLogoType.XIAOMI       -> Triple(Color(0xFFFF6900), R.drawable.ic_brand_xiaomi,   RoundedCornerShape(10.dp))
-        BrandLogoType.GOOGLE_PIXEL -> Triple(Color(0xFFFFFFFF), R.drawable.ic_brand_google,   RoundedCornerShape(10.dp))
-        BrandLogoType.VIVO         -> Triple(Color(0xFF415FFF), R.drawable.ic_brand_vivo,     RoundedCornerShape(10.dp))
-        BrandLogoType.OPPO         -> Triple(Color(0xFF1D8348), R.drawable.ic_brand_oppo,     RoundedCornerShape(10.dp))
-        BrandLogoType.REALME       -> Triple(Color(0xFFFEC900), R.drawable.ic_brand_realme,   RoundedCornerShape(10.dp))
-        BrandLogoType.MOTOROLA     -> Triple(Color(0xFF000000), R.drawable.ic_brand_motorola, androidx.compose.foundation.shape.CircleShape)
-        BrandLogoType.IQOO         -> Triple(Color(0xFF0A0A0A), R.drawable.ic_brand_iqoo,     RoundedCornerShape(10.dp))
-        BrandLogoType.NOTHING      -> Triple(Color(0xFF0F172A), R.drawable.ic_brand_nothing,  RoundedCornerShape(10.dp))
-        BrandLogoType.POCO         -> Triple(Color(0xFFFFDE00), R.drawable.ic_brand_poco,     RoundedCornerShape(10.dp))
-        BrandLogoType.ASUS_ROG     -> Triple(Color(0xFF0A1128), R.drawable.ic_brand_asus_rog, RoundedCornerShape(10.dp))
-        BrandLogoType.INFINIX      -> Triple(Color(0xFF0F172A), R.drawable.ic_brand_infinix,  RoundedCornerShape(10.dp))
-        BrandLogoType.TECNO        -> Triple(Color(0xFF0062CC), R.drawable.ic_brand_tecno,    RoundedCornerShape(10.dp))
-        BrandLogoType.LAVA         -> Triple(Color(0xFFDC2626), R.drawable.ic_brand_lava,     RoundedCornerShape(10.dp))
+private fun BrandBadge(
+    type: BrandLogoType,
+    modifier: Modifier = Modifier
+) {
+    val (bgColor, borderColor, logoRes) = when (type) {
+        BrandLogoType.APPLE        -> Triple(Color(0xFFF8FAFC), Color(0xFFE2E8F0), R.drawable.ic_brand_apple)
+        BrandLogoType.SAMSUNG      -> Triple(Color(0xFFF8FAFC), Color(0xFFE2E8F0), R.drawable.ic_brand_samsung)
+        BrandLogoType.ONEPLUS      -> Triple(Color(0xFFFEF2F2), Color(0xFFFEE2E2), R.drawable.ic_brand_oneplus)
+        BrandLogoType.XIAOMI       -> Triple(Color(0xFFFFF7ED), Color(0xFFFFEDD5), R.drawable.ic_brand_xiaomi)
+        BrandLogoType.GOOGLE_PIXEL -> Triple(Color(0xFFFFFFFF), Color(0xFFE2E8F0), R.drawable.ic_brand_google)
+        BrandLogoType.VIVO         -> Triple(Color(0xFFEEF2FF), Color(0xFFE0E7FF), R.drawable.ic_brand_vivo)
+        BrandLogoType.OPPO         -> Triple(Color(0xFFF0FDF4), Color(0xFFDCFCE7), R.drawable.ic_brand_oppo)
+        BrandLogoType.REALME       -> Triple(Color(0xFFFFFBEB), Color(0xFFFEF3C7), R.drawable.ic_brand_realme)
+        BrandLogoType.MOTOROLA     -> Triple(Color(0xFFF0F9FF), Color(0xFFE0F2FE), R.drawable.ic_brand_motorola)
+        BrandLogoType.IQOO         -> Triple(Color(0xFFFEF9C3), Color(0xFFFEF08A), R.drawable.ic_brand_iqoo)
+        BrandLogoType.NOTHING      -> Triple(Color(0xFFF8FAFC), Color(0xFFE2E8F0), R.drawable.ic_brand_nothing)
+        BrandLogoType.POCO         -> Triple(Color(0xFFFEF9C3), Color(0xFFFEF08A), R.drawable.ic_brand_poco)
+        BrandLogoType.ASUS_ROG     -> Triple(Color(0xFF0F172A), Color(0xFF1E293B), R.drawable.ic_brand_asus_rog)
+        BrandLogoType.INFINIX      -> Triple(Color(0xFFF8FAFC), Color(0xFFE2E8F0), R.drawable.ic_brand_infinix)
+        BrandLogoType.TECNO        -> Triple(Color(0xFFEFF6FF), Color(0xFFDBEAFE), R.drawable.ic_brand_tecno)
+        BrandLogoType.LAVA         -> Triple(Color(0xFFFEF2F2), Color(0xFFFEE2E2), R.drawable.ic_brand_lava)
     }
 
     Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(shape)
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
-            .then(
-                if (type == BrandLogoType.GOOGLE_PIXEL)
-                    Modifier.border(1.dp, Color(0xFFE2E8F0), shape)
-                else Modifier
-            ),
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = logoRes),
             contentDescription = type.name,
-            modifier = Modifier
-                .size(36.dp)
-                .padding(2.dp),
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
     }

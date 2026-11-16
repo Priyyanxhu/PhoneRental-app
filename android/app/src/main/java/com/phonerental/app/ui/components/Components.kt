@@ -43,9 +43,8 @@ fun PhoneRentTopBar(
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onSupportClick: (() -> Unit)? = null,
-    showProfile: Boolean = true
+    showProfile: Boolean = false
 ) {
-    val context = LocalContext.current
     Surface(
         color = SurfaceWhite,
         modifier = Modifier.fillMaxWidth(),
@@ -118,32 +117,8 @@ fun PhoneRentTopBar(
                 }
             }
 
-            // Right actions (Share + Bell with red dot + Profile avatar)
+            // Right actions (Notification Bell only)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Share App Icon Button
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            if (onShareClick != null) {
-                                onShareClick()
-                            } else {
-                                ShareUtils.shareApp(context)
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.Share,
-                        contentDescription = "Share App",
-                        tint = TextDark,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(4.dp))
-
                 // AI Assistant Chatbot Button
                 if (onSupportClick != null) {
                     Box(
@@ -175,38 +150,8 @@ fun PhoneRentTopBar(
                         Icons.Outlined.Notifications,
                         contentDescription = "Notifications",
                         tint = TextDark,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    // Notification badge red dot
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .align(Alignment.TopEnd)
-                            .padding(end = 4.dp, top = 4.dp)
-                            .clip(CircleShape)
-                            .background(Danger)
-                    )
-                }
-
-                if (showProfile) {
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    // User Avatar
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(BrandBlue)
-                            .clickable { onProfileClick() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "AS",
-                            color = SurfaceWhite,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    }
                 }
             }
         }
