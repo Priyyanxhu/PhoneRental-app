@@ -369,44 +369,6 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 2. RENTAL CATEGORIES HEADER (Phone & Delivery Tracking)
-            item {
-                Text(
-                    text = "Rental Categories",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
-                    modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
-                )
-            }
-
-            // 3. RENTAL CATEGORIES GRID (Phone & Delivery Tracking Only)
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    RentalCategoryCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(135.dp),
-                        title = "Phone",
-                        imageRes = R.drawable.category_phone,
-                        iconFallback = Icons.Outlined.Smartphone,
-                        onClick = { onPhoneSelection() }
-                    )
-                    RentalCategoryCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(135.dp),
-                        title = "Delivery Tracking",
-                        imageRes = R.drawable.category_delivery,
-                        iconFallback = Icons.Outlined.LocalShipping,
-                        onClick = { onTrackDelivery() }
-                    )
-                }
-            }
-
             // 4. Dynamic Search Results (Matching Stitch UI search)
             if (searchQuery.isNotBlank()) {
                 item {
@@ -496,16 +458,17 @@ fun BrowseListingsScreen(
         modifier: Modifier = Modifier,
         onExploreClick: () -> Unit
     ) {
-        Card(
+        Surface(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            color = Color.White,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shadowElevation = 2.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(Color.White)
                     .padding(20.dp)
             ) {
                 // Pill Badge
