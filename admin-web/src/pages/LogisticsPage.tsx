@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   Truck, Search, MapPin, CheckCircle2, Clock, ShieldCheck,
   Package, ArrowUpRight, ArrowDownLeft, Send,
-  Phone, User
+  Phone, User, Plus, Trash2, Edit3, Printer,
+  Building, Home, X, Check, FileText
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -31,9 +32,24 @@ type TrackingData = {
   riderPhone?: string;
   timeline?: TrackingStep[];
   steps?: TrackingStep[];
+  consignee?: any;
 };
 
-type Shipment = {
+export type ContactPhone = {
+  phone: string;
+  label: string;
+};
+
+export type DeliveryAddress = {
+  label: string;
+  address: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  pincode: string;
+};
+
+export type Shipment = {
   waybill: string;
   parcel_tag: string;
   booking_id: string;
@@ -45,6 +61,14 @@ type Shipment = {
   courier: string;
   status: string;
   created_at: string;
+  delivery_address: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  delivery_notes?: string;
+  recipient_names: string[];
+  contact_phones: ContactPhone[];
+  delivery_addresses: DeliveryAddress[];
 };
 
 export function LogisticsPage() {
@@ -59,65 +83,81 @@ export function LogisticsPage() {
   const [pincodeResult, setPincodeResult] = useState<any>(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
 
+  // Shipments list state
+  const [shipments, setShipments] = useState<Shipment[]>([]);
+
   // Dispatch shipment modal
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
-  const [dispatchForm, setDispatchForm] = useState({
-    bookingId: '',
-    customerName: '',
-    customerPhone: '',
-    deliveryAddress: '',
-    pincode: '400001',
-    phoneModel: 'Apple iPhone 15 Pro',
-    isReversePickup: false,
-  });
   const [dispatching, setDispatching] = useState(false);
   const [dispatchSuccess, setDispatchSuccess] = useState<any>(null);
 
-  // Sample and recent shipments list
-  const [shipments, setShipments] = useState<Shipment[]>([
-    {
-      waybill: 'SRK928471924',
-      parcel_tag: 'PR-PKT-11111111',
-      booking_id: 'BK-IP15P-8921',
-      customer_name: 'Amit Sharma',
-      customer_phone: '9833445566',
-      pincode: '400051',
-      phone_model: 'Apple iPhone 15 Pro',
-      direction: 'outbound',
-      courier: 'Shiprocket (Delhivery Express)',
-      status: 'IN_TRANSIT',
-      created_at: '2026-11-13T10:30:00Z',
-    },
-    {
-      waybill: 'SRK847291039',
-      parcel_tag: 'PR-PKT-22222222',
-      booking_id: 'BK-S24U-3948',
-      customer_name: 'Priya Nair',
-      customer_phone: '9822334455',
-      pincode: '411001',
-      phone_model: 'Samsung Galaxy S24 Ultra',
-      direction: 'outbound',
-      courier: 'Shiprocket (BlueDart Air)',
-      status: 'OUT_FOR_DELIVERY',
-      created_at: '2026-11-12T14:15:00Z',
-    },
-    {
-      waybill: 'SRK710294821',
-      parcel_tag: 'PR-PKT-77777777',
-      booking_id: 'RET-IP14-1928',
-      customer_name: 'Rahul Verma',
-      customer_phone: '9820123456',
-      pincode: '400001',
-      phone_model: 'Apple iPhone 14',
-      direction: 'reverse_pickup',
-      courier: 'Shiprocket (Shadowfax Local)',
-      status: 'DELIVERED',
-      created_at: '2026-11-10T09:00:00Z',
-    },
-  ]);
+  // Form with MULTIPLE names, MULTIPLE phone numbers, and MULTIPLE addresses
+  const [dispatchForm, setDispatchForm] = useState({
+    bookingId: '',
+    customerName: '',
+    alternateNames: [] as string[],
+    customerPhone: '',
+    alternatePhones: [] as { phone: string; label: string }[],
+    deliveryAddress: '',
+    landmark: '',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400001',
+    alternateAddresses: [] as DeliveryAddress[],
+    phoneModel: 'Apple iPhone 15 Pro',
+    deliveryNotes: 'Handover strictly upon 6-digit OTP verification. Call prior to arrival.',
+    isReversePickup: false,
+  });
 
-  // Initial auto-track
+  // Modal for Viewing & Editing Consignee Details for an existing shipment
+  const [activeConsigneeShipment, setActiveConsigneeShipment] = useState<Shipment | null>(null);
+  const [editConsigneeData, setEditConsigneeData] = useState<{
+    recipient_names: string[];
+    contact_phones: ContactPhone[];
+    delivery_addresses: DeliveryAddress[];
+    delivery_notes: string;
+    landmark: string;
+    city: string;
+    state: string;
+  }>({
+    recipient_names: [],
+    contact_phones: [],
+    delivery_addresses: [],
+    delivery_notes: '',
+    landmark: '',
+    city: '',
+    state: '',
+  });
+  const [savingConsignee, setSavingConsignee] = useState(false);
+  const [consigneeSaveSuccess, setConsigneeSaveSuccess] = useState('');
+
+  // Temp inputs for adding new fields inside the edit modal
+  const [newRecipientNameInput, setNewRecipientNameInput] = useState('');
+  const [newPhoneInput, setNewPhoneInput] = useState({ phone: '', label: 'Alternate Mobile' });
+  const [newAddressInput, setNewAddressInput] = useState<DeliveryAddress>({
+    label: 'Office / Alternate Address',
+    address: '',
+    landmark: '',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400001',
+  });
+
+  // Load Shipments
+  async function loadShipments() {
+    try {
+      const res = await api.get('/api/delivery/shipments');
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setShipments(res.data);
+      }
+    } catch {
+      // Keep state if unavailable
+    }
+  }
+
+  // Initial load
   useEffect(() => {
+    loadShipments();
     trackWaybill('SRK928471924');
     checkPincode('400001');
   }, []);
@@ -149,35 +189,154 @@ export function LogisticsPage() {
     }
   }
 
+  // Handle Dispatch Order submission with multiple names, phones, addresses
   async function handleDispatch(e: React.FormEvent) {
     e.preventDefault();
     setDispatching(true);
     setDispatchSuccess(null);
     try {
-      const r = await api.post('/api/delivery/create-shipment', dispatchForm);
+      const payload = {
+        bookingId: dispatchForm.bookingId || 'BK-' + Date.now().toString(36),
+        customerName: dispatchForm.customerName.trim(),
+        alternateNames: dispatchForm.alternateNames.filter(Boolean),
+        customerPhone: dispatchForm.customerPhone.trim(),
+        alternatePhones: dispatchForm.alternatePhones.filter((p) => p.phone.trim()),
+        deliveryAddress: dispatchForm.deliveryAddress.trim(),
+        landmark: dispatchForm.landmark.trim(),
+        city: dispatchForm.city.trim(),
+        state: dispatchForm.state.trim(),
+        pincode: dispatchForm.pincode.trim(),
+        alternateAddresses: dispatchForm.alternateAddresses.filter((a) => a.address.trim()),
+        phoneModel: dispatchForm.phoneModel.trim(),
+        deliveryNotes: dispatchForm.deliveryNotes.trim(),
+        isReversePickup: dispatchForm.isReversePickup,
+      };
+
+      const r = await api.post('/api/delivery/create-shipment', payload);
       setDispatchSuccess(r.data);
-      const newShipment: Shipment = {
-        waybill: r.data.waybill || 'SRK' + Date.now().toString().slice(-8),
+
+      const created = r.data.shipment || {
+        waybill: r.data.waybill || 'SRK' + Date.now().toString().slice(-9),
         parcel_tag: 'PR-PKT-' + Date.now().toString(36).slice(-6).toUpperCase(),
-        booking_id: dispatchForm.bookingId || 'BK-' + Date.now().toString(36),
-        customer_name: dispatchForm.customerName,
-        customer_phone: dispatchForm.customerPhone,
-        pincode: dispatchForm.pincode,
-        phone_model: dispatchForm.phoneModel,
-        direction: dispatchForm.isReversePickup ? 'reverse_pickup' : 'outbound',
+        booking_id: payload.bookingId,
+        customer_name: payload.customerName,
+        customer_phone: payload.customerPhone,
+        pincode: payload.pincode,
+        phone_model: payload.phoneModel,
+        direction: payload.isReversePickup ? 'reverse_pickup' : 'outbound',
         courier: r.data.carrier || 'Shiprocket Express Logistics',
         status: r.data.status || 'MANIFESTED',
         created_at: new Date().toISOString(),
+        delivery_address: payload.deliveryAddress,
+        landmark: payload.landmark,
+        city: payload.city,
+        state: payload.state,
+        delivery_notes: payload.deliveryNotes,
+        recipient_names: [payload.customerName, ...payload.alternateNames],
+        contact_phones: [
+          { phone: payload.customerPhone, label: 'Primary Contact' },
+          ...payload.alternatePhones,
+        ],
+        delivery_addresses: [
+          {
+            label: 'Primary Delivery Address',
+            address: payload.deliveryAddress,
+            landmark: payload.landmark,
+            city: payload.city,
+            state: payload.state,
+            pincode: payload.pincode,
+          },
+          ...payload.alternateAddresses,
+        ],
       };
-      setShipments([newShipment, ...shipments]);
-      setWaybillInput(newShipment.waybill);
-      trackWaybill(newShipment.waybill);
+
+      setShipments([created, ...shipments]);
+      setWaybillInput(created.waybill);
+      trackWaybill(created.waybill);
+
+      // Reset form
+      setDispatchForm({
+        bookingId: '',
+        customerName: '',
+        alternateNames: [],
+        customerPhone: '',
+        alternatePhones: [],
+        deliveryAddress: '',
+        landmark: '',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001',
+        alternateAddresses: [],
+        phoneModel: 'Apple iPhone 15 Pro',
+        deliveryNotes: 'Handover strictly upon 6-digit OTP verification. Call prior to arrival.',
+        isReversePickup: false,
+      });
     } catch (err: any) {
       alert(err?.response?.data?.error || 'Failed to dispatch shipment');
     } finally {
       setDispatching(false);
     }
   }
+
+  // Open Consignee Modal for a specific shipment
+  function openConsigneeModal(s: Shipment) {
+    setActiveConsigneeShipment(s);
+    setEditConsigneeData({
+      recipient_names: s.recipient_names ? [...s.recipient_names] : [s.customer_name],
+      contact_phones: s.contact_phones ? [...s.contact_phones] : [{ phone: s.customer_phone, label: 'Primary' }],
+      delivery_addresses: s.delivery_addresses ? [...s.delivery_addresses] : [
+        {
+          label: 'Primary Delivery Address',
+          address: s.delivery_address || 'Address on file',
+          landmark: s.landmark || '',
+          city: s.city || 'Mumbai',
+          state: s.state || 'Maharashtra',
+          pincode: s.pincode,
+        },
+      ],
+      delivery_notes: s.delivery_notes || 'Handover strictly upon 6-digit OTP verification.',
+      landmark: s.landmark || '',
+      city: s.city || 'Mumbai',
+      state: s.state || 'Maharashtra',
+    });
+    setConsigneeSaveSuccess('');
+  }
+
+  // Save updated consignee info (names, phone numbers, addresses) to backend
+  async function handleSaveConsignee() {
+    if (!activeConsigneeShipment) return;
+    setSavingConsignee(true);
+    setConsigneeSaveSuccess('');
+    try {
+      const res = await api.put(`/api/delivery/shipments/${activeConsigneeShipment.waybill}/consignee`, editConsigneeData);
+      const updated = res.data.shipment || {
+        ...activeConsigneeShipment,
+        ...editConsigneeData,
+        customer_name: editConsigneeData.recipient_names[0] || activeConsigneeShipment.customer_name,
+        customer_phone: editConsigneeData.contact_phones[0]?.phone || activeConsigneeShipment.customer_phone,
+        delivery_address: editConsigneeData.delivery_addresses[0]?.address || activeConsigneeShipment.delivery_address,
+        pincode: editConsigneeData.delivery_addresses[0]?.pincode || activeConsigneeShipment.pincode,
+      };
+
+      setShipments((prev) => prev.map((item) => (item.waybill === updated.waybill ? updated : item)));
+      setActiveConsigneeShipment(updated);
+      setConsigneeSaveSuccess('Shiprocket consignee & delivery destination updated successfully!');
+      trackWaybill(updated.waybill);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to update consignee details');
+    } finally {
+      setSavingConsignee(false);
+    }
+  }
+
+  // Find currently tracked shipment if in local list
+  const currentTrackedShipment = shipments.find((s) => s.waybill === waybillInput.trim()) ||
+    (trackingData?.consignee ? {
+      ...trackingData.consignee,
+      waybill: trackingData.waybill,
+      courier: trackingData.courier || 'Shiprocket Logistics',
+      status: trackingData.currentStatus || 'IN_TRANSIT',
+    } : shipments[0]);
 
   return (
     <div className="space-y-6">
@@ -187,7 +346,7 @@ export function LogisticsPage() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <div className="text-xs text-slate-500 font-medium">Active Shipments</div>
-              <div className="text-2xl font-bold text-slate-900 mt-0.5">14</div>
+              <div className="text-2xl font-bold text-slate-900 mt-0.5">{shipments.length || 14}</div>
             </div>
             <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
               <Truck className="w-5 h-5" />
@@ -239,7 +398,7 @@ export function LogisticsPage() {
                 <span className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-emerald-600" /> Live Shiprocket &amp; Delhivery AWB Tracker
                 </span>
-                <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs">
+                <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
                   <Send className="w-3.5 h-3.5" /> Dispatch Shipment
                 </Button>
               </CardTitle>
@@ -281,7 +440,7 @@ export function LogisticsPage() {
                         Carrier: <strong>{trackingData.courier || trackingData.carrier || 'Shiprocket Logistics'}</strong>
                       </div>
                     </div>
-                    <div className="text-right sm:text-right">
+                    <div className="text-left sm:text-right">
                       <div className="text-xs text-slate-500">Expected Doorstep Delivery</div>
                       <div className="text-sm font-semibold text-emerald-700">
                         {trackingData.expectedDelivery || trackingData.estimatedDelivery ? (
@@ -307,6 +466,135 @@ export function LogisticsPage() {
                       >
                         <Phone className="w-3.5 h-3.5" /> {trackingData.riderPhone}
                       </a>
+                    </div>
+                  )}
+
+                  {/* ======================================================== */}
+                  {/* SHIPROCKET CONSIGNEE & DESTINATION DETAILS DISPLAY CARD */}
+                  {/* ======================================================== */}
+                  {currentTrackedShipment && (
+                    <div className="bg-white rounded-xl border border-emerald-200 p-4 space-y-3.5 shadow-xs">
+                      <div className="flex items-center justify-between border-b pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">
+                            <MapPin className="w-4 h-4 text-emerald-700" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-slate-900">
+                              Shiprocket Consignee &amp; Handover Destination
+                            </h4>
+                            <p className="text-[11px] text-slate-500">
+                              Delivery personnel has the following recipient, contact, and address records:
+                            </p>
+                          </div>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openConsigneeModal(currentTrackedShipment)}
+                          className="h-7 text-xs gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        >
+                          <Edit3 className="w-3 h-3" /> Edit / Add Info
+                        </Button>
+                      </div>
+
+                      {/* Recipient Names & Contacts Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        {/* 1. Recipient Names */}
+                        <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                          <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                            <User className="w-3.5 h-3.5 text-emerald-600" />
+                            Recipient Person(s)
+                          </div>
+                          <div className="space-y-1">
+                            {(currentTrackedShipment.recipient_names || [currentTrackedShipment.customer_name]).map((name: string, idx: number) => (
+                              <div key={idx} className="flex items-center gap-1.5 font-semibold text-slate-800 text-xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                <span>{name}</span>
+                                {idx === 0 && (
+                                  <Badge className="bg-emerald-100 text-emerald-800 text-[9px] px-1.5 py-0">Primary</Badge>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 2. Phone Numbers */}
+                        <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                          <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                            <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                            Contact Phone Numbers
+                          </div>
+                          <div className="space-y-1">
+                            {(currentTrackedShipment.contact_phones || [{ phone: currentTrackedShipment.customer_phone, label: 'Primary Contact' }]).map((cp: ContactPhone, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between text-xs">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                  <span className="font-mono font-semibold text-slate-900">+91 {cp.phone}</span>
+                                  <span className="text-[10px] text-slate-500">({cp.label})</span>
+                                </div>
+                                <a
+                                  href={`tel:${cp.phone}`}
+                                  className="text-[10px] text-emerald-600 font-bold hover:underline"
+                                >
+                                  Call
+                                </a>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 3. Delivery Addresses */}
+                      <div className="space-y-2 bg-slate-50 p-3 rounded-lg border border-slate-100 text-xs">
+                        <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                          Delivery Addresses on File ({(currentTrackedShipment.delivery_addresses || []).length || 1})
+                        </div>
+                        <div className="space-y-2">
+                          {(currentTrackedShipment.delivery_addresses || [
+                            {
+                              label: 'Primary Delivery Address',
+                              address: currentTrackedShipment.delivery_address || 'Address on file',
+                              landmark: currentTrackedShipment.landmark,
+                              city: currentTrackedShipment.city || 'Mumbai',
+                              state: currentTrackedShipment.state || 'Maharashtra',
+                              pincode: currentTrackedShipment.pincode,
+                            },
+                          ]).map((addr: DeliveryAddress, idx: number) => (
+                            <div key={idx} className="p-2.5 bg-white rounded-md border border-slate-200">
+                              <div className="flex items-center justify-between mb-0.5">
+                                <span className="font-bold text-[11px] text-slate-800 flex items-center gap-1">
+                                  {addr.label.includes('Office') ? <Building className="w-3 h-3 text-blue-600" /> : <Home className="w-3 h-3 text-emerald-600" />}
+                                  {addr.label}
+                                </span>
+                                <Badge className="text-[9px] bg-slate-100 text-slate-700">PIN: {addr.pincode}</Badge>
+                              </div>
+                              <p className="text-slate-600 text-xs leading-relaxed">
+                                {addr.address}
+                                {addr.landmark && <span className="text-slate-500"> (Landmark: {addr.landmark})</span>}
+                                {addr.city && <span>, {addr.city}</span>}
+                                {addr.state && <span>, {addr.state}</span>}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 4. Special Instructions & OTP Requirement */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
+                        <div className="flex items-start gap-2">
+                          <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="font-bold">Courier Instruction: </span>
+                            <span>{currentTrackedShipment.delivery_notes || 'Handover strictly upon 6-digit OTP verification.'}</span>
+                          </div>
+                        </div>
+                        <div className="font-mono text-[11px] bg-amber-100/80 px-2 py-0.5 rounded text-amber-950 font-bold shrink-0">
+                          Seal Tag: {currentTrackedShipment.parcel_tag}
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -409,7 +697,19 @@ export function LogisticsPage() {
       <Card>
         <CardContent className="p-0">
           <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Recent Courier Dispatches ({shipments.length})</h2>
+            <div>
+              <h2 className="font-semibold text-slate-900">Recent Courier Dispatches ({shipments.length})</h2>
+              <p className="text-xs text-slate-500">
+                View complete recipient destination info, alternate phone numbers, and alternate addresses.
+              </p>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => setIsDispatchModalOpen(true)}
+              className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Plus className="w-3.5 h-3.5" /> New Dispatch
+            </Button>
           </div>
           <div className="overflow-x-auto">
             <Table>
@@ -418,75 +718,138 @@ export function LogisticsPage() {
                   <Th>Waybill AWB</Th>
                   <Th>Parcel Tag</Th>
                   <Th>Direction</Th>
-                  <Th>Customer</Th>
+                  <Th>Customer &amp; Recipient Contacts</Th>
+                  <Th>Delivery Address</Th>
                   <Th>Phone Model</Th>
                   <Th>Courier Partner</Th>
                   <Th>Status</Th>
-                  <Th className="text-right">Action</Th>
+                  <Th className="text-right">Actions</Th>
                 </tr>
               </thead>
               <tbody>
-                {shipments.map((s) => (
-                  <tr key={s.waybill} className="hover:bg-slate-50/70 transition-colors">
-                    <Td className="font-mono text-xs font-bold text-slate-900">{s.waybill}</Td>
-                    <Td className="font-mono text-xs text-slate-600">{s.parcel_tag}</Td>
-                    <Td>
-                      {s.direction === 'reverse_pickup' ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-purple-700 font-medium">
-                          <ArrowDownLeft className="w-3.5 h-3.5" /> Reverse Pickup
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-blue-700 font-medium">
-                          <ArrowUpRight className="w-3.5 h-3.5" /> Delivery Handover
-                        </span>
-                      )}
-                    </Td>
-                    <Td>
-                      <div className="font-medium text-slate-900 text-xs">{s.customer_name}</div>
-                      <div className="text-[11px] text-slate-500">{s.customer_phone} · PIN {s.pincode}</div>
-                    </Td>
-                    <Td className="text-xs text-slate-700 font-medium">{s.phone_model}</Td>
-                    <Td className="text-xs text-slate-500">{s.courier}</Td>
-                    <Td>
-                      <Badge
-                        variant={
-                          s.status === 'DELIVERED' ? 'success' :
-                          s.status === 'OUT_FOR_DELIVERY' ? 'warning' : 'default'
-                        }
-                      >
-                        {s.status}
-                      </Badge>
-                    </Td>
-                    <Td className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setWaybillInput(s.waybill);
-                          trackWaybill(s.waybill);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="text-xs"
-                      >
-                        Track
-                      </Button>
-                    </Td>
-                  </tr>
-                ))}
+                {shipments.map((s) => {
+                  const names = s.recipient_names || [s.customer_name];
+                  const phones = s.contact_phones || [{ phone: s.customer_phone, label: 'Primary' }];
+                  const addresses = s.delivery_addresses || [
+                    { label: 'Primary', address: s.delivery_address, pincode: s.pincode },
+                  ];
+
+                  return (
+                    <tr key={s.waybill} className="hover:bg-slate-50/70 transition-colors">
+                      <Td className="font-mono text-xs font-bold text-slate-900">{s.waybill}</Td>
+                      <Td className="font-mono text-xs text-slate-600">{s.parcel_tag}</Td>
+                      <Td>
+                        {s.direction === 'reverse_pickup' ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-purple-700 font-medium">
+                            <ArrowDownLeft className="w-3.5 h-3.5" /> Reverse Pickup
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs text-blue-700 font-medium">
+                            <ArrowUpRight className="w-3.5 h-3.5" /> Delivery Handover
+                          </span>
+                        )}
+                      </Td>
+
+                      <Td>
+                        <div className="font-medium text-slate-900 text-xs flex items-center gap-1.5">
+                          {s.customer_name}
+                          {names.length > 1 && (
+                            <span className="text-[10px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-semibold" title={`Alternate names: ${names.slice(1).join(', ')}`}>
+                              +{names.length - 1} name
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          +91 {s.customer_phone}
+                          {phones.length > 1 && (
+                            <span className="ml-1 text-[10px] bg-blue-50 text-blue-700 font-semibold px-1 py-0.2 rounded">
+                              +{phones.length - 1} phone
+                            </span>
+                          )}
+                        </div>
+                      </Td>
+
+                      <Td>
+                        <div className="text-xs text-slate-700 max-w-xs truncate" title={s.delivery_address}>
+                          {s.delivery_address || 'Address on file'}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          PIN {s.pincode}
+                          {addresses.length > 1 && (
+                            <span className="ml-1 text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-1 py-0.2 rounded">
+                              +{addresses.length - 1} address
+                            </span>
+                          )}
+                        </div>
+                      </Td>
+
+                      <Td className="text-xs text-slate-700 font-medium">{s.phone_model}</Td>
+                      <Td className="text-xs text-slate-500">{s.courier}</Td>
+                      <Td>
+                        <Badge
+                          variant={
+                            s.status === 'DELIVERED' ? 'success' :
+                            s.status === 'OUT_FOR_DELIVERY' ? 'warning' : 'default'
+                          }
+                        >
+                          {s.status}
+                        </Badge>
+                      </Td>
+                      <Td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openConsigneeModal(s)}
+                            className="text-xs gap-1 h-7 border-slate-300 hover:bg-slate-100"
+                          >
+                            <FileText className="w-3 h-3 text-emerald-600" />
+                            Delivery Info
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setWaybillInput(s.waybill);
+                              trackWaybill(s.waybill);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="text-xs h-7"
+                          >
+                            Track
+                          </Button>
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
           </div>
         </CardContent>
       </Card>
 
-      {/* Dispatch Shipment Modal */}
+      {/* ======================================================== */}
+      {/* MODAL 1: DISPATCH SHIPMENT (WITH MULTIPLE NAMES, PHONES, ADDRESSES) */}
+      {/* ======================================================== */}
       {isDispatchModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-lg font-bold text-slate-900">Dispatch Courier Order</h3>
-              <button onClick={() => { setIsDispatchModalOpen(false); setDispatchSuccess(null); }} className="text-slate-400 hover:text-slate-600 text-xl font-bold">
-                ×
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Send className="w-5 h-5 text-emerald-600" />
+                  Dispatch Courier Order to Shiprocket
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Provide primary and alternate contact names, phone numbers, and delivery addresses for the courier team.
+                </p>
+              </div>
+              <button
+                onClick={() => { setIsDispatchModalOpen(false); setDispatchSuccess(null); }}
+                className="text-slate-400 hover:text-slate-600 text-xl font-bold p-1"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -496,56 +859,308 @@ export function LogisticsPage() {
               </div>
             )}
 
-            <form onSubmit={handleDispatch} className="space-y-3 text-xs">
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Customer / Recipient Name</label>
-                <Input
-                  required
-                  placeholder="Full Name"
-                  value={dispatchForm.customerName}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, customerName: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleDispatch} className="space-y-4 text-xs">
+              {/* Device and Booking Info */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Phone Number</label>
+                  <label className="font-semibold text-slate-700 block mb-1">Smartphone Model *</label>
                   <Input
                     required
-                    placeholder="98XXXXXXXX"
+                    placeholder="e.g. Apple iPhone 15 Pro (256 GB)"
+                    value={dispatchForm.phoneModel}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, phoneModel: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Order / Booking ID</label>
+                  <Input
+                    placeholder="e.g. BK-IP15P-8921"
+                    value={dispatchForm.bookingId}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* SECTION 1: RECIPIENT NAMES (PRIMARY + OPTION TO ADD MULTIPLE) */}
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-900 flex items-center gap-1.5">
+                    <User className="w-4 h-4 text-emerald-600" />
+                    Recipient Name(s) *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDispatchForm((prev) => ({
+                        ...prev,
+                        alternateNames: [...prev.alternateNames, ''],
+                      }))
+                    }
+                    className="text-emerald-700 hover:text-emerald-800 font-semibold text-[11px] flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"
+                  >
+                    <Plus className="w-3 h-3" /> Add Alternate Recipient Name
+                  </button>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">Primary Recipient Full Name *</label>
+                  <Input
+                    required
+                    placeholder="e.g. Amit Sharma (Primary Renter)"
+                    value={dispatchForm.customerName}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, customerName: e.target.value })}
+                  />
+                </div>
+
+                {dispatchForm.alternateNames.map((altName, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <Input
+                      placeholder={`Alternate Recipient ${idx + 1} (e.g. Spouse / Colleague / Security)`}
+                      value={altName}
+                      onChange={(e) => {
+                        const updated = [...dispatchForm.alternateNames];
+                        updated[idx] = e.target.value;
+                        setDispatchForm({ ...dispatchForm, alternateNames: updated });
+                      }}
+                      className="flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDispatchForm({
+                          ...dispatchForm,
+                          alternateNames: dispatchForm.alternateNames.filter((_, i) => i !== idx),
+                        });
+                      }}
+                      className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                      title="Remove name"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* SECTION 2: PHONE NUMBERS (PRIMARY + OPTION TO ADD MULTIPLE) */}
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-900 flex items-center gap-1.5">
+                    <Phone className="w-4 h-4 text-emerald-600" />
+                    Contact Phone Numbers *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDispatchForm((prev) => ({
+                        ...prev,
+                        alternatePhones: [...prev.alternatePhones, { phone: '', label: 'Alternate Mobile' }],
+                      }))
+                    }
+                    className="text-emerald-700 hover:text-emerald-800 font-semibold text-[11px] flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"
+                  >
+                    <Plus className="w-3 h-3" /> Add Another Phone Number
+                  </button>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">Primary Mobile Number (Used for OTP) *</label>
+                  <Input
+                    required
+                    placeholder="9833445566"
                     value={dispatchForm.customerPhone}
                     onChange={(e) => setDispatchForm({ ...dispatchForm, customerPhone: e.target.value })}
                   />
                 </div>
-                <div>
-                  <label className="font-semibold text-slate-700 block mb-1">6-Digit PIN Code</label>
+
+                {dispatchForm.alternatePhones.map((altPhone, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-4">
+                      <Input
+                        placeholder="Label (e.g. WhatsApp / Office)"
+                        value={altPhone.label}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternatePhones];
+                          updated[idx].label = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternatePhones: updated });
+                        }}
+                      />
+                    </div>
+                    <div className="col-span-7">
+                      <Input
+                        placeholder="Alternate Phone (e.g. 9820112233)"
+                        value={altPhone.phone}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternatePhones];
+                          updated[idx].phone = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternatePhones: updated });
+                        }}
+                      />
+                    </div>
+                    <div className="col-span-1 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDispatchForm({
+                            ...dispatchForm,
+                            alternatePhones: dispatchForm.alternatePhones.filter((_, i) => i !== idx),
+                          });
+                        }}
+                        className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                        title="Remove phone"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* SECTION 3: DELIVERY ADDRESSES (PRIMARY + OPTION TO ADD MULTIPLE) */}
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-900 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-emerald-600" />
+                    Delivery Addresses *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDispatchForm((prev) => ({
+                        ...prev,
+                        alternateAddresses: [
+                          ...prev.alternateAddresses,
+                          {
+                            label: 'Office / Workplace (Alternate Address)',
+                            address: '',
+                            landmark: '',
+                            city: 'Mumbai',
+                            state: 'Maharashtra',
+                            pincode: '400051',
+                          },
+                        ],
+                      }))
+                    }
+                    className="text-emerald-700 hover:text-emerald-800 font-semibold text-[11px] flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"
+                  >
+                    <Plus className="w-3 h-3" /> Add Alternate Address
+                  </button>
+                </div>
+
+                {/* Primary Address */}
+                <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-2">
+                  <div className="font-semibold text-slate-800 text-[11px] flex items-center justify-between">
+                    <span>Primary Doorstep Delivery Address</span>
+                    <Badge className="text-[9px] bg-emerald-100 text-emerald-800">Default</Badge>
+                  </div>
                   <Input
                     required
-                    maxLength={6}
-                    placeholder="400001"
-                    value={dispatchForm.pincode}
-                    onChange={(e) => setDispatchForm({ ...dispatchForm, pincode: e.target.value })}
+                    placeholder="Building Name, Flat / Floor No, Street, Road"
+                    value={dispatchForm.deliveryAddress}
+                    onChange={(e) => setDispatchForm({ ...dispatchForm, deliveryAddress: e.target.value })}
                   />
+                  <div className="grid grid-cols-3 gap-2">
+                    <Input
+                      placeholder="Landmark"
+                      value={dispatchForm.landmark}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, landmark: e.target.value })}
+                    />
+                    <Input
+                      placeholder="City"
+                      value={dispatchForm.city}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, city: e.target.value })}
+                    />
+                    <Input
+                      required
+                      maxLength={6}
+                      placeholder="Pincode"
+                      value={dispatchForm.pincode}
+                      onChange={(e) => setDispatchForm({ ...dispatchForm, pincode: e.target.value })}
+                    />
+                  </div>
                 </div>
+
+                {/* Alternate Addresses */}
+                {dispatchForm.alternateAddresses.map((altAddr, idx) => (
+                  <div key={idx} className="p-3 bg-white rounded-lg border border-slate-200 space-y-2 relative">
+                    <div className="flex items-center justify-between">
+                      <Input
+                        placeholder="Address Label (e.g. Office / Relative's House)"
+                        value={altAddr.label}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternateAddresses];
+                          updated[idx].label = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternateAddresses: updated });
+                        }}
+                        className="font-semibold text-xs h-8 max-w-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDispatchForm({
+                            ...dispatchForm,
+                            alternateAddresses: dispatchForm.alternateAddresses.filter((_, i) => i !== idx),
+                          });
+                        }}
+                        className="text-red-500 hover:bg-red-50 p-1 rounded"
+                        title="Remove address"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <Input
+                      placeholder="Full alternate address"
+                      value={altAddr.address}
+                      onChange={(e) => {
+                        const updated = [...dispatchForm.alternateAddresses];
+                        updated[idx].address = e.target.value;
+                        setDispatchForm({ ...dispatchForm, alternateAddresses: updated });
+                      }}
+                    />
+                    <div className="grid grid-cols-3 gap-2">
+                      <Input
+                        placeholder="Landmark"
+                        value={altAddr.landmark || ''}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternateAddresses];
+                          updated[idx].landmark = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternateAddresses: updated });
+                        }}
+                      />
+                      <Input
+                        placeholder="City"
+                        value={altAddr.city || ''}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternateAddresses];
+                          updated[idx].city = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternateAddresses: updated });
+                        }}
+                      />
+                      <Input
+                        maxLength={6}
+                        placeholder="Pincode"
+                        value={altAddr.pincode}
+                        onChange={(e) => {
+                          const updated = [...dispatchForm.alternateAddresses];
+                          updated[idx].pincode = e.target.value;
+                          setDispatchForm({ ...dispatchForm, alternateAddresses: updated });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
 
+              {/* SECTION 4: COURIER DELIVERY INSTRUCTIONS */}
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">Delivery Address</label>
-                <Input
-                  required
-                  placeholder="Building, Flat No, Street, Landmark"
-                  value={dispatchForm.deliveryAddress}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, deliveryAddress: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Smartphone Model</label>
-                <Input
-                  required
-                  placeholder="Apple iPhone 15 Pro"
-                  value={dispatchForm.phoneModel}
-                  onChange={(e) => setDispatchForm({ ...dispatchForm, phoneModel: e.target.value })}
+                <label className="font-semibold text-slate-700 block mb-1">
+                  Courier Delivery Notes &amp; OTP Protocol
+                </label>
+                <textarea
+                  rows={2}
+                  value={dispatchForm.deliveryNotes}
+                  onChange={(e) => setDispatchForm({ ...dispatchForm, deliveryNotes: e.target.value })}
+                  placeholder="e.g. Ring bell twice, deliver between 10am-6pm. OTP verification required."
+                  className="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -558,7 +1173,7 @@ export function LogisticsPage() {
                   className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
                 />
                 <label htmlFor="reverse" className="text-xs text-slate-700 font-medium">
-                  Reverse Pickup (Return from Renter or Inspection Return to Lender)
+                  Reverse Pickup (Return smartphone from Renter or Inspection Return to Lender)
                 </label>
               </div>
 
@@ -566,11 +1181,389 @@ export function LogisticsPage() {
                 <Button type="button" variant="outline" size="sm" onClick={() => setIsDispatchModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" disabled={dispatching}>
+                <Button type="submit" size="sm" disabled={dispatching} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                   {dispatching ? 'Generating AWB...' : 'Generate AWB & Dispatch'}
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 2: VIEW & EDIT SHIPROCKET CONSIGNEE DETAILS FOR EXISTING SHIPMENT */}
+      {/* ========================================================================= */}
+      {activeConsigneeShipment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Shiprocket Consignee &amp; Delivery Destination
+                  </h3>
+                  <Badge className="bg-emerald-100 text-emerald-800 font-mono text-xs">
+                    {activeConsigneeShipment.waybill}
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Shiprocket parcel delivery records: Recipient details, multiple phone numbers, and addresses.
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveConsigneeShipment(null)}
+                className="text-slate-400 hover:text-slate-600 text-xl font-bold p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {consigneeSaveSuccess && (
+              <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-lg border border-emerald-200 flex items-center gap-2 font-medium">
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span>{consigneeSaveSuccess}</span>
+              </div>
+            )}
+
+            {/* Shipment Meta Card */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+              <div>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase block">Phone Model</span>
+                <span className="font-bold text-slate-900 text-[11px] truncate block">{activeConsigneeShipment.phone_model}</span>
+              </div>
+              <div>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase block">Booking ID</span>
+                <span className="font-mono text-slate-700 text-[11px]">{activeConsigneeShipment.booking_id}</span>
+              </div>
+              <div>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase block">Tamper Seal Tag</span>
+                <span className="font-mono text-slate-700 text-[11px]">{activeConsigneeShipment.parcel_tag}</span>
+              </div>
+              <div>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase block">Courier Status</span>
+                <Badge variant={activeConsigneeShipment.status === 'DELIVERED' ? 'success' : 'default'} className="text-[10px]">
+                  {activeConsigneeShipment.status}
+                </Badge>
+              </div>
+            </div>
+
+            {/* VIEW MODE VS EDIT MODE */}
+            <div className="space-y-4">
+              {/* 1. RECIPIENT NAMES */}
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <User className="w-4 h-4 text-emerald-600" />
+                    Authorized Recipient Name(s) ({editConsigneeData.recipient_names.length})
+                  </h4>
+                  <span className="text-[11px] text-slate-500">Handover permitted to these persons</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {editConsigneeData.recipient_names.map((name, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-2.5 bg-white rounded-lg border border-slate-200 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className="font-semibold text-slate-900">{name}</span>
+                        {idx === 0 && <Badge className="text-[9px] bg-emerald-100 text-emerald-800">Primary</Badge>}
+                      </div>
+                      {editConsigneeData.recipient_names.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditConsigneeData({
+                              ...editConsigneeData,
+                              recipient_names: editConsigneeData.recipient_names.filter((_, i) => i !== idx),
+                            });
+                          }}
+                          className="text-red-500 hover:text-red-700 text-xs p-1"
+                          title="Remove name"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Inline add new recipient name */}
+                <div className="flex gap-2 pt-1">
+                  <Input
+                    placeholder="Add another recipient name (e.g. Spouse / Colleague / Security Desk)"
+                    value={newRecipientNameInput}
+                    onChange={(e) => setNewRecipientNameInput(e.target.value)}
+                    className="text-xs"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (!newRecipientNameInput.trim()) return;
+                      setEditConsigneeData({
+                        ...editConsigneeData,
+                        recipient_names: [...editConsigneeData.recipient_names, newRecipientNameInput.trim()],
+                      });
+                      setNewRecipientNameInput('');
+                    }}
+                    className="shrink-0 text-xs gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Name
+                  </Button>
+                </div>
+              </div>
+
+              {/* 2. PHONE NUMBERS */}
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <Phone className="w-4 h-4 text-emerald-600" />
+                    Contact Phone Numbers ({editConsigneeData.contact_phones.length})
+                  </h4>
+                  <span className="text-[11px] text-slate-500">Used for courier arrival call &amp; OTP</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {editConsigneeData.contact_phones.map((cp, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-2.5 bg-white rounded-lg border border-slate-200 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-blue-500" />
+                        <span className="font-mono font-bold text-slate-900">+91 {cp.phone}</span>
+                        <Badge className="text-[9px] bg-slate-100 text-slate-700">{cp.label}</Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={`tel:${cp.phone}`}
+                          className="text-[11px] text-emerald-600 font-bold hover:underline"
+                        >
+                          Call
+                        </a>
+                        {editConsigneeData.contact_phones.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditConsigneeData({
+                                ...editConsigneeData,
+                                contact_phones: editConsigneeData.contact_phones.filter((_, i) => i !== idx),
+                              });
+                            }}
+                            className="text-red-500 hover:text-red-700 text-xs p-1"
+                            title="Remove phone"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Inline add new phone */}
+                <div className="grid grid-cols-12 gap-2 pt-1">
+                  <div className="col-span-4">
+                    <Input
+                      placeholder="Label (e.g. WhatsApp)"
+                      value={newPhoneInput.label}
+                      onChange={(e) => setNewPhoneInput({ ...newPhoneInput, label: e.target.value })}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="col-span-6">
+                    <Input
+                      placeholder="10-digit phone number"
+                      value={newPhoneInput.phone}
+                      onChange={(e) => setNewPhoneInput({ ...newPhoneInput, phone: e.target.value })}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        if (!newPhoneInput.phone.trim()) return;
+                        setEditConsigneeData({
+                          ...editConsigneeData,
+                          contact_phones: [
+                            ...editConsigneeData.contact_phones,
+                            { phone: newPhoneInput.phone.trim(), label: newPhoneInput.label.trim() || 'Alternate Phone' },
+                          ],
+                        });
+                        setNewPhoneInput({ phone: '', label: 'Alternate Mobile' });
+                      }}
+                      className="w-full text-xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. DELIVERY ADDRESSES */}
+              <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-emerald-600" />
+                    Delivery Addresses ({editConsigneeData.delivery_addresses.length})
+                  </h4>
+                  <span className="text-[11px] text-slate-500">Destination addresses provided to courier</span>
+                </div>
+
+                <div className="space-y-2">
+                  {editConsigneeData.delivery_addresses.map((addr, idx) => (
+                    <div key={idx} className="p-3 bg-white rounded-lg border border-slate-200 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-900 text-xs flex items-center gap-1">
+                          {addr.label.includes('Office') ? <Building className="w-3.5 h-3.5 text-blue-600" /> : <Home className="w-3.5 h-3.5 text-emerald-600" />}
+                          {addr.label}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Badge className="text-[9px] bg-slate-100 text-slate-800">PIN: {addr.pincode}</Badge>
+                          {editConsigneeData.delivery_addresses.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditConsigneeData({
+                                  ...editConsigneeData,
+                                  delivery_addresses: editConsigneeData.delivery_addresses.filter((_, i) => i !== idx),
+                                });
+                              }}
+                              className="text-red-500 hover:text-red-700 text-xs p-1"
+                              title="Remove address"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-slate-600 text-xs leading-relaxed">
+                        {addr.address}
+                        {addr.landmark && <span className="text-slate-500"> (Landmark: {addr.landmark})</span>}
+                        {addr.city && <span>, {addr.city}</span>}
+                        {addr.state && <span>, {addr.state}</span>}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Form to add an alternate delivery address */}
+                <div className="p-3 bg-white rounded-xl border border-dashed border-slate-300 space-y-2">
+                  <span className="text-[11px] font-bold text-slate-700 block">
+                    + Add Another Delivery Address (e.g. Office / Relative)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      placeholder="Label (e.g. Office / Workplace)"
+                      value={newAddressInput.label}
+                      onChange={(e) => setNewAddressInput({ ...newAddressInput, label: e.target.value })}
+                      className="text-xs"
+                    />
+                    <Input
+                      maxLength={6}
+                      placeholder="6-digit Pincode *"
+                      value={newAddressInput.pincode}
+                      onChange={(e) => setNewAddressInput({ ...newAddressInput, pincode: e.target.value })}
+                      className="text-xs"
+                    />
+                  </div>
+                  <Input
+                    placeholder="Building, Flat, Street Address *"
+                    value={newAddressInput.address}
+                    onChange={(e) => setNewAddressInput({ ...newAddressInput, address: e.target.value })}
+                    className="text-xs"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <Input
+                      placeholder="Landmark"
+                      value={newAddressInput.landmark || ''}
+                      onChange={(e) => setNewAddressInput({ ...newAddressInput, landmark: e.target.value })}
+                      className="text-xs"
+                    />
+                    <Input
+                      placeholder="City"
+                      value={newAddressInput.city || ''}
+                      onChange={(e) => setNewAddressInput({ ...newAddressInput, city: e.target.value })}
+                      className="text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        if (!newAddressInput.address.trim() || !newAddressInput.pincode.trim()) {
+                          alert('Address and 6-digit Pincode are required');
+                          return;
+                        }
+                        setEditConsigneeData({
+                          ...editConsigneeData,
+                          delivery_addresses: [...editConsigneeData.delivery_addresses, { ...newAddressInput }],
+                        });
+                        setNewAddressInput({
+                          label: 'Alternate Address',
+                          address: '',
+                          landmark: '',
+                          city: 'Mumbai',
+                          state: 'Maharashtra',
+                          pincode: '400001',
+                        });
+                      }}
+                      className="text-xs bg-slate-900 text-white"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add Address
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. DELIVERY NOTES */}
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                <label className="text-xs font-bold text-slate-800 block mb-1">
+                  Courier Handover &amp; OTP Instructions
+                </label>
+                <textarea
+                  rows={2}
+                  value={editConsigneeData.delivery_notes}
+                  onChange={(e) => setEditConsigneeData({ ...editConsigneeData, delivery_notes: e.target.value })}
+                  className="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  placeholder="e.g. Call before arrival. Handover strictly upon OTP verification."
+                />
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="border-t pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  window.print();
+                }}
+                className="text-xs gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" /> Print Shipping Manifest
+              </Button>
+
+              <div className="flex items-center gap-2 justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveConsigneeShipment(null)}
+                >
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingConsignee}
+                  onClick={handleSaveConsignee}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                >
+                  {savingConsignee ? 'Saving Changes...' : 'Save & Update Shiprocket Records'}
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
