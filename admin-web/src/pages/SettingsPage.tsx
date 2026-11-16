@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Shield, Truck, CreditCard,
-  Save, CheckCircle2, Server, ShieldCheck, Key
+  Shield, Truck,
+  Save, CheckCircle2, Database, RefreshCw, Plus, Users, Cpu, Layers, DollarSign, X, ExternalLink
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -19,7 +20,26 @@ type AdminMember = {
   created_at: string;
 };
 
+const ALL_PERMISSIONS = [
+  { id: 'dashboard', label: 'Dashboard & Analytics' },
+  { id: 'audits', label: 'Box Quality Audits' },
+  { id: 'inventory', label: 'Device Inventory' },
+  { id: 'catalog', label: 'Master Phone Catalog' },
+  { id: 'banners', label: 'Home Banners' },
+  { id: 'pages', label: 'Dedicated Pages' },
+  { id: 'pricing_matrix', label: 'Dynamic Rent Matrix' },
+  { id: 'contracts', label: 'Rental Contracts & Lock-in' },
+  { id: 'logistics', label: 'Logistics & Tracking' },
+  { id: 'finance', label: 'Finance & Payouts' },
+  { id: 'disputes', label: 'Disputes & Claims' },
+  { id: 'support', label: 'Support & Bot Hub' },
+  { id: 'users_kyc', label: 'Users & KYC Verification' },
+  { id: 'roles_management', label: 'Admin Roles & RBAC' },
+  { id: 'settings_rbac', label: 'Platform Settings & Rules' },
+];
+
 export function SettingsPage() {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     min_lock_in_months: 5,
     dynamic_discount_age_months: 8,
@@ -30,10 +50,64 @@ export function SettingsPage() {
     inspection_hub_pincode: '400051',
     courier_partner: 'Shiprocket Express (BlueDart / Delhivery / DTDC)',
   });
+
+  // Dynamic Rent Matrix State
+  const [rentMatrix, setRentMatrix] = useState({
+    tier_under_30k: 1000,
+    tier_30k_40k: 1500,
+    tier_40k_50k: 2000,
+    tier_50k_60k: 2500,
+    tier_above_60k: 3000,
+    ram_bonus_12gb: 150,
+    ram_bonus_16gb: 300,
+    storage_bonus_256gb: 200,
+    storage_bonus_512gb: 450,
+    storage_bonus_1tb: 750,
+  });
+
+  const [savingMatrix, setSavingMatrix] = useState(false);
+  const [matrixSuccess, setMatrixSuccess] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [admins, setAdmins] = useState<AdminMember[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [syncingData, setSyncingData] = useState(false);
+  const [syncSuccess, setSyncSuccess] = useState('');
+
+  // New Admin Modal State
+  const [showAddAdminModal, setShowAddAdminModal] = useState(false);
+  const [newAdmin, setNewAdmin] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    phone: '',
+    role: 'operations_admin',
+    permissions: ['dashboard', 'audits', 'inventory', 'catalog', 'pricing_matrix', 'contracts'],
+  });
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [createAdminError, setCreateAdminError] = useState('');
+
+  // Edit Permissions Modal State
+  const [editingAdmin, setEditingAdmin] = useState<AdminMember | null>(null);
+  const [editRole, setEditRole] = useState('operations_admin');
+  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [updatingRole, setUpdatingRole] = useState(false);
+
+  async function handleSyncRealData() {
+    setSyncingData(true);
+    setSyncSuccess('');
+    try {
+      await api.post('/api/v1/admin/seed');
+      setSyncSuccess('Platform database populated with 98 phones, active listings, real contracts, and audits!');
+      loadAdmins();
+      setTimeout(() => setSyncSuccess(''), 5000);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to sync platform data');
+    } finally {
+      setSyncingData(false);
+    }
+  }
 
   async function loadSettings() {
     try {
@@ -41,6 +115,15 @@ export function SettingsPage() {
       if (r.data) setForm((prev) => ({ ...prev, ...r.data }));
     } catch {
       // Use defaults if unavailable
+    }
+  }
+
+  async function loadRentMatrix() {
+    try {
+      const r = await api.get('/api/v1/admin/rent-matrix');
+      if (r.data) setRentMatrix((prev) => ({ ...prev, ...r.data }));
+    } catch {
+      // Use defaults
     }
   }
 
@@ -53,6 +136,84 @@ export function SettingsPage() {
       setAdmins([]);
     } finally {
       setLoadingAdmins(false);
+    }
+  }
+
+  useEffect(() => {
+    loadSettings();
+    loadRentMatrix();
+    loadAdmins();
+  }, []);
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setSavedSuccess(false);
+    try {
+      await api.put('/api/v1/admin/settings', form);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveRentMatrix(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingMatrix(true);
+    setMatrixSuccess(false);
+    try {
+      await api.put('/api/v1/admin/rent-matrix', rentMatrix);
+      setMatrixSuccess(true);
+      setTimeout(() => setMatrixSuccess(false), 3000);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to save rent matrix settings');
+    } finally {
+      setSavingMatrix(false);
+    }
+  }
+
+  async function handleCreateAdmin(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingAdmin(true);
+    setCreateAdminError('');
+    try {
+      await api.post('/api/v1/admin/admins', newAdmin);
+      setShowAddAdminModal(false);
+      setNewAdmin({
+        full_name: '',
+        email: '',
+        password: '',
+        phone: '',
+        role: 'operations_admin',
+        permissions: ['dashboard', 'audits', 'inventory', 'catalog', 'pricing_matrix', 'contracts'],
+      });
+      loadAdmins();
+    } catch (err: any) {
+      setCreateAdminError(err?.response?.data?.error || 'Failed to create new team member');
+    } finally {
+      setCreatingAdmin(false);
+    }
+  }
+
+  async function handleSaveEditedPermissions(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingAdmin) return;
+    setUpdatingRole(true);
+    try {
+      await api.post(`/api/v1/admin/users/${editingAdmin.id}/role`, {
+        role: editRole,
+        permissions: editPermissions,
+        is_admin: true,
+      });
+      setEditingAdmin(null);
+      loadAdmins();
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to update admin permissions');
+    } finally {
+      setUpdatingRole(false);
     }
   }
 
@@ -70,23 +231,11 @@ export function SettingsPage() {
     }
   }
 
-  useEffect(() => {
-    loadSettings();
-    loadAdmins();
-  }, []);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setSavedSuccess(false);
-    try {
-      await api.put('/api/v1/admin/settings', form);
-      setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
-    } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to save settings');
-    } finally {
-      setSaving(false);
+  function togglePermission(permId: string, currentList: string[], setList: (arr: string[]) => void) {
+    if (currentList.includes(permId)) {
+      setList(currentList.filter((p) => p !== permId));
+    } else {
+      setList([...currentList, permId]);
     }
   }
 
@@ -95,9 +244,9 @@ export function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Platform Settings &amp; Rules</h2>
+          <h2 className="text-xl font-bold text-slate-900">Platform Settings &amp; RBAC Management</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Configure rental lock-in policies, dynamic age discounts, platform commission, and warehouse addresses.
+            Configure dynamic rent matrix per price segment &amp; RAM/ROM variants, contract lock-ins, and team member permissions.
           </p>
         </div>
         {savedSuccess && (
@@ -105,15 +254,306 @@ export function SettingsPage() {
             <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Platform settings updated!
           </div>
         )}
+        {syncSuccess && (
+          <div className="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {syncSuccess}
+          </div>
+        )}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Core Marketplace & Contract Rules */}
+      {/* 1. DYNAMIC LEASE RENT & VARIANT PRICING MATRIX */}
+      <Card className="border-emerald-500/30 bg-emerald-950/5">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2 text-emerald-900">
+            <DollarSign className="w-5 h-5 text-emerald-600" />
+            Dynamic Lease Rent &amp; RAM/ROM Variant Pricing Matrix
+          </CardTitle>
+          {matrixSuccess && (
+            <Badge className="bg-emerald-500 text-white font-semibold">
+              ✓ Rent Matrix Saved
+            </Badge>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-6 pt-0">
+          <form onSubmit={handleSaveRentMatrix} className="space-y-5">
+            {/* Purchase Price Segment Base Rates */}
+            <div>
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-emerald-600" />
+                Base Monthly Rent by Smartphone Purchase Price Tier (5-Month Lease)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">Below ₹30,000</label>
+                  <Input
+                    type="number"
+                    value={rentMatrix.tier_under_30k}
+                    onChange={(e) => setRentMatrix({ ...rentMatrix, tier_under_30k: Number(e.target.value) })}
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">₹/mo base</span>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">₹30,000 – ₹40,000</label>
+                  <Input
+                    type="number"
+                    value={rentMatrix.tier_30k_40k}
+                    onChange={(e) => setRentMatrix({ ...rentMatrix, tier_30k_40k: Number(e.target.value) })}
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">₹/mo base</span>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">₹40,000 – ₹50,000</label>
+                  <Input
+                    type="number"
+                    value={rentMatrix.tier_40k_50k}
+                    onChange={(e) => setRentMatrix({ ...rentMatrix, tier_40k_50k: Number(e.target.value) })}
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">₹/mo base</span>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">₹50,000 – ₹60,000</label>
+                  <Input
+                    type="number"
+                    value={rentMatrix.tier_50k_60k}
+                    onChange={(e) => setRentMatrix({ ...rentMatrix, tier_50k_60k: Number(e.target.value) })}
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">₹/mo base</span>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">Above ₹60,000</label>
+                  <Input
+                    type="number"
+                    value={rentMatrix.tier_above_60k}
+                    onChange={(e) => setRentMatrix({ ...rentMatrix, tier_above_60k: Number(e.target.value) })}
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">₹/mo base</span>
+                </div>
+              </div>
+            </div>
+
+            {/* RAM & ROM Variant Bonus Increments */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* RAM Upgrades */}
+              <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-emerald-600" />
+                  RAM Variant Upgrade Bonus
+                </h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">12 GB RAM Bonus</label>
+                    <Input
+                      type="number"
+                      value={rentMatrix.ram_bonus_12gb}
+                      onChange={(e) => setRentMatrix({ ...rentMatrix, ram_bonus_12gb: Number(e.target.value) })}
+                      required
+                    />
+                    <span className="text-[10px] text-emerald-600 mt-1 block">+₹/mo bonus</span>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">16 GB / 24 GB RAM Bonus</label>
+                    <Input
+                      type="number"
+                      value={rentMatrix.ram_bonus_16gb}
+                      onChange={(e) => setRentMatrix({ ...rentMatrix, ram_bonus_16gb: Number(e.target.value) })}
+                      required
+                    />
+                    <span className="text-[10px] text-emerald-600 mt-1 block">+₹/mo bonus</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Storage (ROM) Upgrades */}
+              <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Database className="w-4 h-4 text-emerald-600" />
+                  Storage (ROM) Variant Upgrade Bonus
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">256 GB ROM</label>
+                    <Input
+                      type="number"
+                      value={rentMatrix.storage_bonus_256gb}
+                      onChange={(e) => setRentMatrix({ ...rentMatrix, storage_bonus_256gb: Number(e.target.value) })}
+                      required
+                    />
+                    <span className="text-[10px] text-emerald-600 mt-1 block">+₹/mo bonus</span>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">512 GB ROM</label>
+                    <Input
+                      type="number"
+                      value={rentMatrix.storage_bonus_512gb}
+                      onChange={(e) => setRentMatrix({ ...rentMatrix, storage_bonus_512gb: Number(e.target.value) })}
+                      required
+                    />
+                    <span className="text-[10px] text-emerald-600 mt-1 block">+₹/mo bonus</span>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">1 TB ROM</label>
+                    <Input
+                      type="number"
+                      value={rentMatrix.storage_bonus_1tb}
+                      onChange={(e) => setRentMatrix({ ...rentMatrix, storage_bonus_1tb: Number(e.target.value) })}
+                      required
+                    />
+                    <span className="text-[10px] text-emerald-600 mt-1 block">+₹/mo bonus</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={savingMatrix} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Save className="w-4 h-4 mr-2" />
+                {savingMatrix ? 'Updating Matrix...' : 'Save & Apply Rent Pricing Matrix'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* 2. TEAM & ROLE-BASED ACCESS CONTROL (RBAC) */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Users className="w-4 h-4 text-emerald-600" />
+              Team Members &amp; Granular RBAC Permissions
+            </CardTitle>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Add new team members and assign specific feature permissions (Dashboard, Catalog, Pricing Matrix, Audits, Payouts).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/roles')}
+              className="text-xs gap-1.5 border-slate-300 hover:bg-slate-50"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-emerald-600" />
+              Full RBAC Hub
+            </Button>
+            <Button onClick={() => setShowAddAdminModal(true)} className="bg-slate-900 hover:bg-slate-800 text-white text-xs">
+              <Plus className="w-4 h-4 mr-1.5" /> Add Team Member
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {loadingAdmins ? (
+            <div className="py-8 text-center text-xs text-slate-400">Loading admin users...</div>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Admin Member</Th>
+                  <Th>Assigned Role</Th>
+                  <Th>Feature Access Permissions</Th>
+                  <Th className="text-right">Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {admins.map((u) => {
+                  const roleLabel =
+                    u.admin_role === 'super_admin'
+                      ? 'Super Admin (Full)'
+                      : u.admin_role === 'operations_admin'
+                      ? 'Operations Admin'
+                      : u.admin_role === 'finance_admin'
+                      ? 'Finance Admin'
+                      : u.admin_role === 'support_admin'
+                      ? 'Support Admin'
+                      : 'Custom Role';
+
+                  const perms = Array.isArray(u.admin_permissions) ? u.admin_permissions : [];
+
+                  return (
+                    <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                      <Td>
+                        <div className="font-semibold text-slate-900 text-xs">{u.full_name || 'Admin'}</div>
+                        <div className="text-[11px] text-slate-500">{u.email}</div>
+                      </Td>
+                      <Td>
+                        <Badge
+                          className={
+                            u.admin_role === 'super_admin'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : u.admin_role === 'finance_admin'
+                              ? 'bg-purple-100 text-purple-800'
+                              : u.admin_role === 'support_admin'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }
+                        >
+                          {roleLabel}
+                        </Badge>
+                      </Td>
+                      <Td>
+                        <div className="flex flex-wrap gap-1 max-w-md">
+                          {u.admin_role === 'super_admin' ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              ✓ All Platform Features (100% Access)
+                            </span>
+                          ) : perms.length === 0 ? (
+                            <span className="text-[10px] text-slate-400">Default Role Access</span>
+                          ) : (
+                            perms.map((p) => {
+                              const text = ALL_PERMISSIONS.find((item) => item.id === p)?.label || p;
+                              return (
+                                <span key={p} className="text-[10px] bg-slate-100 text-slate-700 font-medium px-1.5 py-0.5 rounded">
+                                  {text}
+                                </span>
+                              );
+                            })
+                          )}
+                        </div>
+                      </Td>
+                      <Td className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => {
+                              setEditingAdmin(u);
+                              setEditRole(u.admin_role || 'operations_admin');
+                              setEditPermissions(Array.isArray(u.admin_permissions) ? u.admin_permissions : []);
+                            }}
+                            className="text-xs text-blue-600 font-semibold hover:underline"
+                          >
+                            Edit Permissions
+                          </button>
+                          {u.admin_role !== 'super_admin' && (
+                            <button
+                              onClick={() => handleAdminRoleChange(u.id, 'revoke')}
+                              className="text-xs text-red-600 font-semibold hover:underline"
+                            >
+                              Remove Admin
+                            </button>
+                          )}
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 3. CORE MARKETPLACE SETTINGS */}
+      <form onSubmit={handleSaveSettings} className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-600" />
-              Contract Lock-in &amp; Dynamic Pricing Rules
+              Contract Lock-in &amp; Platform Rules
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-0">
@@ -131,13 +571,31 @@ export function SettingsPage() {
                   required
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block">
-                  Protects lenders from premature contract termination (PRD CONT-01).
+                  Mandatory contract period. Neither party can terminate before this.
                 </span>
               </div>
-
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Dynamic Age Discount Threshold (Months from purchase)
+                  Platform Fee / Owner Commission (%)
+                </label>
+                <Input
+                  type="number"
+                  min="0"
+                  max="50"
+                  value={form.platform_commission_percent}
+                  onChange={(e) => setForm({ ...form, platform_commission_percent: Number(e.target.value) })}
+                  required
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Commission retained by platform owner on gross monthly rent.
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  Age Threshold for 30% Depreciation Discount (Months)
                 </label>
                 <Input
                   type="number"
@@ -148,273 +606,283 @@ export function SettingsPage() {
                   required
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block">
-                  Phones older than this threshold receive automated discount (PRD RENT-02).
+                  Phones older than this age receive automatic 30% rent reduction.
                 </span>
               </div>
-
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Dynamic Age Discount Rate (%)
-                </label>
-                <Input
-                  type="number"
-                  min="5"
-                  max="50"
-                  value={form.dynamic_discount_percent}
-                  onChange={(e) => setForm({ ...form, dynamic_discount_percent: Number(e.target.value) })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  Default 30% discount applied to older smartphone models.
-                </span>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Late Payment Fee (₹ per day overdue)
+                  Late Payment Fee per Day (₹)
                 </label>
                 <Input
                   type="number"
                   min="0"
-                  max="500"
                   value={form.late_fee_per_day}
                   onChange={(e) => setForm({ ...form, late_fee_per_day: Number(e.target.value) })}
                   required
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block">
-                  Charged on overdue monthly rent installments after grace period.
+                  Daily penalty charged to renter after grace period.
                 </span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Financial Escrow & Platform Commission */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              Financial &amp; Platform Commission
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Platform Commission Fee (%)
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="30"
-                  value={form.platform_commission_percent}
-                  onChange={(e) => setForm({ ...form, platform_commission_percent: Number(e.target.value) })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  Deducted from lender payouts to cover platform escrow &amp; operations.
-                </span>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Integrated Courier Logistics Network
-                </label>
-                <Input
-                  value={form.courier_partner}
-                  onChange={(e) => setForm({ ...form, courier_partner: e.target.value })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  Primary courier provider for tamper-proof box shipments.
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quality Audit Hub Address */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Truck className="w-4 h-4 text-emerald-600" />
-              Quality Inspection &amp; Intake Warehouse
+              Warehouse &amp; Logistics Hub
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Hub Physical Address (Return and Intake Depot)
-                </label>
-                <Input
-                  value={form.inspection_hub_address}
-                  onChange={(e) => setForm({ ...form, inspection_hub_address: e.target.value })}
-                  required
-                />
-              </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                Central Quality Audit Warehouse Address
+              </label>
+              <Input
+                value={form.inspection_hub_address}
+                onChange={(e) => setForm({ ...form, inspection_hub_address: e.target.value })}
+                required
+              />
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                Destination address where lenders ship phones for box verification &amp; IMEI audit.
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Hub PIN Code
-                </label>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Hub Pincode</label>
                 <Input
                   value={form.inspection_hub_pincode}
                   onChange={(e) => setForm({ ...form, inspection_hub_pincode: e.target.value })}
                   required
                 />
               </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Logistics &amp; Courier Partner</label>
+                <Input
+                  value={form.courier_partner}
+                  onChange={(e) => setForm({ ...form, courier_partner: e.target.value })}
+                  required
+                />
+              </div>
             </div>
           </CardContent>
         </Card>
 
+        {/* Database & System Seed */}
+        <Card className="border-slate-800 bg-slate-950 text-slate-100">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2 text-white">
+              <Database className="w-4 h-4 text-emerald-400" />
+              Platform Database &amp; Real Data Syncer
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            <p className="text-xs text-slate-400">
+              Populate or re-sync the platform with 98 flagship phone models, authentic images, real listings, active contracts, and audit requests.
+            </p>
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                onClick={handleSyncRealData}
+                disabled={syncingData}
+                className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${syncingData ? 'animate-spin' : ''}`} />
+                {syncingData ? 'Syncing 98 Phone Models...' : 'Sync Real Phone Catalog & Data'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Save Button */}
         <div className="flex justify-end">
-          <Button type="submit" disabled={saving} className="gap-2">
-            <Save className="w-4 h-4" />
-            {saving ? 'Saving changes...' : 'Save Configuration'}
+          <Button type="submit" disabled={saving} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Save className="w-4 h-4 mr-2" />
+            {saving ? 'Saving Settings...' : 'Save Platform Rules'}
           </Button>
         </div>
       </form>
 
-      {/* Role-Based Admin Control (RBAC) Management */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Role-Based Admin Control (RBAC Team &amp; Permissions)
-            </CardTitle>
-            <Button size="sm" variant="outline" onClick={loadAdmins}>Refresh Team</Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 pt-0">
-          <p className="text-xs text-slate-500">
-            Manage who has administrative access to PhoneRent and delegate restricted permissions across Operations, Finance, and Customer Support.
-          </p>
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Admin User</Th>
-                  <Th>Email / Phone</Th>
-                  <Th>Current Role</Th>
-                  <Th>Permissions Level</Th>
-                  <Th>Change Role</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {loadingAdmins && (
-                  <tr><Td colSpan={5} className="text-center text-slate-500 py-6">Loading admin roster...</Td></tr>
-                )}
-                {!loadingAdmins && admins.map((adm) => (
-                  <tr key={adm.id} className="hover:bg-slate-50">
-                    <Td className="font-semibold text-slate-900">{adm.full_name || 'Admin User'}</Td>
-                    <Td className="text-xs text-slate-600">
-                      <div>{adm.email}</div>
-                      <div className="text-slate-400 font-mono">{adm.phone || '-'}</div>
-                    </Td>
-                    <Td>
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
-                        adm.admin_role === 'super_admin' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                        adm.admin_role === 'operations_admin' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                        adm.admin_role === 'finance_admin' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                        'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
-                        {adm.admin_role === 'super_admin' ? 'Super Administrator' :
-                         adm.admin_role === 'operations_admin' ? 'Operations Admin' :
-                         adm.admin_role === 'finance_admin' ? 'Finance Admin' :
-                         adm.admin_role === 'support_admin' ? 'Support Admin' : 'Admin'}
-                      </span>
-                    </Td>
-                    <Td className="text-xs text-slate-500">
-                      {adm.admin_role === 'super_admin' ? 'Full Master Control (All 12 Modules)' :
-                       adm.admin_role === 'operations_admin' ? 'Inventory, Quality Box Audits, Catalog, Logistics' :
-                       adm.admin_role === 'finance_admin' ? 'Payouts, Transactions, Revenue Analytics' :
-                       'KYC Verification, Customer Disputes, Chat'}
-                    </Td>
-                    <Td>
-                      <select
-                        value={adm.admin_role || 'operations_admin'}
-                        onChange={(e) => handleAdminRoleChange(adm.id, e.target.value)}
-                        className="h-8 text-xs rounded border border-slate-300 px-2 bg-white"
-                      >
-                        <option value="super_admin">Super Admin</option>
-                        <option value="operations_admin">Operations Admin</option>
-                        <option value="finance_admin">Finance Admin</option>
-                        <option value="support_admin">Support Admin</option>
-                        <option value="revoke">Revoke Admin</option>
-                      </select>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </div>
-
-          {/* Role Permissions Matrix Reference */}
-          <div className="p-3 bg-slate-50 border rounded-xl space-y-2">
-            <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-emerald-600" />
-              Role Permission Authority Matrix (PRD RBAC-01)
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[11px] text-slate-600">
-              <div className="p-2 bg-white rounded border">
-                <span className="font-bold text-emerald-700 block mb-1">Super Admin</span>
-                Unrestricted master access. Platform configurations, team roles, database, financial settlement approvals, user suspensions.
-              </div>
-              <div className="p-2 bg-white rounded border">
-                <span className="font-bold text-blue-700 block mb-1">Operations Admin</span>
-                Device quality inspections, IMEI box approvals, inventory catalog additions, and courier return dispatches.
-              </div>
-              <div className="p-2 bg-white rounded border">
-                <span className="font-bold text-purple-700 block mb-1">Finance Admin</span>
-                Escrow management, revenue accounting, bank/UPI payout approvals, and contract billing oversight.
-              </div>
-              <div className="p-2 bg-white rounded border">
-                <span className="font-bold text-amber-700 block mb-1">Support Admin</span>
-                Aadhaar/PAN KYC reviews, user dispute arbitration, customer messaging, and violation handling.
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Infrastructure & Services Status */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Server className="w-4 h-4 text-emerald-600" />
-            System Infrastructure &amp; Health Monitors
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 bg-slate-50 border rounded-xl flex items-center justify-between">
+      {/* MODAL 1: ADD NEW ADMIN / TEAM MEMBER WITH GRANULAR PERMISSIONS */}
+      {showAddAdminModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 border border-slate-200 shadow-2xl">
+            <div className="flex items-center justify-between border-b pb-3">
               <div>
-                <div className="text-xs font-medium text-slate-700">Database Engine</div>
-                <div className="text-[11px] text-slate-500">PostgreSQL / Local High Availability</div>
+                <h3 className="text-lg font-bold text-slate-900">Add New Team Member / Admin</h3>
+                <p className="text-xs text-slate-500">Create login credentials and set feature access permissions.</p>
               </div>
-              <Badge variant="success">Operational</Badge>
+              <button onClick={() => setShowAddAdminModal(false)} className="p-1 rounded-lg text-slate-400 hover:bg-slate-100">
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="p-3 bg-slate-50 border rounded-xl flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-slate-700">Shiprocket Logistics</div>
-                <div className="text-[11px] text-slate-500">Live API &amp; Fallback Courier Resolver</div>
+            {createAdminError && (
+              <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-semibold border border-red-200">
+                {createAdminError}
               </div>
-              <Badge variant="success">Connected</Badge>
-            </div>
+            )}
 
-            <div className="p-3 bg-slate-50 border rounded-xl flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-slate-700">Escrow &amp; Payments</div>
-                <div className="text-[11px] text-slate-500">Razorpay / UPI Settlement Gateway</div>
+            <form onSubmit={handleCreateAdmin} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Full Name *</label>
+                  <Input
+                    value={newAdmin.full_name}
+                    onChange={(e) => setNewAdmin({ ...newAdmin, full_name: e.target.value })}
+                    placeholder="e.g. Rahul Sharma"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Phone Number</label>
+                  <Input
+                    value={newAdmin.phone}
+                    onChange={(e) => setNewAdmin({ ...newAdmin, phone: e.target.value })}
+                    placeholder="e.g. 9876543210"
+                  />
+                </div>
               </div>
-              <Badge variant="success">Live</Badge>
-            </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Work Email *</label>
+                  <Input
+                    type="email"
+                    value={newAdmin.email}
+                    onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                    placeholder="rahul@phonerent.app"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Password *</label>
+                  <Input
+                    type="password"
+                    value={newAdmin.password}
+                    onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Assigned Role</label>
+                <select
+                  value={newAdmin.role}
+                  onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white"
+                >
+                  <option value="operations_admin">Operations Admin (Listings &amp; Audits)</option>
+                  <option value="finance_admin">Finance Admin (Payouts &amp; Escrow)</option>
+                  <option value="support_admin">Support Admin (KYC, Disputes &amp; Tickets)</option>
+                  <option value="super_admin">Super Admin (Full Access)</option>
+                </select>
+              </div>
+
+              {/* Granular Permission Checkboxes */}
+              <div>
+                <label className="text-xs font-bold text-slate-900 block mb-2">
+                  Granular Feature Access Permissions (Kon-Kon Se Features Ka Access Milega)
+                </label>
+                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 max-h-48 overflow-y-auto">
+                  {ALL_PERMISSIONS.map((perm) => {
+                    const checked = newAdmin.permissions.includes(perm.id);
+                    return (
+                      <label key={perm.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePermission(perm.id, newAdmin.permissions, (p) => setNewAdmin({ ...newAdmin, permissions: p }))}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span>{perm.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <Button type="button" onClick={() => setShowAddAdminModal(false)} variant="outline" className="text-xs">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={creatingAdmin} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
+                  {creatingAdmin ? 'Creating...' : 'Create Admin Member'}
+                </Button>
+              </div>
+            </form>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
+
+      {/* MODAL 2: EDIT EXISTING ADMIN PERMISSIONS */}
+      {editingAdmin && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 border border-slate-200 shadow-2xl">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Edit Permissions: {editingAdmin.full_name}</h3>
+                <p className="text-xs text-slate-500">{editingAdmin.email}</p>
+              </div>
+              <button onClick={() => setEditingAdmin(null)} className="p-1 rounded-lg text-slate-400 hover:bg-slate-100">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedPermissions} className="space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Role</label>
+                <select
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value)}
+                  className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white"
+                >
+                  <option value="operations_admin">Operations Admin</option>
+                  <option value="finance_admin">Finance Admin</option>
+                  <option value="support_admin">Support Admin</option>
+                  <option value="super_admin">Super Admin (Full Access)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-900 block mb-2">
+                  Feature Access Permissions
+                </label>
+                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 max-h-48 overflow-y-auto">
+                  {ALL_PERMISSIONS.map((perm) => {
+                    const checked = editPermissions.includes(perm.id);
+                    return (
+                      <label key={perm.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePermission(perm.id, editPermissions, setEditPermissions)}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span>{perm.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <Button type="button" onClick={() => setEditingAdmin(null)} variant="outline" className="text-xs">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updatingRole} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
+                  {updatingRole ? 'Updating...' : 'Save Permissions'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

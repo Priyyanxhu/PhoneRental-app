@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
-export function TopBar({ title }: { title: string }) {
+interface TopBarProps {
+  title: string;
+  onToggleMenu?: () => void;
+}
+
+export function TopBar({ title, onToggleMenu }: TopBarProps) {
   const nav = useNavigate();
+  const { user } = useAuth();
   const [stats, setStats] = useState<any>(null);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
 
@@ -15,14 +22,25 @@ export function TopBar({ title }: { title: string }) {
   const totalPending = (stats?.pending_box_verification || 0) + (stats?.pending_kyc || 0) + (stats?.open_disputes || 0);
 
   return (
-    <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-6 sticky top-0 z-30 border-b border-slate-800">
-      <div>
-        <h1 className="text-base font-bold text-white">{title}</h1>
+    <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 border-b border-slate-800">
+      <div className="flex items-center gap-3">
+        {/* Mobile Hamburger Toggle Button */}
+        <button
+          onClick={onToggleMenu}
+          aria-label="Open navigation menu"
+          className="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        <h1 className="text-sm sm:text-base font-bold text-white truncate max-w-xs sm:max-w-md">
+          {title}
+        </h1>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Environment / DB Health Indicator */}
-        <div className="hidden sm:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-full px-3 py-1 text-xs">
+        <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-full px-3 py-1 text-xs">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-slate-300 font-medium">PostgreSQL / Cloud Engine: Active</span>
         </div>
@@ -84,6 +102,20 @@ export function TopBar({ title }: { title: string }) {
             </div>
           )}
         </div>
+
+        {/* Quick Profile Avatar Shortcut */}
+        <button
+          onClick={() => nav('/profile')}
+          className="flex items-center gap-2 p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+          title="Admin Security & Profile"
+        >
+          <div className="w-7 h-7 rounded-full bg-emerald-500 text-slate-900 font-bold text-xs flex items-center justify-center">
+            {user?.full_name?.charAt(0) || 'A'}
+          </div>
+          <span className="hidden sm:inline text-xs font-medium text-slate-300">
+            {user?.full_name?.split(' ')[0] || 'Admin'}
+          </span>
+        </button>
       </div>
     </header>
   );

@@ -64,8 +64,10 @@ const pool = {
     try {
       return await rawPool.query(text, params);
     } catch (err) {
-      if (process.env.NODE_ENV !== 'production' && isConnRefused(err)) {
-        return executeLocalQuery(text, params);
+      if (isConnRefused(err) || err.code === '42P01' || err.code === '42703') {
+        try {
+          return executeLocalQuery(text, params);
+        } catch (_) {}
       }
       throw err;
     }

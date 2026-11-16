@@ -14,6 +14,9 @@ import { UsersPage } from '@/pages/UsersPage';
 import { SupportPage } from '@/pages/SupportPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { BannersPage } from '@/pages/BannersPage';
+import { CustomPagesPage } from '@/pages/CustomPagesPage';
+import { RolesManagementPage } from '@/pages/RolesManagementPage';
 
 function Guard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,6 +32,32 @@ function Guard({ children }: { children: React.ReactNode }) {
   }
   if (!user) return <Navigate to="/login" replace />;
   if (!user.is_admin) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function PermRoute({
+  permission,
+  roles,
+  children,
+}: {
+  permission: string;
+  roles?: string[];
+  children: React.ReactNode;
+}) {
+  const { canAccess } = useAuth();
+  if (!canAccess(permission, roles)) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-center space-y-3">
+        <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-xl font-bold">
+          !
+        </div>
+        <h3 className="font-bold text-slate-900 text-sm">Access Restricted by RBAC Policy</h3>
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Your administrator account does not have permission to view or manage this feature module. Please contact Super Admin to request feature access.
+        </p>
+      </div>
+    );
+  }
   return <>{children}</>;
 }
 
@@ -48,19 +77,24 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<Guard><Layout /></Guard>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="listings/approvals" element={<ApprovalsPage />} />
-            <Route path="listings" element={<ListingsPage />} />
-            <Route path="catalog" element={<CatalogPage />} />
-            <Route path="contracts" element={<ContractsPage />} />
-            <Route path="logistics" element={<LogisticsPage />} />
-            <Route path="finance" element={<FinancePage />} />
-            <Route path="disputes" element={<DisputesPage />} />
-            <Route path="support" element={<SupportPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+            <Route path="dashboard" element={<PermRoute permission="dashboard" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><DashboardPage /></PermRoute>} />
+            <Route path="listings/approvals" element={<PermRoute permission="audits" roles={['super_admin', 'operations_admin']}><ApprovalsPage /></PermRoute>} />
+            <Route path="listings" element={<PermRoute permission="inventory" roles={['super_admin', 'operations_admin']}><ListingsPage /></PermRoute>} />
+            <Route path="catalog" element={<PermRoute permission="catalog" roles={['super_admin', 'operations_admin']}><CatalogPage /></PermRoute>} />
+            <Route path="banners" element={<PermRoute permission="banners" roles={['super_admin', 'operations_admin']}><BannersPage /></PermRoute>} />
+            <Route path="pages" element={<PermRoute permission="pages" roles={['super_admin', 'operations_admin']}><CustomPagesPage /></PermRoute>} />
+            <Route path="contracts" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin']}><ContractsPage /></PermRoute>} />
+            <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
+            <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
+            <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
+            <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin']}><SupportPage /></PermRoute>} />
+            <Route path="users" element={<PermRoute permission="users_kyc" roles={['super_admin', 'support_admin', 'operations_admin']}><UsersPage /></PermRoute>} />
+            <Route path="roles" element={<PermRoute permission="roles_management" roles={['super_admin']}><RolesManagementPage /></PermRoute>} />
+            <Route path="settings" element={<PermRoute permission="settings_rbac" roles={['super_admin']}><SettingsPage /></PermRoute>} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

@@ -340,23 +340,8 @@ def render_photorealistic_phone(spec, output_dir):
     time_str = spec.get("time", "10:08")
     date_str = spec.get("date", "Sun, Nov 15")
 
-    # 1. Studio Radial Backdrop (800x800)
-    c1 = ImageColor.getrgb(c1_hex)
-    c2 = ImageColor.getrgb(c2_hex)
-    res = 120
-    base_bg = Image.new("RGB", (res, res))
-    pixels = base_bg.load()
-    cx, cy = res / 2, res * 0.44
-    max_dist = math.sqrt(cx**2 + cy**2)
-    for y in range(res):
-        for x in range(res):
-            dist = math.sqrt((x - cx)**2 + (y - cy)**2)
-            t = min(1.0, (dist / (max_dist * 0.88))**1.3)
-            r = int(c1[0] * (1 - t) + c2[0] * t)
-            g = int(c1[1] * (1 - t) + c2[1] * t)
-            b = int(c1[2] * (1 - t) + c2[2] * t)
-            pixels[x, y] = (r, g, b)
-    backdrop = base_bg.resize((canvas_size, canvas_size), Image.Resampling.BICUBIC).convert("RGBA")
+    # 1. Pure White Studio Backdrop (800x800 #FFFFFF)
+    backdrop = Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 255))
 
     # 2. Realistic Ground Shadow
     shadow = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))

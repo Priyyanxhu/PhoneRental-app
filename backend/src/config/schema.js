@@ -10,6 +10,8 @@ const IGNORED_CODES = new Set([
   '42P16', // multiple_primary_key / unique constraint on new column
   '42P06', // duplicate_schema
   '42704', // undefined_object (races)
+  '42501', // insufficient_privilege (e.g. extension already created by cloud admin)
+  '42P01', // undefined_table (if race during view replacement)
 ]);
 
 function resolveSchemaPath() {

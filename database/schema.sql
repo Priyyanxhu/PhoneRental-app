@@ -360,6 +360,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_temp_secret TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS upi_id VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account_no VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ifsc_code VARCHAR(50);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_holder_name VARCHAR(255);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS storage_gb INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
@@ -387,6 +391,62 @@ CREATE TABLE IF NOT EXISTS payment_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_payment_events_status ON payment_events(status);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+    id          VARCHAR(64) PRIMARY KEY,
+    user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+    user_name   VARCHAR(255) NOT NULL,
+    user_email  VARCHAR(255),
+    user_phone  VARCHAR(50),
+    subject     TEXT NOT NULL,
+    category    VARCHAR(50) DEFAULT 'general',
+    priority    VARCHAR(20) DEFAULT 'medium',
+    status      VARCHAR(20) DEFAULT 'open',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS support_messages (
+    id          VARCHAR(64) PRIMARY KEY,
+    ticket_id   VARCHAR(64) NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+    sender_role VARCHAR(20) NOT NULL,
+    sender_name VARCHAR(255) NOT NULL,
+    message     TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE OR REPLACE VIEW phones AS SELECT * FROM phone_models;
+
+-- Dynamic Home Banners & Admin Custom Pages
+CREATE TABLE IF NOT EXISTS banners (
+    id          VARCHAR(64) PRIMARY KEY,
+    title       VARCHAR(255) NOT NULL,
+    subtitle    TEXT NOT NULL DEFAULT '',
+    badge       VARCHAR(100) DEFAULT '',
+    bg_color    VARCHAR(20) NOT NULL DEFAULT 'navy', -- 'navy', 'white', 'green'
+    image_url   VARCHAR(500) DEFAULT '',
+    has_arrow   BOOLEAN NOT NULL DEFAULT true,
+    link_type   VARCHAR(50) NOT NULL DEFAULT 'custom_page', -- 'custom_page', 'route', 'external', 'none'
+    link_target VARCHAR(255) DEFAULT '',
+    is_active   BOOLEAN NOT NULL DEFAULT true,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS custom_pages (
+    id             VARCHAR(64) PRIMARY KEY,
+    slug           VARCHAR(100) NOT NULL UNIQUE,
+    title          VARCHAR(255) NOT NULL,
+    subtitle       TEXT DEFAULT '',
+    hero_image_url VARCHAR(500) DEFAULT '',
+    content        TEXT NOT NULL DEFAULT '',
+    cta_text       VARCHAR(100) DEFAULT 'Explore Now',
+    cta_link       VARCHAR(255) DEFAULT 'selection',
+    is_published   BOOLEAN NOT NULL DEFAULT true,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- ============================================================================
 -- End of schema

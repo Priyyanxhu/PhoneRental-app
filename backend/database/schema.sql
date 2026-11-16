@@ -89,6 +89,7 @@ CREATE TABLE listings (
     purchase_price         DECIMAL(12,2) NOT NULL,
     condition_grade        VARCHAR(20) NOT NULL CHECK (condition_grade IN ('excellent','good','fair','poor')),
     base_monthly_rent      DECIMAL(10,2) NOT NULL CHECK (base_monthly_rent > 0),
+    rental_months          INTEGER NOT NULL DEFAULT 5 CHECK (rental_months >= 5 AND rental_months <= 24), -- offered lease term
     buyout_price           DECIMAL(12,2),                              -- optional post-contract sale price
     photos                 TEXT[] NOT NULL DEFAULT '{}',               -- phone photos
     box_photo_url          TEXT,                                       -- original box photo (IMEI proof)
@@ -116,10 +117,11 @@ CREATE TABLE contracts (
     renter_id          UUID NOT NULL REFERENCES users(id),
     start_date         DATE NOT NULL,
     end_date           DATE,                     -- actual end (set on return/sell)
-    lock_in_end_date   DATE NOT NULL,            -- start_date + 5 months
+    lock_in_end_date   DATE NOT NULL,            -- start_date + rental term (min 5 months)
     monthly_rent       DECIMAL(10,2) NOT NULL CHECK (monthly_rent > 0),  -- locked at creation
     buyout_price       DECIMAL(12,2),
     total_paid         DECIMAL(12,2) NOT NULL DEFAULT 0,
+    waybill            VARCHAR(64),              -- Shiprocket AWB once a return shipment is booked
     status             contract_status NOT NULL DEFAULT 'pending',
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -349,22 +351,32 @@ CREATE INDEX idx_payout_requests_lender ON payout_requests(lender_id, status);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS insurance_covered BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS insurance_premium DECIMAL(10,2);
 
--- Feature additions: admin flag, MFA columns, geo discovery, handoff + inspection, webhook events
+-- Feature additions: admin flag, geo discovery, handoff + inspection, webhook events
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_role VARCHAR(50) DEFAULT 'super_admin';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions JSONB DEFAULT '[]';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_temp_secret TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS upi_id VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account_no VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ifsc_code VARCHAR(50);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_holder_name VARCHAR(255);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS storage_gb INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS rental_months INTEGER NOT NULL DEFAULT 5;
 CREATE INDEX IF NOT EXISTS idx_listings_geo ON listings(latitude, longitude);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS handoff_token VARCHAR(64);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_out_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_condition_grade VARCHAR(20);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_notes TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS waybill VARCHAR(64);
 
 CREATE TABLE IF NOT EXISTS payment_events (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -379,6 +391,62 @@ CREATE TABLE IF NOT EXISTS payment_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_payment_events_status ON payment_events(status);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+    id          VARCHAR(64) PRIMARY KEY,
+    user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+    user_name   VARCHAR(255) NOT NULL,
+    user_email  VARCHAR(255),
+    user_phone  VARCHAR(50),
+    subject     TEXT NOT NULL,
+    category    VARCHAR(50) DEFAULT 'general',
+    priority    VARCHAR(20) DEFAULT 'medium',
+    status      VARCHAR(20) DEFAULT 'open',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS support_messages (
+    id          VARCHAR(64) PRIMARY KEY,
+    ticket_id   VARCHAR(64) NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+    sender_role VARCHAR(20) NOT NULL,
+    sender_name VARCHAR(255) NOT NULL,
+    message     TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE OR REPLACE VIEW phones AS SELECT * FROM phone_models;
+
+-- Dynamic Home Banners & Admin Custom Pages
+CREATE TABLE IF NOT EXISTS banners (
+    id          VARCHAR(64) PRIMARY KEY,
+    title       VARCHAR(255) NOT NULL,
+    subtitle    TEXT NOT NULL DEFAULT '',
+    badge       VARCHAR(100) DEFAULT '',
+    bg_color    VARCHAR(20) NOT NULL DEFAULT 'navy', -- 'navy', 'white', 'green'
+    image_url   VARCHAR(500) DEFAULT '',
+    has_arrow   BOOLEAN NOT NULL DEFAULT true,
+    link_type   VARCHAR(50) NOT NULL DEFAULT 'custom_page', -- 'custom_page', 'route', 'external', 'none'
+    link_target VARCHAR(255) DEFAULT '',
+    is_active   BOOLEAN NOT NULL DEFAULT true,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS custom_pages (
+    id             VARCHAR(64) PRIMARY KEY,
+    slug           VARCHAR(100) NOT NULL UNIQUE,
+    title          VARCHAR(255) NOT NULL,
+    subtitle       TEXT DEFAULT '',
+    hero_image_url VARCHAR(500) DEFAULT '',
+    content        TEXT NOT NULL DEFAULT '',
+    cta_text       VARCHAR(100) DEFAULT 'Explore Now',
+    cta_link       VARCHAR(255) DEFAULT 'selection',
+    is_published   BOOLEAN NOT NULL DEFAULT true,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- ============================================================================
 -- End of schema

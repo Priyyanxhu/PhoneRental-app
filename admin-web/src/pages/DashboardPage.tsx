@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, Smartphone, CheckSquare, AlertOctagon,
-  DollarSign, Clock, CheckCircle2, ChevronRight
+  DollarSign, Clock, CheckCircle2, ChevronRight, RefreshCw
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -20,13 +20,34 @@ export function DashboardPage() {
   const nav = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [overview, setOverview] = useState<any>(null);
+  const [seeding, setSeeding] = useState(false);
+  const [seedSuccess, setSeedSuccess] = useState('');
 
-  useEffect(() => {
+  function loadData() {
     Promise.all([
       api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {}),
       api.get('/api/v1/admin/overview').then((r) => setOverview(r.data)).catch(() => {}),
     ]);
+  }
+
+  useEffect(() => {
+    loadData();
   }, []);
+
+  async function handleSeedRealData() {
+    setSeeding(true);
+    setSeedSuccess('');
+    try {
+      await api.post('/api/v1/admin/seed');
+      setSeedSuccess('Real platform data successfully synced (98 phone models, users, listings, contracts & audits)!');
+      loadData();
+      setTimeout(() => setSeedSuccess(''), 5000);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || 'Failed to sync platform data');
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   // Top KPIs
   const kpis = stats ? [
@@ -100,7 +121,18 @@ export function DashboardPage() {
             Real-time status of P2P smartphone rentals, quality audits, escrow custody, and courier logistics.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSeedRealData}
+            disabled={seeding}
+            className="gap-1.5 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+            title="Populate live database with 98 phones, real users, contracts, and audits"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`} />
+            {seeding ? 'Syncing Real Data...' : 'Sync Real Data'}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => nav('/listings/approvals')} className="gap-1.5 text-xs">
             <CheckSquare className="w-3.5 h-3.5" /> Quality Audits
           </Button>
@@ -109,6 +141,13 @@ export function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {seedSuccess && (
+        <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-xl border border-emerald-200 font-medium flex items-center gap-2 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{seedSuccess}</span>
+        </div>
+      )}
 
       {/* Urgent Action Banner Queue */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -23,6 +23,8 @@ type AuthState = {
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   hasRole: (...roles: string[]) => boolean;
+  hasPermission: (permissionId: string) => boolean;
+  canAccess: (permissionId: string, allowedRoles?: string[]) => boolean;
 };
 
 const Ctx = createContext<AuthState | undefined>(undefined);
@@ -69,7 +71,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return roles.includes(current);
   }
 
-  return <Ctx.Provider value={{ user, token, loading, login, logout, hasRole }}>{children}</Ctx.Provider>;
+  function hasPermission(permissionId: string): boolean {
+    if (!user || !user.is_admin) return false;
+    const current = user.admin_role || 'super_admin';
+    if (current === 'super_admin') return true;
+    const perms = Array.isArray(user.admin_permissions) ? user.admin_permissions : [];
+    if (perms.includes('*')) return true;
+    return perms.includes(permissionId);
+  }
+
+  function canAccess(permissionId: string, allowedRoles?: string[]): boolean {
+    if (!user || !user.is_admin) return false;
+    const current = user.admin_role || 'super_admin';
+    if (current === 'super_admin') return true;
+
+    const perms = Array.isArray(user.admin_permissions) ? user.admin_permissions : [];
+    if (perms.includes('*')) return true;
+
+    // If explicit permissions array is set with items, enforce it
+    if (perms.length > 0) {
+      return perms.includes(permissionId);
+    }
+
+    // Fallback: If no custom permissions array exists, fallback to role-based allowance
+    if (allowedRoles && allowedRoles.length > 0) {
+      return allowedRoles.includes(current);
+    }
+
+    return false;
+  }
+
+  return (
+    <Ctx.Provider value={{ user, token, loading, login, logout, hasRole, hasPermission, canAccess }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {

@@ -8,6 +8,7 @@ const { startScheduler } = require('./services/paymentScheduler');
 const logger = require('./config/logger');
 const { pool } = require('./config/db');
 const { migrateDatabase } = require('./config/schema');
+const { seedRealData } = require('./config/seedRealData');
 const upload = require('./middleware/upload');
 
 const userRoutes = require('./routes/users');
@@ -29,6 +30,8 @@ const disputeRoutes = require('./routes/disputes');
 const ratingRoutes = require('./routes/ratings');
 const notificationRoutes = require('./routes/notifications');
 const supportRoutes = require('./routes/support');
+const bannerRoutes = require('./routes/banner.routes');
+const pageRoutes = require('./routes/page.routes');
 const { apiLimiter } = require('./middleware/rateLimiter');
 
 const fs = require('fs');
@@ -148,6 +151,10 @@ app.get('/delete-account', (req, res) => res.sendFile(path.join(__dirname, '..',
 // Core REST API Endpoints requested for Google Play Store Backend Architecture
 app.use('/api/phones', phoneRoutes);
 app.use('/api/v1/phones', phoneRoutes);
+app.use('/api/banners', bannerRoutes);
+app.use('/api/v1/banners', bannerRoutes);
+app.use('/api/pages', pageRoutes);
+app.use('/api/v1/pages', pageRoutes);
 app.use('/api/rentals', rentalRoutes);
 app.use('/api/v1/rentals', rentalRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -161,6 +168,7 @@ app.use('/api/v1/contracts', contractRoutes);
 app.use('/api/v1/payments', legacyPaymentRoutes);
 app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/payouts', payoutRoutes);
 app.use('/api/v1/referrals', referralRoutes);
@@ -248,6 +256,7 @@ async function ensureAdminUser() {
 async function startServer() {
   await ensureDatabaseReady();
   await ensureAdminUser();
+  await seedRealData();
   return app.listen(PORT, '0.0.0.0', () => {
     logger.info(`Server listening on port ${PORT}`);
     startScheduler();

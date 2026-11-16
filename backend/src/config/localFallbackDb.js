@@ -332,6 +332,96 @@ const DEFAULT_SUPPORT_MESSAGES = [
   }
 ];
 
+const DEFAULT_BANNERS = [
+  {
+    id: 'banner-01',
+    title: 'Monsoon Mega Rental Fest',
+    subtitle: 'Flat ₹500 off on Flagship Apple & Samsung Rentals • Use Code: MONSOON500',
+    badge: 'LIMITED OFFER',
+    bg_color: 'navy', // Option 1: navy (#0F172A)
+    image_url: '/images/phones/phone_iphone16_promax.png',
+    has_arrow: true,
+    link_type: 'custom_page',
+    link_target: 'monsoon-sale',
+    is_active: true,
+    sort_order: 1,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'banner-02',
+    title: 'Zero Deposit & 100% Escrow Shield',
+    subtitle: 'Rent verified flagships with instant KYC & safe doorstep verification',
+    badge: 'VERIFIED ESCROW',
+    bg_color: 'green', // Option 2: green (#16A34A)
+    image_url: '/images/phones/phone_samsung_s25u.png',
+    has_arrow: true,
+    link_type: 'custom_page',
+    link_target: 'zero-deposit-guarantee',
+    is_active: true,
+    sort_order: 2,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'banner-03',
+    title: 'Pro Gaming & Creator Lineup',
+    subtitle: 'Snapdragon 8 Elite beasts starting ₹1,499/mo with zero lock-in commitment',
+    badge: 'NEW ARRIVAL',
+    bg_color: 'white', // Option 3: white (#FFFFFF)
+    image_url: '/images/phones/phone_iqoo_13.png',
+    has_arrow: true,
+    link_type: 'custom_page',
+    link_target: 'gaming-creators-hub',
+    is_active: true,
+    sort_order: 3,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+const DEFAULT_CUSTOM_PAGES = [
+  {
+    id: 'page-01',
+    slug: 'monsoon-sale',
+    title: 'Monsoon Mega Rental Fest 2026',
+    subtitle: 'Save up to ₹500/mo on certified Grade A+ smartphones with zero security deposit.',
+    hero_image_url: '/images/phones/phone_iphone16_promax.png',
+    content: `# Welcome to Monsoon Mega Rental Fest\n\nUpgrade to the latest flagship without buying! Experience Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra, and OnePlus 13 with full peace of mind.\n\n### Exclusive Perks:\n- **Instant ₹500 Discount**: Applied on all 3+ month rentals with coupon code **MONSOON500**.\n- **Zero Hidden Charges**: Transparent monthly rental with no security deposit required for KYC-verified users.\n- **Free Doorstep Dispatch**: 24-hour delivery across Mumbai, Delhi, Bengaluru, and Pune.\n- **Complimentary PhoneRent Shield**: Up to ₹10,000 accidental damage coverage included on every order.\n\n### How It Works:\n1. Choose your favorite phone from the catalog.\n2. Complete quick 2-minute Aadhaar verification.\n3. Receive your phone sealed and sanitized at your doorstep.`,
+    cta_text: 'Explore Flagship Phones',
+    cta_link: 'selection',
+    is_published: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'page-02',
+    slug: 'zero-deposit-guarantee',
+    title: 'Zero Deposit & Escrow Protection Program',
+    subtitle: 'How PhoneRent protects both renters and device lenders with escrow technology.',
+    hero_image_url: '/images/phones/phone_samsung_s25u.png',
+    content: `# 100% Escrow & Zero Deposit Protection\n\nAt PhoneRent, we believe accessing technology should be seamless and risk-free. Our dual-sided escrow model protects both renters and lenders.\n\n### For Renters:\n- **No Massive Upfront Cash**: Rent premium devices without locking up ₹15,000+ security deposits.\n- **Authenticity Guaranteed**: Every device undergoes a 42-point hardware and IMEI audit before dispatch.\n- **Easy Returns & Upgrades**: Swap to a new model at the end of your tenure with single-tap returns.\n\n### For Lenders:\n- **Full Replacement Escrow**: Your hardware collateral is backed by PhoneRent's ₹50 Lakh escrow pool.\n- **Guaranteed Monthly Payouts**: Automated direct bank payouts via Cashfree on the 1st of every month.\n- **Transit & Thefts Covered**: Complete transit tracking with OTP-verified courier handover.`,
+    cta_text: 'Rent With Escrow Coverage',
+    cta_link: 'selection',
+    is_published: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'page-03',
+    slug: 'gaming-creators-hub',
+    title: 'High Performance Gaming & Creator Hub',
+    subtitle: 'Rent top-tier esports and content creation flagships on flexible 3-6 month terms.',
+    hero_image_url: '/images/phones/phone_iqoo_13.png',
+    content: `# High Performance Gaming & Content Hub\n\nUnleash maximum frame rates and cinema-grade cameras for streaming, esports tournaments, and 4K HDR video production.\n\n### Featured Hardware Specs:\n- **Snapdragon 8 Elite & Dimensity 9400**: Record-breaking AnTuTu scores exceeding 3,000,000.\n- **144Hz - 165Hz LTPO AMOLED Panels**: Ultra-low touch latency for BGMI, Call of Duty, and Genshin Impact.\n- **Advanced Vapor Chambers**: IceLoop liquid cooling maintaining sub-40°C under extended gaming sessions.\n- **4K 60FPS Dolby Vision**: Broadcast directly to YouTube and Twitch with studio-grade micro-telephoto optics.\n\nRent for a tournament weekend or an entire esports season!`,
+    cta_text: 'View Gaming Phones',
+    cta_link: 'selection',
+    is_published: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
 function loadStore() {
   const defaultStore = {
     users: [
@@ -419,6 +509,12 @@ function loadStore() {
       if (!store.support_messages || store.support_messages.length === 0) {
         store.support_messages = [...DEFAULT_SUPPORT_MESSAGES];
       }
+      if (!store.banners || store.banners.length === 0) {
+        store.banners = [...DEFAULT_BANNERS];
+      }
+      if (!store.custom_pages || store.custom_pages.length === 0) {
+        store.custom_pages = [...DEFAULT_CUSTOM_PAGES];
+      }
       return store;
     }
   } catch (_) { }
@@ -445,6 +541,34 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('INSERT INTO USERS')) {
+    if (upper.includes('ADMIN_ROLE') || upper.includes('ADMIN_PERMISSIONS')) {
+      const [email, password_hash, full_name, phone, admin_role, admin_permissions] = params;
+      const now = new Date().toISOString();
+      let parsedPerms = admin_permissions;
+      if (typeof parsedPerms === 'string') {
+        try { parsedPerms = JSON.parse(parsedPerms); } catch { parsedPerms = []; }
+      }
+      const user = {
+        id: uuidv4(),
+        email: String(email).toLowerCase(),
+        phone: String(phone || ''),
+        password_hash,
+        full_name: full_name || 'Admin Member',
+        role: 'both',
+        kyc_status: 'verified',
+        is_admin: true,
+        admin_role: admin_role || 'operations_admin',
+        admin_permissions: Array.isArray(parsedPerms) ? parsedPerms : ['dashboard'],
+        is_banned: false,
+        created_at: now,
+        updated_at: now,
+      };
+      store.users = store.users || [];
+      store.users.push(user);
+      saveStore(store);
+      const { password_hash: _ph, ...publicUser } = user;
+      return { rows: [publicUser], rowCount: 1 };
+    }
     const [email, phone, password_hash, role, full_name] = params;
     const now = new Date().toISOString();
     const user = {
@@ -498,6 +622,25 @@ function executeLocalQuery(rawSql, params = []) {
   if (upper.startsWith('SELECT ') && upper.includes('FROM USERS WHERE ID = $1')) {
     const userId = params[0];
     const rows = store.users.filter((u) => u.id === userId);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM USERS') && upper.includes('IS_ADMIN = TRUE')) {
+    const rows = (store.users || [])
+      .filter((u) => Boolean(u.is_admin))
+      .map((u) => ({
+        id: u.id,
+        email: u.email,
+        phone: u.phone || '',
+        full_name: u.full_name || 'Admin',
+        is_admin: true,
+        admin_role: u.admin_role || 'super_admin',
+        admin_permissions: Array.isArray(u.admin_permissions) ? u.admin_permissions : (u.admin_role === 'super_admin' ? ['*'] : []),
+        is_banned: Boolean(u.is_banned),
+        created_at: u.created_at,
+        updated_at: u.updated_at || u.created_at,
+      }))
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     return { rows, rowCount: rows.length };
   }
 
@@ -1230,6 +1373,24 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('UPDATE USERS SET IS_ADMIN')) {
+    if (upper.includes('ADMIN_ROLE') && upper.includes('ADMIN_PERMISSIONS')) {
+      const [isAdmin, role, permissions, userId] = params;
+      store.users = store.users || [];
+      const u = store.users.find((x) => x.id === userId);
+      if (u) {
+        u.is_admin = Boolean(isAdmin);
+        u.admin_role = role || (u.is_admin ? 'operations_admin' : null);
+        let parsedPerms = permissions;
+        if (typeof parsedPerms === 'string') {
+          try { parsedPerms = JSON.parse(parsedPerms); } catch { parsedPerms = []; }
+        }
+        u.admin_permissions = Array.isArray(parsedPerms) ? parsedPerms : [];
+        u.updated_at = new Date().toISOString();
+        saveStore(store);
+        return { rows: [u], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    }
     const [isAdmin, userId] = params;
     store.users = store.users || [];
     const u = store.users.find((x) => x.id === userId);
@@ -1404,6 +1565,179 @@ function executeLocalQuery(rawSql, params = []) {
     store.insurance.push(policy);
     saveStore(store);
     return { rows: [policy], rowCount: 1 };
+  }
+
+  // BANNERS QUERIES
+  if (upper.startsWith('SELECT * FROM BANNERS WHERE IS_ACTIVE = TRUE') || (upper.includes('FROM BANNERS') && upper.includes('IS_ACTIVE = TRUE'))) {
+    store.banners = store.banners || [...DEFAULT_BANNERS];
+    const map = new Map();
+    for (const b of store.banners) {
+      if (b && b.id && b.is_active !== false) map.set(b.id, b);
+    }
+    const rows = Array.from(map.values()).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM BANNERS WHERE ID = $1')) {
+    const id = params[0];
+    const rows = (store.banners || []).filter((b) => b.id === id);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM BANNERS')) {
+    store.banners = store.banners || [...DEFAULT_BANNERS];
+    const map = new Map();
+    for (const b of store.banners) {
+      if (b && b.id) map.set(b.id, b);
+    }
+    const rows = Array.from(map.values()).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO BANNERS')) {
+    const [id, title, subtitle, badge, bg_color, image_url, has_arrow, link_type, link_target, is_active, sort_order] = params;
+    const banner = {
+      id: id || uuidv4(),
+      title: title || '',
+      subtitle: subtitle || '',
+      badge: badge || '',
+      bg_color: bg_color || 'navy',
+      image_url: image_url || '',
+      has_arrow: has_arrow !== undefined ? Boolean(has_arrow) : true,
+      link_type: link_type || 'custom_page',
+      link_target: link_target || '',
+      is_active: is_active !== undefined ? Boolean(is_active) : true,
+      sort_order: Number(sort_order) || 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.banners = store.banners || [];
+    store.banners.push(banner);
+    saveStore(store);
+    return { rows: [banner], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE BANNERS')) {
+    const [title, subtitle, badge, bg_color, image_url, has_arrow, link_type, link_target, is_active, sort_order, id] = params;
+    store.banners = store.banners || [];
+    const banner = store.banners.find((b) => b.id === id);
+    if (!banner) return { rows: [], rowCount: 0 };
+    if (title !== null && title !== undefined) banner.title = title;
+    if (subtitle !== null && subtitle !== undefined) banner.subtitle = subtitle;
+    if (badge !== null && badge !== undefined) banner.badge = badge;
+    if (bg_color !== null && bg_color !== undefined) banner.bg_color = bg_color;
+    if (image_url !== null && image_url !== undefined) banner.image_url = image_url;
+    if (has_arrow !== null && has_arrow !== undefined) banner.has_arrow = Boolean(has_arrow);
+    if (link_type !== null && link_type !== undefined) banner.link_type = link_type;
+    if (link_target !== null && link_target !== undefined) banner.link_target = link_target;
+    if (is_active !== null && is_active !== undefined) banner.is_active = Boolean(is_active);
+    if (sort_order !== null && sort_order !== undefined) banner.sort_order = Number(sort_order);
+    banner.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [banner], rowCount: 1 };
+  }
+
+  if (upper.startsWith('DELETE FROM BANNERS WHERE ID = $1')) {
+    const id = params[0];
+    const before = (store.banners || []).length;
+    store.banners = (store.banners || []).filter((b) => b.id !== id);
+    if (store.banners.length !== before) {
+      saveStore(store);
+      return { rows: [{ id }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // CUSTOM PAGES QUERIES
+  if (upper.includes('FROM CUSTOM_PAGES') && upper.includes('WHERE IS_PUBLISHED = TRUE')) {
+    store.custom_pages = store.custom_pages || [...DEFAULT_CUSTOM_PAGES];
+    const map = new Map();
+    for (const p of store.custom_pages) {
+      if (p && p.slug && p.is_published !== false) map.set(p.slug, p);
+    }
+    const rows = Array.from(map.values());
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM CUSTOM_PAGES') && upper.includes('WHERE SLUG = $1')) {
+    const slug = params[0];
+    store.custom_pages = store.custom_pages || [...DEFAULT_CUSTOM_PAGES];
+    const rows = store.custom_pages.filter((p) => p.slug === slug);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT ID FROM CUSTOM_PAGES WHERE SLUG = $1')) {
+    const slug = params[0];
+    const exceptId = params[1];
+    store.custom_pages = store.custom_pages || [...DEFAULT_CUSTOM_PAGES];
+    const rows = store.custom_pages.filter((p) => p.slug === slug && (!exceptId || p.id !== exceptId)).map((p) => ({ id: p.id }));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM CUSTOM_PAGES WHERE ID = $1')) {
+    const id = params[0];
+    const rows = (store.custom_pages || []).filter((p) => p.id === id);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT * FROM CUSTOM_PAGES')) {
+    store.custom_pages = store.custom_pages || [...DEFAULT_CUSTOM_PAGES];
+    const map = new Map();
+    for (const p of store.custom_pages) {
+      if (p && p.slug) map.set(p.slug, p);
+    }
+    const rows = Array.from(map.values());
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO CUSTOM_PAGES')) {
+    const [id, slug, title, subtitle, hero_image_url, content, cta_text, cta_link, is_published] = params;
+    const page = {
+      id: id || uuidv4(),
+      slug: slug || '',
+      title: title || '',
+      subtitle: subtitle || '',
+      hero_image_url: hero_image_url || '',
+      content: content || '',
+      cta_text: cta_text || 'Explore Now',
+      cta_link: cta_link || 'selection',
+      is_published: is_published !== undefined ? Boolean(is_published) : true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.custom_pages = store.custom_pages || [];
+    store.custom_pages.push(page);
+    saveStore(store);
+    return { rows: [page], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE CUSTOM_PAGES')) {
+    const [title, slug, subtitle, hero_image_url, content, cta_text, cta_link, is_published, id] = params;
+    store.custom_pages = store.custom_pages || [];
+    const page = store.custom_pages.find((p) => p.id === id);
+    if (!page) return { rows: [], rowCount: 0 };
+    if (title !== null && title !== undefined) page.title = title;
+    if (slug !== null && slug !== undefined) page.slug = slug;
+    if (subtitle !== null && subtitle !== undefined) page.subtitle = subtitle;
+    if (hero_image_url !== null && hero_image_url !== undefined) page.hero_image_url = hero_image_url;
+    if (content !== null && content !== undefined) page.content = content;
+    if (cta_text !== null && cta_text !== undefined) page.cta_text = cta_text;
+    if (cta_link !== null && cta_link !== undefined) page.cta_link = cta_link;
+    if (is_published !== null && is_published !== undefined) page.is_published = Boolean(is_published);
+    page.updated_at = new Date().toISOString();
+    saveStore(store);
+    return { rows: [page], rowCount: 1 };
+  }
+
+  if (upper.startsWith('DELETE FROM CUSTOM_PAGES WHERE ID = $1')) {
+    const id = params[0];
+    const before = (store.custom_pages || []).length;
+    store.custom_pages = (store.custom_pages || []).filter((p) => p.id !== id);
+    if (store.custom_pages.length !== before) {
+      saveStore(store);
+      return { rows: [{ id }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
   }
 
   // GENERIC SAFE EMPTY FALLBACK
