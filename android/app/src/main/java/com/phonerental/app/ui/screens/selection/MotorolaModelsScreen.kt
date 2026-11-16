@@ -360,25 +360,22 @@ fun MotorolaModelsScreen(
                 )
             }
 
-            // 2. 2-Column Grid of 4 Motorola Models
-            items(filteredModels.chunked(2)) { pair ->
+            // 2. 3-Column Grid of Motorola Models
+            items(filteredModels.chunked(3)) { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MotorolaModelCard(
-                        model = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
-                        MotorolaModelCard(
-                            model = pair[1],
-                            modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                    for (i in 0 until 3) {
+                        if (i < rowItems.size) {
+                            MotorolaModelCard(
+                                model = rowItems[i],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onModelClick(rowItems[i].listingId) }
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -396,21 +393,20 @@ private fun MotorolaModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Square Image Box with real Motorola front-facing device photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(118.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
@@ -418,25 +414,26 @@ private fun MotorolaModelCard(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("motorola", model.name) })
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_placeholder)
-                        .error(R.drawable.phone_placeholder)
+                        .placeholder(R.drawable.phone_motorola)
+                        .error(R.drawable.phone_motorola)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(14.dp)),
+                        .padding(4.dp),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = model.name,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
+                lineHeight = 15.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

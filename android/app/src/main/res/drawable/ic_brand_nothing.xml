@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <!-- Left Column Dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M8,8 a2,2 0 1,0 0.1,0 Z M8,14 a2,2 0 1,0 0.1,0 Z M8,20 a2,2 0 1,0 0.1,0 Z M8,26 a2,2 0 1,0 0.1,0 Z M8,32 a2,2 0 1,0 0.1,0 Z"/>
+    <!-- Diagonal Connecting Dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M14,14 a2,2 0 1,0 0.1,0 Z M20,20 a2,2 0 1,0 0.1,0 Z M26,26 a2,2 0 1,0 0.1,0 Z"/>
+    <!-- Right Column Dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M32,8 a2,2 0 1,0 0.1,0 Z M32,14 a2,2 0 1,0 0.1,0 Z M32,20 a2,2 0 1,0 0.1,0 Z M32,26 a2,2 0 1,0 0.1,0 Z M32,32 a2,2 0 1,0 0.1,0 Z"/>
+</vector>

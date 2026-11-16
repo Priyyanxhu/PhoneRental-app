@@ -374,24 +374,21 @@ fun OnePlusModelsScreen(
                     }
                 }
             } else {
-                items(filteredModels.chunked(2)) { pair ->
+                items(filteredModels.chunked(3)) { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OnePlusModelCard(
-                            model = pair[0],
-                            modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[0].listingId) }
-                        )
-                        if (pair.size > 1) {
-                            OnePlusModelCard(
-                                model = pair[1],
-                                modifier = Modifier.weight(1f),
-                                onClick = { onModelClick(pair[1].listingId) }
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.weight(1f))
+                        for (i in 0 until 3) {
+                            if (i < rowItems.size) {
+                                OnePlusModelCard(
+                                    model = rowItems[i],
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onModelClick(rowItems[i].listingId) }
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -410,22 +407,22 @@ private fun OnePlusModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFEDEEF6)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Inner container with real OnePlus studio phone photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, Color(0xFFEAEFF7), RoundedCornerShape(14.dp))
+                    .height(118.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0xFFEAEFF7), RoundedCornerShape(8.dp))
                     .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
@@ -433,30 +430,29 @@ private fun OnePlusModelCard(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(DemoCatalog.getServerImageUrl("oneplus", model.name))
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_placeholder)
-                        .error(R.drawable.phone_placeholder)
+                        .placeholder(R.drawable.phone_oneplus)
+                        .error(R.drawable.phone_oneplus)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(14.dp)),
+                        .padding(4.dp),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = model.name,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                lineHeight = 15.sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
         }
     }
 }

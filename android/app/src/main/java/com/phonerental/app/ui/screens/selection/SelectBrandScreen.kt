@@ -73,18 +73,25 @@ fun SelectBrandScreen(
     onBack: () -> Unit,
     onAppleClick: () -> Unit = {},
     onSamsungClick: () -> Unit = {},
+    onGoogleClick: () -> Unit = {},
     onVivoClick: () -> Unit = {},
     onOnePlusClick: () -> Unit = {},
     onXiaomiClick: () -> Unit = {},
     onOppoClick: () -> Unit = {},
     onRealmeClick: () -> Unit = {},
     onMotorolaClick: () -> Unit = {},
+    onIqooClick: () -> Unit = {},
+    onPocoClick: () -> Unit = {},
+    onInfinixClick: () -> Unit = {},
+    onAsusRogClick: () -> Unit = {},
+    onLavaClick: () -> Unit = {},
+    onTecnoClick: () -> Unit = {},
+    onNothingClick: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
-    var searchQuery by remember { mutableStateOf("") }
     var selectedBrandForDialog by remember { mutableStateOf<SmartphoneBrand?>(null) }
 
     // Exactly 16 brands matching the Stitch design
@@ -107,17 +114,6 @@ fun SelectBrandScreen(
             SmartphoneBrand("tecno", "Tecno", "Phantom & Camon Series", BrandLogoType.TECNO, "Tecno"),
             SmartphoneBrand("lava", "Lava", "Agni 5G & Blaze Curve", BrandLogoType.LAVA, "Lava")
         )
-    }
-
-    val filteredBrands = remember(searchQuery) {
-        if (searchQuery.isBlank()) {
-            brandsList
-        } else {
-            val q = searchQuery.trim().lowercase()
-            brandsList.filter {
-                it.name.lowercase().contains(q) || it.subtitle.lowercase().contains(q)
-            }
-        }
     }
 
     Scaffold(
@@ -212,89 +208,7 @@ fun SelectBrandScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Structured Search & Filter Bar (Matching Stitch UI)
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search iPhone, Samsung Galaxy, Pixel...",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = Color(0xFF94A3B8),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    textStyle = TextStyle(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF0F172A)
-                    ),
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = "Search",
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Clear,
-                                        contentDescription = "Clear search",
-                                        tint = Color(0xFF94A3B8),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .height(20.dp)
-                                    .width(1.dp)
-                                    .background(Color(0xFFE2E8F0))
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            IconButton(
-                                onClick = { },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Tune,
-                                    contentDescription = "Filter",
-                                    tint = Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    singleLine = true,
-                    maxLines = 1,
-                    shape = RoundedCornerShape(26.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = Color(0xFFCBD5E1),
-                        unfocusedBorderColor = Color(0xFFE2E8F0)
-                    )
-                )
-            }
-
-            // 2. Section Heading: "Smartphone Brands"
+            // 1. Section Heading: "Smartphone Brands"
             item {
                 Text(
                     text = "Smartphone Brands",
@@ -305,8 +219,8 @@ fun SelectBrandScreen(
                 )
             }
 
-            // 3. 2-Column Brand Grid
-            items(filteredBrands.chunked(2)) { pair ->
+            // 2. 2-Column Brand Grid
+            items(brandsList.chunked(2)) { pair ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -318,12 +232,20 @@ fun SelectBrandScreen(
                             when (pair[0].id) {
                                 "apple" -> onAppleClick()
                                 "samsung" -> onSamsungClick()
+                                "google" -> onGoogleClick()
                                 "vivo" -> onVivoClick()
                                 "oneplus" -> onOnePlusClick()
                                 "xiaomi" -> onXiaomiClick()
                                 "oppo" -> onOppoClick()
                                 "realme" -> onRealmeClick()
                                 "motorola" -> onMotorolaClick()
+                                "iqoo" -> onIqooClick()
+                                "poco" -> onPocoClick()
+                                "infinix" -> onInfinixClick()
+                                "asus" -> onAsusRogClick()
+                                "lava" -> onLavaClick()
+                                "tecno" -> onTecnoClick()
+                                "nothing" -> onNothingClick()
                                 else -> selectedBrandForDialog = pair[0]
                             }
                         }
@@ -336,12 +258,20 @@ fun SelectBrandScreen(
                                 when (pair[1].id) {
                                     "apple" -> onAppleClick()
                                     "samsung" -> onSamsungClick()
+                                    "google" -> onGoogleClick()
                                     "vivo" -> onVivoClick()
                                     "oneplus" -> onOnePlusClick()
                                     "xiaomi" -> onXiaomiClick()
                                     "oppo" -> onOppoClick()
                                     "realme" -> onRealmeClick()
                                     "motorola" -> onMotorolaClick()
+                                    "iqoo" -> onIqooClick()
+                                    "poco" -> onPocoClick()
+                                    "infinix" -> onInfinixClick()
+                                    "asus" -> onAsusRogClick()
+                                    "lava" -> onLavaClick()
+                                    "tecno" -> onTecnoClick()
+                                    "nothing" -> onNothingClick()
                                     else -> selectedBrandForDialog = pair[1]
                                 }
                             }
@@ -644,267 +574,45 @@ private fun BrandCard(
 
 @Composable
 private fun BrandBadge(type: BrandLogoType) {
-    when (type) {
-        BrandLogoType.APPLE -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF1F5F9)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_brand_apple),
-                    contentDescription = "Apple",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-        BrandLogoType.SAMSUNG -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1428A0)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "SAM",
-                    color = Color.White,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.5.sp
-                )
-            }
-        }
-        BrandLogoType.ONEPLUS -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFEB0029)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "1+",
-                    color = Color.White,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 15.sp
-                )
-            }
-        }
-        BrandLogoType.XIAOMI -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFF6900)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "mi",
-                    color = Color.White,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp
-                )
-            }
-        }
-        BrandLogoType.GOOGLE_PIXEL -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "G",
-                    color = Color(0xFF4285F4),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 18.sp
-                )
-            }
-        }
-        BrandLogoType.VIVO -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFEFF6FF)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "Vivo",
-                    color = Color(0xFF2563EB),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            }
-        }
-        BrandLogoType.OPPO -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF0FDF4)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "oppo",
-                    color = Color(0xFF16A34A),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            }
-        }
-        BrandLogoType.REALME -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFFC915)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "R",
-                    color = Color.Black,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 16.sp
-                )
-            }
-        }
-        BrandLogoType.MOTOROLA -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "M",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp
-                )
-            }
-        }
-        BrandLogoType.IQOO -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFFFBEB)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "iQOO",
-                    color = Color(0xFFD97706),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 11.sp
-                )
-            }
-        }
-        BrandLogoType.NOTHING -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0F172A)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Apps,
-                    contentDescription = "Nothing",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-        BrandLogoType.POCO -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFFDE00)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "POCO",
-                    color = Color.Black,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
-                )
-            }
-        }
-        BrandLogoType.ASUS_ROG -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0A1128)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "ROG",
-                    color = Color(0xFFFF2A2A),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 11.sp
-                )
-            }
-        }
-        BrandLogoType.INFINIX -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "Infinix",
-                    color = Color(0xFF0F172A),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
-                )
-            }
-        }
-        BrandLogoType.TECNO -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "TECNO",
-                    color = Color(0xFF0284C7),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 9.5.sp
-                )
-            }
-        }
-        BrandLogoType.LAVA -> {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "LAVA",
-                    color = Color(0xFFDC2626),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
-                )
-            }
-        }
+    val (bgColor, logoRes, shape) = when (type) {
+        BrandLogoType.APPLE        -> Triple(Color(0xFFF1F5F9), R.drawable.ic_brand_apple,    RoundedCornerShape(10.dp))
+        BrandLogoType.SAMSUNG      -> Triple(Color(0xFF1428A0), R.drawable.ic_brand_samsung,  RoundedCornerShape(10.dp))
+        BrandLogoType.ONEPLUS      -> Triple(Color(0xFFEB0029), R.drawable.ic_brand_oneplus,  RoundedCornerShape(10.dp))
+        BrandLogoType.XIAOMI       -> Triple(Color(0xFFFF6900), R.drawable.ic_brand_xiaomi,   RoundedCornerShape(10.dp))
+        BrandLogoType.GOOGLE_PIXEL -> Triple(Color(0xFFFFFFFF), R.drawable.ic_brand_google,   RoundedCornerShape(10.dp))
+        BrandLogoType.VIVO         -> Triple(Color(0xFF415FFF), R.drawable.ic_brand_vivo,     RoundedCornerShape(10.dp))
+        BrandLogoType.OPPO         -> Triple(Color(0xFF1D8348), R.drawable.ic_brand_oppo,     RoundedCornerShape(10.dp))
+        BrandLogoType.REALME       -> Triple(Color(0xFFFEC900), R.drawable.ic_brand_realme,   RoundedCornerShape(10.dp))
+        BrandLogoType.MOTOROLA     -> Triple(Color(0xFF000000), R.drawable.ic_brand_motorola, androidx.compose.foundation.shape.CircleShape)
+        BrandLogoType.IQOO         -> Triple(Color(0xFF0A0A0A), R.drawable.ic_brand_iqoo,     RoundedCornerShape(10.dp))
+        BrandLogoType.NOTHING      -> Triple(Color(0xFF0F172A), R.drawable.ic_brand_nothing,  RoundedCornerShape(10.dp))
+        BrandLogoType.POCO         -> Triple(Color(0xFFFFDE00), R.drawable.ic_brand_poco,     RoundedCornerShape(10.dp))
+        BrandLogoType.ASUS_ROG     -> Triple(Color(0xFF0A1128), R.drawable.ic_brand_asus_rog, RoundedCornerShape(10.dp))
+        BrandLogoType.INFINIX      -> Triple(Color(0xFF0F172A), R.drawable.ic_brand_infinix,  RoundedCornerShape(10.dp))
+        BrandLogoType.TECNO        -> Triple(Color(0xFF0062CC), R.drawable.ic_brand_tecno,    RoundedCornerShape(10.dp))
+        BrandLogoType.LAVA         -> Triple(Color(0xFFDC2626), R.drawable.ic_brand_lava,     RoundedCornerShape(10.dp))
+    }
+
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(shape)
+            .background(bgColor)
+            .then(
+                if (type == BrandLogoType.GOOGLE_PIXEL)
+                    Modifier.border(1.dp, Color(0xFFE2E8F0), shape)
+                else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = logoRes),
+            contentDescription = type.name,
+            modifier = Modifier
+                .size(36.dp)
+                .padding(2.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 

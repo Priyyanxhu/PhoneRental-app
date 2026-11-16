@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Top Brow Slash -->
+    <path android:fillColor="#FF0033"
+        android:pathData="M6,16 L38,11 L44,14 L18,22 Z"/>
+    <!-- Eye Body Polygon & Sharp Pupil Tail -->
+    <path android:fillColor="#FF0033"
+        android:pathData="M11,25 L28,21 L43,26 L36,36 L24,40 L16,33 L26,30 L32,27 L22,27 L15,30 Z"/>
+</vector>

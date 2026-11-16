@@ -360,16 +360,6 @@ fun PhoneRentBottomNav(
             )
 
             NavItem(
-                icon = Icons.Outlined.ShoppingCart,
-                selectedIcon = Icons.Filled.ShoppingCart,
-                label = "Cart",
-                isSelected = currentRoute == "my_contracts" || currentRoute == "cart" || currentRoute == "dashboard",
-                badgeCount = 2,
-                activeColor = Color(0xFF059669),
-                onClick = { onNavigate("my_contracts") }
-            )
-
-            NavItem(
                 icon = Icons.Outlined.Devices,
                 selectedIcon = Icons.Filled.Devices,
                 label = "Devices",
@@ -771,9 +761,11 @@ fun LabeledField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            placeholder = { if (placeholder.isNotBlank()) Text(placeholder, color = TextSubtle, fontSize = 14.sp) },
+            placeholder = if (placeholder.isNotBlank()) {
+                @Composable { Text(placeholder, color = TextSubtle, fontSize = 14.sp) }
+            } else null,
             leadingIcon = if (leadingIcon != null) {
-                { Icon(leadingIcon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) }
+                @Composable { Icon(leadingIcon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) }
             } else null,
             trailingIcon = trailingIcon,
             modifier = Modifier.fillMaxWidth(),

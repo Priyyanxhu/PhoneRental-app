@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Square Box Outline -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M6,6 h26 a2,2 0 0 1 2,2 v26 a2,2 0 0 1 -2,2 h-26 a2,2 0 0 1 -2,-2 v-26 a2,2 0 0 1 2,-2 z M8,10 v22 h22 v-22 z"/>
+    <!-- Numeral 1 -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M16.5,18 L19.5,15.5 L19.5,30 L16,30 L16,32 L24,32 L24,30 L21.5,30 L21.5,15.5 L20,15.5 L16.5,18 Z"/>
+    <!-- Top-Right Plus Sign -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,4 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z"/>
+</vector>

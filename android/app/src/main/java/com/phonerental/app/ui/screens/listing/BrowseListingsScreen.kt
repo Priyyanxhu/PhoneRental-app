@@ -36,13 +36,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
+import com.phonerental.app.data.local.BannerItem
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.local.DemoDevice
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ImageUrlResolver
 import com.phonerental.app.viewmodel.ListingViewModel
 
 @Composable
@@ -57,6 +63,9 @@ fun BrowseListingsScreen(
     onPhoneSelection: () -> Unit = {},
     onTabletClick: () -> Unit = {},
     onLaptopClick: () -> Unit = {},
+    onDedicatedPageClick: (String) -> Unit = {},
+    onBannerRouteClick: (String) -> Unit = {},
+    onDeviceDetailsClick: (brand: String, model: String) -> Unit = { _, _ -> onPhoneSelection() },
     onProfile: () -> Unit = onDashboard,
     viewModel: ListingViewModel = hiltViewModel()
 ) {
@@ -73,6 +82,8 @@ fun BrowseListingsScreen(
     var calcCondition by remember { mutableStateOf("Flawless (Grade A)") }
 
     LaunchedEffect(Unit) { viewModel.loadListings() }
+
+    val banners = remember { DemoCatalog.defaultBanners.filter { it.isActive } }
 
     val categories =
         listOf("All Devices", "Apple", "Samsung", "Google Pixel", "OnePlus", "Vivo & iQOO", "Oppo & Realme", "Xiaomi & Moto")
@@ -295,30 +306,26 @@ fun BrowseListingsScreen(
                         )
                     }
 
-                    // Right: Notification Bell & Profile Avatar Icons
+                    // Right: Notification Bell Icon with green unread dot (Stitch Design)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = onNotifications,
                             modifier = Modifier.size(38.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(
-                            onClick = onProfile,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = "Profile",
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(22.dp)
-                            )
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    Icons.Outlined.Notifications,
+                                    contentDescription = "Notifications",
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF10B981))
+                                )
+                            }
                         }
                     }
                 }
@@ -355,7 +362,14 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 2. RENTAL CATEGORIES HEADER (Matching Reference Screen)
+            // 1. STITCH PASSIVE INCOME HERO CARD (Screen 46511750fb0240ed87c6b9e001fa5ebf)
+            item {
+                StitchPassiveIncomeHeroCard(
+                    onExploreClick = { onDeviceDetailsClick("Redmi", "Redmi Note 15 Pro 5G") }
+                )
+            }
+
+            // 2. RENTAL CATEGORIES HEADER (Phone & Delivery Tracking)
             item {
                 Text(
                     text = "Rental Categories",
@@ -366,55 +380,30 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 4. 2x2 RENTAL CATEGORIES GRID (Phone, Tablet, Laptop, Delivery Tracking)
+            // 3. RENTAL CATEGORIES GRID (Phone & Delivery Tracking Only)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        RentalCategoryCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(148.dp),
-                            title = "Phone",
-                            imageRes = R.drawable.category_phone,
-                            iconFallback = Icons.Outlined.Smartphone,
-                            onClick = { onPhoneSelection() }
-                        )
-                        RentalCategoryCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(148.dp),
-                            title = "Tablet",
-                            imageRes = R.drawable.category_tablet,
-                            iconFallback = Icons.Outlined.TabletMac,
-                            onClick = { onTabletClick() }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        RentalCategoryCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(148.dp),
-                            title = "Laptop",
-                            imageRes = R.drawable.category_laptop,
-                            iconFallback = Icons.Outlined.LaptopMac,
-                            onClick = { onLaptopClick() }
-                        )
-                        RentalCategoryCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(148.dp),
-                            title = "Delivery Tracking",
-                            imageRes = R.drawable.category_delivery,
-                            iconFallback = Icons.Outlined.LocalShipping,
-                            onClick = { onTrackDelivery() }
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    RentalCategoryCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(135.dp),
+                        title = "Phone",
+                        imageRes = R.drawable.category_phone,
+                        iconFallback = Icons.Outlined.Smartphone,
+                        onClick = { onPhoneSelection() }
+                    )
+                    RentalCategoryCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(135.dp),
+                        title = "Delivery Tracking",
+                        imageRes = R.drawable.category_delivery,
+                        iconFallback = Icons.Outlined.LocalShipping,
+                        onClick = { onTrackDelivery() }
+                    )
                 }
             }
 
@@ -464,50 +453,7 @@ fun BrowseListingsScreen(
                     }
                 }
             } else {
-                if (displayDevices.isEmpty()) {
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = SurfaceWhite,
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Smartphone,
-                                    contentDescription = null,
-                                    tint = NavyBlue,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    "No Active Listings Yet",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "Real listings created by phone lenders will appear here live. Be the first to list your smartphone on lease!",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF64748B),
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(14.dp))
-                                PrimaryNavyButton(
-                                    text = "List Your Smartphone",
-                                    onClick = onCreateListing,
-                                    modifier = Modifier.fillMaxWidth(0.7f)
-                                )
-                            }
-                        }
-                    }
-                } else {
+                if (displayDevices.isNotEmpty()) {
                     items(displayDevices) { device ->
                         StitchListingCard(
                             title = device.title,
@@ -544,7 +490,117 @@ fun BrowseListingsScreen(
 }
 
 
-    // 2x2 RENTAL CATEGORY CARD COMPONENT (100% Full View, Zero Cut-off)
+    // STITCH PASSIVE INCOME HERO CARD (Stitch Screen: 46511750fb0240ed87c6b9e001fa5ebf)
+    @Composable
+    fun StitchPassiveIncomeHeroCard(
+        modifier: Modifier = Modifier,
+        onExploreClick: () -> Unit
+    ) {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp)
+            ) {
+                // Pill Badge
+                Surface(
+                    shape = RoundedCornerShape(50.dp),
+                    color = Color(0xFFE6F9F0),
+                    modifier = Modifier.wrapContentSize()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF10B981))
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "EARN PASSIVE INCOME",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F766E),
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Title
+                Text(
+                    text = "Get upto ₹4000/month for\nrenting your phones",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A),
+                    lineHeight = 28.sp
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Subtitle
+                Text(
+                    text = "Monetize your unused smartphones with zero lock-in, verified renters & instant monthly payouts.",
+                    fontSize = 13.sp,
+                    color = Color(0xFF64748B),
+                    lineHeight = 19.sp
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Explore now CTA button
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clickable(onClick = onExploreClick),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF0F172A)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Explore now • Check your device value",
+                            color = Color.White,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF1E293B)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.ChevronRight,
+                                contentDescription = "Go",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2x2 RENTAL CATEGORY CARD COMPONENT (Clean White Background — 3D High-Res Assets)
     @Composable
     fun RentalCategoryCard(
         title: String,
@@ -555,12 +611,6 @@ fun BrowseListingsScreen(
         iconFallback: ImageVector,
         onClick: () -> Unit
     ) {
-        val pillBg = when (title) {
-            "Phone" -> SoftBluePill
-            "Tablet" -> Color(0xFFF1F5F9)
-            "Laptop" -> Color(0xFFEFF6FF)
-            else -> SuccessBadgeBg
-        }
         val iconTint = when (title) {
             "Phone" -> BrandBlue
             "Tablet" -> Color(0xFF0F172A)
@@ -573,34 +623,52 @@ fun BrowseListingsScreen(
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
             shape = RoundedCornerShape(20.dp),
-            color = SurfaceWhite,
+            color = Color.White,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Top Icon / Image Container (Clean 100% full view)
+                // Top Image Container (Pure white background — NO Gray Box!)
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
-                        .clip(CircleShape)
-                        .background(pillBg),
+                        .size(width = 110.dp, height = 76.dp)
+                        .background(Color.White),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        iconFallback,
-                        contentDescription = title,
-                        tint = iconTint,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    if (imageRes != null) {
+                        Image(
+                            painter = painterResource(id = imageRes),
+                            contentDescription = title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else if (!imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(imageUrl)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = title,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (title == "Delivery Tracking") Icons.Outlined.LocalShipping else iconFallback,
+                            contentDescription = title,
+                            tint = iconTint,
+                            modifier = Modifier.size(46.dp)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = title,
@@ -1226,5 +1294,219 @@ fun BrowseListingsScreen(
             }
         }
     }
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun HomeBannerCarousel(
+    banners: List<BannerItem>,
+    onBannerClick: (BannerItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (banners.isEmpty()) return
+
+    val pagerState = rememberPagerState(pageCount = { banners.size })
+
+    // Auto-advance carousel smoothly left-to-right every 4.5 seconds
+    LaunchedEffect(pagerState, banners.size) {
+        if (banners.size > 1) {
+            while (true) {
+                delay(4500)
+                val nextPage = (pagerState.currentPage + 1) % banners.size
+                pagerState.animateScrollToPage(nextPage)
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+            pageSpacing = 12.dp
+        ) { pageIndex ->
+            val banner = banners[pageIndex]
+            val bgCol = banner.bgColor.lowercase().trim()
+
+            // Exactly 3 background colors: navy, white, green
+            val cardBg = when (bgCol) {
+                "white" -> Color.White
+                "green" -> Color(0xFF16A34A)
+                else -> Color(0xFF0F172A) // navy default
+            }
+
+            val titleColor = when (bgCol) {
+                "white" -> Color(0xFF0F172A)
+                else -> Color.White
+            }
+
+            val subColor = when (bgCol) {
+                "white" -> Color(0xFF475569)
+                "green" -> Color(0xFFDCFCE7)
+                else -> Color(0xFFCBD5E1) // navy
+            }
+
+            val badgeBg = when (bgCol) {
+                "white" -> Color(0xFFF1F5F9)
+                "green" -> Color.White.copy(alpha = 0.25f)
+                else -> Color(0xFF10B981).copy(alpha = 0.2f)
+            }
+
+            val badgeTextColor = when (bgCol) {
+                "white" -> Color(0xFF0F172A)
+                "green" -> Color.White
+                else -> Color(0xFF34D399)
+            }
+
+            val arrowBg = when (bgCol) {
+                "white" -> Color(0xFF0F172A)
+                "green" -> Color.White.copy(alpha = 0.25f)
+                else -> Color.White.copy(alpha = 0.15f)
+            }
+
+            val arrowIconTint = when (bgCol) {
+                "white" -> Color.White
+                else -> Color.White
+            }
+
+            val cardBorder = when (bgCol) {
+                "white" -> BorderStroke(1.dp, Color(0xFFE2E8F0))
+                "green" -> BorderStroke(1.dp, Color(0xFF15803D))
+                else -> BorderStroke(1.dp, Color(0xFF1E293B))
+            }
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onBannerClick(banner) },
+                shape = RoundedCornerShape(20.dp),
+                color = cardBg,
+                border = cardBorder,
+                shadowElevation = if (bgCol == "white") 2.dp else 4.dp
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            if (banner.badge.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = badgeBg
+                                ) {
+                                    Text(
+                                        text = banner.badge.uppercase(),
+                                        color = badgeTextColor,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        letterSpacing = 0.8.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+
+                            Text(
+                                text = banner.title,
+                                fontSize = 16.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = titleColor,
+                                lineHeight = 21.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            if (banner.subtitle.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = banner.subtitle,
+                                    fontSize = 11.5.sp,
+                                    color = subColor,
+                                    lineHeight = 16.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Right side: Image and/or Arrow button
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (banner.imageUrl.isNotEmpty()) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(ImageUrlResolver.resolve(banner.imageUrl))
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = banner.title,
+                                    modifier = Modifier
+                                        .size(68.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+
+                            if (banner.hasArrow) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(arrowBg)
+                                        .clickable { onBannerClick(banner) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "Navigate",
+                                        tint = arrowIconTint,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dot Page Indicator
+        if (banners.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(banners.size) { iteration ->
+                    val isSelected = pagerState.currentPage == iteration
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(4.dp)
+                            .width(if (isSelected) 22.dp else 5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1)
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
 
 

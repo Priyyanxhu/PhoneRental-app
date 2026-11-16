@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Kenya Hara "mi" Glyph -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M9,13 C9,11.3 10.3,10 12,10 L30,10 C33.3,10 36,12.7 36,16 L36,35 C36,36.7 34.7,38 33,38 L30,38 C28.3,38 27,36.7 27,35 L27,18 C27,16.9 26.1,16 25,16 L22,16 C20.9,16 20,16.9 20,18 L20,35 C20,36.7 18.7,38 17,38 L14,38 C12.3,38 11,36.7 11,35 L11,18 C11,16.9 10.1,16 9,16 Z M17,21 L17,25 C17,26.1 17.9,27 19,27 L20,27 L20,21 Z"/>
+    <!-- Dotless i Bar -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M37,13 C37,11.3 38.3,10 40,10 C41.7,10 43,11.3 43,13 L43,35 C43,36.7 41.7,38 40,38 C38.3,38 37,36.7 37,35 Z"/>
+</vector>

@@ -485,67 +485,10 @@ fun ListingDetailScreen(
                 // Interactive Official 3-Segment Lease Pricing Matrix Table
                 LeasePricingMatrixTable()
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // LEGAL 5-MONTH LENDING AGREEMENT FORM
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.5.dp, if (lockInAgreed) tealDark else (if (lockInError != null) Danger else BorderLight)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("📜 $rentalMonths-MONTH BINDING LEGAL PHONE LENDING AGREEMENT", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "By checking below, you agree to lease $title ($ram RAM, $storage Storage, $colorVariant) for a $rentalMonths-month lock-in under the Indian Contract Act. The App Owner guarantees monthly rent of ₹${monthlyRent.toInt()}/month. The Lender cannot recall the device before the lock-in ends. The device must remain in declared condition; any undisclosed damage may void payouts. Security deposit of ₹${deposit.toInt()} is refundable on successful return. Disputes are resolved via the in-app dispute desk.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF64748B),
-                            lineHeight = 15.sp
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    agreedMonths = if (lockInAgreed) null else rentalMonths
-                                    if (agreedMonths != null) lockInError = null
-                                },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = lockInAgreed,
-                                onCheckedChange = {
-                                    agreedMonths = if (it) rentalMonths else null
-                                    if (it) lockInError = null
-                                },
-                                colors = CheckboxDefaults.colors(checkedColor = tealDark)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "I digitally sign & accept this $rentalMonths-Month Legal Lease Agreement *",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (lockInError != null) Danger else TextDark
-                            )
-                        }
-                        if (lockInError != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(lockInError!!, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 32.dp))
-                        }
-                    }
-                }
-
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
-                    onClick = {
-                        if (!lockInAgreed) {
-                            lockInError = "Please check and accept the $rentalMonths-month legal agreement."
-                            return@Button
-                        }
-                        currentStep = 2
-                    },
+                    onClick = { currentStep = 2 },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = tealPrimary,
@@ -1063,6 +1006,132 @@ fun ListingDetailScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // 5. 📜 5-MONTH BINDING LEGAL PHONE LEASE AGREEMENT (Structured Box at bottom of Step 3)
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, if (lockInAgreed) tealDark else (if (lockInError != null) Danger else BorderLight)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Gavel, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "📜 $rentalMonths-MONTH BINDING LEGAL LEASE AGREEMENT",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = SoftBluePill) {
+                                Text(
+                                    text = "IT Act 2000 • Sec 10A",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BrandBlue,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(color = BorderLight, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Clause 1: Mandatory Lock-in
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("1. ", fontSize = 12.sp, fontWeight = FontWeight.Black, color = BrandBlue)
+                            Text(
+                                text = "Mandatory $rentalMonths-Month Lease Term: You agree to lease your smartphone ($title, IMEI: ${imeiNumber.ifEmpty { "15-Digit" }}) to PhoneRent for a mandatory $rentalMonths-month lock-in period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.",
+                                fontSize = 11.5.sp,
+                                color = TextDark,
+                                lineHeight = 16.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Clause 2: Guaranteed Rent Payout
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("2. ", fontSize = 12.sp, fontWeight = FontWeight.Black, color = BrandBlue)
+                            Text(
+                                text = "Guaranteed App Owner Rent Payout: App Owner guarantees monthly lease rent payout of ₹${netLenderPayout.toInt()}/month (Total $rentalMonths-Month Lease Payout: ₹${totalLeasePayout.toInt()}) credited directly to your bank account on the 1st of every month.",
+                                fontSize = 11.5.sp,
+                                color = TextDark,
+                                lineHeight = 16.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Clause 3: Device Safety & Escrow Deposit
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("3. ", fontSize = 12.sp, fontWeight = FontWeight.Black, color = BrandBlue)
+                            Text(
+                                text = "Device Safety & Doorstep Inspection: App Owner assumes 100% liability for physical safety, doorstep logistics, and return verification upon lease completion. Security deposit of ₹${deposit.toInt()} is held safely in escrow.",
+                                fontSize = 11.5.sp,
+                                color = TextDark,
+                                lineHeight = 16.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Digital Checkbox Row
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (lockInAgreed) SuccessBadgeBg else LightBg,
+                            border = BorderStroke(1.dp, if (lockInAgreed) SuccessGreen.copy(alpha = 0.5f) else BorderLight),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    agreedMonths = if (lockInAgreed) null else rentalMonths
+                                    if (agreedMonths != null) lockInError = null
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = lockInAgreed,
+                                    onCheckedChange = {
+                                        agreedMonths = if (it) rentalMonths else null
+                                        if (it) lockInError = null
+                                    },
+                                    colors = CheckboxDefaults.colors(checkedColor = tealDark)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "I have read, understood, and digitally sign & accept this $rentalMonths-Month Legal Lease Agreement *",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (lockInError != null) Danger else (if (lockInAgreed) DarkGreenText else TextDark)
+                                )
+                            }
+                        }
+
+                        if (lockInError != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = lockInError!!,
+                                fontSize = 11.sp,
+                                color = Danger,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 contractState.error?.let { err ->
                     ErrorBanner(err)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1077,6 +1146,11 @@ fun ListingDetailScreen(
                 Button(
                     onClick = {
                         step3Error = null
+                        if (!lockInAgreed) {
+                            lockInError = "Please check and accept the $rentalMonths-month legal agreement."
+                            step3Error = "Accept the $rentalMonths-month legal lease agreement to continue."
+                            return@Button
+                        }
                         if (activeListing == null) {
                             step3Error = "This is a catalog preview. Open a live listing to request a rental."
                             return@Button

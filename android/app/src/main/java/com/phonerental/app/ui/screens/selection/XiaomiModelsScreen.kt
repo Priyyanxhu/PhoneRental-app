@@ -339,25 +339,22 @@ fun XiaomiModelsScreen(
                 )
             }
 
-            // 2. 2-Column Grid of 6 Xiaomi / Redmi Models
-            items(filteredModels.chunked(2)) { pair ->
+            // 2. 3-Column Grid of Xiaomi / Redmi Models
+            items(filteredModels.chunked(3)) { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    XiaomiModelCard(
-                        model = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
-                        XiaomiModelCard(
-                            model = pair[1],
-                            modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                    for (i in 0 until 3) {
+                        if (i < rowItems.size) {
+                            XiaomiModelCard(
+                                model = rowItems[i],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onModelClick(rowItems[i].name) }
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -375,21 +372,21 @@ private fun XiaomiModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Rounded Image Box with real Xiaomi device photo & hardware fallback
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(118.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
@@ -397,25 +394,26 @@ private fun XiaomiModelCard(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(DemoCatalog.getServerImageUrl("xiaomi", model.name))
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_placeholder)
-                        .error(R.drawable.phone_placeholder)
+                        .placeholder(R.drawable.phone_xiaomi)
+                        .error(R.drawable.phone_xiaomi)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(14.dp)),
+                        .padding(4.dp),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = model.name,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center,
+                lineHeight = 15.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
