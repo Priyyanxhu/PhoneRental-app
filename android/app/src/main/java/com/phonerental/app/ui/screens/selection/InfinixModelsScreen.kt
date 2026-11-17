@@ -390,7 +390,7 @@ fun InfinixModelsScreen(
                                 InfinixModelCard(
                                     model = rowItems[i],
                                     modifier = Modifier.weight(1f),
-                                    onClick = { onModelClick(rowItems[i].listingId) }
+                                    onClick = { onModelClick(rowItems[i].name) }
                                 )
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))

@@ -97,21 +97,21 @@ fun SelectBrandScreen(
     // Exactly 16 brands matching the Stitch design
     val brandsList = remember {
         listOf(
-            SmartphoneBrand("apple", "Apple", "iPhone & Pro Max Series", BrandLogoType.APPLE, "Apple"),
             SmartphoneBrand("samsung", "Samsung", "Galaxy S, Z & A Series", BrandLogoType.SAMSUNG, "Samsung"),
+            SmartphoneBrand("google", "Google Pixel", "Pixel 9, 8, Fold Series", BrandLogoType.GOOGLE_PIXEL, "Google"),
             SmartphoneBrand("oneplus", "OnePlus", "Flagship & Nord Series", BrandLogoType.ONEPLUS, "OnePlus"),
             SmartphoneBrand("xiaomi", "Xiaomi", "Xiaomi & Redmi Series", BrandLogoType.XIAOMI, "Xiaomi"),
-            SmartphoneBrand("google", "Google Pixel", "Pixel 9, 8, Fold Series", BrandLogoType.GOOGLE_PIXEL, "Google"),
             SmartphoneBrand("vivo", "Vivo", "X100 Pro & V Portrait", BrandLogoType.VIVO, "Vivo"),
             SmartphoneBrand("oppo", "Oppo", "Find X & Reno Series", BrandLogoType.OPPO, "Oppo"),
             SmartphoneBrand("realme", "Realme", "GT & Number Series", BrandLogoType.REALME, "Realme"),
             SmartphoneBrand("motorola", "Motorola", "Razr 50 & Edge Series", BrandLogoType.MOTOROLA, "Motorola"),
             SmartphoneBrand("iqoo", "iQOO", "Gaming & Neo Lineup", BrandLogoType.IQOO, "iQOO"),
             SmartphoneBrand("nothing", "Nothing", "Phone (2), (2a) & (1)", BrandLogoType.NOTHING, "Nothing"),
-            SmartphoneBrand("poco", "Poco", "F6 Pro & X Series", BrandLogoType.POCO, "Poco"),
-            SmartphoneBrand("asus", "Asus ROG", "ROG Phone 8 Ultimate", BrandLogoType.ASUS_ROG, "ROG"),
+            SmartphoneBrand("poco", "POCO", "F6 Pro & X Series", BrandLogoType.POCO, "Poco"),
             SmartphoneBrand("infinix", "Infinix", "Zero 30 & Note Series", BrandLogoType.INFINIX, "Infinix"),
             SmartphoneBrand("tecno", "Tecno", "Phantom & Camon Series", BrandLogoType.TECNO, "Tecno"),
+            SmartphoneBrand("apple", "Apple", "iPhone & Pro Max Series", BrandLogoType.APPLE, "Apple"),
+            SmartphoneBrand("asus", "Asus ROG", "ROG Phone 8 Ultimate", BrandLogoType.ASUS_ROG, "ROG"),
             SmartphoneBrand("lava", "Lava", "Agni 5G & Blaze Curve", BrandLogoType.LAVA, "Lava")
         )
     }
@@ -164,7 +164,7 @@ fun SelectBrandScreen(
                         )
                     }
 
-                    // Right: Notifications + Profile
+                    // Right: Notifications only
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = onNotifications,
@@ -173,18 +173,6 @@ fun SelectBrandScreen(
                             Icon(
                                 Icons.Outlined.Notifications,
                                 contentDescription = "Notifications",
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(
-                            onClick = onProfile,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = "Profile",
                                 tint = Color(0xFF0F172A),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -208,14 +196,14 @@ fun SelectBrandScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Section Heading: "Smartphone Brands"
+            // 1. Section Heading: "Select Smartphone Brand"
             item {
                 Text(
-                    text = "Smartphone Brands",
-                    fontSize = 18.sp,
+                    text = "Select Smartphone Brand",
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A),
-                    modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                 )
             }
 
@@ -540,46 +528,66 @@ private fun BrandCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            // Brand Logo Box
-            BrandBadge(
-                type = brand.logoType,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-            )
+                    .height(36.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = getBrandLogoRes(brand.logoType)),
+                    contentDescription = brand.name,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .wrapContentWidth(),
+                    contentScale = ContentScale.Fit
+                )
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = brand.name,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium,
                 color = Color(0xFF0F172A),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = brand.subtitle,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color(0xFF64748B),
-                lineHeight = 14.sp,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+private fun getBrandLogoRes(type: BrandLogoType): Int = when (type) {
+    BrandLogoType.APPLE        -> R.drawable.ic_brand_apple
+    BrandLogoType.SAMSUNG      -> R.drawable.ic_brand_samsung
+    BrandLogoType.ONEPLUS      -> R.drawable.ic_brand_oneplus
+    BrandLogoType.XIAOMI       -> R.drawable.ic_brand_xiaomi
+    BrandLogoType.GOOGLE_PIXEL -> R.drawable.ic_brand_google
+    BrandLogoType.VIVO         -> R.drawable.ic_brand_vivo
+    BrandLogoType.OPPO         -> R.drawable.ic_brand_oppo
+    BrandLogoType.REALME       -> R.drawable.ic_brand_realme
+    BrandLogoType.MOTOROLA     -> R.drawable.ic_brand_motorola
+    BrandLogoType.IQOO         -> R.drawable.ic_brand_iqoo
+    BrandLogoType.NOTHING      -> R.drawable.ic_brand_nothing
+    BrandLogoType.POCO         -> R.drawable.ic_brand_poco
+    BrandLogoType.ASUS_ROG     -> R.drawable.ic_brand_asus_rog
+    BrandLogoType.INFINIX      -> R.drawable.ic_brand_infinix
+    BrandLogoType.TECNO        -> R.drawable.ic_brand_tecno
+    BrandLogoType.LAVA         -> R.drawable.ic_brand_lava
 }
 
 @Composable

@@ -1,23 +1,25 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,27 +28,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
-import com.phonerental.app.data.local.DemoCatalog
-import com.phonerental.app.ui.components.PhoneRentBottomNav
-import com.phonerental.app.ui.theme.*
+import com.phonerental.app.ui.theme.PhoneRentalTheme
+import com.phonerental.app.util.ImageUrlResolver
 
 data class GoogleModelCardItem(
     val id: String,
     val name: String,
-    val series: String = "",
+    val category: String = "pixel9",
+    val imageFileName: String = "phone_pixel.png",
     val imageRes: Int = R.drawable.phone_pixel,
     val listingId: String
 )
+
+private val GoogleEmeraldPrimary = Color(0xFF006948)
+private val GoogleSurfaceLowest = Color(0xFFFFFFFF)
+private val GoogleSurfaceContainer = Color(0xFFE5EEFF)
+private val GoogleOnSurface = Color(0xFF0B1C30)
+private val GoogleOnSurfaceVariant = Color(0xFF3D4A42)
+private val GoogleSecondary = Color(0xFF565E74)
 
 @Composable
 fun GoogleModelsScreen(
@@ -57,244 +66,469 @@ fun GoogleModelsScreen(
     onNavigate: (String) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedSeries by remember { mutableStateOf("All") }
+    var selectedFilter by remember { mutableStateOf("all") }
 
-    val seriesTabs = listOf("All", "Pixel 9 Series", "Pixel 8 Series", "Fold Series")
-
-    val allModels = remember {
+    val googleModels = remember {
         listOf(
-            GoogleModelCardItem("px9pxl", "Pixel 9 Pro XL", "Pixel 9 Series", R.drawable.phone_pixel, "demo-2026-px9pxl"),
-            GoogleModelCardItem("px9p", "Pixel 9 Pro", "Pixel 9 Series", R.drawable.phone_pixel, "demo-2026-px9p"),
-            GoogleModelCardItem("px9", "Pixel 9", "Pixel 9 Series", R.drawable.phone_pixel, "demo-2026-px9"),
-            GoogleModelCardItem("px9fold", "Pixel 9 Pro Fold", "Fold Series", R.drawable.phone_pixel, "demo-2026-px9fold"),
-            GoogleModelCardItem("px8p", "Pixel 8 Pro", "Pixel 8 Series", R.drawable.phone_pixel, "demo-2026-px8p"),
-            GoogleModelCardItem("px8a", "Pixel 8a", "Pixel 8 Series", R.drawable.phone_pixel, "demo-2026-px8a"),
-            GoogleModelCardItem("px10a", "Pixel 10a", "Pixel 9 Series", R.drawable.phone_pixel, "demo-2026-px10a"),
-            GoogleModelCardItem("px11p", "Pixel 11 Pro", "Pixel 9 Series", R.drawable.phone_pixel, "demo-2026-px11p")
+            GoogleModelCardItem(
+                id = "px9",
+                name = "Pixel 9",
+                category = "pixel9",
+                imageFileName = "phone_pixel_9.png",
+                listingId = "demo-2026-px9"
+            ),
+            GoogleModelCardItem(
+                id = "px9p",
+                name = "Pixel 9 Pro",
+                category = "pixel9",
+                imageFileName = "phone_pixel_9pro.png",
+                listingId = "demo-2026-px9p"
+            ),
+            GoogleModelCardItem(
+                id = "px9pxl",
+                name = "Pixel 9 Pro XL",
+                category = "pixel9",
+                imageFileName = "phone_pixel_9pro_xl.png",
+                listingId = "demo-2026-px9pxl"
+            ),
+            GoogleModelCardItem(
+                id = "px9fold",
+                name = "Pixel 9 Pro Fold",
+                category = "pixel9 foldable",
+                imageFileName = "phone_pixel_9pro_fold.png",
+                listingId = "demo-2026-px9fold"
+            ),
+            GoogleModelCardItem(
+                id = "px10a",
+                name = "Pixel 10a",
+                category = "pixel10",
+                imageFileName = "phone_google_pixel_10a.png",
+                listingId = "demo-google-pixel-10a"
+            ),
+            GoogleModelCardItem(
+                id = "px11",
+                name = "Google Pixel 11",
+                category = "pixel11",
+                imageFileName = "phone_google_pixel_11.png",
+                listingId = "demo-google-pixel-11"
+            ),
+            GoogleModelCardItem(
+                id = "px11p",
+                name = "Google Pixel 11 Pro",
+                category = "pixel11",
+                imageFileName = "phone_google_pixel_11_pro.png",
+                listingId = "demo-google-pixel-11-pro"
+            ),
+            GoogleModelCardItem(
+                id = "px11pxl",
+                name = "Google Pixel 11 Pro XL",
+                category = "pixel11",
+                imageFileName = "phone_google_pixel_11_pro_xl.png",
+                listingId = "demo-google-pixel-11-pro-xl"
+            ),
+            GoogleModelCardItem(
+                id = "px11fold",
+                name = "Google Pixel 11 Pro Fold",
+                category = "pixel11 foldable",
+                imageFileName = "phone_google_pixel_11_pro_fold.png",
+                listingId = "demo-google-pixel-11-pro-fold"
+            )
         )
     }
 
-    val filteredModels = remember(searchQuery, selectedSeries) {
-        allModels.filter { model ->
-            val matchesSearch = model.name.contains(searchQuery, ignoreCase = true)
-            val matchesSeries = when (selectedSeries) {
-                "All" -> true
-                else -> model.series == selectedSeries
-            }
-            matchesSearch && matchesSeries
+    val filteredModels = remember(searchQuery, selectedFilter) {
+        googleModels.filter { model ->
+            val matchesSearch = searchQuery.isBlank() || model.name.contains(searchQuery.trim(), ignoreCase = true)
+            val matchesCategory = selectedFilter == "all" || model.category.contains(selectedFilter)
+            matchesSearch && matchesCategory
         }
     }
 
     Scaffold(
         topBar = {
             Surface(
-                color = SurfaceWhite,
+                color = GoogleSurfaceLowest,
                 modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                shadowElevation = 1.dp
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
+                    // Top Bar: Back button | "Explore" Title | Notifications & User Avatar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable { onBack() },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color(0xFF0F172A),
+                                contentDescription = "Go back",
+                                tint = GoogleOnSurface,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFF1F5F9)),
-                            contentAlignment = Alignment.Center
+
+                        Text(
+                            text = "Explore",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GoogleOnSurface,
+                            letterSpacing = (-0.18).sp
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_brand_google),
-                                contentDescription = "Google Pixel",
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                "Google Pixel",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = Color(0xFF0F172A)
-                            )
-                            Text(
-                                "Gemini Nano & Pro Camera",
-                                fontSize = 11.sp,
-                                color = Color(0xFF64748B)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onNotifications() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Notifications,
+                                    contentDescription = "Notifications",
+                                    tint = GoogleOnSurfaceVariant,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                // Active indicator dot
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = (-8).dp, y = 8.dp)
+                                        .clip(CircleShape)
+                                        .background(GoogleEmeraldPrimary)
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(GoogleEmeraldPrimary)
+                                    .clickable { onProfile() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Person,
+                                    contentDescription = "Profile",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onNotifications) {
+                    // Search Bar with 16dp rounded corners (rounded-2xl)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = GoogleSurfaceLowest,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        shadowElevation = 0.5.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Icon(
-                                Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = Color(0xFF475569),
+                                Icons.Outlined.Search,
+                                contentDescription = "Search",
+                                tint = GoogleSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFE2E8F0))
-                                .clickable { onProfile() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "GP",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.weight(1f),
+                                textStyle = TextStyle(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = GoogleOnSurface
+                                ),
+                                singleLine = true,
+                                decorationBox = { innerTextField ->
+                                    if (searchQuery.isEmpty()) {
+                                        Text(
+                                            text = "Search Pixel models...",
+                                            fontSize = 14.sp,
+                                            color = GoogleSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    innerTextField()
+                                }
                             )
+
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = "Clear search",
+                                        tint = GoogleSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = { },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Mic,
+                                    contentDescription = "Voice search",
+                                    tint = GoogleSecondary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Category Filter Horizontal Scroll
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) {
+                        val filterPills = listOf(
+                            "all" to "All (9)",
+                            "pixel9" to "Pixel 9 Series",
+                            "pixel10" to "Pixel 10 Series",
+                            "pixel11" to "Pixel 11 Series",
+                            "foldable" to "Foldables"
+                        )
+                        items(filterPills) { (filterKey, filterLabel) ->
+                            val isSelected = selectedFilter == filterKey
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) GoogleEmeraldPrimary else GoogleSurfaceContainer,
+                                shadowElevation = if (isSelected) 1.dp else 0.dp,
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .clickable { selectedFilter = filterKey }
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = filterLabel,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSelected) Color.White else GoogleOnSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         },
         bottomBar = {
-            PhoneRentBottomNav(
-                currentRoute = "browse",
-                onNavigate = { route ->
-                    when (route) {
-                        "browse" -> onBack()
-                        else -> onNavigate(route)
+            Surface(
+                color = Color.White.copy(alpha = 0.95f),
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .height(64.dp)
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Explore (Active Tab)
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onNavigate("browse") },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Explore,
+                            contentDescription = "Explore",
+                            tint = GoogleEmeraldPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Explore",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GoogleEmeraldPrimary
+                        )
+                    }
+
+                    // Devices
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onNavigate("devices") },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Smartphone,
+                            contentDescription = "Devices",
+                            tint = GoogleOnSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Devices",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = GoogleOnSurfaceVariant
+                        )
+                    }
+
+                    // Profile
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onProfile() },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Person,
+                            contentDescription = "Profile",
+                            tint = GoogleOnSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Profile",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = GoogleOnSurfaceVariant
+                        )
                     }
                 }
-            )
+            }
         },
-        containerColor = Color(0xFFF8FAFC)
+        containerColor = GoogleSurfaceLowest
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Search Input
-            item {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
+            if (filteredModels.isEmpty()) {
+                item {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(vertical = 48.dp, horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = "Search",
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = {
-                                Text(
-                                    "Search Pixel 9, Fold, 8a...",
-                                    fontSize = 13.5.sp,
-                                    color = Color(0xFF94A3B8)
-                                )
-                            },
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                            textStyle = TextStyle(fontSize = 13.5.sp, color = Color(0xFF0F172A))
-                        )
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = { searchQuery = "" },
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(GoogleSurfaceContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.SearchOff,
+                                contentDescription = null,
+                                tint = GoogleSecondary,
                                 modifier = Modifier.size(28.dp)
-                            ) {
-                                Icon(
-                                    Icons.Filled.Clear,
-                                    contentDescription = "Clear",
-                                    tint = Color(0xFF94A3B8),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                            )
                         }
-                    }
-                }
-            }
 
-            // Series Tabs Filter
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    seriesTabs.forEach { tab ->
-                        val isSelected = tab == selectedSeries
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) Color(0xFF0F172A) else Color.White,
-                            border = BorderStroke(1.dp, if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)),
-                            modifier = Modifier.clickable { selectedSeries = tab }
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "No Pixel models found",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GoogleOnSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "Try searching by series like \"Pixel 9\", \"Pro\", or \"Fold\".",
+                            fontSize = 12.sp,
+                            color = GoogleSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(max = 240.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Button(
+                            onClick = {
+                                searchQuery = ""
+                                selectedFilter = "all"
+                            },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GoogleEmeraldPrimary,
+                                contentColor = Color.White
+                            ),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                         ) {
                             Text(
-                                text = tab,
+                                text = "Reset Filters",
                                 fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else Color(0xFF475569),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 }
-            }
-
-            // Grid of Google Pixel Models (2 columns)
-            val chunked = filteredModels.chunked(2)
-            items(chunked) { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    GooglePhoneCard(
-                        item = pair[0],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onModelClick(pair[0].listingId) }
-                    )
-                    if (pair.size > 1) {
-                        GooglePhoneCard(
-                            item = pair[1],
-                            modifier = Modifier.weight(1f),
-                            onClick = { onModelClick(pair[1].listingId) }
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+            } else {
+                // 2-Column Catalog Grid (grid grid-cols-2 gap-3.5)
+                items(filteredModels.chunked(2)) { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        for (i in 0 until 2) {
+                            if (i < rowItems.size) {
+                                GooglePhoneCard(
+                                    item = rowItems[i],
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onModelClick(rowItems[i].name) }
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
@@ -308,68 +542,72 @@ private fun GooglePhoneCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val catalogDevice = remember(item.listingId) {
-        DemoCatalog.devices.find { it.id == item.listingId || it.model.contains(item.name, ignoreCase = true) }
-    }
-    val resolvedUrl = DemoCatalog.getServerImageUrl("google", item.name)
-
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() },
+            .heightIn(min = 220.dp)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
         shadowElevation = 1.dp
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            // Product Image Container: h-40 (160dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .height(160.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(resolvedUrl)
+                        .data(ImageUrlResolver.resolve("/images/phones/${item.imageFileName}"))
                         .crossfade(true)
                         .placeholder(R.drawable.phone_pixel)
                         .error(R.drawable.phone_pixel)
                         .build(),
                     contentDescription = item.name,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(6.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
+            // Model Title: font-headline-sm text-headline-sm text-on-surface mt-2 tracking-tight
             Text(
                 text = item.name,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp,
-                color = Color(0xFF0F172A),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GoogleOnSurface,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                lineHeight = 24.sp,
+                letterSpacing = (-0.18).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
-
-            if (catalogDevice != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "₹${catalogDevice.rent.toInt()}/mo",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
-                    color = Color(0xFF059669)
-                )
-            }
         }
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun PreviewGoogleModelsScreen() {
+    PhoneRentalTheme {
+        GoogleModelsScreen(
+            onBack = {},
+            onModelClick = {},
+            onNotifications = {},
+            onProfile = {},
+            onNavigate = {}
+        )
     }
 }

@@ -2,9 +2,11 @@ package com.phonerental.app.ui.screens.listing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -761,9 +763,10 @@ fun ListingDetailScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Badge, contentDescription = null, tint = NavyBlue, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.Shield, contentDescription = null, tint = Color(0xFF0D9488), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("15-Digit IMEI Number Verification *", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("Enter 15-Digit IMEI Number ", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("*", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Danger)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("Dial *#06# on your smartphone dialer to view your exact IMEI number.", fontSize = 11.5.sp, color = Color(0xFF64748B))
@@ -772,7 +775,12 @@ fun ListingDetailScreen(
                             value = imeiNumber,
                             onValueChange = { imeiNumber = it.filter { c -> c.isDigit() }.take(15) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            trailingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen) },
+                            visualTransformation = ImeiVisualTransformation(),
+                            trailingIcon = {
+                                if (imeiNumber.length == 15) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen)
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp)
@@ -782,24 +790,60 @@ fun ListingDetailScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 2. Original Box & Charger MCQ Questions
-                RadioQuestionCard(
-                    title = "Do you have the original packaging box?",
-                    subCaption = "Original factory box with matching IMEI label.",
-                    options = listOf("Yes", "No"),
-                    selectedOption = hasOriginalBox,
-                    onSelect = { hasOriginalBox = it }
-                )
+                // 2. Original Box & Charger MCQ Questions (2-column side-by-side with black border)
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Do you have the original packaging box?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("Original factory box with matching IMEI label.", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ListingYesNoPill(
+                                text = "Yes",
+                                isSelected = hasOriginalBox == "Yes",
+                                modifier = Modifier.weight(1f),
+                                onClick = { hasOriginalBox = "Yes" }
+                            )
+                            ListingYesNoPill(
+                                text = "No",
+                                isSelected = hasOriginalBox == "No",
+                                modifier = Modifier.weight(1f),
+                                onClick = { hasOriginalBox = "No" }
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                RadioQuestionCard(
-                    title = "Do you have the original charger?",
-                    subCaption = "Original fast charger and power cable.",
-                    options = listOf("Yes", "No"),
-                    selectedOption = hasOriginalCharger,
-                    onSelect = { hasOriginalCharger = it }
-                )
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Do you have the original charger?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text("Original fast charger and power cable.", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ListingYesNoPill(
+                                text = "Yes",
+                                isSelected = hasOriginalCharger == "Yes",
+                                modifier = Modifier.weight(1f),
+                                onClick = { hasOriginalCharger = "Yes" }
+                            )
+                            ListingYesNoPill(
+                                text = "No",
+                                isSelected = hasOriginalCharger == "No",
+                                modifier = Modifier.weight(1f),
+                                onClick = { hasOriginalCharger = "No" }
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -1344,15 +1388,15 @@ private fun RadioQuestionCard(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { optionText ->
                 val isSelected = selectedOption == optionText
-                val tealDark = Color(0xFF0D9488)
-                val selectedBg = Color(0xFFF0FDF4)
+                val borderCol = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                val selectedBg = if (isSelected) Color(0xFFF8FAFC) else Color(0xFFF8FAFC)
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) selectedBg else Color(0xFFF8FAFC),
+                    color = selectedBg,
                     border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) tealDark else Color(0xFFE2E8F0)
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = borderCol
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1366,7 +1410,7 @@ private fun RadioQuestionCard(
                             selected = isSelected,
                             onClick = { onSelect(optionText) },
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = tealDark,
+                                selectedColor = Color(0xFF0F172A),
                                 unselectedColor = Color(0xFFCBD5E1)
                             ),
                             modifier = Modifier.size(20.dp)
@@ -1376,11 +1420,55 @@ private fun RadioQuestionCard(
                             text = optionText,
                             fontSize = 13.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) TextDark else Color(0xFF334155)
+                            color = if (isSelected) Color(0xFF0F172A) else Color(0xFF334155)
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ListingYesNoPill(
+    text: String,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = if (isSelected) Color(0xFFF8FAFC) else Color.White,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+        ),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = if (isSelected) 5.dp else 1.5.dp,
+                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
+                        shape = CircleShape
+                    )
+                    .background(Color.White)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = text,
+                fontSize = 12.5.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isSelected) Color(0xFF0F172A) else Color(0xFF64748B)
+            )
         }
     }
 }

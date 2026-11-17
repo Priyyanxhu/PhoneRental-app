@@ -1,20 +1,21 @@
 package com.phonerental.app.ui.screens.selection
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,20 +32,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
-import com.phonerental.app.ui.components.PhoneRentBottomNav
-import com.phonerental.app.ui.theme.*
+import com.phonerental.app.data.local.DemoCatalog
+import com.phonerental.app.ui.theme.PhoneRentalTheme
 
 data class VivoModelCardItem(
     val id: String,
     val name: String,
-    val imageRes: Int = R.drawable.phone_placeholder,
+    val imageUrl: String = "",
+    val imageRes: Int = R.drawable.phone_vivo,
     val listingId: String
 )
+
+private val VivoEmeraldPrimary = Color(0xFF006948)
+private val VivoEmeraldLight = Color(0x1A006948) // primary/10
 
 @Composable
 fun VivoModelsScreen(
@@ -56,128 +59,106 @@ fun VivoModelsScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    // Vivo smartphones matching Apple Models Catalog design
+    // All 14 Vivo Models matching the exact HTML catalog specification
     val vivoModels = remember {
         listOf(
             VivoModelCardItem(
-                id = "vx200t",
-                name = "Vivo X200T",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-x200t"
-            ),
-            VivoModelCardItem(
-                id = "vx300fe",
-                name = "Vivo X300 FE",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-x300-fe"
-            ),
-            VivoModelCardItem(
-                id = "vx300u",
-                name = "Vivo X300 Ultra",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-x300-ultra"
-            ),
-            VivoModelCardItem(
-                id = "vxfold6",
-                name = "Vivo X Fold6",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-x-fold6"
-            ),
-            VivoModelCardItem(
-                id = "vv70",
-                name = "Vivo V70",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-v70"
-            ),
-            VivoModelCardItem(
-                id = "vv70e",
-                name = "Vivo V70 Elite",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-v70-elite"
-            ),
-            VivoModelCardItem(
-                id = "vv70fe",
-                name = "Vivo V70 FE",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-v70-fe"
-            ),
-            VivoModelCardItem(
-                id = "vv80",
-                name = "Vivo V80",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-v80"
-            ),
-            VivoModelCardItem(
-                id = "vs2",
-                name = "Vivo S2",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-s2"
+                id = "vt5",
+                name = "Vivo T5",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-t5"
             ),
             VivoModelCardItem(
                 id = "vs2fe",
                 name = "Vivo S2 FE",
-                imageRes = R.drawable.phone_placeholder,
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
+                imageRes = R.drawable.phone_vivo,
                 listingId = "demo-vivo-s2-fe"
-            ),
-            VivoModelCardItem(
-                id = "vt5",
-                name = "Vivo T5",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-vivo-t5"
             ),
             VivoModelCardItem(
                 id = "vt5p",
                 name = "Vivo T5 Pro 5G",
-                imageRes = R.drawable.phone_placeholder,
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
+                imageRes = R.drawable.phone_vivo,
                 listingId = "demo-vivo-t5-pro-5g"
             ),
             VivoModelCardItem(
-                id = "vx200p",
-                name = "Vivo X200 Pro",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-vx200p"
+                id = "vs2",
+                name = "Vivo S2",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-s2"
             ),
             VivoModelCardItem(
-                id = "vx200",
-                name = "Vivo X200",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-vx200"
+                id = "vv70fe",
+                name = "Vivo V70 FE",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-v70-fe"
             ),
             VivoModelCardItem(
                 id = "v40p",
                 name = "Vivo V40 Pro",
-                imageRes = R.drawable.phone_placeholder,
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
+                imageRes = R.drawable.phone_vivo,
                 listingId = "demo-2026-v40p"
             ),
             VivoModelCardItem(
-                id = "v40",
-                name = "Vivo V40",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-v40p"
+                id = "vv70",
+                name = "Vivo V70",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-v70"
             ),
             VivoModelCardItem(
-                id = "vx100p",
-                name = "Vivo X100 Pro",
-                imageRes = R.drawable.phone_placeholder,
+                id = "vv80",
+                name = "Vivo V80",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-v80"
+            ),
+            VivoModelCardItem(
+                id = "vv70e",
+                name = "Vivo V70 Elite",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-v70-elite"
+            ),
+            VivoModelCardItem(
+                id = "vx200",
+                name = "Vivo X200",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-2026-vx200"
+            ),
+            VivoModelCardItem(
+                id = "vx300fe",
+                name = "Vivo X300 FE",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-x300-fe"
+            ),
+            VivoModelCardItem(
+                id = "vx200t",
+                name = "Vivo X200T",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-x200t"
+            ),
+            VivoModelCardItem(
+                id = "vx200p",
+                name = "Vivo X200 Pro",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
+                imageRes = R.drawable.phone_vivo,
                 listingId = "demo-2026-vx200p"
             ),
             VivoModelCardItem(
-                id = "vt3u",
-                name = "Vivo T3 Ultra",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-vx200"
-            ),
-            VivoModelCardItem(
-                id = "vv30p",
-                name = "Vivo V30 Pro",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-v40p"
-            ),
-            VivoModelCardItem(
-                id = "vy200",
-                name = "Vivo Y200 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-vx200"
+                id = "vx300u",
+                name = "Vivo X300 Ultra",
+                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "demo-vivo-x300-ultra"
             )
         )
     }
@@ -194,42 +175,25 @@ fun VivoModelsScreen(
     Scaffold(
         topBar = {
             Surface(
-                color = Color(0xFFF8FAFC), // bg-slate-50
+                color = Color.White,
                 modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Left: Back button + Vivo Badge & Title "Vivo"
+                    // Top Bar: Back button, Title "Vivo Smartphones", Top-right emerald phone icon badge
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Back Navigation Button
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                                .background(SurfaceWhite)
-                                .clickable { onBack() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Go Back",
-                                tint = Color(0xFF334155),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        // Vivo Brand Badge & Title
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -237,141 +201,96 @@ fun VivoModelsScreen(
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF2563EB)),
+                                    .clip(CircleShape)
+                                    .clickable { onBack() },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "vivo",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Go back",
+                                    tint = Color(0xFF334155),
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
-                            Column {
-                                Text(
-                                    text = "Vivo",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A),
-                                    letterSpacing = (-0.3).sp
-                                )
-                                Text(
-                                    text = "Zeiss Optics & Portrait",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = Color(0xFF64748B)
-                                )
-                            }
-                        }
-                    }
 
-                    // Right: Notifications Button & JD Profile Avatar
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Notifications Button with Emerald Indicator Dot
+                            Text(
+                                text = "Vivo Smartphones",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A),
+                                letterSpacing = (-0.3).sp
+                            )
+                        }
+
+                        // Emerald rounded icon badge (smartphone)
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                                .background(SurfaceWhite)
-                                .clickable { onNotifications() },
+                                .clip(CircleShape)
+                                .background(VivoEmeraldLight),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = Color(0xFF475569),
+                                Icons.Outlined.Smartphone,
+                                contentDescription = "Smartphone",
+                                tint = VivoEmeraldPrimary,
                                 modifier = Modifier.size(20.dp)
-                            )
-                            // Notification indicator dot
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = (-5).dp, y = 5.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                                    .border(1.5.dp, SurfaceWhite, CircleShape)
-                            )
-                        }
-
-                        // User Profile Button ("JD")
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
-                                .background(Color(0xFFD1FAE5))
-                                .clickable { onProfile() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "JD",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF065F46)
                             )
                         }
                     }
-                }
-            }
-        },
-        bottomBar = {
-            PhoneRentBottomNav(
-                currentRoute = "browse",
-                onNavigate = onNavigate
-            )
-        },
-        containerColor = Color(0xFFF8FAFC) // bg-slate-50
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 1. Structured Search & Filter Bar
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "Search Vivo X200, V40, Zeiss specs...",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = Color(0xFF94A3B8),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    textStyle = TextStyle(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF0F172A)
-                    ),
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = "Search",
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
+
+                    // Search Bar: rounded-full, border-gray-200, focus primary
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = CircleShape,
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        shadowElevation = 0.5.dp
+                    ) {
                         Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = "Search",
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(20.dp)
+                            )
+
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.weight(1f),
+                                textStyle = TextStyle(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = Color(0xFF1E293B)
+                                ),
+                                singleLine = true,
+                                decorationBox = { innerTextField ->
+                                    if (searchQuery.isEmpty()) {
+                                        Text(
+                                            text = "Search 14 Vivo models (e.g. X200, V40)...",
+                                            fontSize = 13.5.sp,
+                                            color = Color(0xFF94A3B8),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            )
+
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(
                                     onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
                                         Icons.Default.Clear,
@@ -380,53 +299,132 @@ fun VivoModelsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(4.dp))
                             }
-                            Box(
-                                modifier = Modifier
-                                    .height(18.dp)
-                                    .width(1.dp)
-                                    .background(Color(0xFFE2E8F0))
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
+
                             IconButton(
                                 onClick = { },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
                                     Icons.Outlined.Tune,
                                     contentDescription = "Filter",
-                                    tint = Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-                    },
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            Surface(
+                color = Color.White,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                shadowElevation = 4.dp
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
-                    singleLine = true,
-                    maxLines = 1,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = Color(0xFF2563EB),
-                        unfocusedBorderColor = Color(0xFFE2E8F0)
-                    )
-                )
-            }
+                        .navigationBarsPadding()
+                        .height(64.dp)
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Explore
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onNavigate("browse") },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Explore,
+                            contentDescription = "Explore",
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Explore",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
 
-            // 2. 2-Column Grid of Vivo Models
+                    // Devices (Active Emerald Green)
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onNavigate("devices") },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Smartphone,
+                            contentDescription = "Devices",
+                            tint = VivoEmeraldPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Devices",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VivoEmeraldPrimary
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(VivoEmeraldPrimary)
+                        )
+                    }
+
+                    // Profile
+                    Column(
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onProfile() },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Person,
+                            contentDescription = "Profile",
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Profile",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
+            }
+        },
+        containerColor = Color.White
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             if (filteredModels.isEmpty()) {
                 item {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = SurfaceWhite,
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp)
+                            .padding(vertical = 32.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -447,7 +445,7 @@ fun VivoModelsScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Try searching for X200, V40, Pro, or Ultra",
+                                text = "Try searching for X200, V40, or T5",
                                 fontSize = 13.sp,
                                 color = Color(0xFF64748B),
                                 textAlign = TextAlign.Center
@@ -456,17 +454,18 @@ fun VivoModelsScreen(
                     }
                 }
             } else {
-                items(filteredModels.chunked(3)) { rowItems ->
+                // 2-Column Catalog Grid matching grid grid-cols-2 gap-3.5
+                items(filteredModels.chunked(2)) { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        for (i in 0 until 3) {
+                        for (i in 0 until 2) {
                             if (i < rowItems.size) {
                                 VivoModelCard(
                                     model = rowItems[i],
                                     modifier = Modifier.weight(1f),
-                                    onClick = { onModelClick(rowItems[i].listingId) }
+                                    onClick = { onModelClick(rowItems[i].name) }
                                 )
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
@@ -489,50 +488,50 @@ private fun VivoModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceWhite,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 0.dp
+        shape = RoundedCornerShape(16.dp), // rounded-2xl
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)), // border-gray-100
+        shadowElevation = 1.dp
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp), // p-3.5
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            // w-full h-44 flex items-center justify-center mb-3 overflow-hidden
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(118.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .height(176.dp)
+                    .padding(bottom = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("vivo", model.name))
+                        .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("vivo", model.name) })
                         .crossfade(true)
                         .placeholder(R.drawable.phone_vivo)
                         .error(R.drawable.phone_vivo)
                         .build(),
                     contentDescription = model.name,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
+            // font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate
             Text(
                 text = model.name,
-                fontSize = 11.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF0F172A),
+                color = Color(0xFF1E293B),
                 textAlign = TextAlign.Center,
-                lineHeight = 15.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                lineHeight = 18.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

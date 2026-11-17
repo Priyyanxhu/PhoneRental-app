@@ -3,17 +3,23 @@ const logger = require('../config/logger');
 
 const SHIPROCKET_EMAIL = process.env.SHIPROCKET_EMAIL || '';
 const SHIPROCKET_PASSWORD = process.env.SHIPROCKET_PASSWORD || '';
-let cachedToken = process.env.SHIPROCKET_API_TOKEN || '';
+let cachedToken = process.env.SHIPROCKET_API_TOKEN || process.env.SHIPROCKET_API_KEY || '';
 let tokenExpiry = 0;
 
 const BASE_HOST = 'apiv2.shiprocket.in';
 
 /**
- * Obtain JWT Bearer Token from Shiprocket API.
- * Tokens are valid for 10 days; cached in memory.
+ * Obtain JWT Bearer Token or API Key from Shiprocket.
+ * If SHIPROCKET_API_KEY is configured, it is used directly.
  */
 async function getShiprocketToken() {
-  if (cachedToken && Date.now() < tokenExpiry) {
+  if (process.env.SHIPROCKET_API_KEY) {
+    return process.env.SHIPROCKET_API_KEY;
+  }
+  if (process.env.SHIPROCKET_API_TOKEN) {
+    return process.env.SHIPROCKET_API_TOKEN;
+  }
+  if (cachedToken && (tokenExpiry === 0 || Date.now() < tokenExpiry)) {
     return cachedToken;
   }
   if (!SHIPROCKET_EMAIL || !SHIPROCKET_PASSWORD) {
