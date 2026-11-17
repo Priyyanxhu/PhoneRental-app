@@ -14,15 +14,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.*
@@ -32,14 +33,63 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.InvoiceExtractor
 import java.io.File
+
+/**
+ * VisualTransformation that groups a 15-digit IMEI number as:
+ * "XXXX XXXX XXXX XXX" (4 - 4 - 4 - 3 digits separated by single spaces).
+ */
+class ImeiVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val trimmed = if (text.text.length > 15) text.text.substring(0, 15) else text.text
+        val out = StringBuilder()
+        for (i in trimmed.indices) {
+            out.append(trimmed[i])
+            if ((i == 3 || i == 7 || i == 11) && i != trimmed.lastIndex) {
+                out.append(' ')
+            }
+        }
+
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val clamped = offset.coerceIn(0, trimmed.length)
+                return when {
+                    clamped <= 4 -> clamped
+                    clamped <= 8 -> clamped + 1
+                    clamped <= 12 -> clamped + 2
+                    else -> clamped + 3
+                }.coerceAtMost(out.length)
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                val clamped = offset.coerceIn(0, out.length)
+                return when {
+                    clamped <= 4 -> clamped
+                    clamped <= 9 -> clamped - 1
+                    clamped <= 14 -> clamped - 2
+                    else -> clamped - 3
+                }.coerceIn(0, text.text.length)
+            }
+        }
+
+        return TransformedText(AnnotatedString(out.toString()), offsetMapping)
+    }
+}
 
 @Composable
 fun DeviceInvoiceProofScreen(
@@ -55,12 +105,14 @@ fun DeviceInvoiceProofScreen(
 ) {
     val context = LocalContext.current
 
-    // State
-    var imeiNumber by remember { mutableStateOf("864201948572019") }
+    // State (matching Stitch UI: 3589 4210 8472 901)
+    var imeiNumber by remember { mutableStateOf("358942108472901") }
     var hasPackagingBox by remember { mutableStateOf(true) }
     var hasOriginalCharger by remember { mutableStateOf(true) }
     var selectedDurationMonths by remember { mutableIntStateOf(5) }
-    var selectedInvoicePdfName by remember { mutableStateOf("invoice_${model.lowercase().replace(" ", "_")}.pdf") }
+    var selectedInvoicePdfName by remember {
+        mutableStateOf("invoice_${model.lowercase().replace(" ", "_")}.pdf")
+    }
     var hasCapturedPhoto by remember { mutableStateOf(true) }
     var capturedPhotoFile by remember { mutableStateOf<File?>(null) }
     var agreementAccepted by remember { mutableStateOf(true) }
@@ -193,12 +245,12 @@ fun DeviceInvoiceProofScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF14B8A6),
+                            containerColor = Color(0xFF0D9488),
                             disabledContainerColor = Color(0xFF94A3B8)
                         )
                     ) {
                         Text(
-                            text = "Confirm ${selectedDurationMonths}-Month Lease & Request Rental",
+                            text = "Confirm ${selectedDurationMonths}-Month Lease & Request Rental →",
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -217,7 +269,7 @@ fun DeviceInvoiceProofScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // STEP 3 HEADER & PROGRESS (Matching Stitch Screen: 8295763b803c47658d0e0c7989a516cb)
+            // STEP 3 HEADER & PROGRESS (Matching Stitch Screen)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Invoice Billing & IMEI Proof",
@@ -268,7 +320,7 @@ fun DeviceInvoiceProofScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 // Selected Device Badge Card (Stitch: #E6F7F5)
                 Surface(
@@ -317,9 +369,26 @@ fun DeviceInvoiceProofScreen(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // ← Back to MCQ Diagnostics Link (Matching Stitch Screen)
+                Row(
+                    modifier = Modifier
+                        .clickable(onClick = onBack)
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "← Back to MCQ Diagnostics",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF0D9488)
+                    )
+                }
             }
 
-            // SECTION 1: 15-DIGIT IMEI NUMBER VERIFICATION
+            // SECTION 1: ENTER 15-DIGIT IMEI NUMBER (Updated per user instruction)
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(14.dp),
@@ -332,21 +401,21 @@ fun DeviceInvoiceProofScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.Badge,
+                            Icons.Outlined.Shield,
                             contentDescription = null,
-                            tint = Color(0xFF475569),
-                            modifier = Modifier.size(16.dp)
+                            tint = Color(0xFF0D9488),
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "15-Digit IMEI Number Verification ",
-                            fontSize = 12.5.sp,
+                            text = "Enter 15-Digit IMEI Number ",
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
                         )
                         Text(
                             text = "*",
-                            fontSize = 12.5.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFEF4444)
                         )
@@ -358,25 +427,32 @@ fun DeviceInvoiceProofScreen(
                         color = Color(0xFF64748B)
                     )
 
-                    // Input Box with Verified Green Checkmark
+                    // Input Box with 4-4-4-3 space formatting and Verified Green Checkmark
                     OutlinedTextField(
                         value = imeiNumber,
-                        onValueChange = { if (it.length <= 15) imeiNumber = it },
+                        onValueChange = { input ->
+                            val digits = input.filter { it.isDigit() }
+                            if (digits.length <= 15) {
+                                imeiNumber = digits
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFFF8FAFC),
                             unfocusedContainerColor = Color(0xFFF8FAFC),
-                            focusedBorderColor = Color(0xFF14B8A6),
-                            unfocusedBorderColor = Color(0xFF14B8A6)
+                            focusedBorderColor = Color(0xFF0D9488),
+                            unfocusedBorderColor = Color(0xFF99F6E4)
                         ),
                         textStyle = LocalTextStyle.current.copy(
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = FontFamily.Monospace,
                             color = Color(0xFF0F172A),
-                            letterSpacing = 1.sp
+                            letterSpacing = 0.5.sp
                         ),
+                        visualTransformation = ImeiVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
                             if (imeiNumber.length == 15) {
                                 Icon(
@@ -392,7 +468,7 @@ fun DeviceInvoiceProofScreen(
                 }
             }
 
-            // SECTION 2: ACCESSORIES CHECKLIST
+            // SECTION 2: ACCESSORIES CHECKLIST (2 COLUMNS YES/NO WITH BLACK SELECTED BORDER)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Question 1: Original Packaging Box
                 Surface(
@@ -521,11 +597,11 @@ fun DeviceInvoiceProofScreen(
                         listOf(5, 6, 9, 12).forEach { months ->
                             val isSelected = selectedDurationMonths == months
                             Surface(
-                                color = if (isSelected) Color(0xFF0F172A) else SurfaceWhite,
+                                color = if (isSelected) Color(0xFF0D9488) else SurfaceWhite,
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) Color(0xFF0D9488) else Color(0xFFE2E8F0)
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
@@ -659,7 +735,7 @@ fun DeviceInvoiceProofScreen(
                         }
                     }
 
-                    // Option 2: Live Camera Capture (Selected State)
+                    // Option 2: Live Camera Capture (Selected State with Checkmark)
                     val isCameraSelected = hasCapturedPhoto
                     Surface(
                         color = if (isCameraSelected) Color(0xFFF8FAFC) else Color(0xFFECFDF5),
@@ -723,7 +799,7 @@ fun DeviceInvoiceProofScreen(
                             Icon(
                                 Icons.Filled.CheckCircle,
                                 contentDescription = "Checked",
-                                tint = Color(0xFF0F172A),
+                                tint = Color(0xFF10B981),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -790,7 +866,7 @@ fun DeviceInvoiceProofScreen(
                 }
             }
 
-            // SECTION 5: LEGAL LEASE AGREEMENT (Matching Stitch HTML)
+            // SECTION 5: LEGAL LEASE AGREEMENT (Matching Stitch Screen)
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
@@ -801,19 +877,27 @@ fun DeviceInvoiceProofScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Header title with legal scroll and gavel
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    // Header title with legal scale emoji and governing law subtitle
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "\u2696\uFE0F",
+                                fontSize = 16.sp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "${selectedDurationMonths}-MONTH BINDING LEGAL LEASE AGREEMENT",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF0F172A),
+                                letterSpacing = 0.5.sp
+                            )
+                        }
                         Text(
-                            text = "\u2696\uFE0F \uD83D\uDCDC  ${selectedDurationMonths}-MONTH BINDING LEGAL LEASE AGREEMENT",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFF0F172A),
-                            letterSpacing = 0.5.sp
+                            text = "Governed under Indian IT & Contract Acts",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF64748B)
                         )
                     }
 
@@ -828,9 +912,9 @@ fun DeviceInvoiceProofScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "1. Mandatory ${selectedDurationMonths}-Month Lease Term:",
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2563EB)
+                            color = Color(0xFF0F172A)
                         )
                         Text(
                             text = "You agree to lease your smartphone ($model • $storage, IMEI: $imeiNumber) to PhoneRent for a mandatory ${selectedDurationMonths}-month lock-in period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.",
@@ -845,12 +929,23 @@ fun DeviceInvoiceProofScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "2. Guaranteed App Owner Rent Payout:",
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2563EB)
+                            color = Color(0xFF0F172A)
                         )
+                        val payoutText = buildAnnotatedString {
+                            append("App Owner guarantees monthly lease rent payout of ")
+                            withStyle(SpanStyle(color = Color(0xFF0D9488), fontWeight = FontWeight.Bold)) {
+                                append("₹${monthlyRent.toInt()}/month")
+                            }
+                            append(" (Total ${selectedDurationMonths}-Month Lease Payout: ")
+                            withStyle(SpanStyle(color = Color(0xFF0D9488), fontWeight = FontWeight.Bold)) {
+                                append("₹${totalLeasePayout.toInt()}")
+                            }
+                            append(") credited directly to your bank account on the 1st of every month.")
+                        }
                         Text(
-                            text = "App Owner guarantees monthly lease rent payout of ₹${monthlyRent.toInt()}/month (Total ${selectedDurationMonths}-Month Lease Payout: ₹${totalLeasePayout.toInt()}) credited directly to your bank account on the 1st of every month.",
+                            text = payoutText,
                             fontSize = 11.sp,
                             color = Color(0xFF475569),
                             lineHeight = 16.sp,
@@ -862,9 +957,9 @@ fun DeviceInvoiceProofScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "3. Device Safety & Doorstep Inspection:",
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2563EB)
+                            color = Color(0xFF0F172A)
                         )
                         Text(
                             text = "App Owner assumes 100% liability for physical safety, doorstep logistics, and return verification upon lease completion. Security deposit of ₹3000 is held safely in escrow.",
@@ -879,7 +974,10 @@ fun DeviceInvoiceProofScreen(
                     Surface(
                         color = Color(0xFFF8FAFC),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(if (agreementAccepted) 1.5.dp else 1.dp, if (agreementAccepted) Color(0xFF0F172A) else Color(0xFFE2E8F0)),
+                        border = BorderStroke(
+                            if (agreementAccepted) 1.5.dp else 1.dp,
+                            if (agreementAccepted) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { agreementAccepted = !agreementAccepted }
@@ -955,7 +1053,7 @@ fun DeviceInvoiceProofScreen(
                         showSuccessDialog = false
                         onConfirmLease(imeiNumber, selectedDurationMonths)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF14B8A6))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))
                 ) {
                     Text("Go to My Contracts", color = Color.White, fontWeight = FontWeight.Bold)
                 }
@@ -1007,4 +1105,3 @@ private fun YesNoPillOption(
         }
     }
 }
-
