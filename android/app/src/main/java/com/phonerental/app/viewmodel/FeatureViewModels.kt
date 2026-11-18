@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.phonerental.app.data.remote.dto.*
 import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.ChatRepository
+import com.phonerental.app.data.repository.ComplaintRepository
 import com.phonerental.app.data.repository.SupportChatRepository
 import com.phonerental.app.data.repository.ContractActionsRepository
 import com.phonerental.app.data.repository.DeliveryRepository
@@ -140,7 +141,9 @@ data class ContractActionUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val message: String? = null,
-    val contract: ContractDto? = null
+    val contract: ContractDto? = null,
+    val delivery: ContractDeliveryDto? = null,
+    val deliveryLoading: Boolean = false
 )
 
 @HiltViewModel
@@ -201,6 +204,57 @@ class ContractActionsViewModel @Inject constructor(
 
     fun clearError() { _state.value = _state.value.copy(error = null, message = null) }
 
+    fun loadDelivery(contractId: String) {
+        _state.value = _state.value.copy(deliveryLoading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.getDelivery(contractId)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(deliveryLoading = false, delivery = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(deliveryLoading = false)
+            }
+        }
+    }
+
+    fun updateDelivery(contractId: String, address: DeliveryAddressDto) {
+        _state.value = _state.value.copy(deliveryLoading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.updateDelivery(contractId, address)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        deliveryLoading = false,
+                        contract = r.data,
+                        message = r.data.delivery_status?.let { deliveryStatusLabel(it) } ?: "Delivery address updated"
+                    )
+                    loadDelivery(contractId)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(deliveryLoading = false, error = r.message)
+            }
+        }
+    }
+
+    fun cancelDelivery(contractId: String, reason: String?) {
+        _state.value = _state.value.copy(deliveryLoading = true, error = null, message = null)
+        viewModelScope.launch {
+            when (val r = repo.cancelDelivery(contractId, reason)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(deliveryLoading = false, message = "Delivery cancelled")
+                    loadDelivery(contractId)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(deliveryLoading = false, error = r.message)
+            }
+        }
+    }
+
+    private fun deliveryStatusLabel(status: String): String = when (status) {
+        "booked" -> "Doorstep pickup booked"
+        "pending" -> "Booking your doorstep pickup"
+        "awaiting_address" -> "Add a complete address to start delivery"
+        "booking_failed" -> "Courier unavailable - we'll retry automatically"
+        "failed" -> "Courier unavailable - we'll retry automatically"
+        "delivered" -> "Delivered"
+        "cancelled" -> "Delivery cancelled"
+        else -> "Delivery updated"
+    }
+
     private fun run(contractId: String, block: suspend () -> ApiResult<*>) {
         _state.value = _state.value.copy(loading = true, error = null, message = null)
         viewModelScope.launch {
@@ -220,6 +274,7 @@ data class SupportChatUiState(
         "📦 Track Delivery",
         "🛡️ Damage Insurance",
         "💳 How do Payouts work?",
+        "📝 File a Complaint",
         "🙋 Talk to Human Support"
     ),
     val ticketId: String? = null,
@@ -239,9 +294,9 @@ class SupportChatViewModel @Inject constructor(
     init {
         val welcome = SupportMessageDto(
             id = "welcome",
-            sender_role = "bot",
-            sender_name = "PhoneRent AI Assistant",
-            message = "Hello! 👋 Welcome to PhoneRent Customer Support & AI Assistant. How can I help you today? Ask me about renting rules, active deliveries, 30% age discounts, or ask to speak with our support desk!"
+            sender_role = "admin",
+            sender_name = "PhoneRent Support Desk",
+            message = "Hello! Welcome to PhoneRent Customer Support. How can we help you today? Ask about renting rules, active deliveries, deposits, or request our support team."
         )
         _state.value = _state.value.copy(messages = listOf(welcome))
     }
@@ -270,9 +325,9 @@ class SupportChatViewModel @Inject constructor(
                         data.messages
                     } else {
                         _state.value.messages + SupportMessageDto(
-                            id = "bot_${System.currentTimeMillis()}",
-                            sender_role = "bot",
-                            sender_name = "PhoneRent AI Assistant",
+                            id = "reply_${System.currentTimeMillis()}",
+                            sender_role = "admin",
+                            sender_name = "PhoneRent Support Desk",
                             message = data.reply
                         )
                     }
@@ -298,13 +353,71 @@ class SupportChatViewModel @Inject constructor(
     }
 }
 
+data class ComplaintUiState(
+    val complaints: List<ComplaintDto> = emptyList(),
+    val loading: Boolean = false,
+    val submitting: Boolean = false,
+    val justFiledId: String? = null,
+    val error: String? = null
+)
+
+@HiltViewModel
+class ComplaintViewModel @Inject constructor(
+    private val repo: ComplaintRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ComplaintUiState())
+    val state: StateFlow<ComplaintUiState> = _state
+
+    init {
+        load()
+    }
+
+    fun load() {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.myComplaints()) {
+                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, complaints = r.data)
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun submit(subject: String, category: String, description: String, priority: String = "medium", imageUrl: String? = null) {
+        if (subject.isBlank() || description.isBlank()) {
+            _state.value = _state.value.copy(error = "Please fill in the subject and description")
+            return
+        }
+        _state.value = _state.value.copy(submitting = true, error = null, justFiledId = null)
+        viewModelScope.launch {
+            when (val r = repo.create(CreateComplaintRequest(subject.trim(), category, description.trim(), priority, imageUrl))) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        submitting = false,
+                        complaints = listOf(r.data) + _state.value.complaints,
+                        justFiledId = r.data.id
+                    )
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(submitting = false, error = r.message)
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _state.value = _state.value.copy(error = null, justFiledId = null)
+    }
+}
+
 data class DeliveryUiState(
     val loading: Boolean = false,
     val track: DeliveryTrackResponse? = null,
     val error: String? = null,
     val checking: Boolean = false,
     val serviceability: ServiceabilityResponse? = null,
-    val serviceabilityError: String? = null
+    val serviceabilityError: String? = null,
+    val creating: Boolean = false,
+    val createdShipment: CreateShipmentResponse? = null,
+    val createError: String? = null
 )
 
 @HiltViewModel
@@ -354,5 +467,30 @@ class DeliveryViewModel @Inject constructor(
                 is ApiResult.Error -> _state.value = _state.value.copy(checking = false, serviceabilityError = r.message)
             }
         }
+    }
+
+    fun createShipment(request: CreateShipmentRequest) {
+        _state.value = _state.value.copy(creating = true, createError = null)
+        viewModelScope.launch {
+            when (val r = repo.createShipment(request)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        creating = false,
+                        createdShipment = r.data,
+                        createError = null
+                    )
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(
+                        creating = false,
+                        createError = r.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearCreatedShipment() {
+        _state.value = _state.value.copy(createdShipment = null, createError = null)
     }
 }

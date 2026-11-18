@@ -10,9 +10,21 @@ import javax.inject.Singleton
 @Singleton
 class ContractRepository @Inject constructor(private val api: ApiService) {
 
-    suspend fun create(listingId: String, startDate: String, rentalMonths: Int? = null): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
+    suspend fun create(
+        listingId: String,
+        startDate: String,
+        rentalMonths: Int? = null,
+        delivery: DeliveryAddressDto? = null
+    ): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
         try {
-            val res = api.createContract(CreateContractRequest(listingId, startDate, rental_months = rentalMonths))
+            val res = api.createContract(
+                CreateContractRequest(
+                    listing_id = listingId,
+                    start_date = startDate,
+                    rental_months = rentalMonths,
+                    delivery = delivery
+                )
+            )
             if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
             else ApiResult.Error(res.errorBody()?.string() ?: "Failed to create contract", res.code())
         } catch (e: Exception) {
@@ -151,6 +163,16 @@ class PaymentRepository @Inject constructor(private val api: ApiService) {
 
 @Singleton
 class DeliveryRepository @Inject constructor(private val api: ApiService) {
+
+    suspend fun createShipment(body: CreateShipmentRequest): ApiResult<CreateShipmentResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.createShipment(body)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(errorMessage(res.errorBody()?.string()) ?: "Unable to schedule Shiprocket delivery", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error while scheduling delivery")
+        }
+    }
 
     suspend fun track(waybill: String): ApiResult<DeliveryTrackResponse> = withContext(Dispatchers.IO) {
         try {

@@ -102,17 +102,93 @@ data class ServiceabilityResponse(
     val courierPartner: String? = null,
     val estimatedDays: Int? = null,
     val availableCouriersCount: Int? = null,
+    val freightCharge: Double? = null,
+    val error: String? = null,
+    val message: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class CreateShipmentRequest(
+    val bookingId: String,
+    val customerName: String,
+    val customerPhone: String,
+    val customerEmail: String? = null,
+    val deliveryAddress: String,
+    val landmark: String? = null,
+    val city: String,
+    val state: String,
+    val pincode: String,
+    val phoneModel: String,
+    val deliveryNotes: String? = null,
+    val declaredValue: Double = 1000.0,
+    val isReversePickup: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class CreateShipmentResponse(
+    val success: Boolean = false,
+    val waybill: String? = null,
+    val awbCode: String? = null,
+    val shipmentId: Long? = null,
+    val orderId: String? = null,
+    val status: String? = null,
+    val carrier: String? = null,
+    val pickupScheduledDate: String? = null,
+    val trackingUrl: String? = null,
+    val estimatedDelivery: String? = null,
     val error: String? = null,
     val message: String? = null
 )
 
 // ---------- Contracts ----------
 @JsonClass(generateAdapter = true)
+data class DeliveryAddressDto(
+    val recipient: String? = null,
+    val phone: String? = null,
+    val address: String? = null,
+    val landmark: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val pincode: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ContractDeliveryDto(
+    val contract_id: String? = null,
+    val status: String? = null,
+    val direction: String? = null,
+    val recipient: String? = null,
+    val phone: String? = null,
+    val address: String? = null,
+    val landmark: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val pincode: String? = null,
+    val waybill: String? = null,
+    val order_id: String? = null,
+    val cancel_reason: String? = null,
+    val booked_at: String? = null,
+    val updated_at: String? = null,
+    val editable: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateContractDeliveryRequest(
+    val delivery: DeliveryAddressDto
+)
+
+@JsonClass(generateAdapter = true)
+data class CancelDeliveryRequest(
+    val reason: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class CreateContractRequest(
     val listing_id: String,
     val start_date: String,
     val insurance: Boolean? = null,
-    val rental_months: Int? = null
+    val rental_months: Int? = null,
+    val delivery: DeliveryAddressDto? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -136,7 +212,19 @@ data class ContractDto(
     val return_condition_grade: String? = null,
     val waybill: String? = null,
     val brand: String? = null,
-    val model: String? = null
+    val model: String? = null,
+    val delivery_status: String? = null,
+    val delivery_recipient: String? = null,
+    val delivery_phone: String? = null,
+    val delivery_address: String? = null,
+    val delivery_landmark: String? = null,
+    val delivery_city: String? = null,
+    val delivery_state: String? = null,
+    val delivery_pincode: String? = null,
+    val delivery_waybill: String? = null,
+    val delivery_order_id: String? = null,
+    val delivery_tracking_url: String? = null,
+    val delivery_cancel_reason: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -333,6 +421,7 @@ data class PayoutRequest(val amount: Double? = null)
 @JsonClass(generateAdapter = true)
 data class PayoutAccountRequest(
     val upi_id: String? = null,
+    val bank_name: String? = null,
     val bank_account_no: String? = null,
     val ifsc_code: String? = null,
     val account_holder_name: String? = null
@@ -435,6 +524,7 @@ data class ComplaintDto(
     val priority: String? = "medium",
     val status: String = "submitted",
     val admin_reply: String? = null,
+    val image_url: String? = null,
     val created_at: String? = null,
     val updated_at: String? = null
 )
@@ -444,7 +534,8 @@ data class CreateComplaintRequest(
     val subject: String,
     val category: String,
     val description: String,
-    val priority: String = "medium"
+    val priority: String = "medium",
+    val image_url: String? = null
 )
 
 // ---------- Auth ----------
@@ -549,6 +640,11 @@ data class UserDto(
     val kyc_document_url: String? = null,
     val kyc_selfie_url: String? = null,
     val kyc_verified_at: String? = null,
+    val upi_id: String? = null,
+    val bank_name: String? = null,
+    val bank_account_no: String? = null,
+    val ifsc_code: String? = null,
+    val account_holder_name: String? = null,
     val is_admin: Boolean = false,
     val mfa_enabled: Boolean = false,
     val created_at: String? = null

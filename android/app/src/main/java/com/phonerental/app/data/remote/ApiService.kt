@@ -214,6 +214,19 @@ interface ApiService {
     @POST("contracts/{id}/inspection")
     suspend fun submitInspection(@Path("id") id: String, @Body body: InspectionRequest): Response<ContractDto>
 
+    // ---------- Doorstep delivery (Shiprocket) ----------
+    @GET("contracts/{id}/delivery")
+    suspend fun getContractDelivery(@Path("id") id: String): Response<ContractDeliveryDto>
+
+    @PUT("contracts/{id}/delivery")
+    suspend fun updateContractDelivery(
+        @Path("id") id: String,
+        @Body body: UpdateContractDeliveryRequest
+    ): Response<ContractDto>
+
+    @DELETE("contracts/{id}/delivery")
+    suspend fun cancelContractDelivery(@Path("id") id: String, @Body body: CancelDeliveryRequest): Response<MessageResponse>
+
     // ---------- Referrals & payouts ----------
     @POST("referrals/redeem")
     suspend fun redeemReferral(@Body body: RedeemReferralRequest): Response<ReferralDto>
@@ -241,6 +254,9 @@ interface ApiService {
     suspend fun bulkCreateListings(@Body body: BulkListingRequest): Response<MessageResponse>
 
     // ---------- Delivery ----------
+    @POST("delivery/create-shipment")
+    suspend fun createShipment(@Body body: CreateShipmentRequest): Response<CreateShipmentResponse>
+
     @GET("delivery/track/{waybill}")
     suspend fun trackDelivery(@Path("waybill") waybill: String): Response<DeliveryTrackResponse>
 

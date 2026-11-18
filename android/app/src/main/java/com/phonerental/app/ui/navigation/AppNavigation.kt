@@ -23,25 +23,31 @@ import com.phonerental.app.ui.screens.catalog.LaptopCatalogScreen
 import com.phonerental.app.ui.screens.catalog.TabletCatalogScreen
 import com.phonerental.app.ui.screens.chat.ChatListScreen
 import com.phonerental.app.ui.screens.chat.ChatThreadScreen
-import com.phonerental.app.ui.screens.support.SupportChatScreen
+import com.phonerental.app.ui.screens.support.FAQScreen
+import com.phonerental.app.ui.screens.support.CustomerSupportScreen
+import com.phonerental.app.ui.screens.complaint.ComplaintScreen
 import com.phonerental.app.ui.screens.feedback.DisputeScreen
 import com.phonerental.app.ui.screens.feedback.RatingScreen
 import com.phonerental.app.ui.screens.growth.GrowthScreen
 import com.phonerental.app.ui.screens.contract.HandoffScreen
 import com.phonerental.app.ui.screens.contract.ContractDetailScreen
 import com.phonerental.app.ui.screens.contract.MyContractsScreen
+import com.phonerental.app.ui.screens.contract.PhoneLendingContractScreen
 import com.phonerental.app.ui.screens.dashboard.LenderDashboardScreen
 import com.phonerental.app.ui.screens.dashboard.LenderPayoutsScreen
+import com.phonerental.app.ui.screens.delivery.DeliverySetupScreen
 import com.phonerental.app.ui.screens.listing.BoxVerificationScreen
 import com.phonerental.app.ui.screens.listing.BrowseListingsScreen
 import com.phonerental.app.ui.screens.listing.CreateListingScreen
 import com.phonerental.app.ui.screens.listing.DeviceDetailsVariantScreen
 import com.phonerental.app.ui.screens.listing.DeviceDiagnosticsMcqScreen
 import com.phonerental.app.ui.screens.listing.DeviceInvoiceProofScreen
+import com.phonerental.app.ui.screens.listing.IneligibleDeviceScreen
 import com.phonerental.app.ui.screens.listing.ListingDetailScreen
 import com.phonerental.app.ui.screens.payment.PaymentHistoryScreen
 import com.phonerental.app.ui.screens.payment.PaymentMethodsScreen
 import com.phonerental.app.ui.screens.profile.ProfileScreen
+import com.phonerental.app.ui.screens.profile.EditProfileScreen
 import com.phonerental.app.ui.screens.legal.PrivacyPolicyScreen
 import com.phonerental.app.ui.screens.legal.TermsOfServiceScreen
 import com.phonerental.app.ui.screens.notification.NotificationScreen
@@ -65,10 +71,13 @@ object Routes {
     const val PAYMENTS = "payments"
     const val PAYMENT_METHODS = "payment_methods"
     const val PROFILE = "profile"
+    const val EDIT_PROFILE = "edit_profile"
+    const val PHONE_LENDING_CONTRACT = "phone_lending_contract"
     const val NOTIFICATIONS = "notifications"
     const val PRIVACY_POLICY = "privacy_policy"
     const val TERMS_OF_SERVICE = "terms_of_service"
-    const val SUPPORT_CHAT = "support_chat"
+    const val FAQ = "faq"
+    const val CUSTOMER_SUPPORT = "customer_support"
     const val COMPLAINTS = "complaints"
     const val CHAT_LIST = "chat_list"
     const val CHAT_THREAD = "chat_thread/{conversationId}"
@@ -78,6 +87,8 @@ object Routes {
     const val HANDOFF = "handoff/{contractId}/{mode}?token={token}"
     const val GROWTH = "growth"
     const val DELIVERY_TRACKING = "delivery_tracking?waybill={waybill}&model={model}&pincode={pincode}"
+    const val DELIVERY_PROCESS =
+        "delivery_process?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&imei={imei}&months={months}&rent={rent}"
     const val PHONE_SELECTION = "phone_selection"
     const val APPLE_MODELS = "apple_models"
     const val SAMSUNG_MODELS = "samsung_models"
@@ -98,22 +109,49 @@ object Routes {
     const val DEDICATED_PAGE = "page/{slug}"
     const val ADMIN_WEB = "admin_web"
     const val DEVICE_DETAILS = "device_details?brand={brand}&model={model}"
-    const val MCQ_DIAGNOSTICS = "mcq_diagnostics?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&baseRent={baseRent}"
-    const val INVOICE_PROOF = "invoice_proof?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&monthlyRent={monthlyRent}"
+    const val MCQ_DIAGNOSTICS =
+        "mcq_diagnostics?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&baseRent={baseRent}"
+    const val INVOICE_PROOF =
+        "invoice_proof?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&monthlyRent={monthlyRent}"
+    const val INELIGIBLE_DEVICE = "ineligible_device?issues={issues}"
 
     fun deviceDetails(brand: String, model: String) =
         "device_details?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}"
 
     fun mcqDiagnostics(brand: String, model: String, ram: String, storage: String, color: String, baseRent: Double) =
-        "mcq_diagnostics?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${Uri.encode(storage)}&color=${Uri.encode(color)}&baseRent=$baseRent"
+        "mcq_diagnostics?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${
+            Uri.encode(
+                storage
+            )
+        }&color=${Uri.encode(color)}&baseRent=$baseRent"
 
     fun invoiceProof(brand: String, model: String, ram: String, storage: String, color: String, monthlyRent: Double) =
-        "invoice_proof?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${Uri.encode(storage)}&color=${Uri.encode(color)}&monthlyRent=$monthlyRent"
+        "invoice_proof?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${
+            Uri.encode(
+                storage
+            )
+        }&color=${Uri.encode(color)}&monthlyRent=$monthlyRent"
+
+    fun ineligibleDevice(issues: String) =
+        "ineligible_device?issues=${Uri.encode(issues)}"
 
     fun dedicatedPage(slug: String) = "page/$slug"
 
     fun deliveryTracking(waybill: String = "", model: String = "", pincode: String = "") =
         "delivery_tracking?waybill=${Uri.encode(waybill)}&model=${Uri.encode(model)}&pincode=${Uri.encode(pincode)}"
+
+    fun deliveryProcess(
+        brand: String,
+        model: String,
+        ram: String,
+        storage: String,
+        color: String,
+        imei: String,
+        months: Int,
+        rent: Double
+    ) = "delivery_process?brand=${Uri.encode(brand)}&model=${Uri.encode(model)}&ram=${Uri.encode(ram)}&storage=${
+        Uri.encode(storage)
+    }&color=${Uri.encode(color)}&imei=${Uri.encode(imei)}&months=$months&rent=$rent"
 
     fun listingDetail(id: String) = "listing_detail/$id"
     fun boxVerification(id: String) = "box_verification/$id"
@@ -330,14 +368,30 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable(Routes.SUPPORT_CHAT) {
-            SupportChatScreen(
+        composable(Routes.EDIT_PROFILE) {
+            EditProfileScreen(
+                navController = navController,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.PHONE_LENDING_CONTRACT) {
+            PhoneLendingContractScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.FAQ) {
+            FAQScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.CUSTOMER_SUPPORT) {
+            CustomerSupportScreen(
                 onBack = { navController.popBackStack() },
                 onNavigate = { navigateSafe(it) }
             )
         }
         composable(Routes.COMPLAINTS) {
-            com.phonerental.app.ui.screens.complaint.ComplaintScreen(
+            ComplaintScreen(
                 onBack = { navController.popBackStack() }
             )
         }
@@ -643,7 +697,9 @@ fun AppNavHost(
         }
         composable(
             route = Routes.DEDICATED_PAGE,
-            arguments = listOf(androidx.navigation.navArgument("slug") { type = androidx.navigation.NavType.StringType })
+            arguments = listOf(androidx.navigation.navArgument("slug") {
+                type = androidx.navigation.NavType.StringType
+            })
         ) { backStackEntry ->
             val slug = backStackEntry.arguments?.getString("slug").orEmpty()
             com.phonerental.app.ui.screens.page.DedicatedPageViewScreen(
@@ -745,11 +801,79 @@ fun AppNavHost(
                 monthlyRent = monthlyRent,
                 onBack = { navController.popBackStack() },
                 onConfirmLease = { imei, months ->
+                    navigateSafe(
+                        Routes.deliveryProcess(
+                            brand = brand,
+                            model = model,
+                            ram = ram,
+                            storage = storage,
+                            color = color,
+                            imei = imei,
+                            months = months,
+                            rent = monthlyRent
+                        )
+                    )
+                },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
+            )
+        }
+        composable(
+            route = Routes.DELIVERY_PROCESS,
+            arguments = listOf(
+                navArgument("brand") { type = NavType.StringType; defaultValue = "Redmi" },
+                navArgument("model") { type = NavType.StringType; defaultValue = "Redmi Note 15 Pro 5G" },
+                navArgument("ram") { type = NavType.StringType; defaultValue = "8 GB" },
+                navArgument("storage") { type = NavType.StringType; defaultValue = "128 GB" },
+                navArgument("color") { type = NavType.StringType; defaultValue = "Silver Ash" },
+                navArgument("imei") { type = NavType.StringType; defaultValue = "" },
+                navArgument("months") { type = NavType.IntType; defaultValue = 5 },
+                navArgument("rent") { type = NavType.FloatType; defaultValue = 1500f }
+            )
+        ) { backStackEntry ->
+            val brand = backStackEntry.arguments?.getString("brand") ?: "Redmi"
+            val model = backStackEntry.arguments?.getString("model") ?: "Redmi Note 15 Pro 5G"
+            val ram = backStackEntry.arguments?.getString("ram") ?: "8 GB"
+            val storage = backStackEntry.arguments?.getString("storage") ?: "128 GB"
+            val color = backStackEntry.arguments?.getString("color") ?: "Silver Ash"
+            val imei = backStackEntry.arguments?.getString("imei") ?: ""
+            val months = backStackEntry.arguments?.getInt("months") ?: 5
+            val rent = backStackEntry.arguments?.getFloat("rent")?.toDouble() ?: 1500.0
+            DeliverySetupScreen(
+                brand = brand,
+                model = model,
+                ram = ram,
+                storage = storage,
+                color = color,
+                imei = imei,
+                durationMonths = months,
+                monthlyRent = rent,
+                onBack = { navController.popBackStack() },
+                onTrackDelivery = { waybill, phoneModel, pincode ->
+                    navigateSafe(Routes.deliveryTracking(waybill, phoneModel, pincode))
+                },
+                onGoContracts = {
                     navController.navigate(Routes.MY_CONTRACTS) {
                         popUpTo(Routes.BROWSE) { inclusive = false }
                     }
-                },
-                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
+                }
+            )
+        }
+        composable(
+            route = Routes.INELIGIBLE_DEVICE,
+            arguments = listOf(
+                navArgument("issues") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { backStackEntry ->
+            val rawIssues = backStackEntry.arguments?.getString("issues").orEmpty()
+            val list = rawIssues.split("||").filter { it.isNotBlank() }
+            IneligibleDeviceScreen(
+                issuesList = list.ifEmpty { listOf("Hardware Defects / Unapproved Condition") },
+                onRecheck = { navController.popBackStack() },
+                onGoHome = {
+                    navController.navigate(Routes.BROWSE) {
+                        popUpTo(Routes.BROWSE) { inclusive = true }
+                    }
+                }
             )
         }
     }

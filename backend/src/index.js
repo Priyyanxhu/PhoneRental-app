@@ -167,6 +167,7 @@ app.use('/api/rentals', rentalRoutes);
 app.use('/api/v1/rentals', rentalRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/delivery', deliveryRoutes);
+app.use('/api/v1/delivery', deliveryRoutes);
 app.use('/api/auth', userRoutes);
 
 app.use('/api/v1/catalog', catalogRoutes);

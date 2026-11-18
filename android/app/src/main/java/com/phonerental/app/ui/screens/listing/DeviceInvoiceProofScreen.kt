@@ -32,7 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -105,20 +109,19 @@ fun DeviceInvoiceProofScreen(
 ) {
     val context = LocalContext.current
 
-    // State (matching Stitch UI: 3589 4210 8472 901)
-    var imeiNumber by remember { mutableStateOf("358942108472901") }
-    var hasPackagingBox by remember { mutableStateOf(true) }
-    var hasOriginalCharger by remember { mutableStateOf(true) }
+    // State
+    var imeiNumber by remember { mutableStateOf("") }
+    var hasPackagingBox by remember { mutableStateOf<Boolean?>(null) }
+    var hasOriginalCharger by remember { mutableStateOf<Boolean?>(null) }
     var selectedDurationMonths by remember { mutableIntStateOf(5) }
-    var selectedInvoicePdfName by remember {
-        mutableStateOf("invoice_${model.lowercase().replace(" ", "_")}.pdf")
-    }
-    var hasCapturedPhoto by remember { mutableStateOf(true) }
+    var selectedInvoicePdfName by remember { mutableStateOf<String?>(null) }
+    var hasCapturedPhoto by remember { mutableStateOf(false) }
     var capturedPhotoFile by remember { mutableStateOf<File?>(null) }
     var agreementAccepted by remember { mutableStateOf(true) }
-    var isExtractingOcr by remember { mutableStateOf(false) }
-    var ocrSuccessMessage by remember { mutableStateOf<String?>("IMEI & purchase verified via OCR") }
     var showSuccessDialog by remember { mutableStateOf(false) }
+    var attemptedSubmit by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
 
     // Total lease payout
     val totalLeasePayout = monthlyRent * selectedDurationMonths
@@ -128,7 +131,6 @@ fun DeviceInvoiceProofScreen(
         if (uri != null) {
             val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "uploaded_invoice.pdf"
             selectedInvoicePdfName = fileName
-            ocrSuccessMessage = "Selected document: $fileName"
         }
     }
 
@@ -139,10 +141,7 @@ fun DeviceInvoiceProofScreen(
                 file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out) }
                 capturedPhotoFile = file
                 hasCapturedPhoto = true
-                ocrSuccessMessage = "Captured bill photo successfully"
-            } catch (e: Exception) {
-                ocrSuccessMessage = "Error saving photo: ${e.message}"
-            }
+            } catch (_: Exception) {}
         }
     }
 
@@ -233,13 +232,24 @@ fun DeviceInvoiceProofScreen(
                         .navigationBarsPadding()
                         .padding(16.dp)
                 ) {
+                    val isImeiValid = imeiNumber.length == 15
+                    val isBoxValid = hasPackagingBox != null
+                    val isChargerValid = hasOriginalCharger != null
+                    val isProofValid = hasCapturedPhoto || !selectedInvoicePdfName.isNullOrBlank()
+                    val isFormComplete = isImeiValid && isBoxValid && isChargerValid && isProofValid
+
                     Button(
                         onClick = {
-                            if (agreementAccepted) {
-                                showSuccessDialog = true
+                            if (!isFormComplete) {
+                                attemptedSubmit = true
+                                coroutineScope.launch {
+                                    scrollState.animateScrollTo(0)
+                                }
+                            } else if (agreementAccepted) {
+                                onConfirmLease(imeiNumber, selectedDurationMonths)
                             }
                         },
-                        enabled = agreementAccepted && imeiNumber.length >= 15,
+                        enabled = agreementAccepted,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -265,11 +275,11 @@ fun DeviceInvoiceProofScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // STEP 3 HEADER & PROGRESS (Matching Stitch Screen)
+            // STEP 3 HEADER & PROGRESS
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Invoice Billing & IMEI Proof",
@@ -282,117 +292,17 @@ fun DeviceInvoiceProofScreen(
                     fontSize = 12.sp,
                     color = Color(0xFF64748B)
                 )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                // Progress Step Badge Row
-                Surface(
-                    color = Color(0xFFF0FDFA),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFCCFBF1)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Step 3 of 3: Invoice & IMEI Upload",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F766E)
-                        )
-                        Surface(
-                            color = Color(0xFF0D9488),
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = "3 / 3",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Selected Device Badge Card (Stitch: #E6F7F5)
-                Surface(
-                    color = Color(0xFFE6F7F5),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFF99F6E4)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFCCFBF1)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.Smartphone,
-                                contentDescription = null,
-                                tint = Color(0xFF0F766E),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column {
-                            Text(
-                                text = "$model • $storage",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "$ram RAM • $storage Storage • $color",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF0F766E)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // ← Back to MCQ Diagnostics Link (Matching Stitch Screen)
-                Row(
-                    modifier = Modifier
-                        .clickable(onClick = onBack)
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "← Back to MCQ Diagnostics",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF0D9488)
-                    )
-                }
             }
 
-            // SECTION 1: ENTER 15-DIGIT IMEI NUMBER (Updated per user instruction)
+            // SECTION 1: ENTER 15-DIGIT IMEI NUMBER
+            val imeiError = attemptedSubmit && imeiNumber.length < 15
             Surface(
-                color = SurfaceWhite,
+                color = if (imeiError) Color(0xFFFEF2F2) else SurfaceWhite,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                border = BorderStroke(
+                    width = if (imeiError) 1.5.dp else 1.dp,
+                    color = if (imeiError) Color(0xFFDC2626) else Color(0xFFE2E8F0)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -403,7 +313,7 @@ fun DeviceInvoiceProofScreen(
                         Icon(
                             Icons.Outlined.Shield,
                             contentDescription = null,
-                            tint = Color(0xFF0D9488),
+                            tint = if (imeiError) Color(0xFFDC2626) else Color(0xFF0D9488),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -411,7 +321,7 @@ fun DeviceInvoiceProofScreen(
                             text = "Enter 15-Digit IMEI Number ",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = if (imeiError) Color(0xFFDC2626) else Color(0xFF0F172A)
                         )
                         Text(
                             text = "*",
@@ -427,7 +337,16 @@ fun DeviceInvoiceProofScreen(
                         color = Color(0xFF64748B)
                     )
 
-                    // Input Box with 4-4-4-3 space formatting and Verified Green Checkmark
+                    if (imeiError) {
+                        Text(
+                            text = "⚠️ Please enter a valid 15-digit IMEI number",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFDC2626)
+                        )
+                    }
+
+                    // Input Box
                     OutlinedTextField(
                         value = imeiNumber,
                         onValueChange = { input ->
@@ -441,8 +360,8 @@ fun DeviceInvoiceProofScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFFF8FAFC),
                             unfocusedContainerColor = Color(0xFFF8FAFC),
-                            focusedBorderColor = Color(0xFF0D9488),
-                            unfocusedBorderColor = Color(0xFF99F6E4)
+                            focusedBorderColor = if (imeiError) Color(0xFFDC2626) else Color(0xFF0D9488),
+                            unfocusedBorderColor = if (imeiError) Color(0xFFFCA5A5) else Color(0xFF99F6E4)
                         ),
                         textStyle = LocalTextStyle.current.copy(
                             fontSize = 15.sp,
@@ -453,28 +372,22 @@ fun DeviceInvoiceProofScreen(
                         ),
                         visualTransformation = ImeiVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        trailingIcon = {
-                            if (imeiNumber.length == 15) {
-                                Icon(
-                                    Icons.Filled.CheckCircle,
-                                    contentDescription = "Verified",
-                                    tint = Color(0xFF10B981),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        },
                         singleLine = true
                     )
                 }
             }
 
-            // SECTION 2: ACCESSORIES CHECKLIST (2 COLUMNS YES/NO WITH BLACK SELECTED BORDER)
+            // SECTION 2: ACCESSORIES CHECKLIST
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Question 1: Original Packaging Box
+                val boxError = attemptedSubmit && hasPackagingBox == null
                 Surface(
-                    color = SurfaceWhite,
+                    color = if (boxError) Color(0xFFFEF2F2) else SurfaceWhite,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(
+                        width = if (boxError) 1.5.dp else 1.dp,
+                        color = if (boxError) Color(0xFFDC2626) else Color(0xFFE2E8F0)
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -485,13 +398,21 @@ fun DeviceInvoiceProofScreen(
                             text = "Do you have the original packaging box?",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = if (boxError) Color(0xFFDC2626) else Color(0xFF0F172A)
                         )
                         Text(
                             text = "Original factory box with matching IMEI label.",
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B)
+                            color = if (boxError) Color(0xFFB91C1C) else Color(0xFF64748B)
                         )
+                        if (boxError) {
+                            Text(
+                                text = "⚠️ Please select Yes or No to proceed",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -499,13 +420,13 @@ fun DeviceInvoiceProofScreen(
                         ) {
                             YesNoPillOption(
                                 text = "Yes",
-                                isSelected = hasPackagingBox,
+                                isSelected = hasPackagingBox == true,
                                 modifier = Modifier.weight(1f),
                                 onClick = { hasPackagingBox = true }
                             )
                             YesNoPillOption(
                                 text = "No",
-                                isSelected = !hasPackagingBox,
+                                isSelected = hasPackagingBox == false,
                                 modifier = Modifier.weight(1f),
                                 onClick = { hasPackagingBox = false }
                             )
@@ -514,10 +435,14 @@ fun DeviceInvoiceProofScreen(
                 }
 
                 // Question 2: Original Charger
+                val chargerError = attemptedSubmit && hasOriginalCharger == null
                 Surface(
-                    color = SurfaceWhite,
+                    color = if (chargerError) Color(0xFFFEF2F2) else SurfaceWhite,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(
+                        width = if (chargerError) 1.5.dp else 1.dp,
+                        color = if (chargerError) Color(0xFFDC2626) else Color(0xFFE2E8F0)
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -528,13 +453,21 @@ fun DeviceInvoiceProofScreen(
                             text = "Do you have the original charger?",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = if (chargerError) Color(0xFFDC2626) else Color(0xFF0F172A)
                         )
                         Text(
                             text = "Original fast charger and power cable.",
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B)
+                            color = if (chargerError) Color(0xFFB91C1C) else Color(0xFF64748B)
                         )
+                        if (chargerError) {
+                            Text(
+                                text = "⚠️ Please select Yes or No to proceed",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -542,13 +475,13 @@ fun DeviceInvoiceProofScreen(
                         ) {
                             YesNoPillOption(
                                 text = "Yes",
-                                isSelected = hasOriginalCharger,
+                                isSelected = hasOriginalCharger == true,
                                 modifier = Modifier.weight(1f),
                                 onClick = { hasOriginalCharger = true }
                             )
                             YesNoPillOption(
                                 text = "No",
-                                isSelected = !hasOriginalCharger,
+                                isSelected = hasOriginalCharger == false,
                                 modifier = Modifier.weight(1f),
                                 onClick = { hasOriginalCharger = false }
                             )
@@ -584,17 +517,17 @@ fun DeviceInvoiceProofScreen(
                     }
 
                     Text(
-                        text = "Select for how many months you want to rent this phone (minimum 5 months).",
+                        text = "Select for how many months you want to rent this phone (5, 6, 7 or 8 months).",
                         fontSize = 11.sp,
                         color = Color(0xFF64748B)
                     )
 
-                    // Month Pills Grid (4 cols: 5 mo, 6 mo, 9 mo, 12 mo)
+                    // Month Pills Grid (4 cols: 5 mo, 6 mo, 7 mo, 8 mo)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(5, 6, 9, 12).forEach { months ->
+                        listOf(5, 6, 7, 8).forEach { months ->
                             val isSelected = selectedDurationMonths == months
                             Surface(
                                 color = if (isSelected) Color(0xFF0D9488) else SurfaceWhite,
@@ -627,10 +560,14 @@ fun DeviceInvoiceProofScreen(
             }
 
             // SECTION 4: UPLOAD INVOICE PROOF
+            val proofError = attemptedSubmit && (!hasCapturedPhoto && selectedInvoicePdfName.isNullOrBlank())
             Surface(
-                color = SurfaceWhite,
+                color = if (proofError) Color(0xFFFEF2F2) else SurfaceWhite,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                border = BorderStroke(
+                    width = if (proofError) 1.5.dp else 1.dp,
+                    color = if (proofError) Color(0xFFDC2626) else Color(0xFFE2E8F0)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -641,7 +578,7 @@ fun DeviceInvoiceProofScreen(
                         Icon(
                             Icons.Outlined.Description,
                             contentDescription = null,
-                            tint = Color(0xFF475569),
+                            tint = if (proofError) Color(0xFFDC2626) else Color(0xFF475569),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -649,7 +586,7 @@ fun DeviceInvoiceProofScreen(
                             text = "Upload Purchase Invoice / Bill Proof ",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = if (proofError) Color(0xFFDC2626) else Color(0xFF0F172A)
                         )
                         Text(
                             text = "*",
@@ -665,19 +602,24 @@ fun DeviceInvoiceProofScreen(
                         color = Color(0xFF64748B)
                     )
 
+                    if (proofError) {
+                        Text(
+                            text = "⚠️ Please upload invoice PDF or capture live bill photo to proceed",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFDC2626)
+                        )
+                    }
+
                     // Option 1: PDF Document Upload
-                    val isPdfSelected = !hasCapturedPhoto
+                    val hasPdfUploaded = !selectedInvoicePdfName.isNullOrBlank()
                     Surface(
-                        color = if (isPdfSelected) Color(0xFFF8FAFC) else Color(0xFFEFF6FF),
+                        color = SurfaceWhite,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            width = if (isPdfSelected) 2.dp else 1.dp,
-                            color = if (isPdfSelected) Color(0xFF0F172A) else Color(0xFFBFDBFE)
-                        ),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                hasCapturedPhoto = false
                                 docPickerLauncher.launch("application/pdf")
                             }
                     ) {
@@ -718,36 +660,40 @@ fun DeviceInvoiceProofScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Selected: $selectedInvoicePdfName",
+                                        text = if (hasPdfUploaded) "Uploaded: $selectedInvoicePdfName" else "Tap to select invoice PDF from device",
                                         fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF1D4ED8)
+                                        fontWeight = if (hasPdfUploaded) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (hasPdfUploaded) Color(0xFF1D4ED8) else Color(0xFF64748B)
                                     )
                                 }
                             }
 
-                            Icon(
-                                Icons.Outlined.UploadFile,
-                                contentDescription = "Upload",
-                                tint = Color(0xFF2563EB),
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (hasPdfUploaded) {
+                                Icon(
+                                    Icons.Filled.CheckCircle,
+                                    contentDescription = "Uploaded",
+                                    tint = Color(0xFF10B981),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Outlined.UploadFile,
+                                    contentDescription = "Upload",
+                                    tint = Color(0xFF2563EB),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
 
-                    // Option 2: Live Camera Capture (Selected State with Checkmark)
-                    val isCameraSelected = hasCapturedPhoto
+                    // Option 2: Live Camera Capture
                     Surface(
-                        color = if (isCameraSelected) Color(0xFFF8FAFC) else Color(0xFFECFDF5),
+                        color = SurfaceWhite,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            width = if (isCameraSelected) 2.dp else 1.dp,
-                            color = if (isCameraSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
-                        ),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                hasCapturedPhoto = true
                                 launchCameraSafe()
                             }
                     ) {
@@ -788,78 +734,70 @@ fun DeviceInvoiceProofScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = if (hasCapturedPhoto) "Captured & Verified" else "Tap to open camera & capture bill photo",
+                                        text = if (hasCapturedPhoto) "Photo Captured Successfully" else "Tap to open camera & capture bill photo",
                                         fontSize = 10.5.sp,
-                                        color = Color(0xFF065F46),
-                                        fontWeight = FontWeight.Medium
+                                        color = if (hasCapturedPhoto) Color(0xFF047857) else Color(0xFF64748B),
+                                        fontWeight = if (hasCapturedPhoto) FontWeight.Bold else FontWeight.Medium
                                     )
                                 }
                             }
 
-                            Icon(
-                                Icons.Filled.CheckCircle,
-                                contentDescription = "Checked",
-                                tint = Color(0xFF10B981),
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (hasCapturedPhoto) {
+                                Icon(
+                                    Icons.Filled.CheckCircle,
+                                    contentDescription = "Captured",
+                                    tint = Color(0xFF10B981),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
 
-                    // OCR Extract Button
-                    Button(
-                        onClick = {
-                            isExtractingOcr = true
-                            if (capturedPhotoFile != null) {
-                                InvoiceExtractor.extractFromFile(capturedPhotoFile!!) { extraction ->
-                                    if (!extraction.imei.isNullOrBlank()) {
-                                        imeiNumber = extraction.imei
-                                    }
-                                    ocrSuccessMessage = "OCR Extracted! IMEI: ${imeiNumber} • Verified"
-                                    isExtractingOcr = false
-                                }
-                            } else {
-                                ocrSuccessMessage = "OCR extracted IMEI $imeiNumber from bill metadata"
-                                isExtractingOcr = false
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
-                    ) {
-                        Text(
-                            text = if (isExtractingOcr) "Extracting Data..." else "Extract Details from Invoice (OCR)",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-
-                    if (ocrSuccessMessage != null) {
+                    // Photo File Preview Card (Displayed below camera option when captured)
+                    if (capturedPhotoFile != null) {
                         Surface(
-                            color = Color(0xFFF0FDF4),
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                            color = Color(0xFFF8FAFC),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    tint = Color(0xFF16A34A),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = ocrSuccessMessage!!,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF15803D)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFFE2E8F0))
+                                ) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(capturedPhotoFile)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = "Captured Invoice Photo",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = capturedPhotoFile!!.name,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A)
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "Bill Photo • ${(capturedPhotoFile!!.length() / 1024)} KB",
+                                        fontSize = 10.5.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1070,12 +1008,9 @@ private fun YesNoPillOption(
     onClick: () -> Unit
 ) {
     Surface(
-        color = if (isSelected) Color(0xFFF8FAFC) else SurfaceWhite,
+        color = SurfaceWhite,
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(
-            width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
-        ),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = modifier.clickable(onClick = onClick)
     ) {
         Row(
@@ -1088,12 +1023,8 @@ private fun YesNoPillOption(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(CircleShape)
-                    .border(
-                        width = if (isSelected) 5.dp else 1.5.dp,
-                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
-                        shape = CircleShape
-                    )
-                    .background(Color.White)
+                    .border(1.5.dp, if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1), CircleShape)
+                    .background(if (isSelected) Color(0xFF0F172A) else Color.White)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
