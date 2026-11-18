@@ -110,7 +110,7 @@ fun ListingDetailScreen(
     // Step 2 MCQ Hardware Diagnostic State Variables (Click-Only Format matching Image 2)
     var isWifiWorking by remember { mutableStateOf("Yes") }
     var isBatteryFaulty by remember { mutableStateOf("No (Battery Healthy)") }
-    var isSpeakerFaulty by remember { mutableStateOf("No (Speaker Loud & Clear)") }
+    var isSpeakerFaulty by remember { mutableStateOf("Yes (Speaker Loud & Clear)") }
     var isPowerButtonPresent by remember { mutableStateOf("Yes") }
     var isPowerButtonWorking by remember { mutableStateOf("Yes") }
     var areVolumeButtonsWorking by remember { mutableStateOf("Yes") }
@@ -195,7 +195,7 @@ fun ListingDetailScreen(
         if (isBatteryFaulty.startsWith("Yes")) {
             list.add("Battery is Faulty / Draining Excessively")
         }
-        if (isSpeakerFaulty.startsWith("Yes")) {
+        if (isSpeakerFaulty.startsWith("No")) {
             list.add("Main Speaker Audio Muffled or Faulty")
         }
         if (isPowerButtonPresent == "No" || isPowerButtonWorking == "No") {
@@ -548,7 +548,7 @@ fun ListingDetailScreen(
                 RadioQuestionCard(
                     title = "3. Is the main speaker working loud and clear?",
                     subCaption = "Check media and ringtone audio clarity.",
-                    options = listOf("No (Speaker Loud & Clear)", "Yes (Muffled/Faulty)"),
+                    options = listOf("Yes (Speaker Loud & Clear)", "No (Muffled/Faulty)"),
                     selectedOption = isSpeakerFaulty,
                     onSelect = { isSpeakerFaulty = it }
                 )
