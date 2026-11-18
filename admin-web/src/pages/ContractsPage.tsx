@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   FileText, Search, Eye, X, CheckCircle2, Clock,
-  User, DollarSign, ShieldCheck, KeyRound
+  User, DollarSign, ShieldCheck, KeyRound,
+  MapPin, RefreshCw, Ban, Pencil, ExternalLink, Truck
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -41,6 +42,54 @@ type Contract = {
   renter_phone?: string;
   renter_email?: string;
   renter_user_code?: string;
+  delivery_status?: string | null;
+  delivery_recipient?: string | null;
+  delivery_phone?: string | null;
+  delivery_address?: string | null;
+  delivery_landmark?: string | null;
+  delivery_city?: string | null;
+  delivery_state?: string | null;
+  delivery_pincode?: string | null;
+  delivery_waybill?: string | null;
+  delivery_order_id?: string | null;
+  delivery_cancel_reason?: string | null;
+};
+
+type DeliveryDetail = {
+  contract_id: string;
+  status: string;
+  recipient?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  landmark?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pincode?: string | null;
+  waybill?: string | null;
+  order_id?: string | null;
+  direction?: string | null;
+  cancel_reason?: string | null;
+  booked_at?: string | null;
+  updated_at?: string | null;
+  editable: boolean;
+};
+
+const emptyForm = {
+  recipient: '', phone: '', address: '', landmark: '', city: '', state: '', pincode: ''
+};
+
+const deliveryBadge = (status?: string | null) => {
+  switch (status) {
+    case 'booked': return { variant: 'success' as const, label: 'Pickup booked' };
+    case 'delivered': return { variant: 'success' as const, label: 'Picked up' };
+    case 'pending': return { variant: 'warning' as const, label: 'Booking…' };
+    case 'awaiting_address': return { variant: 'outline' as const, label: 'Address needed' };
+    case 'booking_failed':
+    case 'failed': return { variant: 'danger' as const, label: 'Retrying' };
+    case 'cancelled': return { variant: 'default' as const, label: 'Cancelled' };
+    case 'not_requested': return { variant: 'outline' as const, label: 'Not requested' };
+    default: return { variant: 'outline' as const, label: status || '—' };
+  }
 };
 
 const inr = (n: number | string | null | undefined) =>
@@ -61,6 +110,118 @@ export function ContractsPage() {
   const [inspectNotes, setInspectNotes] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
+
+  // Doorstep pickup (Shiprocket) admin controls
+  const [delivery, setDelivery] = useState<DeliveryDetail | null>(null);
+  const [deliveryBusy, setDeliveryBusy] = useState(false);
+  const [editDelivery, setEditDelivery] = useState(false);
+  const [confirmCancelDelivery, setConfirmCancelDelivery] = useState(false);
+  const [deliveryForm, setDeliveryForm] = useState(emptyForm);
+  const [deliveryError, setDeliveryError] = useState('');
+
+  async function loadDelivery(contractId: string) {
+    setDelivery(null);
+    setDeliveryError('');
+    try {
+      const r = await api.get(`/api/v1/contracts/${contractId}/delivery`);
+      setDelivery(r.data);
+      setDeliveryForm({
+        recipient: r.data?.recipient || '',
+        phone: r.data?.phone || '',
+        address: r.data?.address || '',
+        landmark: r.data?.landmark || '',
+        city: r.data?.city || 'Mumbai',
+        state: r.data?.state || 'Maharashtra',
+        pincode: r.data?.pincode || ''
+      });
+    } catch (e: any) {
+      setDeliveryError(e?.response?.data?.error || 'Delivery details unavailable');
+    }
+  }
+
+  async function saveDelivery() {
+    if (!selected) return;
+    if (!deliveryForm.address.trim() || !/^\d{6}$/.test(deliveryForm.pincode.trim())) {
+      setDeliveryError('Full address and a valid 6-digit pincode are required.');
+      return;
+    }
+    setDeliveryBusy(true);
+    setDeliveryError('');
+    try {
+      const r = await api.put(`/api/v1/contracts/${selected.id}/delivery`, {
+        delivery: {
+          recipient: deliveryForm.recipient.trim() || null,
+          phone: deliveryForm.phone.trim() || null,
+          address: deliveryForm.address.trim(),
+          landmark: deliveryForm.landmark.trim() || null,
+          city: deliveryForm.city.trim() || null,
+          state: deliveryForm.state.trim() || null,
+          pincode: deliveryForm.pincode.trim()
+        }
+      });
+      setActionSuccess(r.data?.delivery_message || 'Pickup address updated and shipment rebooked.');
+      setEditDelivery(false);
+      await loadDelivery(selected.id);
+      load();
+    } catch (e: any) {
+      setDeliveryError(e?.response?.data?.error || 'Address update failed');
+    } finally {
+      setDeliveryBusy(false);
+    }
+  }
+
+  async function cancelDelivery() {
+    if (!selected) return;
+    setDeliveryBusy(true);
+    setDeliveryError('');
+    try {
+      const r = await api.delete(`/api/v1/contracts/${selected.id}/delivery`, {
+        data: { reason: 'Cancelled by PhoneRent admin' }
+      });
+      setActionSuccess(`Pickup cancelled${r.data?.contract_status ? ` — contract ${r.data.contract_status}` : ''}.`);
+      setConfirmCancelDelivery(false);
+      await loadDelivery(selected.id);
+      load();
+    } catch (e: any) {
+      setDeliveryError(e?.response?.data?.error || 'Cancellation failed');
+    } finally {
+      setDeliveryBusy(false);
+    }
+  }
+
+  async function retryBooking() {
+    if (!selected || !delivery) return;
+    setDeliveryBusy(true);
+    setDeliveryError('');
+    try {
+      const r = await api.put(`/api/v1/contracts/${selected.id}/delivery`, {
+        delivery: {
+          recipient: delivery.recipient || null,
+          phone: delivery.phone || null,
+          address: delivery.address,
+          landmark: delivery.landmark || null,
+          city: delivery.city || null,
+          state: delivery.state || null,
+          pincode: delivery.pincode
+        }
+      });
+      setActionSuccess(r.data?.delivery_message || 'Booking retried with the courier.');
+      await loadDelivery(selected.id);
+    } catch (e: any) {
+      setDeliveryError(e?.response?.data?.error || 'Retry failed');
+    } finally {
+      setDeliveryBusy(false);
+    }
+  }
+
+  function openContract(c: Contract) {
+    setSelected(c);
+    setActionSuccess('');
+    setDeliveryError('');
+    setEditDelivery(false);
+    setConfirmCancelDelivery(false);
+    loadDelivery(c.id);
+  }
 
   async function load() {
     setLoading(true);
@@ -276,6 +437,7 @@ export function ContractsPage() {
                     <Th>5-Mo Lock-in Status</Th>
                     <Th>Monthly Rent</Th>
                     <Th>Paid / Due</Th>
+                    <Th>Doorstep Pickup</Th>
                     <Th>Status</Th>
                     <Th className="text-right">Action</Th>
                   </tr>
@@ -328,6 +490,9 @@ export function ContractsPage() {
                           )}
                         </Td>
                         <Td>
+                          <Badge {...deliveryBadge(c.delivery_status)} />
+                        </Td>
+                        <Td>
                           <Badge
                             variant={
                               c.status === 'active' ? 'success' :
@@ -339,7 +504,7 @@ export function ContractsPage() {
                           </Badge>
                         </Td>
                         <Td className="text-right">
-                          <Button size="sm" variant="outline" onClick={() => { setSelected(c); setActionSuccess(''); }} className="gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => openContract(c)} className="gap-1.5">
                             <Eye className="w-3.5 h-3.5" /> Manage
                           </Button>
                         </Td>
@@ -409,9 +574,9 @@ export function ContractsPage() {
                 <div className="font-semibold text-slate-900 text-sm flex items-center gap-1.5">
                   <User className="w-4 h-4 text-emerald-600" /> Lender (Phone Owner)
                 </div>
-                <div>Name: <strong>{selected.lender_name}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.lender_user_code || 'PR-USR-8921'}</strong></div>
-                <div>Phone: <strong>{selected.lender_phone || '9820123456'}</strong></div>
+                <div>Name: <strong>{selected.lender_name || 'N/A'}</strong></div>
+                <div>User Code: <strong className="font-mono">{selected.lender_user_code || ''}</strong></div>
+                <div>Phone: <strong>{selected.lender_phone || 'N/A'}</strong></div>
                 <div>Payout Account: <strong className="font-mono text-emerald-700">{selected.lender_upi || 'Configured'}</strong></div>
               </div>
 
@@ -419,11 +584,162 @@ export function ContractsPage() {
                 <div className="font-semibold text-slate-800 text-sm flex items-center gap-1.5">
                   <User className="w-4 h-4 text-blue-600" /> Renter (Current Custodian)
                 </div>
-                <div>Name: <strong>{selected.renter_name}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.renter_user_code || 'PR-USR-1092'}</strong></div>
-                <div>Phone: <strong>{selected.renter_phone || '9833445566'}</strong></div>
+                <div>Name: <strong>{selected.renter_name || 'N/A'}</strong></div>
+                <div>User Code: <strong className="font-mono">{selected.renter_user_code || ''}</strong></div>
+                <div>Phone: <strong>{selected.renter_phone || 'N/A'}</strong></div>
                 <div>Custody Status: <strong>{selected.checked_out_at ? 'Delivered & Handover Confirmed' : 'Pending Doorstep Handover'}</strong></div>
               </div>
+            </div>
+
+            {/* Doorstep Pickup (Shiprocket) Controls */}
+            <div className="border rounded-xl p-4 space-y-3 bg-white">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h4 className="font-semibold text-slate-900 text-sm flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-emerald-600" />
+                  Doorstep Pickup (Shiprocket)
+                  {delivery && <Badge {...deliveryBadge(delivery.status)} />}
+                </h4>
+                {delivery && !editDelivery && delivery.editable && (
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => { setEditDelivery(true); setDeliveryError(''); }}>
+                      <Pencil className="w-3.5 h-3.5" /> Edit address
+                    </Button>
+                    {(delivery.status === 'booking_failed' || delivery.status === 'failed' || delivery.status === 'awaiting_address') && delivery.address && (
+                      <Button size="sm" onClick={retryBooking} disabled={deliveryBusy}>
+                        <RefreshCw className="w-3.5 h-3.5" /> Retry booking
+                      </Button>
+                    )}
+                    <Button size="sm" variant="destructive" onClick={() => setConfirmCancelDelivery(true)} disabled={deliveryBusy}>
+                      <Ban className="w-3.5 h-3.5" /> Cancel pickup
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {deliveryError && (
+                <div className="p-2 bg-rose-50 text-rose-700 rounded-lg text-xs font-medium">{deliveryError}</div>
+              )}
+
+              {!delivery ? (
+                <div className="text-xs text-slate-500">{deliveryBusy ? 'Loading pickup…' : 'Pickup details unavailable.'}</div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <div className="space-y-1">
+                      <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                        {delivery.direction === 'forward' ? 'Delivery address (renter)' : 'Pickup address (owner)'}
+                      </div>
+                      <div>{delivery.recipient || 'N/A'}{delivery.phone ? ` · ${delivery.phone}` : ''}</div>
+                      <div className="text-slate-600">
+                        {[
+                          delivery.address,
+                          delivery.landmark,
+                          [delivery.city, delivery.state].filter(Boolean).join(', '),
+                          delivery.pincode
+                        ].filter(Boolean).join(' · ') || 'No address on file'}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="font-semibold text-slate-800">Shipment</div>
+                      <div>AWB: <strong className="font-mono">{delivery.waybill || 'Not assigned yet'}</strong></div>
+                      <div className="text-slate-600">Order: <span className="font-mono">{delivery.order_id || '—'}</span></div>
+                      {delivery.booked_at && (
+                        <div className="text-slate-600">Booked: {new Date(delivery.booked_at).toLocaleString('en-IN')}</div>
+                      )}
+                      {delivery.status === 'cancelled' && delivery.cancel_reason && (
+                        <div className="text-rose-600">Reason: {delivery.cancel_reason}</div>
+                      )}
+                      {delivery.waybill && (
+                        <a
+                          href={`https://shiprocket.co/tracking/${delivery.waybill}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline"
+                        >
+                          Track on Shiprocket <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {editDelivery && (
+                    <div className="border rounded-lg p-3 space-y-2 bg-white">
+                      <div className="text-xs font-semibold text-slate-700">Edit pickup address (rebooks the courier order)</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Input
+                          placeholder="Receiver name"
+                          value={deliveryForm.recipient}
+                          onChange={(e) => setDeliveryForm({ ...deliveryForm, recipient: e.target.value })}
+                          className="h-9 text-xs"
+                        />
+                        <Input
+                          placeholder="Contact number"
+                          value={deliveryForm.phone}
+                          onChange={(e) => setDeliveryForm({ ...deliveryForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <Input
+                        placeholder="Flat / House no, Street"
+                        value={deliveryForm.address}
+                        onChange={(e) => setDeliveryForm({ ...deliveryForm, address: e.target.value })}
+                        className="h-9 text-xs"
+                      />
+                      <Input
+                        placeholder="Landmark (optional)"
+                        value={deliveryForm.landmark}
+                        onChange={(e) => setDeliveryForm({ ...deliveryForm, landmark: e.target.value })}
+                        className="h-9 text-xs"
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        <Input
+                          placeholder="City"
+                          value={deliveryForm.city}
+                          onChange={(e) => setDeliveryForm({ ...deliveryForm, city: e.target.value })}
+                          className="h-9 text-xs"
+                        />
+                        <Input
+                          placeholder="State"
+                          value={deliveryForm.state}
+                          onChange={(e) => setDeliveryForm({ ...deliveryForm, state: e.target.value })}
+                          className="h-9 text-xs"
+                        />
+                        <Input
+                          placeholder="Pincode"
+                          value={deliveryForm.pincode}
+                          onChange={(e) => setDeliveryForm({ ...deliveryForm, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="flex gap-2 justify-end pt-1">
+                        <Button size="sm" variant="ghost" onClick={() => setEditDelivery(false)} disabled={deliveryBusy}>
+                          Cancel
+                        </Button>
+                        <Button size="sm" onClick={saveDelivery} disabled={deliveryBusy}>
+                          {deliveryBusy ? 'Rebooking…' : 'Save & rebook pickup'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {confirmCancelDelivery && (
+                    <div className="border border-rose-200 bg-rose-50 rounded-lg p-3 space-y-2">
+                      <div className="text-xs font-semibold text-rose-700">
+                        Cancel this courier pickup? A still-pending rental will also be terminated and the listing reactivated.
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <Button size="sm" variant="ghost" onClick={() => setConfirmCancelDelivery(false)} disabled={deliveryBusy}>
+                          Keep pickup
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={cancelDelivery} disabled={deliveryBusy}>
+                          {deliveryBusy ? 'Cancelling…' : 'Yes, cancel pickup'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* OTP Handover Verification Desk */}

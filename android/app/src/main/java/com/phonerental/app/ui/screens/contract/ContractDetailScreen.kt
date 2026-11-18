@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -26,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
+import com.phonerental.app.data.remote.dto.ContractDeliveryDto
+import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.navigation.Routes
@@ -67,6 +71,7 @@ fun ContractDetailScreen(
     LaunchedEffect(contractId) {
         contractViewModel.loadContract(contractId)
         paymentViewModel.loadContractPayments(contractId)
+        contractActionsViewModel.loadDelivery(contractId)
     }
 
     LaunchedEffect(actionState.message) {
@@ -81,6 +86,8 @@ fun ContractDetailScreen(
     var paymentError by remember { mutableStateOf<String?>(null) }
     var showRecallDialog by remember { mutableStateOf(false) }
     var showSellDialog by remember { mutableStateOf(false) }
+    var showEditDeliveryDialog by remember { mutableStateOf(false) }
+    var showCancelDeliveryDialog by remember { mutableStateOf(false) }
 
     val phoneModel = activeContract
         ?.let { listOfNotNull(it.brand, it.model).joinToString(" ").trim().ifBlank { "Phone" } }
@@ -474,6 +481,164 @@ fun ContractDetailScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Doorstep Delivery (Shiprocket) Card
+            val delivery = actionState.delivery
+            if (delivery != null && delivery.status != "not_requested") {
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, BorderLight),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.LocalShipping, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Doorstep Delivery", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            }
+                            val status = delivery.status.orEmpty()
+                            val chipColor = when (status) {
+                                "booked", "delivered" -> SuccessGreen
+                                "cancelled" -> Danger
+                                "booking_failed", "failed" -> Danger
+                                else -> Warning
+                            }
+                            val chipLabel = when (status) {
+                                "booked" -> "Pickup booked"
+                                "delivered" -> "Delivered"
+                                "cancelled" -> "Cancelled"
+                                "booking_failed", "failed" -> "Retrying"
+                                "awaiting_address" -> "Address needed"
+                                "pending" -> "Processing"
+                                else -> status.replace('_', ' ').replaceFirstChar { it.uppercase() }
+                            }
+                            Surface(shape = RoundedCornerShape(8.dp), color = chipColor.copy(alpha = 0.12f)) {
+                                Text(
+                                    chipLabel,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = chipColor,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        val addressLine = listOfNotNull(
+                            delivery.address,
+                            delivery.landmark,
+                            listOfNotNull(delivery.city, delivery.state).joinToString(", ").ifBlank { null },
+                            delivery.pincode
+                        ).joinToString(" • ")
+                        if (addressLine.isNotBlank()) {
+                            Text(
+                                if (delivery.direction == "forward") "Deliver to" else "Pick up from",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextMuted
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                listOfNotNull(delivery.recipient, delivery.phone).joinToString(" · ").ifBlank { "Receiver" },
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextDark
+                            )
+                            Text(addressLine, fontSize = 11.sp, color = TextMuted, lineHeight = 15.sp)
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        if (!delivery.waybill.isNullOrBlank()) {
+                            Text("AWB: ${delivery.waybill}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Spacer(modifier = Modifier.height(6.dp))
+                        } else if (delivery.status == "booking_failed" || delivery.status == "failed") {
+                            Text(
+                                "The courier partner is temporarily unavailable. We retry automatically — you can also re-attempt by saving your address again.",
+                                fontSize = 10.5.sp,
+                                color = TextMuted,
+                                lineHeight = 14.sp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        if (delivery.cancel_reason != null && delivery.status == "cancelled") {
+                            Text("Reason: ${delivery.cancel_reason}", fontSize = 10.5.sp, color = Danger)
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        val canEdit = delivery.editable && delivery.status != "not_requested"
+                        if (canEdit) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { showEditDeliveryDialog = true },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    enabled = !actionState.deliveryLoading
+                                ) { Text("Edit address", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                                OutlinedButton(
+                                    onClick = { showCancelDeliveryDialog = true },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    enabled = !actionState.deliveryLoading,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)
+                                ) { Text("Cancel delivery", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            if (showEditDeliveryDialog) {
+                EditDeliveryDialog(
+                    initial = delivery,
+                    saving = actionState.deliveryLoading,
+                    error = actionState.error,
+                    onDismiss = { showEditDeliveryDialog = false; contractActionsViewModel.clearError() },
+                    onSave = { address ->
+                        contractActionsViewModel.updateDelivery(contractId, address)
+                        showEditDeliveryDialog = false
+                    }
+                )
+            }
+
+            if (showCancelDeliveryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showCancelDeliveryDialog = false },
+                    icon = { Icon(Icons.Default.Cancel, contentDescription = null, tint = Danger) },
+                    title = { Text("Cancel this delivery?", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark) },
+                    text = {
+                        Text(
+                            "The courier pickup will be cancelled. If the lease has not been accepted yet, your rental request will also be withdrawn.",
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                            lineHeight = 16.sp
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                contractActionsViewModel.cancelDelivery(contractId, "Cancelled by customer")
+                                showCancelDeliveryDialog = false
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Danger)
+                        ) { Text("Cancel delivery", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    },
+                    dismissButton = {
+                        OutlinedButton(onClick = { showCancelDeliveryDialog = false }) {
+                            Text("Keep it", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                )
+            }
 
             // Lock-in Progress Card (40% Done)
             Surface(
@@ -1212,4 +1377,131 @@ private fun HistoryItem(
             }
         }
     }
+}
+
+
+@Composable
+private fun EditDeliveryDialog(
+    initial: ContractDeliveryDto?,
+    saving: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSave: (DeliveryAddressDto) -> Unit
+) {
+    var recipient by remember(initial) { mutableStateOf(initial?.recipient.orEmpty()) }
+    var phone by remember(initial) { mutableStateOf(initial?.phone.orEmpty()) }
+    var address by remember(initial) { mutableStateOf(initial?.address.orEmpty()) }
+    var landmark by remember(initial) { mutableStateOf(initial?.landmark.orEmpty()) }
+    var city by remember(initial) { mutableStateOf(initial?.city ?: "Mumbai") }
+    var stateName by remember(initial) { mutableStateOf(initial?.state ?: "Maharashtra") }
+    var pincode by remember(initial) { mutableStateOf(initial?.pincode.orEmpty()) }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val isValid = address.isNotBlank() && pincode.length == 6 && pincode.all { it.isDigit() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text("Edit Delivery Address", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = recipient,
+                    onValueChange = { recipient = it },
+                    label = { Text("Receiver name", fontSize = 12.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { if (it.length <= 10 && it.all { ch -> ch.isDigit() }) phone = it },
+                    label = { Text("Contact number", fontSize = 12.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it },
+                    label = { Text("Flat / House no, Street", fontSize = 12.sp) },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = landmark,
+                    onValueChange = { landmark = it },
+                    label = { Text("Landmark (optional)", fontSize = 12.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = city,
+                        onValueChange = { city = it },
+                        label = { Text("City", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = stateName,
+                        onValueChange = { stateName = it },
+                        label = { Text("State", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = pincode,
+                    onValueChange = { if (it.length <= 6 && it.all { ch -> ch.isDigit() }) { pincode = it; validationError = null } },
+                    label = { Text("Pincode", fontSize = 12.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                val shownError = validationError ?: error?.replace("\"", "")?.take(140)
+                if (!shownError.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(shownError, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (!isValid) {
+                        validationError = "Enter your full address and a valid 6-digit pincode."
+                        return@Button
+                    }
+                    onSave(
+                        DeliveryAddressDto(
+                            recipient = recipient.ifBlank { null },
+                            phone = phone.ifBlank { null },
+                            address = address,
+                            landmark = landmark.ifBlank { null },
+                            city = city.ifBlank { null },
+                            state = stateName.ifBlank { null },
+                            pincode = pincode
+                        )
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                enabled = !saving
+            ) {
+                if (saving) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
+                    Text("Save & update courier", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss, enabled = !saving) {
+                Text("Close", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
 }

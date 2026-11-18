@@ -431,6 +431,8 @@ function loadStore() {
         phone: '9000000001',
         password_hash: '$2a$10$KdXaWZe4d78nmvtdGvGnreEIU8pZNPDyrfYtVzLZ.sEcTTlJr/JrO',
         full_name: 'Admin User',
+        city: 'Mumbai',
+        area: 'Bandra West',
         role: 'both',
         kyc_status: 'verified',
         is_admin: true,
@@ -455,6 +457,8 @@ function loadStore() {
         phone: '9999999999',
         password_hash: '$2a$10$7EqJtq98hPqEX7fNZaFWoO5l3f3kG6b3F9x8F6Q5L4V1Y2Z3K8S9W',
         full_name: 'Demo User',
+        city: 'Mumbai',
+        area: 'Andheri West',
         role: 'both',
         kyc_status: 'verified',
         is_admin: false,
@@ -497,6 +501,16 @@ function loadStore() {
         adminUser.admin_permissions = adminUser.admin_permissions || ['*'];
         adminUser.is_banned = false;
         adminUser.password_hash = defaultStore.users[0].password_hash;
+      }
+      const demoLocations = {
+        'demo@phonerent.app': { city: 'Mumbai', area: 'Andheri West' },
+        'admin@phonerent.app': { city: 'Mumbai', area: 'Bandra West' },
+      };
+      for (const user of store.users || []) {
+        const geo = demoLocations[String(user.email || '').toLowerCase()];
+        if (!geo) continue;
+        if (!String(user.city || '').trim()) user.city = geo.city;
+        if (!String(user.area || '').trim()) user.area = geo.area;
       }
       if (!store.listings || store.listings.length === 0) {
         store.listings = [...DEFAULT_REAL_LISTINGS];
@@ -690,6 +704,8 @@ function executeLocalQuery(rawSql, params = []) {
         role: u.role,
         kyc_status: u.kyc_status,
         is_admin: Boolean(u.is_admin),
+        city: u.city || null,
+        area: u.area || null,
         created_at: u.created_at,
         updated_at: u.updated_at || null,
         upi_id: u.upi_id || null,
@@ -773,6 +789,40 @@ function executeLocalQuery(rawSql, params = []) {
       return { rows: [u], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET UPI_ID = COALESCE')) {
+    const [upiId, bankName, bankNo, ifsc, holderName, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (u) {
+      if (upiId) u.upi_id = upiId;
+      if (bankName) u.bank_name = bankName;
+      if (bankNo) u.bank_account_no = bankNo;
+      if (ifsc) u.ifsc_code = ifsc;
+      if (holderName) u.account_holder_name = holderName;
+      u.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [u], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // NOTIFICATIONS: single insert (notify() service)
+  if (upper.startsWith('INSERT INTO NOTIFICATIONS') && !upper.includes('SELECT')) {
+    const [user_id, title, body, type] = params;
+    const n = {
+      id: uuidv4(),
+      user_id,
+      title,
+      body: body || '',
+      type: type || 'system',
+      read_at: null,
+      created_at: new Date().toISOString()
+    };
+    store.notifications = store.notifications || [];
+    store.notifications.push(n);
+    saveStore(store);
+    return { rows: [n], rowCount: 1 };
   }
 
   // NOTIFICATIONS QUERIES
@@ -1012,6 +1062,49 @@ function executeLocalQuery(rawSql, params = []) {
       l.status = listingStatus;
       l.box_verification_note = note || null;
       l.box_verified_at = boxStatus === 'approved' ? new Date().toISOString() : null;
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // UPDATE LISTINGS: FAULTY RETURN (COD) DETAILS
+  if (upper.startsWith('UPDATE LISTINGS SET RETURN_STATUS = $1')) {
+    const [
+      return_status, return_reason, return_recipient, return_phone, return_address,
+      return_landmark, return_city, return_state, return_pincode, return_cod_amount,
+      return_cod_status, return_waybill, return_order_id, booked, listingId
+    ] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.return_status = return_status || null;
+      l.return_reason = return_reason || null;
+      l.return_recipient = return_recipient || null;
+      l.return_phone = return_phone || null;
+      l.return_address = return_address || null;
+      l.return_landmark = return_landmark || null;
+      l.return_city = return_city || null;
+      l.return_state = return_state || null;
+      l.return_pincode = return_pincode || null;
+      l.return_cod_amount = return_cod_amount == null ? null : Number(return_cod_amount);
+      l.return_cod_status = return_cod_status || null;
+      l.return_waybill = return_waybill || null;
+      l.return_order_id = return_order_id || null;
+      if (booked && !l.return_booked_at) l.return_booked_at = new Date().toISOString();
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // UPDATE LISTINGS: COD COLLECTED
+  if (upper.startsWith('UPDATE LISTINGS SET RETURN_COD_STATUS = $1')) {
+    const [returnCodStatus, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.return_cod_status = returnCodStatus;
       l.updated_at = new Date().toISOString();
       saveStore(store);
       return { rows: [l], rowCount: 1 };
@@ -1329,8 +1422,9 @@ function executeLocalQuery(rawSql, params = []) {
       category: params[5] || 'general',
       description: params[6] || '',
       priority: params[7] || 'medium',
-      status: params[8] || 'submitted',
-      admin_reply: params[9] || null,
+      status: 'submitted',
+      admin_reply: null,
+      image_url: params[8] || null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -1505,6 +1599,16 @@ function executeLocalQuery(rawSql, params = []) {
     };
     store.listings = store.listings || [];
     store.listings.push(listing);
+    const u = (store.users || []).find((x) => x.id === listing.lender_id) || {};
+    store.notifications = store.notifications || [];
+    store.notifications.unshift({
+      id: 'notif-' + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+      user_id: 'admin',
+      title: 'New Order Placed',
+      body: `one user placed their order: ${u.full_name || 'Customer'} requested lease for ${listing.brand} ${listing.model}`,
+      type: 'order',
+      created_at: new Date().toISOString()
+    });
     saveStore(store);
     return { rows: [listing], rowCount: 1 };
   }
@@ -1570,6 +1674,102 @@ function executeLocalQuery(rawSql, params = []) {
       c.total_paid = (Number(c.total_paid) || 0) + Number(amt || 0);
       saveStore(store);
       return { rows: [c], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // RENTAL REQUEST: contract creation (lease + doorstep delivery request)
+  if (upper.startsWith('INSERT INTO CONTRACTS')) {
+    const [
+      listing_id, lender_id, renter_id, start_date, lock_in_end_date, monthly_rent, buyout_price,
+      insurance_covered, insurance_premium,
+      delivery_recipient, delivery_phone, delivery_address, delivery_landmark,
+      delivery_city, delivery_state,       delivery_pincode, delivery_status, delivery_direction
+    ] = params;
+    const contract = {
+      id: uuidv4(),
+      listing_id,
+      lender_id,
+      renter_id,
+      start_date,
+      lock_in_end_date,
+      end_date: null,
+      monthly_rent: Number(monthly_rent || 0),
+      buyout_price: buyout_price == null ? null : Number(buyout_price),
+      total_paid: 0,
+      status: 'pending',
+      handoff_token: null,
+      checked_out_at: null,
+      checked_in_at: null,
+      insurance_covered: Boolean(insurance_covered),
+      insurance_premium: Number(insurance_premium || 0),
+      return_condition_grade: null,
+      return_notes: null,
+      waybill: null,
+      delivery_recipient: delivery_recipient || null,
+      delivery_phone: delivery_phone || null,
+      delivery_address: delivery_address || null,
+      delivery_landmark: delivery_landmark || null,
+      delivery_city: delivery_city || null,
+      delivery_state: delivery_state || null,
+      delivery_pincode: delivery_pincode || null,
+      delivery_status: delivery_status || 'not_requested',
+      delivery_direction: delivery_direction || null,
+      delivery_waybill: null,
+      delivery_order_id: null,
+      delivery_cancel_reason: null,
+      delivery_booked_at: null,
+      delivery_updated_at: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.contracts = store.contracts || [];
+    store.contracts.unshift(contract);
+    saveStore(store);
+    return { rows: [contract], rowCount: 1 };
+  }
+
+  // CONTRACTS: single contract lookup (with/without delivery filters)
+  if (upper.startsWith('SELECT ') && upper.includes('FROM CONTRACTS WHERE ID = $1')) {
+    const rows = (store.contracts || []).filter((c) => c.id === params[0]);
+    return { rows, rowCount: rows.length };
+  }
+
+  // CONTRACTS: generic UPDATE ... SET ... WHERE id = $n (status, delivery, timestamps)
+  if (upper.startsWith('UPDATE CONTRACTS SET ')) {
+    const setMatch = sql.match(/^UPDATE\s+contracts\s+SET\s+([\s\S]+?)\s+WHERE\s+([\s\S]+)$/i);
+    if (setMatch) {
+      const whereId = (setMatch[2].match(/\bid\s*=\s*\$(\d+)/i) || [])[1];
+      const contractId = whereId ? params[Number(whereId) - 1] : null;
+      const contract = (store.contracts || []).find((x) => x.id === contractId);
+      if (!contract) return { rows: [], rowCount: 0 };
+
+      const assignments = setMatch[1].split(',');
+      for (const raw of assignments) {
+        const eq = raw.indexOf('=');
+        if (eq < 0) continue;
+        const key = raw.slice(0, eq).trim().toLowerCase();
+        if (!/^[a-z_][a-z0-9_]*$/.test(key)) continue;
+        const expression = raw.slice(eq + 1).trim();
+
+        if (/^now\(\)$/i.test(expression) || /^current_timestamp$/i.test(expression) || /^current_date$/i.test(expression)) {
+          contract[key] = new Date().toISOString();
+        } else if (/^case\s+when\s+\$\d+\s+then\s+now\(\)\s+else\s+[a-z_]+\s+end$/i.test(expression)) {
+          const n = Number((expression.match(/\$(\d+)/) || [])[1]);
+          if (params[n - 1] === true || params[n - 1] === 't' || params[n - 1] === 1) {
+            contract[key] = new Date().toISOString();
+          }
+        } else if (/^\$\d+$/.test(expression)) {
+          contract[key] = params[Number(expression.slice(1)) - 1];
+        } else if (/^null$/i.test(expression)) {
+          contract[key] = null;
+        } else if (/^'[\s\S]*'$/.test(expression)) {
+          contract[key] = expression.slice(1, -1);
+        }
+      }
+      contract.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [contract], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
   }
@@ -1804,6 +2004,109 @@ function executeLocalQuery(rawSql, params = []) {
       return { rows: [{ id }], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.includes('AS CITY') && upper.includes('IS_ADMIN IS NOT TRUE') && upper.includes('COUNT(*)')) {
+    const users = (store.users || []).filter((u) => !u.is_admin);
+    const listings = store.listings || [];
+    const groups = new Map();
+    for (const user of users) {
+      let city = String(user.city || '').trim();
+      if (!city) {
+        const listing = listings.find((l) => l.lender_id === user.id && String(l.city || '').trim());
+        city = listing ? String(listing.city).trim() : '';
+      }
+      const area = String(user.area || '').trim();
+      const key = `${city}\u0000${area}`;
+      groups.set(key, (groups.get(key) || 0) + 1);
+    }
+    const rows = Array.from(groups.entries()).map(([key, count]) => {
+      const [city, area] = key.split('\u0000');
+      return { city: city || null, area: area || null, users: count };
+    });
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM NOTIFICATIONS N') && upper.includes('JOIN USERS U')) {
+    const users = store.users || [];
+    const rows = (store.notifications || [])
+      .map((n) => {
+        const u = users.find((x) => x.id === n.user_id) || {};
+        return { ...n, user_name: u.full_name || 'User', user_email: u.email || null };
+      })
+      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+      .slice(0, 200);
+    return { rows, rowCount: rows.length };
+  }
+
+  if ((upper.startsWith('INSERT INTO NOTIFICATIONS') || (upper.startsWith('WITH RECIPIENTS') && upper.includes('INSERT INTO NOTIFICATIONS'))) && upper.includes('SELECT ID')) {
+    const targeted = upper.includes('FROM RECIPIENTS') || upper.includes('IS_ADMIN IS NOT TRUE');
+    let title, body, type, cityFilter = null, areaFilter = null;
+    if (targeted) {
+      [cityFilter, areaFilter, title, body, type] = params;
+    } else {
+      [title, body, type] = params;
+    }
+    const listings = store.listings || [];
+    const rows = (store.users || [])
+      .filter((u) => !u.is_admin)
+      .filter((u) => {
+        if (!cityFilter) return true;
+        let city = String(u.city || '').trim();
+        if (!city) {
+          const listing = listings.find((l) => l.lender_id === u.id && String(l.city || '').trim());
+          city = listing ? String(listing.city).trim() : '';
+        }
+        if (city.toLowerCase() !== String(cityFilter).trim().toLowerCase()) return false;
+        if (areaFilter && String(u.area || '').trim().toLowerCase() !== String(areaFilter).trim().toLowerCase()) return false;
+        return true;
+      })
+      .map((u) => {
+        const n = {
+          id: uuidv4(),
+          user_id: u.id,
+          title,
+          body,
+          type,
+          read_at: null,
+          created_at: new Date().toISOString(),
+        };
+        store.notifications = store.notifications || [];
+        store.notifications.unshift(n);
+        return { id: n.id };
+      });
+    saveStore(store);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('UPDATE REFERRALS SET STATUS = $1')) {
+    const [status, id] = params;
+    store.referrals = store.referrals || [];
+    const referral = store.referrals.find((r) => r.id === id);
+    if (!referral) return { rows: [], rowCount: 0 };
+    referral.status = status;
+    saveStore(store);
+    return { rows: [referral], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE INSURANCE_POLICIES SET STATUS = $1')) {
+    const [status, id] = params;
+    store.insurance_policies = store.insurance_policies || [];
+    const policy = store.insurance_policies.find((p) => p.id === id);
+    if (!policy) return { rows: [], rowCount: 0 };
+    policy.status = status;
+    saveStore(store);
+    return { rows: [policy], rowCount: 1 };
+  }
+
+  if (upper.startsWith('DELETE FROM RATINGS WHERE ID = $1')) {
+    const id = params[0];
+    store.ratings = store.ratings || [];
+    const rating = store.ratings.find((r) => r.id === id);
+    if (!rating) return { rows: [], rowCount: 0 };
+    store.ratings = store.ratings.filter((r) => r.id !== id);
+    saveStore(store);
+    return { rows: [rating], rowCount: 1 };
   }
 
   // GENERIC SAFE EMPTY FALLBACK

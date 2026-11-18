@@ -1,189 +1,189 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard, CheckSquare, Smartphone, Layers,
-  FileText, Truck, Wallet, Scale, Users, Settings,
-  UserRound, LogOut, MessageSquare, X, Sparkles, BookOpen, ShieldCheck
-} from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, LogOut, Phone, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
+import { navGroups } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
 
 interface SidebarProps {
   mobileOpen?: boolean;
   onClose?: () => void;
 }
 
+const badgeTones: Record<string, string> = {
+  amber: 'bg-amber-500 text-slate-950',
+  red: 'bg-rose-500 text-white',
+  emerald: 'bg-emerald-500 text-white',
+  blue: 'bg-blue-500 text-white',
+  violet: 'bg-violet-500 text-white',
+};
+
 export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
   const { logout, user, canAccess } = useAuth();
   const [stats, setStats] = useState<any>(null);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('phonerent_sidebar_collapsed') === '1');
 
   useEffect(() => {
-    api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
-    const interval = setInterval(() => {
-      api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
-    }, 15000);
+    const load = () => api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
+    load();
+    const interval = setInterval(load, 20000);
     return () => clearInterval(interval);
   }, []);
 
-  const roleMeta: Record<string, { label: string; bg: string; text: string }> = {
-    super_admin: { label: 'Super Admin (Full)', bg: 'bg-emerald-500/15', text: 'text-emerald-400 border-emerald-500/30' },
-    operations_admin: { label: 'Operations Admin', bg: 'bg-blue-500/15', text: 'text-blue-400 border-blue-500/30' },
-    finance_admin: { label: 'Finance Admin', bg: 'bg-purple-500/15', text: 'text-purple-400 border-purple-500/30' },
-    support_admin: { label: 'Support Admin', bg: 'bg-amber-500/15', text: 'text-amber-400 border-amber-500/30' },
+  useEffect(() => {
+    localStorage.setItem('phonerent_sidebar_collapsed', collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  const roleMeta: Record<string, { label: string; className: string }> = {
+    super_admin: { label: 'Super Admin', className: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' },
+    operations_admin: { label: 'Operations', className: 'border-blue-400/30 bg-blue-400/10 text-blue-300' },
+    finance_admin: { label: 'Finance', className: 'border-violet-400/30 bg-violet-400/10 text-violet-300' },
+    support_admin: { label: 'Support', className: 'border-amber-400/30 bg-amber-400/10 text-amber-300' },
   };
 
   const currentRole = user?.admin_role || (user?.is_admin ? 'super_admin' : 'admin');
-  const roleInfo = roleMeta[currentRole] || { label: 'Platform Admin', bg: 'bg-slate-800', text: 'text-slate-300 border-slate-700' };
+  const roleInfo = roleMeta[currentRole] || { label: 'Platform Admin', className: 'border-slate-700 bg-slate-800 text-slate-300' };
 
-  const items = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard', roles: ['super_admin', 'operations_admin', 'finance_admin', 'support_admin'] },
-    {
-      to: '/listings/approvals',
-      label: 'Box Quality Audits',
-      icon: CheckSquare,
-      badge: stats?.pending_box_verification,
-      badgeColor: 'bg-amber-500 text-slate-900',
-      permission: 'audits',
-      roles: ['super_admin', 'operations_admin'],
-    },
-    { to: '/listings', label: 'Device Inventory', icon: Smartphone, permission: 'inventory', roles: ['super_admin', 'operations_admin'] },
-    { to: '/catalog', label: 'Master Catalog', icon: Layers, permission: 'catalog', roles: ['super_admin', 'operations_admin'] },
-    { to: '/banners', label: 'Home Banners', icon: Sparkles, permission: 'banners', roles: ['super_admin', 'operations_admin'] },
-    { to: '/pages', label: 'Dedicated Pages', icon: BookOpen, permission: 'pages', roles: ['super_admin', 'operations_admin'] },
-    {
-      to: '/contracts',
-      label: 'Rental Contracts',
-      icon: FileText,
-      badge: stats?.active_contracts,
-      badgeColor: 'bg-emerald-600/60 text-emerald-100',
-      permission: 'contracts',
-      roles: ['super_admin', 'operations_admin', 'finance_admin'],
-    },
-    { to: '/logistics', label: 'Logistics & Tracking', icon: Truck, permission: 'logistics', roles: ['super_admin', 'operations_admin'] },
-    { to: '/finance', label: 'Finance & Payouts', icon: Wallet, permission: 'finance', roles: ['super_admin', 'finance_admin'] },
-    {
-      to: '/disputes',
-      label: 'Disputes & Claims',
-      icon: Scale,
-      badge: stats?.open_disputes,
-      badgeColor: 'bg-red-500 text-white',
-      permission: 'disputes',
-      roles: ['super_admin', 'support_admin'],
-    },
-    {
-      to: '/support',
-      label: 'Support & Bot Hub',
-      icon: MessageSquare,
-      badge: stats?.open_support_tickets || stats?.open_tickets,
-      badgeColor: 'bg-emerald-500 text-white',
-      permission: 'support',
-      roles: ['super_admin', 'support_admin'],
-    },
-    {
-      to: '/users',
-      label: 'Users & KYC',
-      icon: Users,
-      badge: stats?.pending_kyc,
-      badgeColor: 'bg-amber-500 text-slate-900',
-      permission: 'users_kyc',
-      roles: ['super_admin', 'support_admin', 'operations_admin'],
-    },
-    { to: '/roles', label: 'Admin Roles & Access', icon: ShieldCheck, permission: 'roles_management', roles: ['super_admin'] },
-    { to: '/settings', label: 'Platform Rules', icon: Settings, permission: 'settings_rbac', roles: ['super_admin'] },
-    { to: '/profile', label: 'Admin Security', icon: UserRound, permission: 'profile', roles: ['super_admin', 'operations_admin', 'finance_admin', 'support_admin'] },
-  ];
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.permission === 'profile' || canAccess(item.permission, item.roles)),
+    }))
+    .filter((group) => group.items.length > 0);
 
-  const visibleItems = items.filter((it) => {
-    if (it.permission === 'profile') return true;
-    return canAccess(it.permission, it.roles);
-  });
+  const isCompact = collapsed && !mobileOpen;
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {mobileOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
-        />
+        <div onClick={onClose} className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm md:hidden" />
       )}
 
-      {/* Main Sidebar */}
       <aside
-        className={`fixed md:sticky top-0 z-50 md:z-auto w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col h-screen border-r border-slate-800 transition-transform duration-200 ease-in-out ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        }`}
+        className={cn(
+          'fixed md:sticky top-0 z-50 md:z-auto flex h-screen shrink-0 flex-col border-r border-slate-800/80 bg-slate-950 text-slate-100 transition-all duration-200 ease-in-out',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
+          isCompact ? 'w-[78px]' : 'w-72'
+        )}
       >
-        {/* Brand Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-lg font-bold text-emerald-400 tracking-tight">PhoneRent</span>
-            </div>
-            <div className="text-[11px] text-slate-400 uppercase tracking-wider mt-0.5 font-medium">
-              Admin Management Hub
-            </div>
+        <div className={cn('flex items-center gap-3 border-b border-slate-800/80 px-5 py-5', isCompact && 'justify-center px-3')}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/20">
+            PR
           </div>
-          {/* Mobile close button */}
+          {!isCompact && (
+            <div className="min-w-0 flex-1">
+              <div className="text-base font-bold tracking-tight text-white">PhoneRent</div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">Admin Console</div>
+            </div>
+          )}
           <button
             onClick={onClose}
-            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden"
+            aria-label="Close navigation"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Nav List */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {visibleItems.map((it) => (
-            <NavLink
-              key={it.to}
-              to={it.to}
-              onClick={() => onClose && onClose()}
-              className={({ isActive }) =>
-                `flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-emerald-600 text-white font-semibold shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`
-              }
-            >
-              <div className="flex items-center gap-3">
-                <it.icon className="w-4 h-4 shrink-0" />
-                <span>{it.label}</span>
-              </div>
-              {Boolean(it.badge && it.badge > 0) && (
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${it.badgeColor || 'bg-slate-800 text-slate-300'}`}>
-                  {it.badge}
-                </span>
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {visibleGroups.map((group) => (
+            <div key={group.label} className="space-y-0.5">
+              {!isCompact && (
+                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-600">
+                  {group.label}
+                </div>
               )}
-            </NavLink>
+              {group.items.map((item) => {
+                const badge = item.badgeKey ? Number(stats?.[item.badgeKey] || 0) : 0;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={onClose}
+                    title={isCompact ? item.label : undefined}
+                    className={({ isActive }) =>
+                      cn(
+                        'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-all',
+                        isCompact && 'justify-center px-2',
+                        isActive
+                          ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/5 text-white ring-1 ring-inset ring-emerald-400/20'
+                          : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-emerald-400" />}
+                        <item.icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300')} />
+                        {!isCompact && <span className="flex-1 truncate">{item.label}</span>}
+                        {!isCompact && badge > 0 && (
+                          <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', badgeTones[item.badgeTone || 'emerald'])}>
+                            {badge > 99 ? '99+' : badge}
+                          </span>
+                        )}
+                        {isCompact && badge > 0 && (
+                          <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-400" />
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
           ))}
         </nav>
 
-        {/* Footer Profile & Sign Out */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="w-8 h-8 rounded-full bg-slate-800 text-emerald-400 font-bold text-xs flex items-center justify-center border border-slate-700">
-              {user?.full_name?.charAt(0) || 'A'}
+        <div className="border-t border-slate-800/80 p-3">
+          {!isCompact && (
+            <div className="mb-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-emerald-400">
+                  {(user?.full_name || 'A').charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold text-white">{user?.full_name || 'Administrator'}</div>
+                  <div className="truncate text-[10px] text-slate-500">{user?.email}</div>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-semibold', roleInfo.className)}>
+                  {roleInfo.label}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Online
+                </span>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white truncate">{user?.full_name || 'Admin'}</div>
-              <div className="text-[10px] text-slate-400 truncate">{user?.email}</div>
+          )}
+
+          <div className={cn('flex items-center gap-1', isCompact ? 'flex-col' : '')}>
+            <button
+              onClick={logout}
+              className={cn(
+                'flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-800 py-2 text-xs font-medium text-slate-400 transition-colors hover:border-slate-700 hover:bg-slate-900 hover:text-white',
+                isCompact && 'w-full flex-none'
+              )}
+              title="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {!isCompact && 'Sign out'}
+            </button>
+            <button
+              onClick={() => setCollapsed((prev) => !prev)}
+              className="hidden rounded-lg border border-slate-800 p-2 text-slate-500 transition-colors hover:bg-slate-900 hover:text-white md:flex"
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? <ChevronsRight className="h-3.5 w-3.5" /> : <ChevronsLeft className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+
+          {!isCompact && (
+            <div className="mt-3 flex items-center justify-between text-[10px] text-slate-600">
+              <span>PhoneRent OS</span>
+              <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" /> v2.0</span>
             </div>
-          </div>
-          <div className="mb-3">
-            <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded border ${roleInfo.bg} ${roleInfo.text}`}>
-              {roleInfo.label}
-            </span>
-          </div>
-          <button
-            onClick={logout}
-            className="w-full flex items-center justify-center gap-2 text-xs py-1.5 rounded-md border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </button>
+          )}
         </div>
       </aside>
     </>

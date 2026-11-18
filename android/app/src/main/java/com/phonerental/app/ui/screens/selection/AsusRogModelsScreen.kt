@@ -192,23 +192,6 @@ fun AsusRogModelsScreen(
                                     .border(1.5.dp, SurfaceWhite, CircleShape)
                             )
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
-                                .background(Color(0xFFD1FAE5))
-                                .clickable { onProfile() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "JD",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF065F46)
-                            )
-                        }
                     }
                 }
             }
@@ -254,45 +237,21 @@ fun AsusRogModelsScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     },
-                    trailingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Clear,
-                                        contentDescription = "Clear search",
-                                        tint = Color(0xFF94A3B8),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .height(20.dp)
-                                    .width(1.dp)
-                                    .background(Color(0xFFE2E8F0))
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
                             IconButton(
-                                onClick = { },
-                                modifier = Modifier.size(32.dp)
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    Icons.Outlined.Tune,
-                                    contentDescription = "Filter",
-                                    tint = Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
+                                    Icons.Default.Clear,
+                                    contentDescription = "Clear search",
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
-                    },
+                    } else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -336,7 +295,7 @@ fun AsusRogModelsScreen(
                 }
             }
 
-            // 3-Column Grid
+            // 2-Column Grid
             if (filteredModels.isEmpty()) {
                 item {
                     Surface(
@@ -375,12 +334,12 @@ fun AsusRogModelsScreen(
                     }
                 }
             } else {
-                items(filteredModels.chunked(3)) { rowItems ->
+                items(filteredModels.chunked(2)) { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        for (i in 0 until 3) {
+                        for (i in 0 until 2) {
                             if (i < rowItems.size) {
                                 AsusRogModelCard(
                                     model = rowItems[i],

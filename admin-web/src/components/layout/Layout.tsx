@@ -1,38 +1,29 @@
 import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { Outlet, useLocation } from 'react-router-dom';
-
-const titles: Record<string, string> = {
-  '/dashboard': 'Executive Overview',
-  '/listings/approvals': 'Listing Approvals & Box Quality Audit',
-  '/listings': 'All Listings & Device Inventory',
-  '/catalog': 'Master Device Catalog',
-  '/banners': 'App Banners & Promotional Campaigns',
-  '/pages': 'Dedicated Custom Landing Pages',
-  '/contracts': 'Rental Contracts & Lifecycle',
-  '/logistics': 'Logistics, Delivery & Tracking Operations',
-  '/finance': 'Financial Operations, Escrow & Payouts',
-  '/disputes': 'Customer Disputes & Claims Desk',
-  '/support': 'Customer Support Desk & Bot Hub',
-  '/users': 'User Management & KYC Compliance',
-  '/roles': 'Role-Based Access Control & Admin Team',
-  '/settings': 'Platform Settings & Operational Rules',
-  '/profile': 'Administrator Security & Profile',
-};
+import { findNavItem, navGroups } from '@/lib/navigation';
 
 export function Layout() {
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const title = titles[pathname] || 'PhoneRent Admin Portal';
+  const item = findNavItem(pathname);
+  const group = navGroups.find((candidate) => candidate.items.some((entry) => entry.to === item?.to));
 
   return (
     <div className="flex min-h-screen bg-slate-50">
       <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar title={title} onToggleMenu={() => setMobileMenuOpen(!mobileMenuOpen)} />
-        <main className="flex-1 p-4 sm:p-6 overflow-auto">
-          <Outlet />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          title={item?.title || 'PhoneRent Admin Portal'}
+          groupLabel={group?.label}
+          onToggleMenu={() => setMobileMenuOpen(true)}
+        />
+        <main className="relative flex-1 overflow-x-hidden">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-hero-glow" />
+          <div className="relative mx-auto w-full max-w-[1600px] p-4 sm:p-6">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

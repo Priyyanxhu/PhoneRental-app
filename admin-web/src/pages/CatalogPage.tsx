@@ -7,7 +7,7 @@ import {
 import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { Input, Badge } from '@/components/ui/basic';
 
 type PhoneModel = {
   id: string;
@@ -69,6 +69,7 @@ export function CatalogPage() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [brandFilter, setBrandFilter] = useState('all'); // Add brand filter
   const [copiedUrlId, setCopiedUrlId] = useState<string | null>(null);
 
   // Add / Edit Modal state
@@ -121,6 +122,13 @@ export function CatalogPage() {
     const q = query.trim().toLowerCase();
     return phones.filter((p) => {
       if (categoryFilter !== 'all' && p.category?.toLowerCase() !== categoryFilter.toLowerCase()) return false;
+      if (brandFilter !== 'all') {
+        if (brandFilter === 'find_series') {
+          if (!p.model?.toLowerCase().includes('find') && !p.category?.toLowerCase().includes('find')) return false;
+        } else if (p.brand?.toLowerCase() !== brandFilter.toLowerCase()) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         p.brand?.toLowerCase().includes(q) ||
@@ -128,7 +136,7 @@ export function CatalogPage() {
         p.category?.toLowerCase().includes(q)
       );
     });
-  }, [phones, query, categoryFilter]);
+  }, [phones, query, categoryFilter, brandFilter]);
 
   const stats = useMemo(() => {
     const total = phones.length;
@@ -383,36 +391,66 @@ export function CatalogPage() {
       </div>
 
       {/* Filter & Search Bar */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="flex flex-1 gap-3 items-center w-full">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                <Input
-                  placeholder="Search models by name, brand, or specs..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="pl-9"
-                />
+      <div className="space-y-4">
+        {/* Brand & Special Series Floating Cards */}
+        <div className="flex flex-wrap gap-4">
+          {[
+            { id: 'all', label: 'All Models', icon: Smartphone, color: 'bg-slate-100 text-slate-700' },
+            { id: 'Samsung', label: 'Samsung', icon: Smartphone, color: 'bg-blue-50 text-blue-700 border-blue-100' },
+            { id: 'Google', label: 'Google', icon: Smartphone, color: 'bg-orange-50 text-orange-700 border-orange-100' },
+            { id: 'Oppo', label: 'Oppo', icon: Smartphone, color: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
+            { id: 'Realme', label: 'Realme', icon: Smartphone, color: 'bg-red-50 text-red-700 border-red-100' },
+            { id: 'Motorola', label: 'Motorola', icon: Smartphone, color: 'bg-purple-50 text-purple-700 border-purple-100' },
+            { id: 'find_series', label: 'Find Series', icon: Smartphone, color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
+          ].map((b) => (
+            <button
+              key={b.id}
+              onClick={() => setBrandFilter(b.id)}
+              className={`flex items-center gap-3 px-5 py-3 rounded-2xl border transition-all shadow-sm hover:shadow-md active:scale-95 ${
+                brandFilter === b.id
+                  ? 'ring-2 ring-emerald-500 bg-white border-emerald-500'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <div className={`p-2 rounded-xl ${b.color}`}>
+                <b.icon className="w-4 h-4" />
               </div>
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-slate-400" />
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="h-10 border border-slate-300 rounded-md px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="all">All Categories</option>
-                  <option value="Flagship">Flagship</option>
-                  <option value="Mid-Range">Mid-Range</option>
-                  <option value="Budget">Budget</option>
-                </select>
+              <span className="font-bold text-sm text-slate-800">{b.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+              <div className="flex flex-1 gap-3 items-center w-full">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <Input
+                    placeholder={`Search ${brandFilter === 'all' ? 'all' : brandFilter.replace('_', ' ')} models...`}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="pl-9 h-12 rounded-xl"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-slate-400" />
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="h-12 border border-slate-200 rounded-xl px-4 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm"
+                  >
+                    <option value="all">All Tiers</option>
+                    <option value="Flagship">Flagship</option>
+                    <option value="Mid-Range">Mid-Range</option>
+                    <option value="Budget">Budget</option>
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Catalog Models Table */}
       <Card>
@@ -430,148 +468,127 @@ export function CatalogPage() {
           ) : !filtered.length ? (
             <div className="p-12 text-center text-slate-500 text-sm">No phone models found matching search</div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Device &amp; Brand</Th>
-                    <Th>Server Image URL</Th>
-                    <Th>Pricing Guidelines</Th>
-                    <Th>RAM Variants</Th>
-                    <Th>ROM / Storage Variants</Th>
-                    <Th>Color Variants</Th>
-                    <Th>Status</Th>
-                    <Th className="text-right">Actions</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((p) => {
-                    const daily = Number(p.basePricePerDay || 0);
-                    const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
-                    const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4">
+              {filtered.map((p) => {
+                const daily = Number(p.basePricePerDay || 0);
+                const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
+                const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
 
-                    const imgPath = p.imageUrl || (Array.isArray(p.images) && p.images[0]) || '/images/phones/phone_apple.png';
-                    const fullImgUrl = resolveUrl(imgPath) || '';
+                const imgPath = p.imageUrl || (Array.isArray(p.images) && p.images[0]) || '/images/phones/phone_apple.png';
+                const fullImgUrl = resolveUrl(imgPath) || '';
 
-                    const ramList = p.ramOptions || p.specs?.ramOptions || (p.specs?.ram ? [p.specs.ram] : ['8 GB']);
-                    const storageList = p.storageOptions || p.specs?.storageOptions || (p.specs?.storage ? p.specs.storage.split('/').map(s => s.trim()) : ['128 GB', '256 GB']);
-                    const colorList = p.colorOptions || p.specs?.colorOptions || ['Default Color'];
+                const ramList = p.ramOptions || p.specs?.ramOptions || (p.specs?.ram ? [p.specs.ram] : ['8 GB']);
+                const storageList = p.storageOptions || p.specs?.storageOptions || (p.specs?.storage ? p.specs.storage.split('/').map(s => s.trim()) : ['128 GB', '256 GB']);
+                const colorList = p.colorOptions || p.specs?.colorOptions || ['Default Color'];
 
-                    const isCopied = copiedUrlId === p.id;
+                const isCopied = copiedUrlId === p.id;
 
-                    return (
-                      <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                        {/* Device Photo & Name */}
-                        <Td>
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
-                              <img
-                                src={fullImgUrl}
-                                alt={p.model}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
-                                }}
-                              />
-                            </div>
-                            <div>
-                              <div className="font-bold text-slate-900 text-sm">{p.brand} {p.model}</div>
-                              <div className="text-[11px] text-slate-500 max-w-[200px] truncate">{p.description || 'Standard Device Entry'}</div>
-                              <span className="inline-block mt-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
-                                {p.category}
-                              </span>
-                            </div>
-                          </div>
-                        </Td>
-
-                        {/* Image URL & 1-Click Copy */}
-                        <Td>
-                          <div className="space-y-1.5 max-w-[220px]">
-                            <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1.5 border border-slate-200">
-                              <span className="font-mono text-[10px] text-slate-700 truncate select-all flex-1">
-                                {imgPath}
-                              </span>
-                              <button
-                                onClick={() => copyToClipboard(imgPath, p.id)}
-                                title="Copy full URL"
-                                className={`p-1 rounded transition-colors ${isCopied ? 'bg-emerald-600 text-white' : 'hover:bg-slate-200 text-slate-600'}`}
-                              >
-                                {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                              </button>
-                            </div>
-                            {isCopied && (
-                              <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3" /> Copied full URL to clipboard!
-                              </div>
-                            )}
-                          </div>
-                        </Td>
-
-                        {/* Pricing */}
-                        <Td>
-                          <div className="text-xs space-y-0.5">
-                            <div className="font-bold text-slate-900">{inr(daily)}/day</div>
-                            <div className="font-semibold text-emerald-700">{inr(monthly)}/month</div>
-                            <div className="text-[10px] text-slate-500">Deposit: {inr(deposit)}</div>
-                          </div>
-                        </Td>
-
-                        {/* RAM Variants */}
-                        <Td>
-                          <div className="flex flex-wrap gap-1 max-w-[130px]">
-                            {ramList.map((ram, i) => (
-                              <span key={i} className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
-                                {ram}
-                              </span>
-                            ))}
-                          </div>
-                        </Td>
-
-                        {/* Storage / ROM Variants */}
-                        <Td>
-                          <div className="flex flex-wrap gap-1 max-w-[140px]">
-                            {storageList.map((st, i) => (
-                              <span key={i} className="text-[10px] font-semibold bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200">
-                                {st}
-                              </span>
-                            ))}
-                          </div>
-                        </Td>
-
-                        {/* Color Variants */}
-                        <Td>
-                          <div className="flex flex-wrap gap-1 max-w-[160px]">
-                            {colorList.map((c, i) => (
-                              <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-300 font-medium">
-                                {c}
-                              </span>
-                            ))}
-                          </div>
-                        </Td>
-
-                        {/* Status */}
-                        <Td>
+                return (
+                  <div key={p.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                    <div className="flex items-start gap-4">
+                      <div className="w-16 h-16 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden bg-slate-50 shadow-inner">
+                        <img
+                          src={fullImgUrl}
+                          alt={p.model}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
+                          }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-bold text-slate-900 text-base truncate">{p.brand} {p.model}</h3>
                           <Badge variant={p.isActive ? 'success' : 'outline'}>
                             {p.isActive ? 'Active' : 'Inactive'}
                           </Badge>
-                        </Td>
+                        </div>
+                        <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{p.description || 'Standard Device Entry'}</div>
+                        <div className="flex items-center gap-2 mt-1.5">
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                            {p.category}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-                        {/* Actions */}
-                        <Td className="text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="gap-1 h-8 px-2.5">
-                              <Edit className="w-3.5 h-3.5" /> Edit
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="gap-1 h-8 px-2.5">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
+                    {/* Pricing Grid */}
+                    <div className="bg-slate-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-center border border-slate-100">
+                      <div>
+                        <div className="text-[10px] text-slate-500 font-medium">Daily</div>
+                        <div className="text-xs font-bold text-slate-900 mt-0.5">{inr(daily)}</div>
+                      </div>
+                      <div className="border-x border-slate-200">
+                        <div className="text-[10px] text-slate-500 font-medium">Monthly</div>
+                        <div className="text-xs font-bold text-emerald-700 mt-0.5">{inr(monthly)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-500 font-medium">Deposit</div>
+                        <div className="text-xs font-bold text-slate-700 mt-0.5">{inr(deposit)}</div>
+                      </div>
+                    </div>
+
+                    {/* Specs / Variants */}
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500 font-medium text-[11px]">RAM:</span>
+                        <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
+                          {ramList.map((ram, i) => (
+                            <span key={i} className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
+                              {ram}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500 font-medium text-[11px]">Storage:</span>
+                        <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
+                          {storageList.map((st, i) => (
+                            <span key={i} className="text-[10px] font-semibold bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200">
+                              {st}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500 font-medium text-[11px]">Colors:</span>
+                        <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
+                          {colorList.map((c, i) => (
+                            <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-300 font-medium">
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Image URL & Actions */}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1.5 border border-slate-200 flex-1 min-w-0">
+                        <span className="font-mono text-[10px] text-slate-600 truncate select-all">
+                          {imgPath}
+                        </span>
+                        <button
+                          onClick={() => copyToClipboard(imgPath, p.id)}
+                          title="Copy URL"
+                          className={`p-1 rounded transition-colors shrink-0 ${isCopied ? 'bg-emerald-600 text-white' : 'hover:bg-slate-200 text-slate-600'}`}
+                        >
+                          {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="h-8 px-2.5 gap-1">
+                          <Edit className="w-3.5 h-3.5" /> Edit
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="h-8 px-2.5">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>

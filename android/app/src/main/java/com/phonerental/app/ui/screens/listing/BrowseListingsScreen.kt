@@ -5,16 +5,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,40 +19,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import kotlinx.coroutines.delay
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.phonerental.app.R
-import com.phonerental.app.data.local.BannerItem
-import com.phonerental.app.data.local.DemoCatalog
-import com.phonerental.app.data.local.DemoDevice
-import com.phonerental.app.ui.components.*
+import com.phonerental.app.ui.components.OfflineTopBarPill
+import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
-import com.phonerental.app.util.ImageUrlResolver
 import com.phonerental.app.viewmodel.ListingViewModel
+
+data class HomeSmartphoneBrand(
+    val id: String,
+    val name: String,
+    val logoRes: Int
+)
 
 @Composable
 fun BrowseListingsScreen(
-    onListingClick: (String) -> Unit,
-    onCreateListing: () -> Unit,
-    onMyContracts: () -> Unit,
-    onDashboard: () -> Unit,
+    onListingClick: (String) -> Unit = {},
+    onCreateListing: () -> Unit = {},
+    onMyContracts: () -> Unit = {},
+    onDashboard: () -> Unit = {},
     onPayments: () -> Unit = {},
     onNotifications: () -> Unit = {},
     onTrackDelivery: () -> Unit = {},
@@ -67,211 +55,75 @@ fun BrowseListingsScreen(
     onBannerRouteClick: (String) -> Unit = {},
     onDeviceDetailsClick: (brand: String, model: String) -> Unit = { _, _ -> onPhoneSelection() },
     onProfile: () -> Unit = onDashboard,
+    onAppleClick: () -> Unit = {},
+    onSamsungClick: () -> Unit = {},
+    onGoogleClick: () -> Unit = {},
+    onVivoClick: () -> Unit = {},
+    onOnePlusClick: () -> Unit = {},
+    onXiaomiClick: () -> Unit = {},
+    onOppoClick: () -> Unit = {},
+    onRealmeClick: () -> Unit = {},
+    onMotorolaClick: () -> Unit = {},
+    onIqooClick: () -> Unit = {},
+    onPocoClick: () -> Unit = {},
+    onInfinixClick: () -> Unit = {},
+    onTecnoClick: () -> Unit = {},
+    onNothingClick: () -> Unit = {},
+    onLavaClick: () -> Unit = {},
     viewModel: ListingViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("All Devices") }
 
-    // Dialog States
-    var showRentToCompanyDialog by remember { mutableStateOf(false) }
-
-    // Calculator States
-    var calcBrand by remember { mutableStateOf("Apple") }
-    var calcModel by remember { mutableStateOf("iPhone 15 Pro") }
-    var calcCondition by remember { mutableStateOf("Flawless (Grade A)") }
-
-    LaunchedEffect(Unit) { viewModel.loadListings() }
-
-    val banners = remember { DemoCatalog.defaultBanners.filter { it.isActive } }
-
-    val categories =
-        listOf("All Devices", "Apple", "Samsung", "Google Pixel", "OnePlus", "Vivo & iQOO", "Oppo & Realme", "Xiaomi & Moto")
-
-    val modelsMap = mapOf(
-        "Apple" to listOf("iPhone 16 Pro Max", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 16", "iPhone 15 Pro"),
-        "Samsung" to listOf(
-            "Galaxy S25 Ultra",
-            "Galaxy S25+",
-            "Galaxy S25",
-            "Galaxy Z Fold 6",
-            "Galaxy Z Flip 6",
-            "Galaxy S24 FE"
-        ),
-        "Google" to listOf("Pixel 9 Pro Fold", "Pixel 9 Pro XL", "Pixel 9 Pro", "Pixel 9", "Pixel 8 Pro"),
-        "OnePlus" to listOf("OnePlus Open Apex", "OnePlus 13", "OnePlus 13R", "OnePlus 12"),
-        "Vivo & iQOO" to listOf("Vivo X200 Pro", "Vivo X200", "iQOO 13", "iQOO Neo 10 Pro", "Vivo V40 Pro"),
-        "Oppo & Realme" to listOf("Oppo Find X8 Pro", "Oppo Find X8", "Realme GT 7 Pro", "Realme GT 6"),
-        "Xiaomi & Moto" to listOf("Xiaomi 15 Pro", "Xiaomi 15", "Moto Razr 50 Ultra", "Motorola Edge 50 Ultra", "Motorola Edge 50 Pro", "Asus ROG 9 Pro", "Nothing Phone (2a) Plus")
-    )
-
-    // Calculate dynamic payouts based on model and condition
-    val monthlyRentPayout = remember(calcBrand, calcModel, calcCondition) {
-        val baseRent = when {
-            calcModel.contains("15 Pro", ignoreCase = true) || calcModel.contains(
-                "S24 Ultra",
-                ignoreCase = true
-            ) -> 2850
-
-            calcModel.contains("14 Pro", ignoreCase = true) || calcModel.contains("S23", ignoreCase = true) -> 2450
-            calcModel.contains("Pixel 8", ignoreCase = true) || calcModel.contains(
-                "OnePlus 12",
-                ignoreCase = true
-            ) -> 2200
-
-            calcModel.contains("15", ignoreCase = true) || calcModel.contains("S24", ignoreCase = true) -> 2300
-            calcModel.contains("16 Pro Max", ignoreCase = true) || calcModel.contains(
-                "Z Fold 6",
-                ignoreCase = true
-            ) -> 3850
-
-            calcModel.contains("S25 Ultra", ignoreCase = true) || calcModel.contains(
-                "16 Pro",
-                ignoreCase = true
-            ) || calcModel.contains("Pixel 9 Pro XL", ignoreCase = true) -> 3250
-
-            calcModel.contains("S25+", ignoreCase = true) || calcModel.contains(
-                "Pixel 9 Pro",
-                ignoreCase = true
-            ) || calcModel.contains("Z Flip 6", ignoreCase = true) || calcModel.contains(
-                "X200 Pro",
-                ignoreCase = true
-            ) -> 2850
-
-            calcModel.contains("OnePlus 13", ignoreCase = true) || calcModel.contains(
-                "iPhone 16",
-                ignoreCase = true
-            ) || calcModel.contains("S25", ignoreCase = true) || calcModel.contains(
-                "Pixel 9",
-                ignoreCase = true
-            ) || calcModel.contains("Xiaomi 15", ignoreCase = true) -> 2350
-
-            calcModel.contains("GT 7 Pro", ignoreCase = true) || calcModel.contains(
-                "iQOO 13",
-                ignoreCase = true
-            ) || calcModel.contains("S24 FE", ignoreCase = true) || calcModel.contains(
-                "15 Pro",
-                ignoreCase = true
-            ) -> 1950
-
-            calcModel.contains("13R", ignoreCase = true) -> 1650
-            calcModel.contains("Nothing", ignoreCase = true) -> 1450
-            else -> 1950
-        }
-        val conditionMultiplier = when {
-            calcCondition.startsWith("Flawless") -> 1.0
-            calcCondition.startsWith("Good") -> 0.88
-            else -> 0.75
-        }
-        (baseRent * conditionMultiplier).toInt()
+    LaunchedEffect(Unit) {
+        viewModel.loadListings()
     }
 
-    // Filtered device catalog dynamically responding to user's search and category
-    val displayDevices = remember(searchQuery, selectedCategory, state.listings) {
-        val baseList = if (state.listings.isNotEmpty()) {
-            state.listings.map { listing ->
-                val monthlyRent = if (listing.base_monthly_rent > 0) listing.base_monthly_rent * 0.70 else 0.0
-                val primaryPhoto = listing.box_photo_url ?: DemoCatalog.getPhonePhoto(listing.brand, listing.model)
-                DemoDevice(
-                    id = listing.id,
-                    title = "${listing.brand} ${listing.model}",
-                    brand = listing.brand,
-                    model = listing.model,
-                    color = "Factory Unlocked",
-                    condition = "Grade A • ${listing.condition_grade.replaceFirstChar { it.uppercase() }}",
-                    lender = "Listed by host",
-                    rating = "",
-                    rentalsCount = "",
-                    distance = "",
-                    rent = monthlyRent,
-                    originalRent = listing.base_monthly_rent,
-                    discount = if (listing.base_monthly_rent > 0) "30% Auto-Discount" else "",
-                    deposit = (monthlyRent * 2),
-                    audit = "AUDIT #${listing.id.takeLast(4).uppercase()}",
-                    imageUrl = primaryPhoto,
-                    galleryPhotos = listOf(primaryPhoto)
-                )
-            }
-        } else {
-            emptyList()
-        }
+    // Exact 13 brand cards in the order matching the Stitch UI design (Screen 49527477efca4bc3a86e3a7b008d55ec)
+    val brandsList = remember {
+        listOf(
+            HomeSmartphoneBrand("samsung", "Samsung", R.drawable.ic_brand_samsung),
+            HomeSmartphoneBrand("google", "Google Pixel", R.drawable.ic_brand_google),
+            HomeSmartphoneBrand("oneplus", "OnePlus", R.drawable.ic_brand_oneplus),
+            HomeSmartphoneBrand("xiaomi", "Xiaomi", R.drawable.ic_brand_xiaomi),
+            HomeSmartphoneBrand("vivo", "Vivo", R.drawable.ic_brand_vivo),
+            HomeSmartphoneBrand("oppo", "Oppo", R.drawable.ic_brand_oppo),
+            HomeSmartphoneBrand("realme", "Realme", R.drawable.ic_brand_realme),
+            HomeSmartphoneBrand("motorola", "Motorola", R.drawable.ic_brand_motorola),
+            HomeSmartphoneBrand("iqoo", "iQOO", R.drawable.ic_brand_iqoo),
+            HomeSmartphoneBrand("nothing", "Nothing", R.drawable.ic_brand_nothing),
+            HomeSmartphoneBrand("poco", "POCO", R.drawable.ic_brand_poco),
+            HomeSmartphoneBrand("infinix", "Infinix", R.drawable.ic_brand_infinix),
+            HomeSmartphoneBrand("tecno", "Tecno", R.drawable.ic_brand_tecno)
+        )
+    }
 
-        baseList.filter { device ->
-            val matchesCategory = when (selectedCategory) {
-                "All Devices" -> true
-                "Apple" -> device.title.contains("iPhone", ignoreCase = true) || device.title.contains(
-                    "Apple",
-                    ignoreCase = true
-                ) || device.brand.contains("Apple", ignoreCase = true)
-
-                "Samsung" -> device.title.contains("Galaxy", ignoreCase = true) || device.title.contains(
-                    "Samsung",
-                    ignoreCase = true
-                ) || device.brand.contains("Samsung", ignoreCase = true)
-
-                "Google Pixel" -> device.title.contains("Pixel", ignoreCase = true) || device.title.contains(
-                    "Google",
-                    ignoreCase = true
-                ) || device.brand.contains("Google", ignoreCase = true)
-
-                "OnePlus" -> device.title.contains("OnePlus", ignoreCase = true) || device.title.contains(
-                    "Nord",
-                    ignoreCase = true
-                ) || device.brand.contains("OnePlus", ignoreCase = true)
-
-                "Vivo & iQOO" -> device.title.contains("Vivo", ignoreCase = true) || device.title.contains(
-                    "iQOO",
-                    ignoreCase = true
-                ) || device.brand.contains("Vivo", ignoreCase = true) || device.brand.contains(
-                    "iQOO",
-                    ignoreCase = true
-                )
-
-                "Oppo & Realme" -> device.title.contains("Oppo", ignoreCase = true) || device.title.contains(
-                    "Realme",
-                    ignoreCase = true
-                ) || device.brand.contains("Oppo", ignoreCase = true) || device.brand.contains("Realme", ignoreCase = true)
-
-                "Xiaomi & Moto", "Xiaomi & Others" -> device.title.contains(
-                    "Xiaomi",
-                    ignoreCase = true
-                ) || device.title.contains("Realme", ignoreCase = true) || device.title.contains(
-                    "Moto",
-                    ignoreCase = true
-                ) || device.title.contains("Motorola", ignoreCase = true) || device.title.contains(
-                    "ROG",
-                    ignoreCase = true
-                ) || device.title.contains("Nothing", ignoreCase = true) || device.brand.contains(
-                    "Xiaomi",
-                    ignoreCase = true
-                ) || device.brand.contains("Realme", ignoreCase = true) || device.brand.contains(
-                    "Motorola",
-                    ignoreCase = true
-                ) || device.brand.contains("Asus", ignoreCase = true) || device.brand.contains("Nothing", ignoreCase = true)
-
-                else -> true
-            }
-
-            val q = searchQuery.trim().lowercase()
-            val matchesSearch = q.isEmpty() ||
-                    device.title.lowercase().contains(q) ||
-                    device.brand.lowercase().contains(q) ||
-                    device.model.lowercase().contains(q) ||
-                    device.color.lowercase().contains(q) ||
-                    device.condition.lowercase().contains(q) ||
-                    device.lender.lowercase().contains(q) ||
-                    device.audit.lowercase().contains(q)
-
-            matchesCategory && matchesSearch
+    val onBrandClick: (String) -> Unit = { brandId ->
+        when (brandId) {
+            "samsung" -> onSamsungClick()
+            "google" -> onGoogleClick()
+            "oneplus" -> onOnePlusClick()
+            "xiaomi" -> onXiaomiClick()
+            "vivo" -> onVivoClick()
+            "oppo" -> onOppoClick()
+            "realme" -> onRealmeClick()
+            "motorola" -> onMotorolaClick()
+            "iqoo" -> onIqooClick()
+            "nothing" -> onNothingClick()
+            "poco" -> onPocoClick()
+            "infinix" -> onInfinixClick()
+            "tecno" -> onTecnoClick()
+            "apple" -> onAppleClick()
+            "lava" -> onLavaClick()
+            else -> onPhoneSelection()
         }
     }
 
     Scaffold(
         topBar = {
             Surface(
-                color = SurfaceWhite,
+                color = Color.White,
                 modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
             ) {
                 Row(
                     modifier = Modifier
@@ -281,7 +133,7 @@ fun BrowseListingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: Logo & Brand Name (Stitch Design)
+                    // Left: Logo & Brand Name
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -293,7 +145,7 @@ fun BrowseListingsScreen(
                             Icon(
                                 Icons.Outlined.Smartphone,
                                 contentDescription = "PhoneRent Logo",
-                                tint = SurfaceWhite,
+                                tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -306,26 +158,25 @@ fun BrowseListingsScreen(
                         )
                     }
 
-                    // Right: Notification Bell Icon with green unread dot (Stitch Design)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = onNotifications,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.TopEnd) {
-                                Icon(
-                                    Icons.Outlined.Notifications,
-                                    contentDescription = "Notifications",
-                                    tint = Color(0xFF0F172A),
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF10B981))
-                                )
-                            }
+                    // Right: Notification Bell Icon with green unread dot
+                    IconButton(
+                        onClick = onNotifications,
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                                    .border(1.dp, Color.White, CircleShape)
+                            )
                         }
                     }
                 }
@@ -339,21 +190,21 @@ fun BrowseListingsScreen(
                         "browse" -> {}
                         "create_listing" -> onCreateListing()
                         "my_contracts" -> onMyContracts()
-                        "payments" -> onPayments()
+                        "payments", "devices" -> onPayments()
                         "profile" -> onProfile()
                         "dashboard" -> onDashboard()
                     }
                 }
             )
         },
-        containerColor = LightBg
+        containerColor = Color.White
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 OfflineTopBarPill(
@@ -362,1114 +213,100 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // 1. STITCH PASSIVE INCOME HERO CARD (Screen 46511750fb0240ed87c6b9e001fa5ebf)
+            // 1. SECTION HEADER ("Select Smartphone Brand")
             item {
-                StitchPassiveIncomeHeroCard(
-                    onExploreClick = { onPhoneSelection() }
+                Text(
+                    text = "Select Smartphone Brand",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A),
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
                 )
             }
 
-            // 4. Dynamic Search Results (Matching Stitch UI search)
-            if (searchQuery.isNotBlank()) {
-                item {
-                    Text(
-                        text = "Search Results (${displayDevices.size} phones found)",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A),
-                        modifier = Modifier.padding(top = 8.dp)
+            // 3. 2-COLUMN BRAND CARDS GRID
+            items(brandsList.chunked(2)) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HomeBrandCard(
+                        brand = row[0],
+                        modifier = Modifier.weight(1f),
+                        onClick = { onBrandClick(row[0].id) }
                     )
-                }
-
-                if (displayDevices.isEmpty()) {
-                    item {
-                        EmptyStateView(
-                            title = "No Smartphones Found",
-                            subtitle = "No phones match \"$searchQuery\". Try checking the spelling or switch brand categories.",
-                            icon = Icons.Outlined.SearchOff,
-                            actionButtonText = "Reset Search Filters",
-                            onActionClick = {
-                                searchQuery = ""
-                                selectedCategory = "All Devices"
-                            }
+                    if (row.size > 1) {
+                        HomeBrandCard(
+                            brand = row[1],
+                            modifier = Modifier.weight(1f),
+                            onClick = { onBrandClick(row[1].id) }
                         )
-                    }
-                } else {
-                    items(displayDevices) { device ->
-                        StitchListingCard(
-                            title = device.title,
-                            colorSpec = device.color,
-                            conditionBadge = device.condition,
-                            lenderName = device.lender,
-                            lenderRating = device.rating,
-                            rentalsCount = device.rentalsCount,
-                            distance = device.distance,
-                            monthlyRent = device.rent,
-                            originalRent = device.originalRent,
-                            discountTag = device.discount,
-                            deposit = device.deposit,
-                            auditTag = device.audit,
-                            imageUrl = device.imageUrl,
-                            onClick = { onListingClick(device.id) }
-                        )
-                    }
-                }
-            } else {
-                if (displayDevices.isNotEmpty()) {
-                    items(displayDevices) { device ->
-                        StitchListingCard(
-                            title = device.title,
-                            colorSpec = device.color,
-                            conditionBadge = device.condition,
-                            lenderName = device.lender,
-                            lenderRating = device.rating,
-                            rentalsCount = device.rentalsCount,
-                            distance = device.distance,
-                            monthlyRent = device.rent,
-                            originalRent = device.originalRent,
-                            discountTag = device.discount,
-                            deposit = device.deposit,
-                            auditTag = device.audit,
-                            imageUrl = device.imageUrl,
-                            onClick = { onListingClick(device.id) }
-                        )
+                    } else {
+                        // Empty slot matching row 7 column 2 in Stitch UI
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
 
+            // Bottom space for comfortable scroll clearance above bottom nav
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
+    }
+}
 
-        // DIALOG 1: GIVE PHONE ON RENT TO COMPANY / OWNER
-        if (showRentToCompanyDialog) {
-            LeaseToCompanyDialog(
-                phoneTitle = "$calcBrand $calcModel",
-                condition = calcCondition,
-                monthlyPayout = monthlyRentPayout,
-                onDismiss = { showRentToCompanyDialog = false }
+@Composable
+private fun HomeBrandCard(
+    brand: HomeSmartphoneBrand,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Brand Logo directly placed on white card background
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = brand.logoRes),
+                    contentDescription = brand.name,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .wrapContentWidth(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Brand Label
+            Text(
+                text = brand.name,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF0F172A),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
-
-
-    // STITCH PASSIVE INCOME HERO CARD (Stitch Screen: 46511750fb0240ed87c6b9e001fa5ebf)
-    @Composable
-    fun StitchPassiveIncomeHeroCard(
-        modifier: Modifier = Modifier,
-        onExploreClick: () -> Unit
-    ) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            shadowElevation = 2.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(20.dp)
-            ) {
-                // Pill Badge
-                Surface(
-                    shape = RoundedCornerShape(50.dp),
-                    color = Color(0xFFE6F9F0),
-                    modifier = Modifier.wrapContentSize()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "EARN PASSIVE INCOME",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F766E),
-                            letterSpacing = 0.5.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Title
-                Text(
-                    text = "Get upto ₹4000/month for\nrenting your phones",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
-                    lineHeight = 28.sp
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Subtitle
-                Text(
-                    text = "Monetize your unused smartphones with zero lock-in, verified renters & instant monthly payouts.",
-                    fontSize = 13.sp,
-                    color = Color(0xFF64748B),
-                    lineHeight = 19.sp
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Explore now CTA button
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .clickable(onClick = onExploreClick),
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF0F172A)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Explore now • Check your device value",
-                            color = Color.White,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF1E293B)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = "Go",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // 2x2 RENTAL CATEGORY CARD COMPONENT (Clean White Background — 3D High-Res Assets)
-    @Composable
-    fun RentalCategoryCard(
-        title: String,
-        modifier: Modifier = Modifier,
-        subtitle: String? = null,
-        imageUrl: String? = null,
-        imageRes: Int? = null,
-        iconFallback: ImageVector,
-        onClick: () -> Unit
-    ) {
-        val iconTint = when (title) {
-            "Phone" -> BrandBlue
-            "Tablet" -> Color(0xFF0F172A)
-            "Laptop" -> Color(0xFF1E40AF)
-            else -> DarkGreenText
-        }
-
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            shadowElevation = 0.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // Top Image Container (Pure white background — NO Gray Box!)
-                Box(
-                    modifier = Modifier
-                        .size(width = 110.dp, height = 76.dp)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (imageRes != null) {
-                        Image(
-                            painter = painterResource(id = imageRes),
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else if (!imageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(imageUrl)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (title == "Delivery Tracking") Icons.Outlined.LocalShipping else iconFallback,
-                            contentDescription = title,
-                            tint = iconTint,
-                            modifier = Modifier.size(46.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-
-
-    // CASHIFY SERVICE PILL COMPONENT
-    @Composable
-    fun CashifyServicePill(
-        title: String,
-        subtitle: String,
-        badge: String,
-        icon: androidx.compose.ui.graphics.vector.ImageVector,
-        isHighlighted: Boolean,
-        onClick: () -> Unit
-    ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (isHighlighted) SuccessBadgeBg else SurfaceWhite,
-            border = BorderStroke(1.dp, if (isHighlighted) SuccessGreen else BorderLight),
-            shadowElevation = 1.dp,
-            modifier = Modifier
-                .width(148.dp)
-                .clickable(onClick = onClick)
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(if (isHighlighted) SuccessLight else SoftBluePill),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            tint = if (isHighlighted) DarkGreenText else SoftBlueText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (isHighlighted) SuccessGreen else NavyBlue
-                    ) {
-                        Text(
-                            badge,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Black,
-                            color = SurfaceWhite,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    title,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isHighlighted) DarkGreenText else TextMuted,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-
-    // DIALOG: LEASE PHONE TO COMPANY / OWNER
-    @Composable
-    fun LeaseToCompanyDialog(
-        phoneTitle: String,
-        condition: String,
-        monthlyPayout: Int,
-        onDismiss: () -> Unit
-    ) {
-        var upiId by remember { mutableStateOf("") }
-        var address by remember { mutableStateOf("") }
-        var pincode by remember { mutableStateOf("400050") }
-        var agreedToEscrow by remember { mutableStateOf(true) }
-        var isSubmitted by remember { mutableStateOf(false) }
-
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceWhite,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(20.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (!isSubmitted) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    "Rent Phone to Us",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Text(
-                                    "Platform-guaranteed monthly passive income",
-                                    fontSize = 11.sp,
-                                    color = TextMuted
-                                )
-                            }
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = TextMuted)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Selected Phone & Earnings Summary
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SuccessBadgeBg,
-                            border = BorderStroke(1.dp, SuccessGreen),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(phoneTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Text("Condition: $condition", fontSize = 11.sp, color = DarkGreenText)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
-                                        "₹$monthlyPayout",
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = DarkGreenText
-                                    )
-                                    Text(
-                                        " / month guaranteed payout",
-                                        fontSize = 11.sp,
-                                        color = DarkGreenText,
-                                        modifier = Modifier.padding(bottom = 3.dp, start = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // UPI ID Input
-                        Text(
-                            "UPI ID or Bank Account for Monthly Payout",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = upiId,
-                            onValueChange = { upiId = it },
-                            placeholder = { Text("e.g. name@okhdfcbank", fontSize = 12.sp, color = TextSubtle) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Doorstep Pickup Address
-                        Text(
-                            "Doorstep Handover Address",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = address,
-                            onValueChange = { address = it },
-                            placeholder = {
-                                Text(
-                                    "Flat / House No, Street, Landmark",
-                                    fontSize = 12.sp,
-                                    color = TextSubtle
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Pincode & City
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Pincode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = pincode,
-                                    onValueChange = { pincode = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("City", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = "Mumbai",
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Escrow Guarantee Pill
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = SoftBluePill,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Shield,
-                                    contentDescription = null,
-                                    tint = SoftBlueText,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    "Protected by ICICI Custodial Escrow. Retain 100% phone ownership with loss & theft insurance.",
-                                    fontSize = 11.sp,
-                                    color = SoftBlueText,
-                                    lineHeight = 15.sp
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(
-                            onClick = { isSubmitted = true },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Text(
-                                "Confirm Handover & Start Lease",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SurfaceWhite
-                            )
-                        }
-                    } else {
-                        // Success View
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessBadgeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = SuccessGreen,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                "Lease Confirmed!",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextDark
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                "Contract #PL-LEASE-8921 generated.\nOur certified technician will arrive for doorstep inspection and handover. Your ₹$monthlyPayout/mo payout begins upon verification.",
-                                fontSize = 12.sp,
-                                color = TextMuted,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 16.sp
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = onDismiss,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyBlue),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(42.dp)
-                            ) {
-                                Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SurfaceWhite)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun StitchListingCard(
-        title: String,
-        colorSpec: String,
-        conditionBadge: String,
-        lenderName: String,
-        lenderRating: String,
-        rentalsCount: String,
-        distance: String,
-        monthlyRent: Double,
-        originalRent: Double,
-        discountTag: String,
-        deposit: Double,
-        auditTag: String,
-        imageUrl: String,
-        onClick: () -> Unit
-    ) {
-        Surface(
-            color = SurfaceWhite,
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, BorderLight),
-            shadowElevation = 2.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-        ) {
-            Column {
-                // Photo Container with Badges & Offline Hardware Fallback
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                ) {
-                    DevicePhotoCard(
-                        title = title,
-                        colorSpec = colorSpec,
-                        imageUrl = imageUrl
-                    )
-
-                    // Top badges overlay
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = SurfaceWhite,
-                                border = BorderStroke(1.dp, BorderLight)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(SuccessGreen)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        conditionBadge,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextDark
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = SoftBluePill
-                            ) {
-                                Text(
-                                    "5-Mo Lock-In",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SoftBlueText,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        // Favorite Button
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(SurfaceWhite)
-                                .border(1.dp, BorderLight, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.FavoriteBorder,
-                                contentDescription = "Favorite",
-                                tint = TextMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Green Box Verification Banner
-                Surface(
-                    color = SuccessBadgeBg,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Outlined.Verified,
-                                contentDescription = null,
-                                tint = DarkGreenText,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "Original Box & IMEI Verified",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = DarkGreenText
-                            )
-                        }
-                        Text(
-                            auditTag,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkGreenText
-                        )
-                    }
-                }
-
-                // Details Section
-                Column(modifier = Modifier.padding(14.dp)) {
-                    // Title and color
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        Text(
-                            colorSpec,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextMuted
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Lender row
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(CircleShape)
-                                .background(SoftBluePill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                lenderName.take(2).uppercase(),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SoftBlueText
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(lenderName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        if (lenderRating.isNotBlank()) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = AlertDark,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(lenderRating, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            if (rentalsCount.isNotBlank()) {
-                                Text(" ($rentalsCount)", fontSize = 11.sp, color = TextMuted)
-                            }
-                        }
-                        if (distance.isNotBlank()) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("• $distance", fontSize = 11.sp, color = TextMuted)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Price and Discount row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    "₹${monthlyRent.toInt()}",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = TextDark
-                                )
-                                Text(
-                                    " / month",
-                                    fontSize = 12.sp,
-                                    color = TextMuted,
-                                    modifier = Modifier.padding(bottom = 2.dp)
-                                )
-                                if (originalRent > monthlyRent) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        "₹${originalRent.toInt()}",
-                                        fontSize = 12.sp,
-                                        color = TextSubtle,
-                                        textDecoration = TextDecoration.LineThrough,
-                                        modifier = Modifier.padding(bottom = 2.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                "🔒 ₹${deposit.toInt()} refundable deposit",
-                                fontSize = 11.sp,
-                                color = TextMuted
-                            )
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = DarkGreenPill
-                            ) {
-                                Text(
-                                    discountTag,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SurfaceWhite,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                "Age > 8 mos applied",
-                                fontSize = 9.sp,
-                                color = TextMuted
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Action Button
-                    PrimaryNavyButton(
-                        text = "View Details",
-                        onClick = onClick
-                    )
-                }
-            }
-        }
-    }
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-fun HomeBannerCarousel(
-    banners: List<BannerItem>,
-    onBannerClick: (BannerItem) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (banners.isEmpty()) return
-
-    val pagerState = rememberPagerState(pageCount = { banners.size })
-
-    // Auto-advance carousel smoothly left-to-right every 4.5 seconds
-    LaunchedEffect(pagerState, banners.size) {
-        if (banners.size > 1) {
-            while (true) {
-                delay(4500)
-                val nextPage = (pagerState.currentPage + 1) % banners.size
-                pagerState.animateScrollToPage(nextPage)
-            }
-        }
-    }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth(),
-            pageSpacing = 12.dp
-        ) { pageIndex ->
-            val banner = banners[pageIndex]
-            val bgCol = banner.bgColor.lowercase().trim()
-
-            // Exactly 3 background colors: navy, white, green
-            val cardBg = when (bgCol) {
-                "white" -> Color.White
-                "green" -> Color(0xFF16A34A)
-                else -> Color(0xFF0F172A) // navy default
-            }
-
-            val titleColor = when (bgCol) {
-                "white" -> Color(0xFF0F172A)
-                else -> Color.White
-            }
-
-            val subColor = when (bgCol) {
-                "white" -> Color(0xFF475569)
-                "green" -> Color(0xFFDCFCE7)
-                else -> Color(0xFFCBD5E1) // navy
-            }
-
-            val badgeBg = when (bgCol) {
-                "white" -> Color(0xFFF1F5F9)
-                "green" -> Color.White.copy(alpha = 0.25f)
-                else -> Color(0xFF10B981).copy(alpha = 0.2f)
-            }
-
-            val badgeTextColor = when (bgCol) {
-                "white" -> Color(0xFF0F172A)
-                "green" -> Color.White
-                else -> Color(0xFF34D399)
-            }
-
-            val arrowBg = when (bgCol) {
-                "white" -> Color(0xFF0F172A)
-                "green" -> Color.White.copy(alpha = 0.25f)
-                else -> Color.White.copy(alpha = 0.15f)
-            }
-
-            val arrowIconTint = when (bgCol) {
-                "white" -> Color.White
-                else -> Color.White
-            }
-
-            val cardBorder = when (bgCol) {
-                "white" -> BorderStroke(1.dp, Color(0xFFE2E8F0))
-                "green" -> BorderStroke(1.dp, Color(0xFF15803D))
-                else -> BorderStroke(1.dp, Color(0xFF1E293B))
-            }
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onBannerClick(banner) },
-                shape = RoundedCornerShape(20.dp),
-                color = cardBg,
-                border = cardBorder,
-                shadowElevation = if (bgCol == "white") 2.dp else 4.dp
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp)
-                        ) {
-                            if (banner.badge.isNotEmpty()) {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = badgeBg
-                                ) {
-                                    Text(
-                                        text = banner.badge.uppercase(),
-                                        color = badgeTextColor,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        letterSpacing = 0.8.sp
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-
-                            Text(
-                                text = banner.title,
-                                fontSize = 16.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = titleColor,
-                                lineHeight = 21.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            if (banner.subtitle.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = banner.subtitle,
-                                    fontSize = 11.5.sp,
-                                    color = subColor,
-                                    lineHeight = 16.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        // Right side: Image and/or Arrow button
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (banner.imageUrl.isNotEmpty()) {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(LocalContext.current)
-                                        .data(ImageUrlResolver.resolve(banner.imageUrl))
-                                        .crossfade(true)
-                                        .build(),
-                                    contentDescription = banner.title,
-                                    modifier = Modifier
-                                        .size(68.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
-                                    contentScale = ContentScale.Fit
-                                )
-                            }
-
-                            if (banner.hasArrow) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(arrowBg)
-                                        .clickable { onBannerClick(banner) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Navigate",
-                                        tint = arrowIconTint,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Dot Page Indicator
-        if (banners.size > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(banners.size) { iteration ->
-                    val isSelected = pagerState.currentPage == iteration
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 3.dp)
-                            .height(4.dp)
-                            .width(if (isSelected) 22.dp else 5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1)
-                            )
-                    )
-                }
-            }
-        }
-    }
-}
-
-

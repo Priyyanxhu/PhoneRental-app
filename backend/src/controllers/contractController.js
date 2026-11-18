@@ -1,10 +1,20 @@
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { pool } = require('../config/db');
 const logger = require('../config/logger');
 const { body, validationResult } = require('express-validator');
 const { calculateRent, computeLockInEndDate, postContractEligibility } = require('../services/rentCalculation');
 const { checkRentalVelocity } = require('../services/fraudService');
 const { notify, notifyFromTemplate } = require('../services/notificationService');
+const {
+  createShipmentOrder,
+  cancelShipmentOrders
+} = require('../services/delivery.service');
+const {
+  findShipmentByContract,
+  upsertContractShipment,
+  markContractShipmentCancelled
+} = require('./delivery.controller');
 
 const contractValidation = [
   body('listing_id').isUUID(),
@@ -15,6 +25,202 @@ const contractValidation = [
 const extendValidation = [
   body('months').isInt({ min: 1, max: 24 }),
 ];
+
+/** Reads a delivery address from either { delivery: {...} } or flat fields. */
+function normalizeDelivery(input) {
+  if (!input || typeof input !== 'object') return null;
+  const pick = (...keys) => {
+    for (const key of keys) {
+      const value = input[key];
+      if (value != null && String(value).trim() !== '') return String(value).trim();
+    }
+    return null;
+  };
+  const address = pick('address', 'delivery_address', 'line1');
+  const pincode = pick('pincode', 'zip', 'postal_code');
+  const recipient = pick('recipient', 'name', 'full_name');
+  const phone = pick('phone', 'mobile', 'phone_number');
+  const city = pick('city');
+  const state = pick('state');
+  const landmark = pick('landmark', 'area', 'locality');
+  if (!address && !pincode && !recipient && !phone && !city && !state && !landmark) return null;
+  return { recipient, phone, address, landmark, city, state, pincode };
+}
+
+function isCompleteAddress(address) {
+  return Boolean(address && address.address && /^\d{6}$/.test(String(address.pincode || '')));
+}
+
+function deliveryColumns() {
+  return {
+    delivery_recipient: 'delivery_recipient',
+    delivery_phone: 'delivery_phone',
+    delivery_address: 'delivery_address',
+    delivery_landmark: 'delivery_landmark',
+    delivery_city: 'delivery_city',
+    delivery_state: 'delivery_state',
+    delivery_pincode: 'delivery_pincode'
+  };
+}
+
+function deliveryParams(address) {
+  const columns = deliveryColumns();
+  return Object.keys(columns).map((key) => {
+    const field = key.replace('delivery_', '');
+    return address ? (address[field] || null) : null;
+  });
+}
+
+async function saveDeliveryAddress(contractId, address) {
+  const columns = deliveryColumns();
+  const keys = Object.keys(columns);
+  const setClause = keys.map((key, index) => `${columns[key]} = $${index + 1}`).join(', ');
+  await pool.query(
+    `UPDATE contracts SET ${setClause}, delivery_updated_at = NOW() WHERE id = $${keys.length + 1}`,
+    [...deliveryParams(address), contractId]
+  );
+}
+
+/**
+ * Books the doorstep shipment for a rental request. Never throws: a carrier
+ * failure leaves the contract intact and the delivery retryable from the app.
+ */
+async function bookContractDelivery(contract, listing, address) {
+  const phoneLabel = `${listing.brand || ''} ${listing.model || ''}`.trim() || 'Smartphone';
+
+  // The address carried by an owner-confirmed request is the owner's pickup
+  // point (reverse pickup: owner doorstep -> PhoneRent hub). A renter's address
+  // is where the phone is delivered (forward: PhoneRent hub -> renter).
+  const isReversePickup = contract.delivery_direction
+    ? contract.delivery_direction === 'reverse_pickup'
+    : true;
+  const direction = isReversePickup ? 'reverse_pickup' : 'forward';
+
+  const result = await createShipmentOrder({
+    bookingId: 'PR-' + String(contract.id || '').replace(/-/g, '').slice(0, 12).toUpperCase(),
+    customerName: address.recipient || 'PhoneRent Customer',
+    customerPhone: address.phone || '9999999999',
+    customerEmail: 'support@phonerent.app',
+    deliveryAddress: address.address,
+    address2: address.landmark || '',
+    city: address.city || 'Mumbai',
+    state: address.state || 'Maharashtra',
+    pincode: address.pincode,
+    phoneModel: phoneLabel,
+    declaredValue: Number(listing.purchase_price) || 1000,
+    isReversePickup,
+    itemName: isReversePickup ? `Rental Pickup: ${phoneLabel}` : `Rental Delivery: ${phoneLabel}`
+  });
+
+  const status = result.success ? 'booked' : 'booking_failed';
+  const waybill = result.waybill || null;
+  const orderId = result.shiprocketOrderId || null;
+
+  try {
+    await pool.query(
+      `UPDATE contracts
+         SET delivery_status = $1, delivery_waybill = $2, delivery_order_id = $3,
+             delivery_booked_at = CASE WHEN $4 THEN NOW() ELSE delivery_booked_at END,
+             delivery_updated_at = NOW()
+       WHERE id = $5`,
+      [status, waybill, orderId, result.success === true, contract.id]
+    );
+  } catch (err) {
+    logger.warn(`Failed to persist delivery booking for contract ${contract.id}: ${err.message}`);
+  }
+
+  upsertContractShipment(contract.id, {
+    direction,
+    waybill: waybill || null,
+    awb_code: result.awbCode || null,
+    shipment_id: result.shipmentId || null,
+    shiprocket_order_id: orderId,
+    booking_id: 'PR-' + String(contract.id || '').replace(/-/g, '').slice(0, 12).toUpperCase(),
+    parcel_tag: 'PR-PKT-' + Date.now().toString(36).slice(-6).toUpperCase(),
+    customer_name: address.recipient || 'PhoneRent Customer',
+    customer_phone: address.phone || '9999999999',
+    pincode: address.pincode,
+    phone_model: phoneLabel,
+    courier: result.carrier || 'Shiprocket Express Logistics',
+    status: result.success ? (result.status || 'ORDER_CREATED') : 'NOT_MANIFESTED',
+    pickup_scheduled_date: result.pickupScheduledDate || null,
+    delivery_address: address.address,
+    landmark: address.landmark || '',
+    city: address.city || 'Mumbai',
+    state: address.state || 'Maharashtra',
+    recipient_names: [address.recipient || 'PhoneRent Customer'],
+    contact_phones: [{ phone: address.phone || '9999999999', label: 'Primary Contact' }],
+    delivery_addresses: [{
+      label: isReversePickup ? 'Pickup Address (Owner)' : 'Delivery Address (Renter)',
+      address: address.address,
+      landmark: address.landmark || '',
+      city: address.city || 'Mumbai',
+      state: address.state || 'Maharashtra',
+      pincode: address.pincode
+    }],
+    tracking_url: result.trackingUrl || null,
+    delivery_book_status: status
+  });
+
+  logger.info(`${isReversePickup ? 'Reverse pickup' : 'Forward delivery'} ${status} for contract ${contract.id} (${waybill || 'no AWB yet'})`);
+
+  return {
+    status,
+    waybill,
+    order_id: orderId,
+    tracking_url: result.trackingUrl || null,
+    direction,
+    message: result.success
+      ? (isReversePickup
+          ? 'Doorstep pickup booked with the courier partner.'
+          : 'Doorstep delivery booked with the courier partner.')
+      : (result.message || 'Carrier booking is pending and will be retried automatically.')
+  };
+}
+
+async function loadContractForDelivery(contractId, userId) {
+  const { rows } = await pool.query('SELECT * FROM contracts WHERE id = $1', [contractId]);
+  if (!rows.length) return { error: { status: 404, message: 'Contract not found' } };
+  const contract = rows[0];
+  const { rows: adminRows } = await pool.query('SELECT is_admin FROM users WHERE id = $1', [userId]);
+  const isAdmin = adminRows[0]?.is_admin === true;
+  const isRenter = contract.renter_id === userId;
+  const isLender = contract.lender_id === userId;
+  if (!isAdmin && !isRenter && !isLender) return { error: { status: 403, message: 'Not a party to this contract' } };
+  return { contract, isAdmin, isRenter, isLender };
+}
+
+
+const PLATFORM_EMAIL = 'platform@phonerent.app';
+
+/**
+ * The PhoneRent platform account. Owner-initiated leases (the owner confirming
+ * the handover on their own listing) are booked against this account so the
+ * owner is paid every month without being their own renter.
+ */
+async function ensurePlatformAccountId() {
+  const { rows: existing } = await pool.query('SELECT * FROM users WHERE email = $1', [PLATFORM_EMAIL]);
+  if (existing[0]?.id) return existing[0].id;
+
+  const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+  try {
+    const { rows: created } = await pool.query(
+      `INSERT INTO users (email, phone, password_hash, role, full_name, kyc_status)
+       VALUES ($1,$2,$3,$4,$5,'verified') RETURNING id`,
+      [PLATFORM_EMAIL, '9999000001', passwordHash, 'both', 'PhoneRent Platform']
+    );
+    if (created[0]?.id) {
+      logger.info('Platform rental account created for owner-initiated leases');
+      return created[0].id;
+    }
+  } catch (err) {
+    logger.warn(`Platform account insert failed: ${err.message}`);
+    const { rows: retry } = await pool.query('SELECT * FROM users WHERE email = $1', [PLATFORM_EMAIL]);
+    if (retry[0]?.id) return retry[0].id;
+  }
+  throw new Error('Platform rental account is unavailable');
+}
+
 
 async function requestRental(req, res) {
   const errors = validationResult(req);
@@ -39,22 +245,43 @@ async function requestRental(req, res) {
     [listing_id, 'active', 'approved']
   );
   if (!listing.length) return res.status(404).json({ error: 'Active, box-verified listing not found' });
-  if (listing[0].lender_id === renterId) return res.status(409).json({ error: 'Cannot rent your own phone' });
+
+  // Dual-mode handover: when the listing's own owner confirms the lease the
+  // phone is collected from their address (reverse pickup, hub is the
+  // destination) and the platform account is the lease counterparty. Anyone
+  // else is a normal rental delivered forward to the address they type here.
+  const isOwnerRequest = listing[0].lender_id === renterId;
+  const deliveryDirection = isOwnerRequest ? 'reverse_pickup' : 'forward';
+  const effectiveRenterId = isOwnerRequest ? await ensurePlatformAccountId() : renterId;
 
   const rentCalc = calculateRent(listing[0].purchase_date, listing[0].base_monthly_rent, start_date);
   const lockInEnd = computeLockInEndDate(start_date, rentalMonths);
   const insurancePremium = insurance ? Math.round(rentCalc.monthlyRent * 0.05 * 100) / 100 : 0;
 
+  // Doorstep delivery is collected with the rental request so the courier
+  // pickup can start the moment the customer confirms the lease.
+  const delivery = normalizeDelivery(req.body.delivery ?? req.body);
+  const deliveryStatus = !delivery ? 'not_requested' : isCompleteAddress(delivery) ? 'pending' : 'awaiting_address';
+
   const client = await pool.connect();
+  let createdContract;
   try {
     await client.query('BEGIN');
     await client.query('UPDATE listings SET status = $1 WHERE id = $2', ['rented', listing_id]);
     const { rows } = await client.query(
-      `INSERT INTO contracts (listing_id, lender_id, renter_id, start_date, lock_in_end_date, monthly_rent, buyout_price, status, insurance_covered, insurance_premium)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9)
+      `INSERT INTO contracts (listing_id, lender_id, renter_id, start_date, lock_in_end_date, monthly_rent, buyout_price, status, insurance_covered, insurance_premium,
+                              delivery_recipient, delivery_phone, delivery_address, delivery_landmark, delivery_city, delivery_state, delivery_pincode, delivery_status, delivery_direction)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        RETURNING *`,
-      [listing_id, listing[0].lender_id, renterId, start_date, lockInEnd, rentCalc.monthlyRent, listing[0].buyout_price || null, insurance, insurancePremium]
+      [
+        listing_id, listing[0].lender_id, effectiveRenterId, start_date, lockInEnd, rentCalc.monthlyRent, listing[0].buyout_price || null,
+        insurance, insurancePremium,
+        delivery?.recipient || null, delivery?.phone || null, delivery?.address || null,
+        delivery?.landmark || null, delivery?.city || null, delivery?.state || null,
+        delivery?.pincode || null, deliveryStatus, deliveryDirection
+      ]
     );
+    createdContract = rows[0];
     await client.query(
       `INSERT INTO escrow (contract_id, amount_held, amount_released, status) VALUES ($1, 0, 0, 'held')`,
       [rows[0].id]
@@ -63,25 +290,62 @@ async function requestRental(req, res) {
       await client.query(
         `INSERT INTO insurance_policies (contract_id, renter_id, lender_id, coverage_amount, premium_amount, status)
          VALUES ($1, $2, $3, $4, $5, 'active')`,
-        [rows[0].id, renterId, listing[0].lender_id, Math.round(rentCalc.monthlyRent * 10 * 100) / 100, insurancePremium]
+        [rows[0].id, effectiveRenterId, listing[0].lender_id, Math.round(rentCalc.monthlyRent * 10 * 100) / 100, insurancePremium]
       );
     }
     await client.query('COMMIT');
-
-    await notifyFromTemplate(
-      listing[0].lender_id,
-      'contractRequested',
-      listing[0].brand,
-      listing[0].model
-    );
-
-    res.status(201).json({ ...rows[0], monthly_rent_calc: rentCalc });
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
   } finally {
     client.release();
   }
+
+  await notifyFromTemplate(
+    listing[0].lender_id,
+    'contractRequested',
+    listing[0].brand,
+    listing[0].model
+  );
+
+  // Start the delivery process immediately (best effort, never blocks the lease).
+  let deliveryResult = null;
+  if (delivery && isCompleteAddress(delivery)) {
+    try {
+      deliveryResult = await bookContractDelivery(createdContract, listing[0], delivery);
+    } catch (err) {
+      logger.warn(`Delivery booking failed for contract ${createdContract.id}: ${err.message}`);
+      deliveryResult = { status: 'booking_failed', message: 'Carrier booking failed and can be retried from the contract screen.' };
+    }
+  }
+
+  // Re-read the row so the response carries the real delivery_booked_at /
+  // delivery_updated_at written by the booking instead of the pre-book values.
+  let responseContract = createdContract;
+  if (deliveryResult && createdContract?.id) {
+    try {
+      const { rows } = await pool.query('SELECT * FROM contracts WHERE id = $1', [createdContract.id]);
+      if (rows[0]) responseContract = rows[0];
+    } catch (err) {
+      logger.warn(`Could not refresh contract after delivery booking: ${err.message}`);
+    }
+  }
+
+  res.status(201).json({
+    ...responseContract,
+    ...(deliveryResult
+      ? {
+          delivery_status: deliveryResult.status,
+          delivery_waybill: deliveryResult.waybill || responseContract.delivery_waybill || null,
+          delivery_order_id: deliveryResult.order_id || responseContract.delivery_order_id || null
+        }
+      : {}),
+    delivery_tracking_url: deliveryResult?.tracking_url || null,
+    delivery_direction: deliveryDirection,
+    delivery_message: deliveryResult?.message
+      || (deliveryStatus === 'awaiting_address' ? 'Add your delivery address to start the doorstep pickup.' : null),
+    monthly_rent_calc: rentCalc
+  });
 }
 
 async function acceptContract(req, res) {
@@ -430,8 +694,168 @@ async function returnInspection(req, res) {
   res.json(updated[0]);
 }
 
+/**
+ * GET /contracts/:id/delivery - current doorstep delivery state + shipment.
+ */
+async function getContractDelivery(req, res) {
+  const loaded = await loadContractForDelivery(req.params.id, req.user.id);
+  if (loaded.error) return res.status(loaded.error.status).json({ error: loaded.error.message });
+  const { contract } = loaded;
+
+  const shipment = findShipmentByContract(contract.id);
+  res.json({
+    contract_id: contract.id,
+    status: contract.delivery_status || 'not_requested',
+    recipient: contract.delivery_recipient || null,
+    phone: contract.delivery_phone || null,
+    address: contract.delivery_address || null,
+    landmark: contract.delivery_landmark || null,
+    city: contract.delivery_city || null,
+    state: contract.delivery_state || null,
+    pincode: contract.delivery_pincode || null,
+    waybill: contract.delivery_waybill || shipment?.waybill || null,
+    order_id: contract.delivery_order_id || shipment?.shiprocket_order_id || null,
+    direction: shipment?.direction || contract.delivery_direction || 'reverse_pickup',
+    cancel_reason: contract.delivery_cancel_reason || null,
+    booked_at: contract.delivery_booked_at || null,
+    updated_at: contract.delivery_updated_at || null,
+    shipment: shipment || null,
+    editable: !['delivered', 'cancelled'].includes(contract.delivery_status)
+  });
+}
+
+/**
+ * PUT /contracts/:id/delivery - edit the address, or book delivery if it is
+ * still pending (renter & lender of the contract, or an admin, may edit).
+ */
+async function updateContractDelivery(req, res) {
+  const loaded = await loadContractForDelivery(req.params.id, req.user.id);
+  if (loaded.error) return res.status(loaded.error.status).json({ error: loaded.error.message });
+  const { contract } = loaded;
+
+  if (['delivered', 'cancelled'].includes(contract.delivery_status)) {
+    return res.status(409).json({ error: 'Delivery for this contract can no longer be edited.' });
+  }
+
+  const delivery = normalizeDelivery(req.body.delivery ?? req.body);
+  if (!delivery || !isCompleteAddress(delivery)) {
+    return res.status(400).json({ error: 'Full delivery address and a 6-digit pincode are required.' });
+  }
+
+  const { rows: listingRows } = await pool.query(
+    'SELECT brand, model, purchase_price FROM listings WHERE id = $1',
+    [contract.listing_id]
+  );
+  const listing = listingRows[0] || {};
+
+  await saveDeliveryAddress(contract.id, delivery);
+
+  const refetchContract = async () => {
+    const { rows } = await pool.query('SELECT * FROM contracts WHERE id = $1', [contract.id]);
+    return rows[0] || {};
+  };
+
+  // This shipment is a reverse pickup, so the stored address IS the courier's
+  // pickup point: changing it means cancelling the old Shiprocket order and
+  // booking a brand new one against the corrected address.
+  const hasOrder = Boolean(contract.delivery_order_id) || Boolean(findShipmentByContract(contract.id));
+  if (hasOrder) {
+    let cancelResult = null;
+    if (contract.delivery_order_id) {
+      try {
+        cancelResult = await cancelShipmentOrders([contract.delivery_order_id]);
+      } catch (err) {
+        logger.warn(`Carrier cancellation before rebook failed for contract ${contract.id}: ${err.message}`);
+      }
+    }
+
+    if (cancelResult && cancelResult.success === false) {
+      const fresh = await refetchContract();
+      return res.json({
+        ...fresh,
+        delivery_message: 'Address saved, but this shipment has already been picked up by the courier and cannot be rebooked. Contact PhoneRent support to arrange a correction.'
+      });
+    }
+
+    await pool.query(
+      `UPDATE contracts SET delivery_order_id = NULL, delivery_waybill = NULL,
+              delivery_status = 'pending', delivery_booked_at = NULL, delivery_updated_at = NOW()
+       WHERE id = $1`,
+      [contract.id]
+    );
+  }
+
+  const booking = await bookContractDelivery(contract, listing, delivery);
+  const fresh = await refetchContract();
+  return res.json({
+    ...fresh,
+    delivery_tracking_url: booking.tracking_url,
+    delivery_message: booking.message
+  });
+}
+
+/**
+ * DELETE /contracts/:id/delivery - cancel the shipment. A contract that is
+ * still pending is terminated and its listing goes back on the market.
+ */
+async function cancelContractDelivery(req, res) {
+  const loaded = await loadContractForDelivery(req.params.id, req.user.id);
+  if (loaded.error) return res.status(loaded.error.status).json({ error: loaded.error.message });
+  const { contract } = loaded;
+
+  if (['delivered', 'cancelled'].includes(contract.delivery_status)) {
+    return res.status(409).json({ error: 'Delivery is already ' + contract.delivery_status + '.' });
+  }
+
+  const reason = String(req.body.reason || 'Cancelled by customer').slice(0, 300);
+
+  if (contract.delivery_order_id) {
+    try {
+      const result = await cancelShipmentOrders([contract.delivery_order_id]);
+      if (result?.success === false) {
+        logger.warn(`Carrier cancellation failed for contract ${contract.id}: ${result.error}`);
+      }
+    } catch (err) {
+      logger.warn(`Carrier cancellation errored for contract ${contract.id}: ${err.message}`);
+    }
+  }
+
+  markContractShipmentCancelled(contract.id, reason);
+
+  await pool.query(
+    `UPDATE contracts SET delivery_status = 'cancelled', delivery_cancel_reason = $1, delivery_updated_at = NOW()
+     WHERE id = $2`,
+    [reason, contract.id]
+  );
+
+  // A lease that never got accepted should not keep the listing off the market.
+  let contractStatus = contract.status;
+  if (contract.status === 'pending') {
+    contractStatus = 'terminated';
+    const { rows: updated } = await pool.query(
+      `UPDATE contracts SET status = 'terminated', updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [contract.id]
+    );
+    contractStatus = updated[0]?.status || contractStatus;
+    await pool.query(`UPDATE listings SET status = $1 WHERE id = $2`, ['active', contract.listing_id]);
+    try {
+      await notify(contract.lender_id, 'Rental request cancelled', `The delivery for ${contract.listing_id} was cancelled before acceptance.`, 'rental');
+    } catch (err) {
+      logger.warn(`Cancellation notification failed: ${err.message}`);
+    }
+  }
+
+  res.json({
+    contract_id: contract.id,
+    delivery_status: 'cancelled',
+    cancel_reason: reason,
+    contract_status: contractStatus
+  });
+}
+
 module.exports = {
   requestRental, acceptContract, getMyContracts, getContract, contractEligibility,
   sellPhone, returnPhone, extendContract, earlyReturn, handoffCheckout, handoffCheckin,
   returnInspection, contractValidation, extendValidation,
+  getContractDelivery, updateContractDelivery, cancelContractDelivery,
 };

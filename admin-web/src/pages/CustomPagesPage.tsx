@@ -100,6 +100,51 @@ export function CustomPagesPage() {
     setIsModalOpen(true);
   };
 
+  const handleOpenTermsEdit = () => {
+    setEditingId(null);
+    setFormData({
+      title: 'Terms of Service',
+      slug: 'terms',
+      subtitle: 'PhoneRent 5-Month Lease Master Terms & Escrow Contract Rules (Indian IT Act 2000)',
+      hero_image_url: '/images/phones/phone_iphone16_promax.png',
+      content: `# PhoneRent Terms of Service\n\n### 1. Eligibility & User Consent\nUsers must be 18 or older and submit accurate account and hardware information before renting or hosting smartphones.\n\n### 2. Mandatory 5-Month Lease Term\nBy listing or renting a smartphone, you agree to a mandatory minimum 5-month lock-in lease period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.\n\n### 3. Box & IMEI Hardware Audit\nListed phones must belong to the host and match their declared IMEI, serial number, and condition grade.\n\n### 4. Escrow & Rent Payout Guarantee\nApp Owner guarantees monthly lease rent payouts transferred to linked bank accounts on the 1st of every month. Deposits are held safely in escrow.`,
+      cta_text: 'Accept & Continue',
+      cta_link: 'profile',
+      is_published: true,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenPrivacyEdit = () => {
+    setEditingId(null);
+    setFormData({
+      title: 'Privacy Policy',
+      slug: 'privacy',
+      subtitle: 'PhoneRent Data Protection & Security Policy (DPDP Act 2023)',
+      hero_image_url: '/images/phones/phone_iphone16_promax.png',
+      content: `# PhoneRent Privacy Policy\n\n### 1. Information Collected\nWe collect your name, email, phone number, device IMEI and box verification photos, rental contract records, and Cashfree payment status references.\n\n### 2. How Data Is Used\nData is used strictly to authenticate accounts, verify listed devices, execute escrow rental contracts, and send transactional alerts.\n\n### 3. Security & Encrypted Storage\nAll network traffic uses 256-bit HTTPS encryption, passwords are stored with salted bcrypt hashes, and backup extraction is disabled.\n\n### 4. Account Deletion\nYou can permanently delete your account inside Profile -> Delete Account Permanently. Accounts with active contracts or held escrow must settle before deletion.`,
+      cta_text: 'Got It',
+      cta_link: 'profile',
+      is_published: true,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenRentalContractsEdit = () => {
+    setEditingId(null);
+    setFormData({
+      title: 'Rental & Contract Agreement',
+      slug: 'rental-contracts',
+      subtitle: '5-Month Rental Agreement Terms with Escrow Protection and Lock-in Periods',
+      hero_image_url: '/images/phones/phone_iphone16_promax.png',
+      content: `# PhoneRent Rental & Contract Agreement\n\n### 1. Minimum 5-Month Lease Term\nBy listing or renting a smartphone, you agree to a mandatory minimum 5-month lock-in lease period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.\n\n### 2. Lock-in Period Commitment\nThe lock-in begins on the device handover date. During lock-in, early termination incurs a penalty equal to 50% of remaining monthly payments. The penalty is automatically deducted from the escrow deposit upon contract termination.\n\n### 3. Escrow Protection\nMonthly rent and security deposit are held in escrow until verified handoff. Lender receives payments only after device is confirmed delivered and IMEI matches. Renters cannot terminate without lender consent during lock-in. Escrow release requires both parties to confirm device condition.\n\n### 4. Buyout Options\nAfter 3 months, renters may request early buyout at 1.5x monthly rent. Buyout payment must be made in full via UPI/bank transfer. Device is released to lender upon successful buyout verification. Buyout cancels remaining rental obligations.\n\n### 5. Return & Condition Requirements\nDevice must be returned in working condition (normal wear excepted). IMEI must match original listing. Original box and charger preferred but not mandatory. Damage beyond normal wear incurs additional penalties from escrow.\n\n### 6. Dispute Resolution\nCondition or payment disputes must be filed through the Escrow Support desk. Disputes must be raised before escrow release. Mediation is available 24/7 via toll-free helpline or WhatsApp.`,
+      cta_text: 'I Understand & Agree',
+      cta_link: 'profile',
+      is_published: true,
+    });
+    setIsModalOpen(true);
+  };
+
   const handleOpenEdit = (page: CustomPageItem) => {
     setEditingId(page.id);
     setFormData({
@@ -166,9 +211,18 @@ export function CustomPagesPage() {
             Build custom dedicated landing pages in the app (promotions, offers, escrow terms) that your home banners link directly into.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button onClick={handleOpenAdd} className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
-            <Plus className="w-4 h-4" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={handleOpenTermsEdit} variant="outline" className="border-slate-300 text-slate-700 text-xs">
+            📜 Edit Terms of Service
+          </Button>
+          <Button onClick={handleOpenPrivacyEdit} variant="outline" className="border-slate-300 text-slate-700 text-xs">
+            🔒 Edit Privacy Policy
+          </Button>
+          <Button onClick={handleOpenRentalContractsEdit} variant="outline" className="border-slate-300 text-slate-700 text-xs">
+            📋 Edit Rental & Contracts
+          </Button>
+          <Button onClick={handleOpenAdd} className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm text-xs">
+            <Plus className="w-4 h-4 mr-1" />
             Create Dedicated Page
           </Button>
         </div>

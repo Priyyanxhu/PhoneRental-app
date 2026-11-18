@@ -6,6 +6,7 @@ import com.phonerental.app.data.remote.dto.*
 import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.CatalogRepository
 import com.phonerental.app.data.repository.ListingRepository
+import com.phonerental.app.data.session.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,11 +29,18 @@ data class ListingUiState(
 @HiltViewModel
 class ListingViewModel @Inject constructor(
     private val listingRepository: ListingRepository,
-    private val catalogRepository: CatalogRepository
+    private val catalogRepository: CatalogRepository,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ListingUiState())
     val state: StateFlow<ListingUiState> = _state
+
+    // Signed-in user, used to tell an owner's own listing apart from one they
+    // are renting: the owner confirms a handover (reverse pickup), everyone
+    // else requests a rental that is delivered to them (forward).
+    private val _currentUserId = MutableStateFlow<String?>(null)
+    val currentUserId: StateFlow<String?> = _currentUserId
 
     private val _catalog = MutableStateFlow<List<PhoneModelDto>>(emptyList())
     val catalog: StateFlow<List<PhoneModelDto>> = _catalog
@@ -40,6 +48,9 @@ class ListingViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            _currentUserId.value = sessionManager.current().userId
+        }
         searchCatalog("")
     }
 

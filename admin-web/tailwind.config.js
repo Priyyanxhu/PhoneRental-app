@@ -20,6 +20,15 @@ export default {
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
       fontFamily: { sans: ["Inter", "Plus Jakarta Sans", "ui-sans-serif", "system-ui"] },
+      keyframes: {
+        "fade-in": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        "slide-up": { from: { opacity: "0", transform: "translateY(16px) scale(0.98)" }, to: { opacity: "1", transform: "translateY(0) scale(1)" } },
+        shimmer: { "100%": { transform: "translateX(100%)" } },
+      },
+      animation: {
+        in: "fade-in 0.25s ease-out",
+        "slide-up": "slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+      },
     },
   },
   plugins: [],

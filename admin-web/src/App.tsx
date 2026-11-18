@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { ToastProvider } from '@/components/ui/Toast';
 import { Layout } from '@/components/layout/Layout';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -17,6 +18,12 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import { BannersPage } from '@/pages/BannersPage';
 import { CustomPagesPage } from '@/pages/CustomPagesPage';
 import { RolesManagementPage } from '@/pages/RolesManagementPage';
+import { ReportsPage } from '@/pages/ReportsPage';
+import { ComplaintsPage } from '@/pages/ComplaintsPage';
+import { ReviewsPage } from '@/pages/ReviewsPage';
+import { GrowthPage } from '@/pages/GrowthPage';
+import { NotificationsPage } from '@/pages/NotificationsPage';
+import { AuditLogsPage } from '@/pages/AuditLogsPage';
 
 function Guard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -72,12 +79,14 @@ export default function App() {
   const basename = getBasename();
   return (
     <AuthProvider>
+      <ToastProvider>
       <BrowserRouter basename={basename}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<Guard><Layout /></Guard>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<PermRoute permission="dashboard" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><DashboardPage /></PermRoute>} />
+            <Route path="reports" element={<PermRoute permission="dashboard" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><ReportsPage /></PermRoute>} />
             <Route path="listings/approvals" element={<PermRoute permission="audits" roles={['super_admin', 'operations_admin']}><ApprovalsPage /></PermRoute>} />
             <Route path="listings" element={<PermRoute permission="inventory" roles={['super_admin', 'operations_admin']}><ListingsPage /></PermRoute>} />
             <Route path="catalog" element={<PermRoute permission="catalog" roles={['super_admin', 'operations_admin']}><CatalogPage /></PermRoute>} />
@@ -88,6 +97,11 @@ export default function App() {
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
             <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
             <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin']}><SupportPage /></PermRoute>} />
+            <Route path="complaints" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ComplaintsPage /></PermRoute>} />
+            <Route path="reviews" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ReviewsPage /></PermRoute>} />
+            <Route path="growth" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin', 'operations_admin']}><GrowthPage /></PermRoute>} />
+            <Route path="notifications" element={<PermRoute permission="support" roles={['super_admin', 'operations_admin', 'support_admin']}><NotificationsPage /></PermRoute>} />
+            <Route path="audit-logs" element={<PermRoute permission="settings_rbac" roles={['super_admin']}><AuditLogsPage /></PermRoute>} />
             <Route path="users" element={<PermRoute permission="users_kyc" roles={['super_admin', 'support_admin', 'operations_admin']}><UsersPage /></PermRoute>} />
             <Route path="roles" element={<PermRoute permission="roles_management" roles={['super_admin']}><RolesManagementPage /></PermRoute>} />
             <Route path="settings" element={<PermRoute permission="settings_rbac" roles={['super_admin']}><SettingsPage /></PermRoute>} />
@@ -97,6 +111,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }

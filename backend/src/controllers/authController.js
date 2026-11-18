@@ -21,6 +21,11 @@ function toPublicUser(user) {
     kyc_document_url: user.kyc_document_url || null,
     kyc_selfie_url: user.kyc_selfie_url || null,
     kyc_verified_at: user.kyc_verified_at || null,
+    upi_id: user.upi_id || null,
+    bank_name: user.bank_name || null,
+    bank_account_no: user.bank_account_no || null,
+    ifsc_code: user.ifsc_code || null,
+    account_holder_name: user.account_holder_name || null,
     is_admin: user.is_admin === true,
     admin_role: user.admin_role || (user.is_admin ? 'super_admin' : null),
     admin_permissions: user.admin_permissions || [],
@@ -200,6 +205,7 @@ async function me(req, res) {
   const { rows } = await pool.query(
     `SELECT id, email, phone, full_name, role, kyc_status, kyc_rejection_reason,
             kyc_document_no, kyc_document_url, kyc_selfie_url, kyc_verified_at,
+            upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name,
             is_admin, mfa_enabled, created_at
      FROM users WHERE id = $1`,
     [req.user.id]
@@ -476,7 +482,7 @@ async function deleteAccount(req, res) {
 }
 
 async function updatePayoutAccount(req, res) {
-  const { upi_id, bank_account_no, ifsc_code, account_holder_name } = req.body;
+  const { upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name } = req.body;
   if (!upi_id && (!bank_account_no || !ifsc_code)) {
     return res.status(400).json({ error: 'Provide either a valid UPI ID (VPA) or Bank Account Number with IFSC Code' });
   }
@@ -485,24 +491,25 @@ async function updatePayoutAccount(req, res) {
     const { rows } = await pool.query(
       `UPDATE users
        SET upi_id = COALESCE($1, upi_id),
-           bank_account_no = COALESCE($2, bank_account_no),
-           ifsc_code = COALESCE($3, ifsc_code),
-           account_holder_name = COALESCE($4, account_holder_name),
+           bank_name = COALESCE($2, bank_name),
+           bank_account_no = COALESCE($3, bank_account_no),
+           ifsc_code = COALESCE($4, ifsc_code),
+           account_holder_name = COALESCE($5, account_holder_name),
            updated_at = NOW()
-       WHERE id = $5 RETURNING id, full_name, email, upi_id, bank_account_no, ifsc_code, account_holder_name`,
-      [upi_id || null, bank_account_no || null, ifsc_code || null, account_holder_name || null, req.user.id]
+       WHERE id = $6 RETURNING id, full_name, email, upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name`,
+      [upi_id || null, bank_name || null, bank_account_no || null, ifsc_code || null, account_holder_name || null, req.user.id]
     );
     return res.json({
       success: true,
       message: upi_id ? `Instant UPI ID ${upi_id} linked successfully` : 'Bank account linked successfully',
-      user: rows[0] || { upi_id, bank_account_no, ifsc_code }
+      user: rows[0] || { upi_id, bank_name, bank_account_no, ifsc_code }
     });
   } catch (err) {
     if (process.env.NODE_ENV !== 'production' || isDbConnRefused(err)) {
       return res.json({
         success: true,
         message: upi_id ? `Instant UPI ID ${upi_id} linked successfully` : 'Bank account linked successfully',
-        user: { id: req.user.id, upi_id, bank_account_no, ifsc_code }
+        user: { id: req.user.id, upi_id, bank_name, bank_account_no, ifsc_code }
       });
     }
     throw err;

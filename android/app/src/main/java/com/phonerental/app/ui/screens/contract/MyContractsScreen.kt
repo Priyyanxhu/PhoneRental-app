@@ -2,6 +2,7 @@ package com.phonerental.app.ui.screens.contract
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,7 +71,7 @@ fun MyContractsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Logo + PRO Badge + Location
+                    // Left: Logo & Brand Name
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -81,100 +82,38 @@ fun MyContractsScreen(
                         ) {
                             Icon(
                                 Icons.Outlined.Smartphone,
-                                contentDescription = "Logo",
-                                tint = SurfaceWhite,
+                                contentDescription = "PhoneRent Logo",
+                                tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "PhoneRent",
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 18.sp,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = Color(0xFFECFDF5),
-                                    border = BorderStroke(1.dp, Color(0xFFA7F3D0))
-                                ) {
-                                    Text(
-                                        "PRO",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF059669),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.LocationOn,
-                                    contentDescription = null,
-                                    tint = Color(0xFF10B981),
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Text(
-                                    "Mumbai, IN",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF334155)
-                                )
-                                Icon(
-                                    Icons.Outlined.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = Color(0xFF94A3B8),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
+                        Text(
+                            text = "PhoneRent",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
                     }
 
-                    // Bell with Red Dot + Avatar Circle AK
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFF8FAFC))
-                                .clickable { onNavigate("notifications") },
-                            contentAlignment = Alignment.Center
-                        ) {
+                    // Right: Notification Bell Icon with green unread dot
+                    IconButton(
+                        onClick = { onNavigate("notifications") },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
                                 Icons.Outlined.Notifications,
                                 contentDescription = "Notifications",
                                 tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
-                                    .align(Alignment.TopEnd)
-                                    .padding(end = 5.dp, top = 5.dp)
+                                    .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFEF4444))
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF0D9488))
-                                .clickable { onNavigate("profile") },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "AK",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                    .background(Color(0xFF10B981))
+                                    .border(1.dp, Color.White, CircleShape)
                             )
                         }
                     }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CheckSquare, Search, CheckCircle2, XCircle,
   ExternalLink, Smartphone, ShieldCheck, User,
-  RotateCcw
+  RotateCcw, Truck, Banknote, MapPin
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -31,6 +31,39 @@ type PendingBoxItem = {
   bank_account_no?: string | null;
 };
 
+type FaultyReturn = {
+  id: string;
+  brand: string;
+  model: string;
+  lender_name?: string;
+  return_status?: string | null;
+  return_reason?: string | null;
+  return_recipient?: string | null;
+  return_phone?: string | null;
+  return_address?: string | null;
+  return_city?: string | null;
+  return_state?: string | null;
+  return_pincode?: string | null;
+  return_cod_amount?: number | string | null;
+  return_cod_status?: string | null;
+  return_waybill?: string | null;
+  return_booked_at?: string | null;
+};
+
+const emptyReturnForm = {
+  recipient: '', phone: '', address: '', landmark: '', city: 'Mumbai', state: 'Maharashtra', pincode: ''
+};
+
+const returnStatusBadge = (s?: string | null) => {
+  switch (s) {
+    case 'booked': return { variant: 'info' as const, label: 'Return booked' };
+    case 'awaiting_address': return { variant: 'warning' as const, label: 'Address needed' };
+    case 'booking_failed': return { variant: 'danger' as const, label: 'Booking failed' };
+    case 'delivered': return { variant: 'success' as const, label: 'Delivered' };
+    default: return { variant: 'outline' as const, label: s || '—' };
+  }
+};
+
 const inr = (n: number | string | null | undefined) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
@@ -53,6 +86,35 @@ export function ApprovalsPage() {
   const [acting, setActing] = useState(false);
   const [resultFeedback, setResultFeedback] = useState<any>(null);
 
+  // Faulty return (COD) form used when the admin rejects a device
+  const [showReturnForm, setShowReturnForm] = useState(false);
+  const [codAmount, setCodAmount] = useState('99');
+  const [ret, setRet] = useState(emptyReturnForm);
+  const [faultyReturns, setFaultyReturns] = useState<FaultyReturn[]>([]);
+  const [collecting, setCollecting] = useState('');
+
+  async function loadReturns() {
+    try {
+      const r = await api.get('/api/v1/admin/listings');
+      const rows = Array.isArray(r.data) ? r.data : [];
+      setFaultyReturns(rows.filter((x: FaultyReturn) => x.return_status));
+    } catch {
+      /* returns list is optional */
+    }
+  }
+
+  async function markCodCollected(listingId: string) {
+    setCollecting(listingId);
+    try {
+      await api.post(`/api/v1/admin/listings/${listingId}/return-cod`);
+      await loadReturns();
+    } catch (e: any) {
+      alert(e?.response?.data?.error || 'Could not mark COD as collected');
+    } finally {
+      setCollecting('');
+    }
+  }
+
   async function load() {
     setLoading(true);
     setError('');
@@ -65,6 +127,7 @@ export function ApprovalsPage() {
       } else if (!data.length) {
         setSelected(null);
       }
+      await loadReturns();
     } catch (e: any) {
       setError(e?.response?.data?.error || e.message || 'Failed to load box approvals');
     } finally {
@@ -98,6 +161,20 @@ export function ApprovalsPage() {
       const r = await api.post(`/api/v1/admin/listings/${selected.id}/box-verification`, {
         status: actionStatus,
         note: auditNote || `Verified condition: ${grade}.`,
+        ...(actionStatus === 'rejected'
+          ? {
+              cod_amount: Number(codAmount) || 0,
+              return: {
+                recipient: ret.recipient.trim() || null,
+                phone: ret.phone.trim() || null,
+                address: ret.address.trim(),
+                landmark: ret.landmark.trim() || null,
+                city: ret.city.trim() || null,
+                state: ret.state.trim() || null,
+                pincode: ret.pincode.trim()
+              }
+            }
+          : {})
       });
 
       if (actionStatus === 'approved') {
@@ -106,6 +183,7 @@ export function ApprovalsPage() {
 
       setResultFeedback(r.data);
       setAuditNote('');
+      if (actionStatus === 'rejected') setShowReturnForm(false);
       setTimeout(() => {
         load();
       }, 1800);
@@ -114,6 +192,16 @@ export function ApprovalsPage() {
     } finally {
       setActing(false);
     }
+  }
+
+  function startReject() {
+    if (!selected) return;
+    setRet({
+      ...emptyReturnForm,
+      recipient: selected.lender_name || '',
+      phone: (selected.lender_phone || '').replace(/\D/g, '').slice(0, 10)
+    });
+    setShowReturnForm(true);
   }
 
   return (
@@ -239,7 +327,7 @@ export function ApprovalsPage() {
                       <Badge variant="warning">Awaiting Quality Audit</Badge>
                     </div>
                     <div className="text-xs text-slate-500 font-mono mt-1 flex items-center gap-2">
-                      <span>Parcel Tag: <strong className="text-slate-800">{selected.parcel_tag || 'PR-PKT-' + selected.id.slice(0, 8).toUpperCase()}</strong></span>
+                      <span>Parcel Tag: <strong className="text-slate-800">{selected.parcel_tag || selected.id.slice(0, 8).toUpperCase()}</strong></span>
                       <span>•</span>
                       <span>Submitted: {new Date(selected.created_at).toLocaleDateString('en-IN')}</span>
                     </div>
@@ -305,15 +393,31 @@ export function ApprovalsPage() {
                 <div className="p-4 border border-slate-200 rounded-xl space-y-2 bg-white text-xs">
                   <div className="font-semibold text-slate-900 text-sm flex items-center gap-1.5">
                     <User className="w-4 h-4 text-slate-500" />
-                    Lender Payout Destination (First Month Rent Disbursement)
+                    Lender Payout Destination
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    <div>Lender: <strong>{selected.lender_name || 'Rahul Verma'}</strong> ({selected.user_code || 'PR-USR-8921'})</div>
-                    <div>Phone: <strong>{selected.lender_phone || '9820123456'}</strong></div>
+                    <div>Lender: <strong>{selected.lender_name || 'N/A'}</strong></div>
+                    <div>Phone: <strong>{selected.lender_phone || 'N/A'}</strong></div>
                     <div>UPI ID: <strong className="font-mono text-emerald-700">{selected.upi_id || 'Not set'}</strong></div>
                     <div>Bank A/C: <strong className="font-mono">{selected.bank_account_no || 'Not set'}</strong></div>
                   </div>
                 </div>
+
+                {/* Faulty return result / COD summary */}
+                {resultFeedback && (
+                  <div className="p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-xs space-y-1">
+                    <div className="font-semibold text-emerald-800 flex items-center gap-1.5">
+                      <Truck className="w-4 h-4" /> {resultFeedback.message}
+                    </div>
+                    {resultFeedback.return_shipment && (
+                      <div className="text-slate-700">
+                        AWB: <strong className="font-mono">{resultFeedback.return_shipment.waybill || 'pending'}</strong>
+                        {' · '}COD: <strong>{inr(resultFeedback.return_shipment.cod_amount)}</strong>
+                        {' · '}status: <span className="capitalize">{resultFeedback.return_shipment.status}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Audit Controls & Decision Action Form */}
                 <div className="border-t pt-5 space-y-4">
@@ -341,12 +445,131 @@ export function ApprovalsPage() {
                         Audit Note / Remarks (Shared with Lender)
                       </label>
                       <Input
-                        placeholder="E.g. Original IMEI sticker legible and verified on outer box."
+                        placeholder="E.g. Original IMEI sticker verified."
                         value={auditNote}
                         onChange={(e) => setAuditNote(e.target.value)}
                       />
                     </div>
                   </div>
+
+                  {/* Faulty return + COD form (shown on Reject & Return) */}
+                  {showReturnForm && (
+                    <div className="border border-rose-200 bg-rose-50 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+                          <Banknote className="w-4 h-4" />
+                          Faulty phone → return to user, delivery charge collected as COD
+                        </div>
+                        <label className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
+                          <input
+                            type="checkbox"
+                            checked
+                            readOnly
+                            className="accent-rose-600"
+                          />
+                          COD return shipment
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">COD amount (₹, paid on delivery)</label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={5000}
+                            value={codAmount}
+                            onChange={(e) => setCodAmount(e.target.value)}
+                            className="h-10"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">Receiver name</label>
+                          <Input
+                            value={ret.recipient}
+                            onChange={(e) => setRet({ ...ret, recipient: e.target.value })}
+                            className="h-10"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">Receiver phone</label>
+                          <Input
+                            value={ret.phone}
+                            onChange={(e) => setRet({ ...ret, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                            className="h-10"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium text-slate-600 block mb-1">Return address (flat/house, street)</label>
+                        <Input
+                          placeholder="e.g. 402 Lotus Residency, Link Road"
+                          value={ret.address}
+                          onChange={(e) => setRet({ ...ret, address: e.target.value })}
+                          className="h-10"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">Landmark</label>
+                          <Input
+                            value={ret.landmark}
+                            onChange={(e) => setRet({ ...ret, landmark: e.target.value })}
+                            className="h-10"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">City</label>
+                          <Input
+                            value={ret.city}
+                            onChange={(e) => setRet({ ...ret, city: e.target.value })}
+                            className="h-10"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">State</label>
+                          <Input
+                            value={ret.state}
+                            onChange={(e) => setRet({ ...ret, state: e.target.value })}
+                            className="h-10"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-slate-600 block mb-1">Pincode</label>
+                          <Input
+                            value={ret.pincode}
+                            onChange={(e) => setRet({ ...ret, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                            className="h-10"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={acting}
+                          onClick={() => setShowReturnForm(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          disabled={acting}
+                          onClick={() => handleAuditAction('rejected')}
+                          className="gap-1.5"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          {acting ? 'Booking return…' : `Confirm & book COD return${codAmount ? ` (₹${Number(codAmount) || 0})` : ''}`}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <div className="text-xs text-slate-500">
@@ -356,11 +579,11 @@ export function ApprovalsPage() {
                       <Button
                         type="button"
                         variant="destructive"
-                        disabled={acting}
-                        onClick={() => handleAuditAction('rejected')}
+                        disabled={acting || showReturnForm}
+                        onClick={startReject}
                         className="gap-1.5"
                       >
-                        <XCircle className="w-4 h-4" /> Reject &amp; Return Courier
+                        <XCircle className="w-4 h-4" /> Reject &amp; Return
                       </Button>
                       <Button
                         type="button"
@@ -376,7 +599,7 @@ export function ApprovalsPage() {
                         onClick={() => handleAuditAction('approved')}
                         className="bg-emerald-600 hover:bg-emerald-700 gap-1.5"
                       >
-                        <CheckCircle2 className="w-4 h-4" /> Approve &amp; Release Payout
+                        <CheckCircle2 className="w-4 h-4" /> Approve
                       </Button>
                     </div>
                   </div>
@@ -393,6 +616,71 @@ export function ApprovalsPage() {
           )}
         </div>
       </div>
+
+      {/* Faulty returns — COD collected from the receiver on delivery */}
+      <Card className="shadow-sm border-slate-200">
+        <CardContent className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-slate-900 flex items-center gap-2 text-sm">
+              <Truck className="w-4 h-4 text-rose-600" />
+              Faulty returns (delivery charge collected as COD)
+            </h3>
+            <Badge variant="info">{faultyReturns.length}</Badge>
+          </div>
+          {faultyReturns.length === 0 ? (
+            <p className="text-xs text-slate-400">No faulty returns yet — reject a device from the audit queue to send it back COD.</p>
+          ) : (
+            <div className="space-y-2">
+              {faultyReturns.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2.5 text-xs bg-white"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-semibold text-slate-800">
+                      {r.brand} {r.model}
+                      <span className="text-slate-400 font-mono font-normal"> · {r.id.slice(0, 8).toUpperCase()}</span>
+                    </div>
+                    <div className="text-slate-500 flex items-center gap-1">
+                      <MapPin className="w-3 h-3" />
+                      {r.return_recipient || '—'}
+                      {r.return_address ? `, ${r.return_address}` : ''}
+                      {r.return_pincode ? ` · ${r.return_pincode}` : ''}
+                    </div>
+                    <div className="text-slate-500">{r.return_reason || 'Phone found faulty'}</div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <Badge {...returnStatusBadge(r.return_status)} />
+                      <div className="mt-1 text-slate-600">
+                        AWB <strong className="font-mono">{r.return_waybill || '—'}</strong>
+                      </div>
+                      <div className="font-semibold text-slate-800">
+                        COD {inr(r.return_cod_amount)}
+                        <span className={r.return_cod_status === 'collected' ? 'text-emerald-600' : 'text-amber-600'}>
+                          {' · '}{r.return_cod_status === 'collected' ? 'collected' : 'pending'}
+                        </span>
+                      </div>
+                    </div>
+                    {r.return_cod_status === 'pending' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={collecting === r.id}
+                        onClick={() => markCodCollected(r.id)}
+                        className="gap-1.5"
+                      >
+                        <Banknote className="w-3.5 h-3.5" />
+                        {collecting === r.id ? 'Saving…' : 'Mark COD collected'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

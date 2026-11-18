@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phonerental.app.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun DeviceDiagnosticsMcqScreen(
@@ -39,26 +40,30 @@ fun DeviceDiagnosticsMcqScreen(
     baseRent: Double,
     onBack: () -> Unit,
     onProceedToVerification: (finalRent: Double) -> Unit,
+    onIneligibleDevice: (List<String>) -> Unit = {},
     onNotifications: () -> Unit = {}
 ) {
+    var attemptedSubmit by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
     // All 17 Hardware Diagnostic MCQ State Variables
-    var isWifiWorking by remember { mutableStateOf("Yes") }
-    var isBatteryFaulty by remember { mutableStateOf("No (Battery Healthy)") }
-    var isSpeakerWorking by remember { mutableStateOf("Yes (Speaker Loud & Clear)") }
-    var isPowerButtonPresent by remember { mutableStateOf("Yes") }
-    var isPowerButtonWorking by remember { mutableStateOf("Yes") }
-    var areVolumeButtonsWorking by remember { mutableStateOf("Yes") }
-    var isChargingPortWorking by remember { mutableStateOf("Yes") }
-    var isMicrophoneWorking by remember { mutableStateOf("Yes") }
-    var isVibratorWorking by remember { mutableStateOf("Yes") }
-    var canReceiveCalls by remember { mutableStateOf("Yes") }
-    var isTouchWorking by remember { mutableStateOf("Yes") }
-    var isScreenOriginal by remember { mutableStateOf("Yes") }
-    var areCamerasWorking by remember { mutableStateOf("Yes") }
-    var scratchesCondition by remember { mutableStateOf("Mint / Zero Scratches") }
-    var waterDamage by remember { mutableStateOf("No (Never)") }
-    var screenReplaced by remember { mutableStateOf("No (Original Screen)") }
-    var batteryHealth by remember { mutableStateOf("90-100%") }
+    var isWifiWorking by remember { mutableStateOf("") }
+    var isBatteryFaulty by remember { mutableStateOf("") }
+    var isSpeakerWorking by remember { mutableStateOf("") }
+    var isPowerButtonPresent by remember { mutableStateOf("") }
+    var isPowerButtonWorking by remember { mutableStateOf("") }
+    var areVolumeButtonsWorking by remember { mutableStateOf("") }
+    var isChargingPortWorking by remember { mutableStateOf("") }
+    var isMicrophoneWorking by remember { mutableStateOf("") }
+    var isVibratorWorking by remember { mutableStateOf("") }
+    var canReceiveCalls by remember { mutableStateOf("") }
+    var isTouchWorking by remember { mutableStateOf("") }
+    var isScreenOriginal by remember { mutableStateOf("") }
+    var areCamerasWorking by remember { mutableStateOf("") }
+    var scratchesCondition by remember { mutableStateOf("") }
+    var waterDamage by remember { mutableStateOf("") }
+    var screenReplaced by remember { mutableStateOf("") }
+    var batteryHealth by remember { mutableStateOf("") }
 
     var showRejectionDialog by remember { mutableStateOf(false) }
 
@@ -167,10 +172,25 @@ fun DeviceDiagnosticsMcqScreen(
                         .navigationBarsPadding()
                         .padding(16.dp)
                 ) {
+                    val allQuestionsAnswered = isWifiWorking.isNotBlank() && isBatteryFaulty.isNotBlank() &&
+                            isSpeakerWorking.isNotBlank() && isPowerButtonPresent.isNotBlank() &&
+                            isPowerButtonWorking.isNotBlank() && areVolumeButtonsWorking.isNotBlank() &&
+                            isChargingPortWorking.isNotBlank() && isMicrophoneWorking.isNotBlank() &&
+                            isVibratorWorking.isNotBlank() && canReceiveCalls.isNotBlank() &&
+                            isTouchWorking.isNotBlank() && isScreenOriginal.isNotBlank() &&
+                            areCamerasWorking.isNotBlank() && scratchesCondition.isNotBlank() &&
+                            waterDamage.isNotBlank() && screenReplaced.isNotBlank() &&
+                            batteryHealth.isNotBlank()
+
                     Button(
                         onClick = {
-                            if (detectedIssues.isNotEmpty()) {
-                                showRejectionDialog = true
+                            if (!allQuestionsAnswered) {
+                                attemptedSubmit = true
+                                coroutineScope.launch {
+                                    scrollState.animateScrollTo(0)
+                                }
+                            } else if (detectedIssues.isNotEmpty()) {
+                                onIneligibleDevice(detectedIssues)
                             } else {
                                 onProceedToVerification(finalRent)
                             }
@@ -211,110 +231,10 @@ fun DeviceDiagnosticsMcqScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // STEP 2 INDICATOR
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Step 2 of 3: 17-Point Hardware Diagnostics",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2563EB)
-                    )
-
-                    Surface(
-                        color = Color(0xFFEFF6FF),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "2 / 3",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2563EB),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-
-                // Progress Bar (66% filled)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color(0xFFE2E8F0))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.66f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2563EB))
-                    )
-                }
-            }
-
-            // SELECTED DEVICE SUMMARY CARD
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFE6FFFA)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Smartphone,
-                            contentDescription = null,
-                            tint = Color(0xFF00BFA5),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "$model • $storage",
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "$ram RAM • $storage Storage • $color",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B)
-                        )
-                    }
-
-                    Icon(
-                        Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
             // HEADING
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -337,6 +257,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check wireless network connectivity and signal reception.",
                 options = listOf("Yes", "No"),
                 selectedOption = isWifiWorking,
+                hasError = attemptedSubmit && isWifiWorking.isBlank(),
                 onSelectOption = { isWifiWorking = it },
                 sideBySide = true
             )
@@ -347,6 +268,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check battery backup performance and charging stability.",
                 options = listOf("No (Battery Healthy)", "Yes (Faulty Battery)"),
                 selectedOption = isBatteryFaulty,
+                hasError = attemptedSubmit && isBatteryFaulty.isBlank(),
                 onSelectOption = { isBatteryFaulty = it }
             )
 
@@ -356,6 +278,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check media and ringtone audio clarity.",
                 options = listOf("Yes (Speaker Loud & Clear)", "No (Muffled/Faulty)"),
                 selectedOption = isSpeakerWorking,
+                hasError = attemptedSubmit && isSpeakerWorking.isBlank(),
                 onSelectOption = { isSpeakerWorking = it }
             )
 
@@ -365,6 +288,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check physical side power key presence.",
                 options = listOf("Yes", "No"),
                 selectedOption = isPowerButtonPresent,
+                hasError = attemptedSubmit && isPowerButtonPresent.isBlank(),
                 onSelectOption = { isPowerButtonPresent = it },
                 sideBySide = true
             )
@@ -375,6 +299,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check if power key locks/unlocks display normally.",
                 options = listOf("Yes", "No"),
                 selectedOption = isPowerButtonWorking,
+                hasError = attemptedSubmit && isPowerButtonWorking.isBlank(),
                 onSelectOption = { isPowerButtonWorking = it },
                 sideBySide = true
             )
@@ -385,6 +310,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check physical volume adjustment controls.",
                 options = listOf("Yes", "No"),
                 selectedOption = areVolumeButtonsWorking,
+                hasError = attemptedSubmit && areVolumeButtonsWorking.isBlank(),
                 onSelectOption = { areVolumeButtonsWorking = it },
                 sideBySide = true
             )
@@ -395,6 +321,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check USB/Type-C/Lightning cable connection stability.",
                 options = listOf("Yes", "No"),
                 selectedOption = isChargingPortWorking,
+                hasError = attemptedSubmit && isChargingPortWorking.isBlank(),
                 onSelectOption = { isChargingPortWorking = it },
                 sideBySide = true
             )
@@ -405,6 +332,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check voice recording and call mic clarity.",
                 options = listOf("Yes", "No"),
                 selectedOption = isMicrophoneWorking,
+                hasError = attemptedSubmit && isMicrophoneWorking.isBlank(),
                 onSelectOption = { isMicrophoneWorking = it },
                 sideBySide = true
             )
@@ -415,6 +343,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check haptic feedback vibration for calls and notifications.",
                 options = listOf("Yes", "No"),
                 selectedOption = isVibratorWorking,
+                hasError = attemptedSubmit && isVibratorWorking.isBlank(),
                 onSelectOption = { isVibratorWorking = it },
                 sideBySide = true
             )
@@ -425,6 +354,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check your device for cellular network connectivity issues.",
                 options = listOf("Yes", "No"),
                 selectedOption = canReceiveCalls,
+                hasError = attemptedSubmit && canReceiveCalls.isBlank(),
                 onSelectOption = { canReceiveCalls = it },
                 sideBySide = true
             )
@@ -435,6 +365,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check the touch screen functionality of your phone.",
                 options = listOf("Yes", "No"),
                 selectedOption = isTouchWorking,
+                hasError = attemptedSubmit && isTouchWorking.isBlank(),
                 onSelectOption = { isTouchWorking = it },
                 sideBySide = true
             )
@@ -445,6 +376,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Pick 'Yes' if screen was never changed or was changed by authorized service center.",
                 options = listOf("Yes", "No"),
                 selectedOption = isScreenOriginal,
+                hasError = attemptedSubmit && isScreenOriginal.isBlank(),
                 onSelectOption = { isScreenOriginal = it },
                 sideBySide = true
             )
@@ -455,6 +387,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check both camera lenses for photo, video clarity & focus.",
                 options = listOf("Yes", "No"),
                 selectedOption = areCamerasWorking,
+                hasError = attemptedSubmit && areCamerasWorking.isBlank(),
                 onSelectOption = { areCamerasWorking = it },
                 sideBySide = true
             )
@@ -465,6 +398,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Inspect physical chassis and glass condition.",
                 options = listOf("Mint / Zero Scratches", "Minor Micro-Scratches", "Visible Dents / Marks"),
                 selectedOption = scratchesCondition,
+                hasError = attemptedSubmit && scratchesCondition.isBlank(),
                 onSelectOption = { scratchesCondition = it }
             )
 
@@ -474,6 +408,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check for liquid damage indicators or corrosion.",
                 options = listOf("No (Never)", "Yes (Water Damaged)"),
                 selectedOption = waterDamage,
+                hasError = attemptedSubmit && waterDamage.isBlank(),
                 onSelectOption = { waterDamage = it }
             )
 
@@ -483,6 +418,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Original OEM display only accepted.",
                 options = listOf("No (Original Screen)", "Yes (Replaced)"),
                 selectedOption = screenReplaced,
+                hasError = attemptedSubmit && screenReplaced.isBlank(),
                 onSelectOption = { screenReplaced = it }
             )
 
@@ -492,6 +428,7 @@ fun DeviceDiagnosticsMcqScreen(
                 subtitle = "Check in Settings > Battery.",
                 options = listOf("90-100%", "80-89%", "Below 80%"),
                 selectedOption = batteryHealth,
+                hasError = attemptedSubmit && batteryHealth.isBlank(),
                 onSelectOption = { batteryHealth = it }
             )
 
@@ -679,12 +616,16 @@ private fun DiagnosticMcqGroup(
     options: List<String>,
     selectedOption: String,
     onSelectOption: (String) -> Unit,
+    hasError: Boolean = false,
     sideBySide: Boolean = false
 ) {
     Surface(
-        color = SurfaceWhite,
+        color = if (hasError) Color(0xFFFEF2F2) else SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        border = BorderStroke(
+            width = if (hasError) 1.5.dp else 1.dp,
+            color = if (hasError) Color(0xFFDC2626) else Color(0xFFE2E8F0)
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -695,13 +636,21 @@ private fun DiagnosticMcqGroup(
                 text = title,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A)
+                color = if (hasError) Color(0xFFDC2626) else Color(0xFF0F172A)
             )
             Text(
                 text = subtitle,
                 fontSize = 12.sp,
-                color = Color(0xFF64748B)
+                color = if (hasError) Color(0xFFB91C1C) else Color(0xFF64748B)
             )
+            if (hasError) {
+                Text(
+                    text = "⚠️ Please select an answer to proceed",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFDC2626)
+                )
+            }
 
             Spacer(modifier = Modifier.height(2.dp))
 
@@ -743,12 +692,9 @@ private fun DiagnosticOptionTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = if (isSelected) Color(0xFFF8FAFC) else SurfaceWhite,
+        color = SurfaceWhite,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
-        ),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = modifier.clickable(onClick = onClick)
     ) {
         Row(
@@ -762,12 +708,8 @@ private fun DiagnosticOptionTile(
                 modifier = Modifier
                     .size(18.dp)
                     .clip(CircleShape)
-                    .border(
-                        width = if (isSelected) 5.dp else 1.5.dp,
-                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
-                        shape = CircleShape
-                    )
-                    .background(Color.White)
+                    .border(1.5.dp, if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1), CircleShape)
+                    .background(if (isSelected) Color(0xFF0F172A) else Color.White)
             )
 
             Spacer(modifier = Modifier.width(12.dp))

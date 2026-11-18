@@ -294,6 +294,46 @@ async function listPickupLocations() {
 }
 
 /**
+ * Shiprocket rejects order creation with "Please add billing/shipping address
+ * first" when the seller account has no pickup location configured. Provision
+ * the hub pickup location automatically (once per process) so live booking works
+ * on a fresh account.
+ */
+let pickupLocationReady = false;
+
+async function ensurePickupLocation(pickupLocation = DEFAULT_PICKUP_LOCATION) {
+  if (pickupLocationReady) return true;
+  try {
+    const listed = await listPickupLocations();
+    if (listed.success && listed.locations.length > 0) {
+      pickupLocationReady = true;
+      return true;
+    }
+    const created = await addPickupLocation({
+      pickupLocation,
+      name: process.env.SHIPROCKET_PICKUP_NAME || 'PhoneRent Central Hub',
+      email: process.env.SHIPROCKET_PICKUP_EMAIL || 'logistics@phonerent.app',
+      phone: process.env.SHIPROCKET_PICKUP_PHONE || '9820123456',
+      address: process.env.SHIPROCKET_PICKUP_ADDRESS || 'PhoneRent Central Hub, Unit 4B BKC Tech Park',
+      address2: process.env.SHIPROCKET_PICKUP_ADDRESS2 || '',
+      city: process.env.SHIPROCKET_PICKUP_CITY || 'Mumbai',
+      state: process.env.SHIPROCKET_PICKUP_STATE || 'Maharashtra',
+      country: 'India',
+      pinCode: process.env.SHIPROCKET_PICKUP_PINCODE || DEFAULT_PICKUP_PINCODE
+    });
+    if (created.success) {
+      pickupLocationReady = true;
+      logger.info(`Shiprocket pickup location "${pickupLocation}" provisioned automatically.`);
+      return true;
+    }
+    return false;
+  } catch (err) {
+    logger.warn(`ensurePickupLocation failed: ${err.message}`);
+    return false;
+  }
+}
+
+/**
  * Step 5: Assign Courier & Generate AWB Number
  * POST /v1/external/courier/assign/awb
  */
@@ -533,9 +573,19 @@ async function createShipmentOrder({
   returnToEmail = 'logistics@phonerent.app',
   isReversePickup = false,
   courierId = null,
-  autoDispatch = true
+  autoDispatch = true,
+  itemName = null,
+  // 'COD' makes the courier collect `codAmount` from the receiver on delivery
+  // (used for faulty returns where the customer pays the delivery charge).
+  paymentMethod = 'Prepaid',
+  codAmount = 0
 }) {
-  const orderRef = (bookingId || `PR-${Date.now().toString(36).toUpperCase()}`).slice(0, 20);
+  // Shiprocket treats order_id as the order's identity: reusing the same value
+  // on a rebooking silently returns the previously created order instead of a
+  // new one. Keep the contract prefix for readability but make every attempt unique.
+  const baseRef = (bookingId || `PR-${Date.now().toString(36).toUpperCase()}`).slice(0, 13);
+  const orderRef = `${baseRef}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5)}`
+    .slice(0, 20);
   const cleanPhone = String(customerPhone || '9999999999').replace(/\D/g, '').slice(-10);
   const nameParts = String(customerName || 'PhoneRent Customer').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Customer';
@@ -571,7 +621,7 @@ async function createShipmentOrder({
         shipping_phone: String(returnToPhone).replace(/\D/g, '').slice(-10),
         order_items: [
           {
-            name: `Return Smartphone: ${phoneModel || 'Flagship Smartphone'}`,
+            name: itemName || `Return Smartphone: ${phoneModel || 'Flagship Smartphone'}`,
             sku,
             units: 1,
             selling_price: String(declaredValue),
@@ -580,7 +630,8 @@ async function createShipmentOrder({
             hsn: '85171300'
           }
         ],
-        payment_method: 'Prepaid',
+        payment_method: paymentMethod,
+        cod_amount: Number(codAmount) || 0,
         sub_total: String(declaredValue),
         length: 20,
         breadth: 15,
@@ -588,8 +639,12 @@ async function createShipmentOrder({
         weight: 0.5
       });
     } else {
-      // Official Shiprocket Adhoc Forward Order endpoint
-      response = await shiprocketRequest('POST', '/v1/external/orders/create/adhoc', {
+      // Official Shiprocket Adhoc Forward Order endpoint.
+      // Fresh Shiprocket accounts have no pickup location yet, which makes the
+      // API answer "Please add billing/shipping address first" — provision it
+      // up front and retry once if the API still refuses.
+      await ensurePickupLocation(pickupLocation);
+      const adhocPayload = {
         order_id: orderRef,
         order_date: orderDate,
         pickup_location: pickupLocation,
@@ -609,7 +664,7 @@ async function createShipmentOrder({
         is_document: '0',
         order_items: [
           {
-            name: `Rental Smartphone: ${phoneModel || 'Flagship Smartphone'}`,
+            name: itemName || `Rental Smartphone: ${phoneModel || 'Flagship Smartphone'}`,
             sku,
             units: 1,
             selling_price: String(declaredValue),
@@ -618,7 +673,8 @@ async function createShipmentOrder({
             hsn: 85171300
           }
         ],
-        payment_method: 'Prepaid',
+        payment_method: paymentMethod,
+        cod_amount: Number(codAmount) || 0,
         shipping_charges: 0,
         giftwrap_charges: 0,
         transaction_charges: 0,
@@ -628,7 +684,17 @@ async function createShipmentOrder({
         breadth: 15,
         height: 8,
         weight: 0.5
-      });
+      };
+      try {
+        response = await shiprocketRequest('POST', '/v1/external/orders/create/adhoc', adhocPayload);
+      } catch (adrErr) {
+        const needsAddress = /billing.?\/?.?shipping address/i.test(adrErr.message || '');
+        if (!needsAddress) throw adrErr;
+        pickupLocationReady = false;
+        const reProvisioned = await ensurePickupLocation(pickupLocation);
+        if (!reProvisioned) throw adrErr;
+        response = await shiprocketRequest('POST', '/v1/external/orders/create/adhoc', adhocPayload);
+      }
     }
 
     const shipmentId = response?.shipment_id || null;
@@ -666,6 +732,8 @@ async function createShipmentOrder({
           : 'ORDER_CREATED',
       carrier: courierName,
       pickupScheduledDate,
+      paymentMethod,
+      codAmount: Number(codAmount) || 0,
       trackingUrl: finalWaybill ? `https://shiprocket.co/tracking/${finalWaybill}` : null,
       estimatedDelivery: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString()
     };

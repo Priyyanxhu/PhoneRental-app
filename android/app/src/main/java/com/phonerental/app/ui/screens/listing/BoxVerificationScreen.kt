@@ -159,9 +159,6 @@ fun BoxVerificationScreen(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
-                        Text("Step 3 of 4", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                    }
-                    Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
                         Text("Mandatory Protocol", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SoftBlueText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }

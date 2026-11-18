@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun DeviceDetailsVariantScreen(
@@ -51,9 +52,12 @@ fun DeviceDetailsVariantScreen(
         if (specs.colorOptions.isNotEmpty()) specs.colorOptions else listOf("Silver Ash", "Mirage Blue", "Carbon Black")
     }
 
-    var selectedRam by remember { mutableStateOf(ramOptions.firstOrNull() ?: "8 GB") }
-    var selectedStorage by remember { mutableStateOf(storageOptions.firstOrNull() ?: "128 GB") }
-    var selectedColor by remember { mutableStateOf(colorOptions.firstOrNull() ?: "Silver Ash") }
+    var selectedRam by remember { mutableStateOf("") }
+    var selectedStorage by remember { mutableStateOf("") }
+    var selectedColor by remember { mutableStateOf("") }
+    var attemptedSubmit by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
 
     // Dynamic rent calculation
     val baseRent = remember(specs, selectedStorage, selectedRam) {
@@ -144,7 +148,14 @@ fun DeviceDetailsVariantScreen(
                 ) {
                     Button(
                         onClick = {
-                            onContinueToMcq(selectedRam, selectedStorage, selectedColor, baseRent)
+                            if (selectedRam.isBlank() || selectedStorage.isBlank() || selectedColor.isBlank()) {
+                                attemptedSubmit = true
+                                coroutineScope.launch {
+                                    scrollState.animateScrollTo(0)
+                                }
+                            } else {
+                                onContinueToMcq(selectedRam, selectedStorage, selectedColor, baseRent)
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -182,110 +193,10 @@ fun DeviceDetailsVariantScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // STEP 1 INDICATOR (Matching Stitch Screen: 8ace33c3285f4250a372ccaf0544d0eb)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Step 1 of 3: Device Variants & Legal Form",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2563EB)
-                    )
-
-                    Surface(
-                        color = Color(0xFFEFF6FF),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "1 / 3",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2563EB),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-
-                // Progress Bar (33% filled)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color(0xFFE2E8F0))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.33f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2563EB))
-                    )
-                }
-            }
-
-            // SELECTED DEVICE SUMMARY CARD
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFE6FFFA)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Smartphone,
-                            contentDescription = null,
-                            tint = Color(0xFF00BFA5),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "$model • $selectedStorage",
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "$selectedRam RAM • $selectedStorage Storage • $selectedColor",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B)
-                        )
-                    }
-
-                    Icon(
-                        Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
             // HEADING
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -308,6 +219,7 @@ fun DeviceDetailsVariantScreen(
                 subtitle = "Select the official RAM variant of your smartphone.",
                 options = ramOptions,
                 selectedOption = selectedRam,
+                hasError = attemptedSubmit && selectedRam.isBlank(),
                 onSelectOption = { selectedRam = it }
             )
 
@@ -317,6 +229,7 @@ fun DeviceDetailsVariantScreen(
                 subtitle = "Select the built-in storage size.",
                 options = storageOptions,
                 selectedOption = selectedStorage,
+                hasError = attemptedSubmit && selectedStorage.isBlank(),
                 onSelectOption = { selectedStorage = it }
             )
 
@@ -326,6 +239,7 @@ fun DeviceDetailsVariantScreen(
                 subtitle = "Select the original factory color of your phone.",
                 options = colorOptions,
                 selectedOption = selectedColor,
+                hasError = attemptedSubmit && selectedColor.isBlank(),
                 onSelectOption = { selectedColor = it }
             )
 
@@ -431,33 +345,48 @@ private fun VariantQuestionGroup(
     subtitle: String,
     options: List<String>,
     selectedOption: String,
+    hasError: Boolean = false,
     onSelectOption: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A)
-        )
-        Text(
-            text = subtitle,
-            fontSize = 12.sp,
-            color = Color(0xFF64748B)
-        )
+    Surface(
+        color = if (hasError) Color(0xFFFEF2F2) else Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(if (hasError) 1.5.dp else 0.dp, if (hasError) Color(0xFFDC2626) else Color.Transparent),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(if (hasError) 10.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (hasError) Color(0xFFDC2626) else Color(0xFF0F172A)
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = if (hasError) Color(0xFFB91C1C) else Color(0xFF64748B)
+            )
+            if (hasError) {
+                Text(
+                    text = "⚠️ Please select an option to continue",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFDC2626)
+                )
+            }
 
-        Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             options.forEach { option ->
                 val isSelected = option == selectedOption
                 Surface(
-                    color = if (isSelected) Color(0xFFF8FAFC) else SurfaceWhite,
+                    color = SurfaceWhite,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)
-                    ),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelectOption(option) }
@@ -473,12 +402,8 @@ private fun VariantQuestionGroup(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .border(
-                                    width = if (isSelected) 5.dp else 1.5.dp,
-                                    color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
-                                    shape = CircleShape
-                                )
-                                .background(Color.White)
+                                .border(1.5.dp, if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1), CircleShape)
+                                .background(if (isSelected) Color(0xFF0F172A) else Color.White)
                         )
 
                         Spacer(modifier = Modifier.width(14.dp))
@@ -494,5 +419,6 @@ private fun VariantQuestionGroup(
             }
         }
     }
+}
 }
 

@@ -214,7 +214,7 @@ fun XiaomiModelsScreen(
                         }
                     }
 
-                    // Right: Notification Bell + Dark Green User Avatar
+                    // Right: Notification Bell
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = onNotifications,
@@ -225,24 +225,6 @@ fun XiaomiModelsScreen(
                                 contentDescription = "Notifications",
                                 tint = Color(0xFF0F172A),
                                 modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF047857))
-                                .clickable { onProfile() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = "Profile",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -264,7 +246,7 @@ fun XiaomiModelsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Structured Search & Filter Bar (Matching Stitch UI)
+            // 1. Structured Search Bar
             item {
                 OutlinedTextField(
                     value = searchQuery,
@@ -292,38 +274,21 @@ fun XiaomiModelsScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     },
-                    trailingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { searchQuery = "" },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Clear,
-                                        contentDescription = "Clear search",
-                                        tint = Color(0xFF94A3B8),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                            }
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
                             IconButton(
-                                onClick = { },
-                                modifier = Modifier.size(32.dp)
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    Icons.Outlined.Tune,
-                                    contentDescription = "Filter",
-                                    tint = Color(0xFF059669),
-                                    modifier = Modifier.size(20.dp)
+                                    Icons.Default.Clear,
+                                    contentDescription = "Clear search",
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
-                    },
+                    } else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -339,13 +304,13 @@ fun XiaomiModelsScreen(
                 )
             }
 
-            // 2. 3-Column Grid of Xiaomi / Redmi Models
-            items(filteredModels.chunked(3)) { rowItems ->
+            // 2. 2-Column Grid of Xiaomi / Redmi Models
+            items(filteredModels.chunked(2)) { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    for (i in 0 until 3) {
+                    for (i in 0 until 2) {
                         if (i < rowItems.size) {
                             XiaomiModelCard(
                                 model = rowItems[i],

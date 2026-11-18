@@ -15,6 +15,18 @@ function toValidUuid(idStr) {
 
 async function seedRealData(options = {}) {
   const force = Boolean(options.force);
+
+  // In local-fallback mode, .local_dev_db.json IS the live store (not just a
+  // seed source). Inserting through the fallback handlers would duplicate and
+  // corrupt it on every boot, so skip seeding entirely — the store loader
+  // already provides default data for a fresh store.
+  try {
+    const health = await pool.checkHealth();
+    if (health && health.mode === 'local-fallback') {
+      return { success: true, reason: 'local_fallback_store_active' };
+    }
+  } catch (_) { /* fall through to normal seeding if health check fails */ }
+
   const jsonPath = path.resolve(__dirname, '..', '..', '.local_dev_db.json');
   const fallbackJsonPath = path.resolve(__dirname, '..', '.local_dev_db.json');
 

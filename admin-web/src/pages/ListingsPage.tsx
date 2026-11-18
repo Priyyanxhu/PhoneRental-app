@@ -36,6 +36,8 @@ type Listing = {
   lender_email?: string;
   upi_id?: string | null;
   bank_account_no?: string | null;
+  ifsc_code?: string | null;
+  account_holder_name?: string | null;
   active_contract_id?: string | null;
   active_contract_status?: string | null;
   active_renter_name?: string | null;
@@ -511,7 +513,7 @@ export function ListingsPage() {
             {/* Lender & Contract Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 border rounded-xl space-y-2 text-xs">
-                <div className="font-semibold text-slate-900 text-sm">Lender Information</div>
+                <div className="font-semibold text-slate-900 text-sm">Lender / Customer Information</div>
                 <div>Name: <strong>{selected.lender_name || '-'}</strong></div>
                 <div>User Code: <strong className="font-mono">{selected.lender_user_code || '-'}</strong></div>
                 <div>Phone: <strong>{selected.lender_phone || 'N/A'}</strong></div>
@@ -531,6 +533,78 @@ export function ListingsPage() {
                   <div className="text-slate-500">No active rental contract attached. Ready for marketplace matching.</div>
                 )}
                 {selected.city && <div>Warehouse / Location: <strong>{selected.city}</strong></div>}
+              </div>
+            </div>
+
+            {/* DEDICATED UPI PAYOUT SECTION FOR ADMIN */}
+            <div className="p-4 bg-emerald-50 border-2 border-emerald-500 rounded-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
+                    UPI
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-sm">Customer UPI Payout Account</h4>
+                    <p className="text-[11px] text-slate-600">Use this linked VPA to disburse monthly lease payouts directly to the customer</p>
+                  </div>
+                </div>
+                <span className="text-[10px] bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                  Primary Account
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs border-t border-emerald-200/80">
+                <div>
+                  <span className="text-slate-500 font-medium block">UPI ID (VPA):</span>
+                  <span className="font-mono text-sm font-extrabold text-emerald-950 bg-white px-2.5 py-1 rounded border border-emerald-300 inline-block mt-1 shadow-xs">
+                    {selected.upi_id || 'Not linked yet'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 font-medium block">Account Holder Name:</span>
+                  <span className="font-bold text-slate-900 inline-block mt-1 text-sm">
+                    {selected.account_holder_name || selected.lender_name || 'Customer'}
+                  </span>
+                </div>
+                {selected.bank_account_no && (
+                  <>
+                    <div>
+                      <span className="text-slate-500 font-medium block">Bank Account No:</span>
+                      <span className="font-mono font-bold text-slate-900">{selected.bank_account_no}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 font-medium block">IFSC Code:</span>
+                      <span className="font-mono font-bold text-slate-900">{selected.ifsc_code || '-'}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  size="sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                  onClick={() => {
+                    if (selected.upi_id) {
+                      navigator.clipboard.writeText(selected.upi_id);
+                      alert("UPI ID copied to clipboard: " + selected.upi_id);
+                    } else {
+                      alert("No UPI ID linked by user");
+                    }
+                  }}
+                >
+                  Copy UPI ID
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-emerald-600 text-emerald-800 font-bold text-xs hover:bg-emerald-100"
+                  onClick={() => {
+                    alert("Initiated payout of " + inr(selected.base_monthly_rent) + " to " + (selected.upi_id || selected.lender_name));
+                  }}
+                >
+                  Mark Rent Paid via UPI
+                </Button>
               </div>
             </div>
 

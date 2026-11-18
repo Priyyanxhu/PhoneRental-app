@@ -60,7 +60,13 @@ data class ListingDto(
     val box_photo_url: String? = null,
     val box_verification_status: String,
     val is_manual_entry: Boolean = false,
-    val status: String
+    val status: String,
+    // Faulty return booked by PhoneRent (delivery charge collected as COD)
+    val return_status: String? = null,
+    val return_reason: String? = null,
+    val return_waybill: String? = null,
+    val return_cod_amount: Double? = null,
+    val return_cod_status: String? = null
 )
 
 @JsonClass(generateAdapter = true)

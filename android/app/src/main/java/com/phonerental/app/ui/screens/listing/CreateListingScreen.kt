@@ -286,33 +286,18 @@ fun CreateListingScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Step Indicator Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = if (currentStep == 1) "Step 1: Device Details & Legal Agreement" else "Step 2: Physical Condition & Verification",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black,
-                        color = TextDark
-                    )
-                    Text(
-                        text = if (currentStep == 1) "Configure RAM/Storage/Color & Sign 5-Month Agreement" else "Report dents, scratches, charger/box, and upload invoice",
-                        fontSize = 12.sp,
-                        color = TextMuted
-                    )
-                }
-                Surface(shape = RoundedCornerShape(8.dp), color = SoftBluePill) {
-                    Text(
-                        text = "$currentStep / 2",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandBlue,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+            Column {
+                Text(
+                    text = if (currentStep == 1) "Device Details & Legal Agreement" else "Physical Condition & Verification",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black,
+                    color = TextDark
+                )
+                Text(
+                    text = if (currentStep == 1) "Configure RAM/Storage/Color & Sign 5-Month Agreement" else "Report dents, scratches, charger/box, and upload invoice",
+                    fontSize = 12.sp,
+                    color = TextMuted
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))

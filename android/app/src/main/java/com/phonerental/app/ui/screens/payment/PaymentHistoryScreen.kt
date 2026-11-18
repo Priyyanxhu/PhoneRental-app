@@ -2,6 +2,7 @@ package com.phonerental.app.ui.screens.payment
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -113,78 +114,49 @@ fun PaymentHistoryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Logo + Mumbai
+                    // Left: Logo & Brand Name
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFE0F2FE)),
+                                .background(Color(0xFF0F172A)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Outlined.Devices,
-                                contentDescription = "Logo",
-                                tint = Color(0xFF0284C7),
+                                Icons.Outlined.Smartphone,
+                                contentDescription = "PhoneRent Logo",
+                                tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                "PhoneRent",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF0F172A)
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "PhoneRent",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
                     }
 
-                    // Right: Share, Bell, Profile
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Share,
-                            contentDescription = "Share",
-                            tint = Color(0xFF475569),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { }
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clickable { onNavigate("notifications") },
-                            contentAlignment = Alignment.Center
-                        ) {
+                    // Right: Notification Bell Icon with green unread dot
+                    IconButton(
+                        onClick = { onNavigate("notifications") },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
                                 Icons.Outlined.Notifications,
                                 contentDescription = "Notifications",
-                                tint = Color(0xFF475569),
-                                modifier = Modifier.size(20.dp)
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(24.dp)
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(6.dp)
-                                    .align(Alignment.TopEnd)
+                                    .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFEF4444))
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF0F172A))
-                                .clickable { onNavigate("profile") },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = "Profile",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                                    .background(Color(0xFF10B981))
+                                    .border(1.dp, Color.White, CircleShape)
                             )
                         }
                     }

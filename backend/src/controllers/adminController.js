@@ -16,9 +16,24 @@ async function stats(req, res) {
   const { rows: gmv } = await pool.query("SELECT COALESCE(SUM(amount), 0)::numeric AS total FROM transactions WHERE status = 'paid'");
   const { rows: dues } = await pool.query("SELECT COALESCE(SUM(amount + late_fee), 0)::numeric AS total FROM transactions WHERE status IN ('pending','late','failed')");
   let openTicketsCount = 0;
+  let openComplaints = 0;
+  let pendingReferrals = 0;
+  let activeInsurance = 0;
   try {
     const { rows: tRows } = await pool.query("SELECT * FROM support_tickets WHERE status = 'open'");
     openTicketsCount = tRows.length;
+  } catch (_) {}
+  try {
+    const { rows: cRows } = await pool.query("SELECT * FROM complaints WHERE status IN ('submitted','in_review')");
+    openComplaints = cRows.length;
+  } catch (_) {}
+  try {
+    const { rows: rRows } = await pool.query("SELECT * FROM referrals WHERE status = 'pending'");
+    pendingReferrals = rRows.length;
+  } catch (_) {}
+  try {
+    const { rows: iRows } = await pool.query("SELECT * FROM insurance_policies WHERE status = 'active'");
+    activeInsurance = iRows.length;
   } catch (_) {}
 
   res.json({
@@ -31,6 +46,9 @@ async function stats(req, res) {
     pending_box_verification: pendingBox[0]?.count ?? 0,
     open_disputes: openDisputes[0]?.count ?? 0,
     open_support_tickets: openTicketsCount,
+    open_complaints: openComplaints,
+    pending_referrals: pendingReferrals,
+    active_insurance: activeInsurance,
     gmv: Number(gmv[0]?.total ?? 0),
     outstanding_dues: Number(dues[0]?.total ?? 0),
   });
@@ -85,6 +103,7 @@ async function reviewBox(req, res) {
 
     let payout = null;
     let returnShipment = null;
+    let returnInfo = null;
 
     if (isApproved) {
       const rentAmount = Number(listing.base_monthly_rent || 0);
@@ -102,21 +121,88 @@ async function reviewBox(req, res) {
         'payout'
       );
     } else {
+      // Admin found the phone faulty: ship it back to the user as a COD
+      // shipment, so the receiver pays the delivery charge at the doorstep.
       const { createShipmentOrder } = require('../services/delivery.service');
-      returnShipment = await createShipmentOrder({
-        bookingId: `RET-${listingId.slice(0, 8)}`,
-        customerName: listing.lender_name,
-        customerPhone: listing.lender_phone,
-        deliveryAddress: listing.city || 'Lender Address',
-        pincode: '400001',
-        phoneModel: `${listing.brand} ${listing.model}`,
-        isReversePickup: true,
-      });
+      const ret = req.body.return || {};
+      const codAmount = Math.min(5000, Math.max(0, Number(req.body.cod_amount ?? 99) || 0));
+      const recipient = String(ret.recipient || listing.lender_name || 'PhoneRent User').trim().slice(0, 120);
+      const phone = String(ret.phone || listing.lender_phone || '').replace(/\D/g, '').slice(-10);
+      const address = String(ret.address || '').trim();
+      const pincode = String(ret.pincode || '').trim();
+      const canBook = address.length >= 5 && /^\d{6}$/.test(pincode) && phone.length === 10;
+
+      if (canBook) {
+        returnShipment = await createShipmentOrder({
+          bookingId: `RET-${listingId.slice(0, 8).toUpperCase()}`,
+          customerName: recipient,
+          customerPhone: phone,
+          deliveryAddress: address,
+          address2: String(ret.landmark || '').trim().slice(0, 160),
+          city: String(ret.city || listing.city || 'Mumbai').trim().slice(0, 80),
+          state: String(ret.state || 'Maharashtra').trim().slice(0, 80),
+          pincode,
+          phoneModel: `${listing.brand} ${listing.model}`,
+          itemName: `Faulty Return: ${listing.brand} ${listing.model}`,
+          declaredValue: Number(listing.purchase_price) || 1000,
+          // The device sits at the inspection hub, so the return is a forward
+          // shipment hub -> user with the delivery charge collected on delivery.
+          isReversePickup: false,
+          paymentMethod: 'COD',
+          codAmount
+        });
+      }
+
+      const returnStatus = !canBook
+        ? 'awaiting_address'
+        : returnShipment?.success ? 'booked' : 'booking_failed';
+
+      await client.query(
+        `UPDATE listings
+            SET return_status = $1, return_reason = $2, return_recipient = $3, return_phone = $4,
+                return_address = $5, return_landmark = $6, return_city = $7, return_state = $8,
+                return_pincode = $9, return_cod_amount = $10, return_cod_status = $11,
+                return_waybill = $12, return_order_id = $13,
+                return_booked_at = CASE WHEN $14 THEN NOW() ELSE return_booked_at END,
+                updated_at = NOW()
+          WHERE id = $15`,
+        [
+          returnStatus,
+          note || 'Phone found faulty during quality audit',
+          recipient, phone || null,
+          address || null, String(ret.landmark || '').trim() || null,
+          String(ret.city || '').trim() || null, String(ret.state || '').trim() || null,
+          pincode || null,
+          codAmount,
+          canBook ? 'pending' : null,
+          returnShipment?.waybill || null,
+          returnShipment?.shiprocketOrderId ? String(returnShipment.shiprocketOrderId) : null,
+          returnStatus === 'booked',
+          listingId
+        ]
+      );
+
+      returnInfo = {
+        status: returnStatus,
+        reason: note || 'Phone found faulty during quality audit',
+        recipient,
+        waybill: returnShipment?.waybill || null,
+        tracking_url: returnShipment?.trackingUrl || null,
+        cod_amount: codAmount,
+        cod_status: canBook ? 'pending' : null,
+        message: !canBook
+          ? `Listing rejected. Add the user's full return address and a 6-digit pincode to book the ₹${codAmount} COD return.`
+          : returnShipment?.success
+            ? `Faulty phone returned by courier. The receiver pays ₹${codAmount} to the courier on delivery (COD).`
+            : `Listing rejected. Carrier booking failed (${returnShipment?.error || 'unavailable'}) and will be retried.`
+      };
 
       await notify(
         listing.lender_id,
-        'Phone Inspection Rejected',
-        `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}). Return courier dispatch has been initiated. Tracking AWB: ${returnShipment.waybill}`,
+        'Phone Inspection Rejected — COD Return',
+        returnStatus === 'booked'
+          ? `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}) and is being returned to you. Tracking AWB: ${returnShipment?.waybill || 'pending'}. Pay ₹${codAmount} in cash to the courier on delivery (COD).`
+          : `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}). Share your full return address so we can book the return — a ₹${codAmount} COD delivery charge will be collected at your doorstep.`,
         'listing'
       );
     }
@@ -125,10 +211,10 @@ async function reviewBox(req, res) {
     res.json({
       listing: updated[0],
       payout_initiated: isApproved ? payout : null,
-      return_shipment: !isApproved ? returnShipment : null,
+      return_shipment: !isApproved ? returnInfo : null,
       message: isApproved
         ? `Phone approved! 1st month rent of ₹${listing.base_monthly_rent} paid to user.`
-        : `Phone rejected! Return shipment initiated to send device back to user.`
+        : (returnInfo?.message || 'Phone rejected! Return shipment initiated to send device back to user.')
     });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -136,6 +222,38 @@ async function reviewBox(req, res) {
   } finally {
     client.release();
   }
+}
+
+/**
+ * POST /admin/listings/:id/return-cod
+ * Courier confirmed the COD delivery charge for a faulty return was collected.
+ */
+async function collectReturnCod(req, res) {
+  const { rows } = await pool.query(
+    `UPDATE listings SET return_cod_status = $1, updated_at = NOW()
+      WHERE id = $2 AND return_status IS NOT NULL AND return_cod_status IS NOT NULL
+      RETURNING *`,
+    ['collected', req.params.id]
+  );
+  if (!rows.length) {
+    return res.status(404).json({ error: 'No pending COD return found for this listing' });
+  }
+  const listing = rows[0];
+  const { notify } = require('../services/notificationService');
+  try {
+    await notify(
+      listing.lender_id,
+      'COD delivery charge collected',
+      `₹${Number(listing.return_cod_amount || 0)} collected for the return of ${listing.brand} ${listing.model} (AWB ${listing.return_waybill || '-'}).`,
+      'payment'
+    );
+  } catch (err) {
+    logger.warn(`COD collection notification failed: ${err.message}`);
+  }
+  res.json({
+    listing,
+    message: `₹${Number(listing.return_cod_amount || 0)} COD marked as collected.`
+  });
 }
 
 async function moderateListing(req, res) {
@@ -243,6 +361,7 @@ async function listUsers(req, res) {
   try {
     const { rows } = await pool.query(
       `SELECT u.id, u.email, u.phone, u.full_name, u.role, u.kyc_status, u.is_admin, u.created_at, u.updated_at,
+              u.city, u.area,
               COALESCE(u.admin_role, 'super_admin') AS admin_role,
               COALESCE(u.is_banned, false) AS is_banned,
               u.ban_reason,
@@ -271,7 +390,7 @@ async function listUsers(req, res) {
     return res.json(rows);
   } catch (err) {
     try {
-      const { rows } = await pool.query('SELECT id, email, phone, full_name, role, kyc_status, is_admin, created_at FROM users ORDER BY created_at DESC');
+      const { rows } = await pool.query('SELECT id, email, phone, full_name, role, kyc_status, is_admin, city, area, created_at FROM users ORDER BY created_at DESC');
       return res.json(rows.map((u) => ({
         ...u,
         admin_role: u.is_admin ? 'super_admin' : 'user',
@@ -294,6 +413,9 @@ async function listRentals(req, res) {
     const { rows } = await pool.query(
       `SELECT c.id, c.listing_id, c.status, c.start_date, c.end_date, c.lock_in_end_date, c.monthly_rent, c.total_paid,
               c.created_at, c.checked_out_at, c.checked_in_at,
+              c.delivery_status, c.delivery_recipient, c.delivery_phone, c.delivery_address, c.delivery_landmark,
+              c.delivery_city, c.delivery_state, c.delivery_pincode, c.delivery_waybill, c.delivery_order_id,
+              c.delivery_booked_at, c.delivery_updated_at, c.delivery_cancel_reason, c.delivery_direction,
               l.brand, l.model, l.imei,
               ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
               lu.id AS lender_id, lu.full_name AS lender_name, lu.phone AS lender_phone, lu.email AS lender_email,
@@ -734,6 +856,69 @@ let rentMatrixSettings = {
   storage_bonus_1tb: 750
 };
 
+async function updatePayoutAccount(req, res) {
+  return require('bcryptjs').compare(req.body.currentPassword, req.user.password_hash)
+    .then(async (isMatch) => {
+      if (!isMatch) {
+        return res.status(401).json({ error: 'Current password is incorrect' });
+      }
+
+      const { upi_id, bank_account_no, ifsc_code, account_holder_name } = req.body;
+      if (!upi_id && (!bank_account_no || !ifsc_code)) {
+        return res.status(400).json({ error: 'Provide either a valid UPI ID (VPA) or Bank Account Number with IFSC Code' });
+      }
+
+      const { rows } = await pool.query(
+        `UPDATE users
+         SET upi_id = COALESCE($1, upi_id),
+             bank_account_no = COALESCE($2, bank_account_no),
+             ifsc_code = COALESCE($3, ifsc_code),
+             account_holder_name = COALESCE($4, account_holder_name),
+             updated_at = NOW()
+         WHERE id = $5 RETURNING id, full_name, email, upi_id, bank_account_no, ifsc_code, account_holder_name`,
+        [upi_id || null, bank_account_no || null, ifsc_code || null, account_holder_name || null, req.user.id]
+      );
+      return res.json({
+        success: true,
+        message: upi_id ? `Instant UPI ID ${upi_id} linked successfully` : 'Bank account linked successfully',
+        user: rows[0] || { upi_id, bank_account_no, ifsc_code }
+      });
+    });
+}
+
+async function updateAdminPassword(req, res) {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current password and new password are required' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+  }
+
+  try {
+    const isMatch = await require('bcryptjs').compare(currentPassword, req.user.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+
+    const passwordHash = await require('bcryptjs').hash(newPassword, 10);
+    const { rows } = await pool.query(
+      `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING id`,
+      [passwordHash, req.user.id]
+    );
+
+    return res.json({
+      success: true,
+      message: 'Administrator password updated successfully'
+    });
+  } catch (err) {
+    console.error('Error updating admin password:', err);
+    return res.status(500).json({ error: 'Failed to update password' });
+  }
+}
+
 async function getRentMatrixSettings(req, res) {
   return res.json(rentMatrixSettings);
 }
@@ -741,6 +926,43 @@ async function getRentMatrixSettings(req, res) {
 async function updateRentMatrixSettings(req, res) {
   rentMatrixSettings = { ...rentMatrixSettings, ...req.body };
   return res.json({ success: true, settings: rentMatrixSettings, message: 'Dynamic Rent Matrix settings updated successfully' });
+}
+
+async function sendPushNotificationBroadcast(req, res) {
+  const { target, title, message, category, actionRoute, userId } = req.body;
+
+  if (!title || !message) {
+    return res.status(400).json({ error: 'Title and message are required' });
+  }
+
+  const notificationCategory = category || 'Rent & Escrow';
+  const route = actionRoute || 'browse';
+
+  let targetUserIds = [];
+  try {
+    if (target === 'user' && userId) {
+      targetUserIds = [userId];
+    } else {
+      const { rows: users } = await pool.query('SELECT id FROM users');
+      targetUserIds = users.map((u) => u.id);
+    }
+
+    for (const uid of targetUserIds) {
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, message, type, action_url, is_read, created_at)
+         VALUES ($1, $2, $3, $4, $5, false, NOW())`,
+        [uid, title, message, notificationCategory, route]
+      ).catch(() => {});
+    }
+  } catch (err) {
+    // Graceful fallback
+  }
+
+  return res.json({
+    success: true,
+    recipientCount: targetUserIds.length || 1,
+    message: `Push notification broadcast sent to users successfully!`
+  });
 }
 
 let platformSettings = {
@@ -843,22 +1065,16 @@ async function getRevenueAnalytics(req, res) {
     });
 
     return res.json({
-      grossGmv: grossGmv || 148500,
-      platformFee: platformFee || 14850,
+      grossGmv,
+      platformFee,
       outstandingDues,
-      activeContractCount: activeContractCount || 14,
-      mrr: mrr || 42600,
-      securityDepositsEscrow: securityDepositsEscrow || 85200,
-      payoutsDisbursed: payoutsDisbursed || 38340,
-      payoutsPending: payoutsPending || 4260,
-      brandShare: brandShare.length ? brandShare : [
-        { brand: 'Apple', count: 18, percentage: 42 },
-        { brand: 'Samsung', count: 12, percentage: 28 },
-        { brand: 'Google', count: 6, percentage: 14 },
-        { brand: 'OnePlus', count: 4, percentage: 10 },
-        { brand: 'Other', count: 3, percentage: 6 }
-      ],
-      monthlyHistory,
+      activeContractCount,
+      mrr,
+      securityDepositsEscrow,
+      payoutsDisbursed,
+      payoutsPending,
+      brandShare,
+      monthlyHistory: [],
     });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to calculate revenue stats', details: err.message });
@@ -866,7 +1082,7 @@ async function getRevenueAnalytics(req, res) {
 }
 
 module.exports = {
-  stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
+  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
   listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,

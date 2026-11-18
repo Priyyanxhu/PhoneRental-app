@@ -10,6 +10,8 @@ const {
   postTicketMessage,
   updateTicket,
   getSupportOverview,
+  getFAQ,
+  getCustomerSupport,
 } = require('../controllers/supportController');
 
 // Optional auth for public chatbot queries
@@ -21,6 +23,8 @@ function optionalAuthenticate(req, res, next) {
   return next();
 }
 
+router.get('/faq', asyncHandler(getFAQ));
+router.get('/customer-support', asyncHandler(getCustomerSupport));
 router.post('/chat', optionalAuthenticate, asyncHandler(postChatMessage));
 router.get('/tickets', authenticate, asyncHandler(listTickets));
 router.get('/tickets/:id', authenticate, asyncHandler(getTicket));

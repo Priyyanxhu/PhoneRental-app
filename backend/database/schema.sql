@@ -43,6 +43,8 @@ CREATE TABLE users (
     phone           VARCHAR(20) UNIQUE NOT NULL,
     password_hash   VARCHAR(255) NOT NULL,
     full_name       VARCHAR(255) NOT NULL,
+    city            VARCHAR(120),
+    area            VARCHAR(120),
     role            user_role NOT NULL DEFAULT 'both',
     kyc_status      kyc_status NOT NULL DEFAULT 'pending',
     kyc_document_no VARCHAR(64),
@@ -364,11 +366,27 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS upi_id VARCHAR(100);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account_no VARCHAR(100);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ifsc_code VARCHAR(50);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS account_holder_name VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS area VARCHAR(120);
+CREATE INDEX IF NOT EXISTS idx_users_geo ON users(city, area);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS storage_gb INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+UPDATE users u
+SET city = (
+    SELECT NULLIF(TRIM(l.city), '')
+    FROM listings l
+    WHERE l.lender_id = u.id AND NULLIF(TRIM(l.city), '') IS NOT NULL
+    ORDER BY l.created_at DESC
+    LIMIT 1
+)
+WHERE NULLIF(TRIM(u.city), '') IS NULL
+  AND EXISTS (
+    SELECT 1 FROM listings l
+    WHERE l.lender_id = u.id AND NULLIF(TRIM(l.city), '') IS NOT NULL
+  );
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS rental_months INTEGER NOT NULL DEFAULT 5;
 CREATE INDEX IF NOT EXISTS idx_listings_geo ON listings(latitude, longitude);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS handoff_token VARCHAR(64);
@@ -377,6 +395,40 @@ ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_condition_grade VARCHAR(20);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_notes TEXT;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS waybill VARCHAR(64);
+-- Doorstep delivery (Shiprocket) driven straight from the rental request
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_recipient VARCHAR(255);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_phone VARCHAR(30);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_address TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_landmark VARCHAR(255);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_city VARCHAR(120);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_state VARCHAR(120);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_pincode VARCHAR(10);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) NOT NULL DEFAULT 'not_requested';
+-- 'reverse_pickup' (owner-confirmed handover) or 'forward' (renter delivery)
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_direction VARCHAR(30);
+
+-- Faulty phone returns (admin rejects the box audit and ships the device back;
+-- the receiver pays the delivery charge in cash on delivery)
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_status VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_reason TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_recipient VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_phone VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_landmark VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_city VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_state VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_pincode VARCHAR(10);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_cod_amount DECIMAL(10,2);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_cod_status VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_waybill VARCHAR(64);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_order_id VARCHAR(64);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_booked_at TIMESTAMPTZ;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_waybill VARCHAR(64);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_order_id VARCHAR(64);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_cancel_reason TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_booked_at TIMESTAMPTZ;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_updated_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_contracts_delivery_status ON contracts(delivery_status);
 
 CREATE TABLE IF NOT EXISTS payment_events (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -406,6 +458,8 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS escalated BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS support_messages (
     id          VARCHAR(64) PRIMARY KEY,
     ticket_id   VARCHAR(64) NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
@@ -427,9 +481,13 @@ CREATE TABLE IF NOT EXISTS complaints (
     priority    VARCHAR(20) NOT NULL DEFAULT 'medium',
     status      VARCHAR(20) NOT NULL DEFAULT 'submitted',
     admin_reply TEXT,
+    image_url   TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_name VARCHAR(100);
 
 CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);

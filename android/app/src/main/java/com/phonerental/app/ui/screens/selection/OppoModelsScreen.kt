@@ -279,22 +279,6 @@ fun OppoModelsScreen(
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(OppoGreenPrimary)
-                                    .clickable { onProfile() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "OP",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
                         }
                     }
 
@@ -305,29 +289,41 @@ fun OppoModelsScreen(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Search Bar (h-12 rounded-full shadow-[0_1px_4px_rgba(15,23,42,0.06)])
+                        // Structured Search Bar
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
-                            shape = CircleShape,
+                                .height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = OppoSurfaceBackground,
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                            shadowElevation = 1.dp
+                            border = BorderStroke(
+                                1.dp,
+                                if (searchQuery.isNotEmpty()) OppoGreenPrimary.copy(alpha = 0.55f)
+                                else Color(0xFFE2E8F0)
+                            ),
+                            shadowElevation = 3.dp
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 14.dp),
+                                    .padding(horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    Icons.Outlined.Search,
-                                    contentDescription = "Search",
-                                    tint = OppoGreenPrimary,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(OppoGreenPrimary.copy(alpha = 0.10f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Search,
+                                        contentDescription = "Search",
+                                        tint = OppoGreenPrimary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
 
                                 BasicTextField(
                                     value = searchQuery,
@@ -335,15 +331,15 @@ fun OppoModelsScreen(
                                     modifier = Modifier.weight(1f),
                                     textStyle = TextStyle(
                                         fontSize = 14.sp,
-                                        fontWeight = FontWeight.Normal,
+                                        fontWeight = FontWeight.Medium,
                                         color = OppoTextDark
                                     ),
                                     singleLine = true,
                                     decorationBox = { innerTextField ->
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Search Oppo models...",
-                                                fontSize = 14.sp,
+                                                text = "Search Oppo models, series or specs...",
+                                                fontSize = 13.5.sp,
                                                 color = Color(0xFF6D7A72),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -354,73 +350,58 @@ fun OppoModelsScreen(
                                 )
 
                                 if (searchQuery.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { searchQuery = "" },
-                                        modifier = Modifier.size(24.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(OppoSurfaceLow)
+                                            .clickable { searchQuery = "" },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             Icons.Default.Clear,
                                             contentDescription = "Clear",
                                             tint = OppoTextMuted,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
-                                }
-
-                                IconButton(
-                                    onClick = { },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Mic,
-                                        contentDescription = "Voice search",
-                                        tint = OppoTextMuted,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(20.dp)
-                                        .background(Color(0xFFD3E4FE))
-                                )
-
-                                IconButton(
-                                    onClick = { },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Tune,
-                                        contentDescription = "Filter",
-                                        tint = OppoTextDark,
-                                        modifier = Modifier.size(20.dp)
-                                    )
                                 }
                             }
                         }
 
-                        // Series Quick Filter Horizontal Scroll
+                        // Series Quick Filter Floating Cards
                         LazyRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(vertical = 2.dp)
                         ) {
                             items(seriesTabs) { (seriesKey, seriesLabel) ->
                                 val isSelected = selectedSeries == seriesKey
                                 Surface(
-                                    shape = CircleShape,
-                                    color = if (isSelected) OppoGreenPrimary else OppoSurfaceLow,
-                                    shadowElevation = if (isSelected) 1.dp else 0.dp,
-                                    modifier = Modifier.clickable { selectedSeries = seriesKey }
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isSelected) OppoGreenPrimary else Color.White,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isSelected) OppoGreenPrimary else Color(0xFFE2E8F0)
+                                    ),
+                                    shadowElevation = if (isSelected) 4.dp else 2.dp,
+                                    modifier = Modifier
+                                        .height(40.dp)
+                                        .clickable { selectedSeries = seriesKey }
                                 ) {
-                                    Text(
-                                        text = seriesLabel,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isSelected) Color.White else OppoTextDark,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = seriesLabel,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) Color.White else OppoTextDark
+                                        )
+                                    }
                                 }
                             }
                         }

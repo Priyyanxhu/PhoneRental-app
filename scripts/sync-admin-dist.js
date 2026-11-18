@@ -19,3 +19,4 @@ for (const target of targets) {
   fs.cpSync(srcDist, target, { recursive: true });
   console.log(`Synced admin-web/dist -> ${path.relative(rootDir, target)}`);
 }
+

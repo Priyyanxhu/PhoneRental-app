@@ -4,11 +4,11 @@ const { authenticate } = require('../middleware/auth');
 const { requireAdmin, requireRole } = require('../middleware/requireAdmin');
 const asyncHandler = require('../middleware/asyncHandler');
 const {
-  stats, reviewKyc, reviewBox, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
+  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
   listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,
-  createAdminUser, getRentMatrixSettings, updateRentMatrixSettings
+  createAdminUser, getRentMatrixSettings, updateRentMatrixSettings, updatePayoutAccount, updateAdminPassword
 } = require('../controllers/adminController');
 const { resolveDispute } = require('../controllers/disputeController');
 const { seedRealData } = require('../config/seedRealData');
@@ -18,6 +18,11 @@ const {
 const {
   adminListPages, adminCreatePage, adminUpdatePage, adminDeletePage
 } = require('../controllers/pageController');
+const {
+  listRatings, deleteRating, listReferrals, updateReferral,
+  listInsurance, updateInsurance, listAuditLogs, listNotifications,
+  listNotificationAudience, broadcastNotification,
+} = require('../controllers/adminInsightsController');
 
 router.use(authenticate, requireAdmin);
 
@@ -53,6 +58,7 @@ router.get('/kyc/pending', asyncHandler(listPendingKyc));
 router.post('/kyc/:userId/review', requireRole('super_admin', 'support_admin'), asyncHandler(reviewKyc));
 router.get('/box/pending', asyncHandler(listPendingBox));
 router.post('/listings/:id/box-verification', requireRole('super_admin', 'operations_admin'), asyncHandler(reviewBox));
+router.post('/listings/:id/return-cod', requireRole('super_admin', 'operations_admin', 'finance_admin'), asyncHandler(collectReturnCod));
 router.post('/listings/:id/moderate', requireRole('super_admin', 'operations_admin'), asyncHandler(moderateListing));
 router.get('/disputes', asyncHandler(listDisputes));
 router.post('/disputes/:id/resolve', requireRole('super_admin', 'support_admin'), asyncHandler(resolveDispute));
@@ -70,5 +76,29 @@ router.get('/pages', asyncHandler(adminListPages));
 router.post('/pages', requireRole('super_admin', 'operations_admin'), asyncHandler(adminCreatePage));
 router.put('/pages/:id', requireRole('super_admin', 'operations_admin'), asyncHandler(adminUpdatePage));
 router.delete('/pages/:id', requireRole('super_admin', 'operations_admin'), asyncHandler(adminDeletePage));
+
+// Reviews & Ratings
+router.get('/ratings', asyncHandler(listRatings));
+router.delete('/ratings/:id', requireRole('super_admin', 'support_admin'), asyncHandler(deleteRating));
+
+// Referral programme
+router.get('/referrals', asyncHandler(listReferrals));
+router.patch('/referrals/:id', requireRole('super_admin', 'finance_admin'), asyncHandler(updateReferral));
+
+// Rental protection / insurance
+router.get('/insurance', asyncHandler(listInsurance));
+router.patch('/insurance/:id', requireRole('super_admin', 'operations_admin', 'finance_admin'), asyncHandler(updateInsurance));
+
+// Audit trail & notifications
+router.get('/audit-logs', asyncHandler(listAuditLogs));
+router.get('/notifications', asyncHandler(listNotifications));
+router.get('/notifications/audience', asyncHandler(listNotificationAudience));
+router.post('/notifications/broadcast', requireRole('super_admin', 'operations_admin', 'support_admin'), asyncHandler(broadcastNotification));
+
+// Payout Account Management
+router.put('/payout-account', asyncHandler(updatePayoutAccount));
+
+// Password Update (admin)
+router.put('/password', asyncHandler(updateAdminPassword));
 
 module.exports = router;

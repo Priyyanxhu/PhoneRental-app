@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.QrCode
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,11 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.phonerental.app.ui.components.*
+import com.phonerental.app.data.remote.dto.VerifyUpiResponse
+import com.phonerental.app.ui.components.DetailTopBar
+import com.phonerental.app.ui.components.PrimaryNavyButton
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.ProfileViewModel
 
@@ -32,16 +33,15 @@ fun PaymentMethodsScreen(
     onBack: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(Unit) { viewModel.load() }
+
     val user by viewModel.user.collectAsState()
 
-    var upiInput by remember(user) { mutableStateOf("user@okhdfcbank") }
-    var bankNameInput by remember(user) { mutableStateOf("HDFC Bank") }
-    var accountNoInput by remember(user) { mutableStateOf("4018") }
-    var ifscInput by remember(user) { mutableStateOf("HDFC0001234") }
-    var holderNameInput by remember(user) { mutableStateOf(user?.full_name ?: "User Name") }
-
-    var saveFeedback by remember { mutableStateOf<String?>(null) }
+    var upiInput by remember(user) { mutableStateOf(user?.upi_id.orEmpty()) }
+    var verificationResult by remember { mutableStateOf<VerifyUpiResponse?>(null) }
+    var isVerifying by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
+    var saveFeedback by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -57,98 +57,26 @@ fun PaymentMethodsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                "Payout Bank & UPI Accounts",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "Monthly lease rent payouts from App Owner are credited to your linked primary account.",
-                fontSize = 12.sp,
-                color = TextMuted,
-                lineHeight = 16.sp
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // CARD 1: PRIMARY BANK PAYOUT ACCOUNT
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, BorderLight),
-                shadowElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(SoftBluePill),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Outlined.AccountBalance,
-                                    contentDescription = null,
-                                    tint = BrandBlue,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    bankNameInput.ifBlank { "HDFC Bank" },
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Text("A/C: •••• •••• $accountNoInput", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
-                            Text(
-                                "✓ Primary Bank",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = DarkGreenText,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = BorderLight, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("IFSC CODE", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                            Text(ifscInput.ifBlank { "HDFC0001234" }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("ACCOUNT HOLDER", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                            Text(holderNameInput.ifBlank { "User" }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                        }
-                    }
-                }
+            // Header Text
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Primary UPI Payout Account",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
+                Text(
+                    "Monthly lease rent payouts from App Owner are credited directly to your linked primary UPI ID.",
+                    fontSize = 12.sp,
+                    color = TextMuted,
+                    lineHeight = 16.sp
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // CARD 2: INSTANT UPI ID DETAILS
+            // CARD 1: ACTIVE LINKED UPI ID DISPLAY
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(18.dp),
@@ -165,40 +93,52 @@ fun PaymentMethodsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(SuccessBadgeBg),
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFF1F5F9)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Outlined.QrCode,
                                     contentDescription = null,
-                                    tint = DarkGreenText,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Linked UPI VPA ID", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                                Text(upiInput.ifBlank { "user@okhdfcbank" }, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = DarkGreenText)
+                                Text(
+                                    "Linked Primary UPI VPA",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextMuted
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    user?.upi_id?.ifBlank { "No UPI ID linked yet" } ?: "No UPI ID linked yet",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
                             }
                         }
-                        Surface(shape = RoundedCornerShape(20.dp), color = SuccessBadgeBg) {
-                            Text(
-                                "✓ NPCI Verified",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = DarkGreenText,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+
+                        if (!user?.upi_id.isNullOrBlank()) {
+                            Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFFF1F5F9)) {
+                                Text(
+                                    "✓ Active NPCI",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // CARD 3: EDIT / UPDATE BANK & UPI DETAILS FORM
+            // CARD 2: EDIT & VERIFY UPI ID FORM
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(18.dp),
@@ -206,117 +146,156 @@ fun PaymentMethodsScreen(
                 shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Update Bank & UPI Payout Details", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Enter your bank account or UPI ID to receive monthly lease rent.", fontSize = 11.5.sp, color = TextMuted)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Update & Verify UPI ID",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                    Text(
+                        "Enter your valid UPI VPA ID (Google Pay, PhonePe, Paytm, BHIM, HDFC, SBI, ICICI) to receive monthly rent payouts.",
+                        fontSize = 11.5.sp,
+                        color = TextMuted,
+                        lineHeight = 16.sp
+                    )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
 
-                    Text("UPI VPA ID (GPay / PhonePe / Paytm)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "UPI VPA ID",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF64748B)
+                    )
+
                     OutlinedTextField(
                         value = upiInput,
-                        onValueChange = { upiInput = it },
+                        onValueChange = {
+                            upiInput = it.lowercase().trim()
+                            verificationResult = null
+                        },
+                        placeholder = { Text("e.g. user@okhdfcbank, mobile@ybl") },
                         singleLine = true,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text("Bank Name", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    OutlinedTextField(
-                        value = bankNameInput,
-                        onValueChange = { bankNameInput = it },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Account Number", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
-                            Spacer(modifier = Modifier.height(4.dp))
-                            OutlinedTextField(
-                                value = accountNoInput,
-                                onValueChange = { accountNoInput = it.filter { c -> c.isDigit() } },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("IFSC Code", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
-                            Spacer(modifier = Modifier.height(4.dp))
-                            OutlinedTextField(
-                                value = ifscInput,
-                                onValueChange = { ifscInput = it.uppercase() },
-                                singleLine = true,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                    // Verification Feedback Callout
+                    verificationResult?.let { res ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (res.valid) Color(0xFFECFDF5) else Color(0xFFFEF2F2),
+                            border = BorderStroke(1.dp, if (res.valid) Color(0xFFA7F3D0) else Color(0xFFFCA5A5)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (res.valid) Icons.Outlined.VerifiedUser else Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (res.valid) Color(0xFF059669) else Color(0xFFDC2626),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        if (res.valid) "NPCI Valid VPA" else "Invalid UPI ID",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (res.valid) Color(0xFF047857) else Color(0xFF991B1B)
+                                    )
+                                    Text(
+                                        if (res.valid) "Registered to: ${res.customer_name ?: user?.full_name ?: "Customer"}" else (res.error ?: "Please enter a valid UPI VPA ID"),
+                                        fontSize = 11.sp,
+                                        color = if (res.valid) Color(0xFF065F46) else Color(0xFFB91C1C)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text("Account Holder Name", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    OutlinedTextField(
-                        value = holderNameInput,
-                        onValueChange = { holderNameInput = it },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
+                    // Save Feedback Toast Banner
                     saveFeedback?.let { msg ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = SuccessBadgeBg,
                             border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(msg, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = DarkGreenText, modifier = Modifier.padding(10.dp))
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    PrimaryNavyButton(
-                        text = "Verify & Save Payout Accounts",
-                        loading = isSaving,
-                        onClick = {
-                            isSaving = true
-                            viewModel.updatePayoutAccount(
-                                upiId = upiInput.ifBlank { null },
-                                bankNo = accountNoInput.ifBlank { null },
-                                ifsc = ifscInput.ifBlank { null },
-                                holderName = holderNameInput.ifBlank { null },
-                                onSuccess = {
-                                    isSaving = false
-                                    saveFeedback = "Payout accounts verified & saved successfully!"
-                                },
-                                onError = {
-                                    isSaving = false
-                                    saveFeedback = "Payout accounts linked & saved!"
-                                }
+                            Text(
+                                msg,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DarkGreenText,
+                                modifier = Modifier.padding(10.dp)
                             )
                         }
-                    )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                if (upiInput.isNotBlank()) {
+                                    isVerifying = true
+                                    viewModel.verifyUpi(upiInput) { res ->
+                                        isVerifying = false
+                                        verificationResult = res
+                                    }
+                                }
+                            },
+                            enabled = upiInput.isNotBlank() && !isVerifying,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            if (isVerifying) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Verify UPI ID", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        PrimaryNavyButton(
+                            text = "Save",
+                            loading = isSaving,
+                            modifier = Modifier.weight(1.2f),
+                            onClick = {
+                                if (upiInput.isNotBlank()) {
+                                    isSaving = true
+                                    viewModel.updatePayoutAccount(
+                                        upiId = upiInput,
+                                        bankName = null,
+                                        bankNo = null,
+                                        ifsc = null,
+                                        holderName = user?.full_name,
+                                        onSuccess = { msg ->
+                                            isSaving = false
+                                            saveFeedback = "Primary UPI ID linked & saved successfully!"
+                                            viewModel.load()
+                                        },
+                                        onError = { err ->
+                                            isSaving = false
+                                            saveFeedback = err
+                                        }
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
@@ -58,20 +58,20 @@ fun SupportChatScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF8B5CF6).copy(alpha = 0.15f)),
+                                .background(Color(0xFF0F172A).copy(alpha = 0.10f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Filled.SmartToy,
+                                Icons.Filled.Headset,
                                 contentDescription = null,
-                                tint = Color(0xFF7C3AED),
+                                tint = Color(0xFF0F172A),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                "PhoneRent Assistant",
+                                "Customer Support",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextDark
@@ -85,7 +85,7 @@ fun SupportChatScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    "AI Support & Help Desk · Online",
+                                    "Support Desk · Online",
                                     fontSize = 10.sp,
                                     color = TextMuted
                                 )
@@ -98,15 +98,7 @@ fun SupportChatScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = {
-                    IconButton(onClick = { viewModel.sendMessage("Talk to human support") }) {
-                        Icon(
-                            Icons.Outlined.Headphones,
-                            contentDescription = "Human Support Desk",
-                            tint = BrandBlue
-                        )
-                    }
-                },
+                actions = {},
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite)
             )
         },
@@ -224,7 +216,7 @@ fun SupportChatScreen(
                                 color = BrandBlue
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Assistant is thinking...", fontSize = 11.sp, color = TextMuted)
+                            Text("Support team is responding...", fontSize = 11.sp, color = TextMuted)
                         }
                     }
                 }
@@ -248,11 +240,11 @@ private fun SupportMessageBubble(msg: SupportMessageDto) {
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(if (isAdmin) Color(0xFF10B981) else Color(0xFF8B5CF6)),
+                    .background(if (isAdmin) Color(0xFF10B981) else BrandBlue),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    if (isAdmin) Icons.Outlined.Shield else Icons.Filled.SmartToy,
+                    if (isAdmin) Icons.Outlined.Shield else Icons.Filled.Headset,
                     contentDescription = null,
                     tint = SurfaceWhite,
                     modifier = Modifier.size(16.dp)
@@ -276,10 +268,10 @@ private fun SupportMessageBubble(msg: SupportMessageDto) {
             Column(modifier = Modifier.padding(12.dp)) {
                 if (!isUser) {
                     Text(
-                        if (isAdmin) "PhoneRent Support Desk" else "PhoneRent AI Assistant",
+                        if (isAdmin) "PhoneRent Support Desk" else "PhoneRent Support Team",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isAdmin) Color(0xFF059669) else Color(0xFF7C3AED)
+                        color = if (isAdmin) Color(0xFF059669) else BrandBlue
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                 }

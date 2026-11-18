@@ -3,6 +3,7 @@ package com.phonerental.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonerental.app.data.remote.dto.ContractDto
+import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.data.remote.dto.EligibilityDto
 import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.ContractRepository
@@ -56,10 +57,15 @@ class ContractViewModel @Inject constructor(
         }
     }
 
-    fun rent(listingId: String, startDate: String, rentalMonths: Int? = null) {
+    fun rent(
+        listingId: String,
+        startDate: String,
+        rentalMonths: Int? = null,
+        delivery: DeliveryAddressDto? = null
+    ) {
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
-            when (val r = contractRepository.create(listingId, startDate, rentalMonths)) {
+            when (val r = contractRepository.create(listingId, startDate, rentalMonths, delivery)) {
                 is ApiResult.Success -> _state.value = _state.value.copy(loading = false, createdContractId = r.data.id)
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
             }

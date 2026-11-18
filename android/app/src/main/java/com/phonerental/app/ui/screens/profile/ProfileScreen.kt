@@ -147,7 +147,7 @@ fun ProfileScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Surface(
-                color = SurfaceWhite,
+                color = Color.White,
                 modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, Color(0xFFF1F5F9))
             ) {
@@ -159,50 +159,49 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: Logo + Mumbai
+                    // Left: Logo & Brand Name
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFE0F2FE)),
+                                .background(Color(0xFF0F172A)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Outlined.Devices,
-                                contentDescription = "Logo",
-                                tint = Color(0xFF0284C7),
+                                Icons.Outlined.Smartphone,
+                                contentDescription = "PhoneRent Logo",
+                                tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                "PhoneRent",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF0F172A)
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "PhoneRent",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
                     }
 
-                    // Right: Notification Bell
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable { onNavigate("notifications") },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = Color(0xFF0F172A), modifier = Modifier.size(20.dp))
+                    // Right: Notification Bell Icon with green unread dot
+                    IconButton(
+                        onClick = { onNavigate("notifications") },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(24.dp)
+                            )
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
-                                    .align(Alignment.TopEnd)
-                                    .padding(end = 4.dp, top = 4.dp)
+                                    .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFEF4444))
+                                    .background(Color(0xFF10B981))
+                                    .border(1.dp, Color.White, CircleShape)
                             )
                         }
                     }
@@ -215,7 +214,7 @@ fun ProfileScreen(
                 onNavigate = onNavigate
             )
         },
-        containerColor = LightBg
+        containerColor = Color.White
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -230,7 +229,7 @@ fun ProfileScreen(
                     profileData = profileData,
                     activeRentals = activeContracts.size,
                     navController = navController,
-                    onEditClick = { showEditProfileDialog = true }
+                    onEditClick = { onNavigate(Routes.EDIT_PROFILE) }
                 )
             }
 
@@ -468,7 +467,7 @@ private fun UserProfileHeaderCard(
     }
 
     Surface(
-        color = SurfaceWhite,
+        color = Color.White,
         shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.dp, Color(0xFFE8EEF7)),
         shadowElevation = 3.dp,
@@ -478,11 +477,7 @@ private fun UserProfileHeaderCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFFEFF6FF), Color(0xFFF8FAFF), Color.White)
-                        )
-                    )
+                    .background(Color.White)
                     .padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -497,7 +492,7 @@ private fun UserProfileHeaderCard(
                                     listOf(Color(0xFFDBEAFE), Color(0xFFE0F2FE))
                                 )
                             )
-                            .border(3.dp, SurfaceWhite, CircleShape),
+                            .border(3.dp, Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -514,13 +509,13 @@ private fun UserProfileHeaderCard(
                                 .align(Alignment.BottomEnd)
                                 .clip(CircleShape)
                                 .background(Color(0xFF10B981))
-                                .border(2.dp, SurfaceWhite, CircleShape),
+                                .border(2.dp, Color.White, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                tint = SurfaceWhite,
+                                tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -529,38 +524,12 @@ private fun UserProfileHeaderCard(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        profileData.name.ifBlank { "user" },
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFDCFCE7)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(5.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                profileData.level,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF15803D)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    profileData.name.ifBlank { "user" },
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -571,45 +540,6 @@ private fun UserProfileHeaderCard(
                     color = Color(0xFF475569),
                     textAlign = TextAlign.Center
                 )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ProfileMetaChip(
-                        icon = Icons.Outlined.DateRange,
-                        text = profileData.memberSince
-                    )
-                    ProfileMetaChip(
-                        icon = Icons.Outlined.Shield,
-                        text = kycLabel
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ProfileStatTile(
-                        value = activeRentals.toString(),
-                        label = "Active Rentals",
-                        modifier = Modifier.weight(1f)
-                    )
-                    ProfileStatTile(
-                        value = profileData.rating,
-                        label = "Trust Rating",
-                        modifier = Modifier.weight(1f)
-                    )
-                    ProfileStatTile(
-                        value = profileData.onTimeRate,
-                        label = "On-time Rate",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
 
             // Edit Pencil button pinned to the top-right corner
@@ -637,74 +567,7 @@ private fun UserProfileHeaderCard(
     }
 }
 
-@Composable
-private fun ProfileMetaChip(
-    icon: ImageVector,
-    text: String
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = SoftBluePill
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = BrandBlue,
-                modifier = Modifier.size(13.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TextDark,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-        }
-    }
-}
 
-@Composable
-private fun ProfileStatTile(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, Color(0xFFE8EEF7)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                value.ifBlank { "—" },
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = NavyBlue,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                label,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextMuted,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-        }
-    }
-}
 
 @Composable
 private fun AccountSettingsSection(
@@ -725,15 +588,15 @@ private fun AccountSettingsSection(
             SettingMenuItem(
                 icon = Icons.Outlined.CreditCard,
                 title = "Payment Methods & UPI IDs",
-                subtitle = "HDFC Bank •••• 4018 & GPay linked",
+                subtitle = "Primary UPI VPA ID linked for monthly payouts",
                 onClick = onPayoutClick
             )
             HorizontalDivider(color = BorderLight)
             SettingMenuItem(
                 icon = Icons.Outlined.Gavel,
                 title = "Rental Contracts & Agreements",
-                subtitle = "5-month lock-in, escrow and buyout terms",
-                onClick = onRentalPolicyClick
+                subtitle = "Official 5-Month Phone Lending Master Agreement",
+                onClick = { onNavigate(Routes.PHONE_LENDING_CONTRACT) }
             )
         }
 
@@ -857,7 +720,12 @@ private fun SettingMenuItem(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isDestructive) Danger.copy(alpha = 0.1f) else SoftBluePill),
+                    .border(
+                        1.dp,
+                        if (isDestructive) Danger.copy(alpha = 0.3f) else Color(0xFFE2E8F0),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .background(if (isDestructive) Danger.copy(alpha = 0.1f) else Color.White),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

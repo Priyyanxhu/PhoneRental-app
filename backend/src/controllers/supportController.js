@@ -170,14 +170,17 @@ async function updateTicket(req, res) {
   const { id } = req.params;
   const { status, priority, category } = req.body;
 
+  const { rows: current } = await pool.query('SELECT * FROM support_tickets WHERE id = $1', [id]);
+  if (!current.length) return res.status(404).json({ error: 'Ticket not found' });
+
+  const ticket = current[0];
   const { rows } = await pool.query(
     `UPDATE support_tickets
-     SET status = $1, priority = $2, updated_at = NOW()
-     WHERE id = $3
+     SET status = $1, priority = $2, category = $3, updated_at = NOW()
+     WHERE id = $4
      RETURNING *`,
-    [status || 'open', priority || 'medium', id]
+    [status || ticket.status || 'open', priority || ticket.priority || 'medium', category || ticket.category || 'general', id]
   );
-  if (!rows.length) return res.status(404).json({ error: 'Ticket not found' });
   return res.json(rows[0]);
 }
 
@@ -200,6 +203,43 @@ async function getSupportOverview(req, res) {
   });
 }
 
+async function getFAQ(req, res) {
+  const faqs = [
+    {
+      question: 'How does the phone rental process work?',
+      answer: "Choose your desired phone brand and model, select a rental duration, complete identity verification (KYC), and pay the refundable security deposit along with the first month's rent. The phone will be delivered to your doorstep."
+    },
+    {
+      question: 'Is the security deposit refundable?',
+      answer: 'Yes! The security deposit is 100% refundable and is returned to your linked bank account or UPI ID within 3 business days after the phone is successfully picked up and inspected upon rental completion.'
+    },
+    {
+      question: 'What documents are required for KYC?',
+      answer: 'You will need a valid Government-issued Photo ID (Aadhaar Card or PAN Card) and proof of address. The entire KYC process is digital and takes less than 2 minutes.'
+    },
+    {
+      question: 'Can I buy the rented phone later?',
+      answer: 'Yes, you can opt for the rent-to-own buyout option anytime during your active rental period. A portion of your paid rent is adjusted towards the final device purchase price.'
+    },
+    {
+      question: 'What happens if the phone gets damaged or lost?',
+      answer: 'All rentals include standard device protection coverage. For accidental damages, minor repair fees may apply as per the rental agreement. In case of theft or loss, immediately file an FIR and inform our support team.'
+    }
+  ];
+  return res.json({ faqs });
+}
+
+async function getCustomerSupport(req, res) {
+  const supportInfo = {
+    email: 'support@phonerental.com',
+    phone: '+91 1800-419-7368',
+    whatsapp: '+91 98200-ESCROW',
+    hours: '24/7 Support & Mediation Desk',
+    address: 'PhoneRent Technologies Pvt Ltd, BKC, Mumbai, Maharashtra 400051'
+  };
+  return res.json({ supportInfo });
+}
+
 module.exports = {
   postChatMessage,
   listTickets,
@@ -207,4 +247,6 @@ module.exports = {
   postTicketMessage,
   updateTicket,
   getSupportOverview,
+  getFAQ,
+  getCustomerSupport,
 };

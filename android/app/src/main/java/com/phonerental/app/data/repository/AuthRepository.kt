@@ -217,10 +217,16 @@ class AuthRepository @Inject constructor(
             }
         }
 
-    suspend fun updatePayoutAccount(upiId: String?, bankNo: String? = null, ifsc: String? = null, holderName: String? = null): ApiResult<MessageResponse> =
+    suspend fun updatePayoutAccount(
+        upiId: String?,
+        bankName: String? = null,
+        bankNo: String? = null,
+        ifsc: String? = null,
+        holderName: String? = null
+    ): ApiResult<MessageResponse> =
         withContext(Dispatchers.IO) {
             try {
-                val res = api.updatePayoutAccount(PayoutAccountRequest(upiId, bankNo, ifsc, holderName))
+                val res = api.updatePayoutAccount(PayoutAccountRequest(upiId, bankName, bankNo, ifsc, holderName))
                 if (res.isSuccessful && res.body() != null) {
                     ApiResult.Success(res.body()!!)
                 } else {

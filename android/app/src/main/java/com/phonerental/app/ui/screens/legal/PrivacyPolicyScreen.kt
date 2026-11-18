@@ -57,7 +57,7 @@ fun PrivacyPolicyScreen(
                     Icon(
                         Icons.Outlined.Shield,
                         contentDescription = null,
-                        tint = BrandBlue,
+                        tint = Color(0xFF0F172A),
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -94,7 +94,7 @@ fun PrivacyPolicyScreen(
                                 "${index + 1}. ",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Black,
-                                color = BrandBlue
+                                color = Color(0xFF0F172A)
                             )
                             Text(
                                 section.first,
@@ -117,7 +117,7 @@ fun PrivacyPolicyScreen(
 
             // Footer Compliance Card
             Surface(
-                color = SoftBluePill,
+                color = Color(0xFFF1F5F9),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -125,13 +125,13 @@ fun PrivacyPolicyScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "256-bit Encrypted Storage • Compliant with Indian DPDP Act 2023",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = BrandBlue
+                        color = Color(0xFF0F172A)
                     )
                 }
             }

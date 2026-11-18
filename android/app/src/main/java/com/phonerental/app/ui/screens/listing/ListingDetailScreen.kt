@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.local.DemoCatalog
+import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
@@ -75,6 +76,12 @@ fun ListingDetailScreen(
     }
 
     val activeListing = if (!listingId.startsWith("demo-")) listing else null
+
+    // Owner confirms a handover: the courier picks the phone up from their
+    // address. Everyone else is renting it, so the phone is delivered to them.
+    val currentUserId by listingViewModel.currentUserId.collectAsState()
+    val isOwnerListing = activeListing != null && currentUserId != null &&
+        activeListing.lender_id == currentUserId
 
     val isIPhone16 = activeListing?.let { it.brand.contains("Apple", ignoreCase = true) || it.model.contains("16") }
         ?: (demoDevice.brand.contains("Apple", ignoreCase = true) || demoDevice.title.contains("16") || listingId.contains("apple", ignoreCase = true) || listingId.contains("16"))
@@ -145,6 +152,19 @@ fun ListingDetailScreen(
     var invoiceFile by remember { mutableStateOf<File?>(null) }
     var extractionMessage by remember { mutableStateOf<String?>(null) }
     var step3Error by remember { mutableStateOf<String?>(null) }
+
+    // Doorstep delivery address captured with the rental request so Shiprocket
+    // can start the pickup immediately after the lease is confirmed.
+    var deliveryRecipient by remember { mutableStateOf("") }
+    var deliveryPhone by remember { mutableStateOf("") }
+    var deliveryAddress by remember { mutableStateOf("") }
+    var deliveryLandmark by remember { mutableStateOf("") }
+    var deliveryCity by remember { mutableStateOf("Mumbai") }
+    var deliveryStateName by remember { mutableStateOf("Maharashtra") }
+    var deliveryPincode by remember { mutableStateOf("") }
+    var deliveryError by remember { mutableStateOf<String?>(null) }
+    val deliveryAddressValid = deliveryAddress.isNotBlank() &&
+        deliveryPincode.length == 6 && deliveryPincode.all { it.isDigit() }
 
     val invoiceGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -318,28 +338,7 @@ fun ListingDetailScreen(
                 color = Color(0xFF64748B)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
 
-            // Step Progress Indicator Badge (1/3, 2/3, 3/3)
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SoftBluePill,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (currentStep == 1) "Step 1 of 3: Device Variants & Legal Form" else if (currentStep == 2) "Step 2 of 3: MCQ Hardware Checkpoints" else "Step 3 of 3: Invoice & IMEI Upload",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandBlue
-                    )
-                    Text("$currentStep / 3", fontSize = 12.sp, fontWeight = FontWeight.Black, color = BrandBlue)
-                }
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -379,6 +378,55 @@ fun ListingDetailScreen(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            // PhoneRent inspection flagged this device faulty and is returning it;
+            // the receiver pays the delivery charge to the courier (COD).
+            val faultyReturn = activeListing
+            if (faultyReturn != null && !faultyReturn.return_status.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFFF7ED),
+                    border = BorderStroke(1.dp, Color(0xFFFDBA74)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            "Phone found faulty — returning to you",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF9A3412)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val codAmount = (faultyReturn.return_cod_amount ?: 0.0).toInt()
+                        val awbLine = faultyReturn.return_waybill?.let { " · AWB $it" } ?: ""
+                        Text(
+                            when (faultyReturn.return_status) {
+                                "booked" -> "Return shipment booked$awbLine. Pay ₹$codAmount in cash to the courier on delivery (COD)."
+                                "awaiting_address" -> "Share your full return address with PhoneRent to book the return. COD delivery charge: ₹$codAmount."
+                                "booking_failed" -> "Return booking is pending with the courier and will be retried. COD: ₹$codAmount."
+                                else -> "Return status: ${faultyReturn.return_status} · COD ₹$codAmount"
+                            },
+                            fontSize = 12.sp,
+                            color = Color(0xFF7C2D12),
+                            lineHeight = 16.sp
+                        )
+                        faultyReturn.return_reason?.takeIf { it.isNotBlank() }?.let {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Reason: $it", fontSize = 11.sp, color = Color(0xFF9A3412))
+                        }
+                        faultyReturn.return_waybill?.let {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "Track AWB: $it",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tealDark
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // STEP 1: DEVICE VARIANTS, RENT MATRIX & LEGAL 5-MONTH AGREEMENT
             if (currentStep == 1) {
@@ -1307,14 +1355,26 @@ fun ListingDetailScreen(
                 AlertDialog(
                     onDismissRequest = { showDeliverySuccessDialog = false },
                     icon = { Icon(Icons.Default.LocalShipping, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(44.dp)) },
-                    title = { Text("Submit Rental Request", fontSize = 17.5.sp, fontWeight = FontWeight.Bold, color = TextDark, textAlign = TextAlign.Center) },
+                    title = {
+                        Text(
+                            if (isOwnerListing) "Confirm Lease & Book Doorstep Pickup"
+                            else "Confirm Lease & Book Doorstep Delivery",
+                            fontSize = 17.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark,
+                            textAlign = TextAlign.Center
+                        )
+                    },
                     text = {
-                        Column {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                             Text(
-                                "Your $title passed every hardware check you reported. Submit your $rentalMonths-month lease request now.",
+                                if (isOwnerListing) {
+                                    "Your $title passed every hardware check you reported. Confirm your $rentalMonths-month lease and our courier partner picks up the phone from your address right away."
+                                } else {
+                                    "Your $title passed every hardware check you reported. Confirm your $rentalMonths-month lease and doorstep delivery to your address starts right away."
+                                },
                                 fontSize = 12.sp,
                                 color = Color(0xFF475569),
-                                textAlign = TextAlign.Center,
                                 lineHeight = 16.sp
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -1327,20 +1387,138 @@ fun ListingDetailScreen(
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text("REQUEST SUMMARY", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("• Doorstep pickup scheduled after host approval", fontSize = 11.sp, color = TextDark)
+                                    Text(
+                                        if (isOwnerListing) "• Doorstep pickup booked automatically on confirmation"
+                                        else "• Doorstep delivery booked automatically on confirmation",
+                                        fontSize = 11.sp,
+                                        color = TextDark
+                                    )
                                     Spacer(modifier = Modifier.height(2.dp))
-                                    Text("• ₹${netLenderPayout.toInt()}/month paid to you for $rentalMonths months", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
+                                    Text(
+                                        if (isOwnerListing) "• ₹${netLenderPayout.toInt()}/month paid to you for $rentalMonths months"
+                                        else "• ₹${netLenderPayout.toInt()}/month rent for $rentalMonths months",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DarkGreenText
+                                    )
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                if (isOwnerListing) "PICKUP ADDRESS (WHERE THE PHONE IS)"
+                                else "DELIVERY ADDRESS",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF64748B)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            OutlinedTextField(
+                                value = deliveryRecipient,
+                                onValueChange = { deliveryRecipient = it },
+                                label = {
+                                    Text(
+                                        if (isOwnerListing) "Contact name (hands over the phone)" else "Receiver name",
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = deliveryPhone,
+                                onValueChange = { if (it.length <= 10 && it.all { ch -> ch.isDigit() }) deliveryPhone = it },
+                                label = { Text("Contact number", fontSize = 12.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = deliveryAddress,
+                                onValueChange = { deliveryAddress = it; deliveryError = null },
+                                label = { Text("Flat / House no, Street", fontSize = 12.sp) },
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = deliveryLandmark,
+                                onValueChange = { deliveryLandmark = it },
+                                label = { Text("Landmark (optional)", fontSize = 12.sp) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = deliveryCity,
+                                    onValueChange = { deliveryCity = it },
+                                    label = { Text("City", fontSize = 12.sp) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = deliveryStateName,
+                                    onValueChange = { deliveryStateName = it },
+                                    label = { Text("State", fontSize = 12.sp) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = deliveryPincode,
+                                onValueChange = { if (it.length <= 6 && it.all { ch -> ch.isDigit() }) { deliveryPincode = it; deliveryError = null } },
+                                label = { Text("Pincode", fontSize = 12.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            deliveryError?.let {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(it, fontSize = 11.sp, color = Danger, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                if (isOwnerListing) "You can edit this address or cancel the pickup anytime from your contract."
+                                else "You can edit this address or cancel the delivery anytime from your contract.",
+                                fontSize = 10.5.sp,
+                                color = Color(0xFF94A3B8)
+                            )
                         }
                     },
                     confirmButton = {
                         Button(
                             onClick = {
+                                if (!deliveryAddressValid) {
+                                    deliveryError = if (isOwnerListing) {
+                                        "Enter your pickup address and a valid 6-digit pincode so the courier can collect your phone."
+                                    } else {
+                                        "Enter your full address and a valid 6-digit pincode to start delivery."
+                                    }
+                                    return@Button
+                                }
                                 showDeliverySuccessDialog = false
                                 val listingToRent = activeListing
                                 if (listingToRent != null) {
-                                    contractViewModel.rent(listingToRent.id, DateUtils.todayApi(), rentalMonths)
+                                    contractViewModel.rent(
+                                        listingId = listingToRent.id,
+                                        startDate = DateUtils.todayApi(),
+                                        rentalMonths = rentalMonths,
+                                        delivery = DeliveryAddressDto(
+                                            recipient = deliveryRecipient.ifBlank { null },
+                                            phone = deliveryPhone.ifBlank { null },
+                                            address = deliveryAddress,
+                                            landmark = deliveryLandmark.ifBlank { null },
+                                            city = deliveryCity.ifBlank { null },
+                                            state = deliveryStateName.ifBlank { null },
+                                            pincode = deliveryPincode
+                                        )
+                                    )
                                 } else {
                                     onBack()
                                 }
@@ -1348,7 +1526,12 @@ fun ListingDetailScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = tealPrimary),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Track Delivery & Payout Status →", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (isOwnerListing) "Confirm & Book Doorstep Pickup →"
+                                else "Confirm & Book Doorstep Delivery →",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 )

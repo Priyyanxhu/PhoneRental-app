@@ -119,26 +119,6 @@ fun PhoneRentTopBar(
 
             // Right actions (Notification Bell only)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // AI Assistant Chatbot Button
-                if (onSupportClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF8B5CF6).copy(alpha = 0.12f))
-                            .clickable { onSupportClick() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.SmartToy,
-                            contentDescription = "AI Assistant",
-                            tint = Color(0xFF7C3AED),
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -214,26 +194,6 @@ fun DetailTopBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // AI Assistant Chatbot Button
-                if (onSupportClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF8B5CF6).copy(alpha = 0.12f))
-                            .clickable { onSupportClick() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.SmartToy,
-                            contentDescription = "AI Assistant",
-                            tint = Color(0xFF7C3AED),
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -300,7 +260,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Explore,
                 label = "Explore",
                 isSelected = currentRoute == "browse",
-                activeColor = Color(0xFF059669),
+                activeColor = Color(0xFF0F172A),
                 onClick = { onNavigate("browse") }
             )
 
@@ -309,7 +269,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Devices,
                 label = "Devices",
                 isSelected = currentRoute == "payments" || currentRoute == "devices",
-                activeColor = Color(0xFF059669),
+                activeColor = Color(0xFF0F172A),
                 onClick = { onNavigate("payments") }
             )
 
@@ -318,7 +278,7 @@ fun PhoneRentBottomNav(
                 selectedIcon = Icons.Filled.Person,
                 label = "Profile",
                 isSelected = currentRoute == "profile",
-                activeColor = Color(0xFF059669),
+                activeColor = Color(0xFF0F172A),
                 onClick = { onNavigate("profile") }
             )
         }
@@ -332,7 +292,7 @@ private fun NavItem(
     label: String,
     isSelected: Boolean,
     badgeCount: Int? = null,
-    activeColor: Color = Color(0xFF059669),
+    activeColor: Color = Color(0xFF0F172A),
     inactiveColor: Color = Color(0xFF94A3B8),
     onClick: () -> Unit
 ) {

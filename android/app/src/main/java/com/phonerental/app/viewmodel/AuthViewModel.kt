@@ -489,6 +489,7 @@ class ProfileViewModel @Inject constructor(
 
     fun updatePayoutAccount(
         upiId: String?,
+        bankName: String? = null,
         bankNo: String? = null,
         ifsc: String? = null,
         holderName: String? = null,
@@ -497,9 +498,10 @@ class ProfileViewModel @Inject constructor(
     ) {
         _loading.value = true
         viewModelScope.launch {
-            when (val r = repo.updatePayoutAccount(upiId, bankNo, ifsc, holderName)) {
+            when (val r = repo.updatePayoutAccount(upiId, bankName, bankNo, ifsc, holderName)) {
                 is ApiResult.Success -> {
                     _loading.value = false
+                    load() // Reload user profile to refresh updated payout details
                     onSuccess(r.data.message ?: "Payout account linked successfully")
                 }
                 is ApiResult.Error -> {

@@ -122,12 +122,14 @@ fun DeliverySetupScreen(
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
                         )
-                        Text(
-                            text = if (isDispatched) "Live Shiprocket AWB Generated" else "Step 4: Doorstep Pickup & Insured Logistics",
-                            fontSize = 11.5.sp,
-                            color = Color(0xFF0D9488),
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        if (isDispatched) {
+                            Text(
+                                text = "Live Shiprocket AWB Generated",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF0D9488),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
@@ -245,66 +247,6 @@ fun DeliverySetupScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Confirmed Lease Summary Card
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color(0xFF0D9488).copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = Color(0xFF0D9488),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "${durationMonths}-Month Legal Lease Confirmed",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F766E)
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFE6FFFA)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = Color(0xFF0D9488), modifier = Modifier.size(22.dp))
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "$model • $storage",
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
-                            )
-                            Text(
-                                text = "$ram RAM • $color • IMEI: $imei",
-                                fontSize = 11.5.sp,
-                                color = Color(0xFF64748B)
-                            )
-                            Text(
-                                text = "₹${monthlyRent.toInt()}/mo • Total Payout: ₹$totalPayout",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0D9488)
-                            )
-                        }
-                    }
-                }
-            }
 
             if (isDispatched && shipment != null) {
                 // LIVE DISPATCHED CONFIRMATION CARD

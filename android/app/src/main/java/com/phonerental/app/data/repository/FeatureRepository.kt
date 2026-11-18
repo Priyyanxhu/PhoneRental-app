@@ -28,6 +28,34 @@ class SupportChatRepository @Inject constructor(private val api: ApiService) {
 }
 
 @Singleton
+class ComplaintRepository @Inject constructor(private val api: ApiService) {
+
+    suspend fun create(body: CreateComplaintRequest): ApiResult<ComplaintDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.createComplaint(body)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Failed to submit complaint", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun myComplaints(): ApiResult<List<ComplaintDto>> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getMyComplaints()
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error("Failed to load complaints", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun get(id: String): ApiResult<ComplaintDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getComplaint(id)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error("Complaint not found", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+}
+
+@Singleton
 class ChatRepository @Inject constructor(private val api: ApiService) {
 
     suspend fun createOrGet(contractId: String): ApiResult<ConversationDto> = withContext(Dispatchers.IO) {
@@ -147,6 +175,30 @@ class ContractActionsRepository @Inject constructor(private val api: ApiService)
             val res = api.submitInspection(contractId, InspectionRequest(grade, notes))
             if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
             else ApiResult.Error(res.errorBody()?.string() ?: "Inspection failed", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun getDelivery(contractId: String): ApiResult<ContractDeliveryDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getContractDelivery(contractId)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Delivery details unavailable", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun updateDelivery(contractId: String, address: DeliveryAddressDto): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.updateContractDelivery(contractId, UpdateContractDeliveryRequest(address))
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Address update failed", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+
+    suspend fun cancelDelivery(contractId: String, reason: String?): ApiResult<MessageResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.cancelContractDelivery(contractId, CancelDeliveryRequest(reason))
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Delivery cancellation failed", res.code())
         } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
     }
 }

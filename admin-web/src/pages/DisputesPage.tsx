@@ -348,8 +348,8 @@ export function DisputesPage() {
                 <div className="font-semibold text-red-700 text-sm flex items-center gap-1.5">
                   <User className="w-4 h-4" /> Complainant (Raised By)
                 </div>
-                <div>Name: <strong>{selected.raised_by_name || 'User'}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.raised_by_user_code || 'PR-USR-8921'}</strong></div>
+                <div>Name: <strong>{selected.raised_by_name || 'N/A'}</strong></div>
+                <div>User Code: <strong className="font-mono">{selected.raised_by_user_code || ''}</strong></div>
                 <div>Phone: <strong>{selected.raised_by_phone || 'N/A'}</strong></div>
                 <div>Email: <strong>{selected.raised_by_email || 'N/A'}</strong></div>
               </div>
@@ -358,8 +358,8 @@ export function DisputesPage() {
                 <div className="font-semibold text-slate-800 text-sm flex items-center gap-1.5">
                   <User className="w-4 h-4" /> Respondent (Against Party)
                 </div>
-                <div>Name: <strong>{selected.against_name || 'User'}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.against_user_code || 'PR-USR-1092'}</strong></div>
+                <div>Name: <strong>{selected.against_name || 'N/A'}</strong></div>
+                <div>User Code: <strong className="font-mono">{selected.against_user_code || ''}</strong></div>
                 <div>Phone: <strong>{selected.against_phone || 'N/A'}</strong></div>
                 <div>Email: <strong>{selected.against_email || 'N/A'}</strong></div>
               </div>

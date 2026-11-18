@@ -73,13 +73,13 @@ export type Shipment = {
 
 export function LogisticsPage() {
   // Live tracker state
-  const [waybillInput, setWaybillInput] = useState('SRK928471924');
+  const [waybillInput, setWaybillInput] = useState('');
   const [trackingData, setTrackingData] = useState<TrackingData | null>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState('');
 
   // Pincode checker state
-  const [pincodeInput, setPincodeInput] = useState('400001');
+  const [pincodeInput, setPincodeInput] = useState('');
   const [pincodeResult, setPincodeResult] = useState<any>(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
 
@@ -102,10 +102,10 @@ export function LogisticsPage() {
     landmark: '',
     city: 'Mumbai',
     state: 'Maharashtra',
-    pincode: '400001',
+    pincode: '',
     alternateAddresses: [] as DeliveryAddress[],
-    phoneModel: 'Apple iPhone 15 Pro',
-    deliveryNotes: 'Handover strictly upon 6-digit OTP verification. Call prior to arrival.',
+    phoneModel: '',
+    deliveryNotes: '',
     isReversePickup: false,
   });
 
@@ -138,9 +138,9 @@ export function LogisticsPage() {
     label: 'Office / Alternate Address',
     address: '',
     landmark: '',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400001',
+    city: '',
+    state: '',
+    pincode: '',
   });
 
   // Load Shipments
@@ -158,8 +158,6 @@ export function LogisticsPage() {
   // Initial load
   useEffect(() => {
     loadShipments();
-    trackWaybill('SRK928471924');
-    checkPincode('400001');
   }, []);
 
   async function trackWaybill(wb: string) {
@@ -263,12 +261,12 @@ export function LogisticsPage() {
         alternatePhones: [],
         deliveryAddress: '',
         landmark: '',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pincode: '400001',
+        city: '',
+        state: '',
+        pincode: '',
         alternateAddresses: [],
-        phoneModel: 'Apple iPhone 15 Pro',
-        deliveryNotes: 'Handover strictly upon 6-digit OTP verification. Call prior to arrival.',
+        phoneModel: '',
+        deliveryNotes: '',
         isReversePickup: false,
       });
     } catch (err: any) {
@@ -289,15 +287,15 @@ export function LogisticsPage() {
           label: 'Primary Delivery Address',
           address: s.delivery_address || 'Address on file',
           landmark: s.landmark || '',
-          city: s.city || 'Mumbai',
-          state: s.state || 'Maharashtra',
+          city: s.city || '',
+          state: s.state || '',
           pincode: s.pincode,
         },
       ],
-      delivery_notes: s.delivery_notes || 'Handover strictly upon 6-digit OTP verification.',
+      delivery_notes: s.delivery_notes || '',
       landmark: s.landmark || '',
-      city: s.city || 'Mumbai',
-      state: s.state || 'Maharashtra',
+      city: s.city || '',
+      state: s.state || '',
     });
     setConsigneeSaveSuccess('');
   }

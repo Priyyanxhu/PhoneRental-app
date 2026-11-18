@@ -300,18 +300,6 @@ fun VivoModelsScreen(
                                     )
                                 }
                             }
-
-                            IconButton(
-                                onClick = { },
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Tune,
-                                    contentDescription = "Filter",
-                                    tint = Color(0xFF94A3B8),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
                         }
                     }
                 }

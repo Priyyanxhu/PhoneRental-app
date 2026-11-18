@@ -1,122 +1,263 @@
-import { useEffect, useState } from 'react';
-import { Bell, Menu } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, ChevronDown, Command, Menu, Search, ShieldCheck, UserRound, LogOut, CalendarDays } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { navItems } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
 
 interface TopBarProps {
   title: string;
+  groupLabel?: string;
   onToggleMenu?: () => void;
 }
 
-export function TopBar({ title, onToggleMenu }: TopBarProps) {
+const quickActions = [
+  { key: 'pending_box_verification', label: 'Box audits waiting', route: '/listings/approvals', tone: 'bg-amber-50 text-amber-800' },
+  { key: 'pending_kyc', label: 'KYC submissions', route: '/users', tone: 'bg-blue-50 text-blue-800' },
+  { key: 'open_complaints', label: 'Open complaints', route: '/complaints', tone: 'bg-rose-50 text-rose-800' },
+  { key: 'open_disputes', label: 'Open disputes', route: '/disputes', tone: 'bg-orange-50 text-orange-800' },
+  { key: 'open_support_tickets', label: 'Support tickets', route: '/support', tone: 'bg-emerald-50 text-emerald-800' },
+];
+
+export function TopBar({ title, groupLabel, onToggleMenu }: TopBarProps) {
   const nav = useNavigate();
-  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const { user, logout, canAccess } = useAuth();
   const [stats, setStats] = useState<any>(null);
-  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
   }, []);
 
-  const totalPending = (stats?.pending_box_verification || 0) + (stats?.pending_kyc || 0) + (stats?.open_disputes || 0);
+  useEffect(() => {
+    setNotificationsOpen(false);
+    setProfileOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+        setTimeout(() => searchRef.current?.focus(), 30);
+      }
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, []);
+
+  const pendingCount = quickActions.reduce((sum, action) => sum + Number(stats?.[action.key] || 0), 0);
+
+  const searchable = useMemo(
+    () => navItems.filter((item) => item.permission === 'profile' || canAccess(item.permission, item.roles)),
+    [canAccess]
+  );
+
+  const results = searchable.filter((item) => {
+    if (!query.trim()) return true;
+    const haystack = `${item.label} ${item.title} ${item.description}`.toLowerCase();
+    return haystack.includes(query.trim().toLowerCase());
+  });
 
   return (
-    <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 border-b border-slate-800">
-      <div className="flex items-center gap-3">
-        {/* Mobile Hamburger Toggle Button */}
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
         <button
           onClick={onToggleMenu}
           aria-label="Open navigation menu"
-          className="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+          className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 md:hidden"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="h-5 w-5" />
         </button>
 
-        <h1 className="text-sm sm:text-base font-bold text-white truncate max-w-xs sm:max-w-md">
-          {title}
-        </h1>
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-4">
-        {/* Environment / DB Health Indicator */}
-        <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-full px-3 py-1 text-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-slate-300 font-medium">PostgreSQL / Cloud Engine: Active</span>
-        </div>
-
-        {/* Action Alert Bell with Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setIsAlertOpen(!isAlertOpen)}
-            className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 relative transition-colors"
-          >
-            <Bell className="w-4 h-4" />
-            {totalPending > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" />
-            )}
-          </button>
-
-          {isAlertOpen && (
-            <div className="absolute right-0 mt-2 w-72 bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200 p-3 z-50 text-xs space-y-2">
-              <div className="font-semibold text-slate-900 border-b pb-2 flex items-center justify-between">
-                <span>Action Required ({totalPending})</span>
-                <button onClick={() => setIsAlertOpen(false)} className="text-slate-400 hover:text-slate-600">×</button>
-              </div>
-
-              {stats?.pending_box_verification > 0 && (
-                <div
-                  onClick={() => { setIsAlertOpen(false); nav('/listings/approvals'); }}
-                  className="p-2 rounded-lg bg-amber-50 hover:bg-amber-100 cursor-pointer text-amber-900"
-                >
-                  <div className="font-semibold">{stats.pending_box_verification} Box Quality Audits</div>
-                  <div className="text-[11px] text-amber-700">Original box IMEI photo audit waiting</div>
-                </div>
-              )}
-
-              {stats?.pending_kyc > 0 && (
-                <div
-                  onClick={() => { setIsAlertOpen(false); nav('/users'); }}
-                  className="p-2 rounded-lg bg-blue-50 hover:bg-blue-100 cursor-pointer text-blue-900"
-                >
-                  <div className="font-semibold">{stats.pending_kyc} KYC Submissions</div>
-                  <div className="text-[11px] text-blue-700">Government ID &amp; Aadhaar compliance</div>
-                </div>
-              )}
-
-              {stats?.open_disputes > 0 && (
-                <div
-                  onClick={() => { setIsAlertOpen(false); nav('/disputes'); }}
-                  className="p-2 rounded-lg bg-red-50 hover:bg-red-100 cursor-pointer text-red-900"
-                >
-                  <div className="font-semibold">{stats.open_disputes} Open Disputes</div>
-                  <div className="text-[11px] text-red-700">Customer damage &amp; rental claims</div>
-                </div>
-              )}
-
-              {totalPending === 0 && (
-                <div className="p-4 text-center text-slate-500">
-                  All compliance queues clear!
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Quick Profile Avatar Shortcut */}
-        <button
-          onClick={() => nav('/profile')}
-          className="flex items-center gap-2 p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-          title="Admin Security & Profile"
-        >
-          <div className="w-7 h-7 rounded-full bg-emerald-500 text-slate-900 font-bold text-xs flex items-center justify-center">
-            {user?.full_name?.charAt(0) || 'A'}
+        <div className="min-w-0 flex-1">
+          <div className="hidden items-center gap-1.5 text-[10px] font-medium text-slate-400 sm:flex">
+            <span>Admin Console</span>
+            {groupLabel && <><span>/</span><span>{groupLabel}</span></>}
           </div>
-          <span className="hidden sm:inline text-xs font-medium text-slate-300">
-            {user?.full_name?.split(' ')[0] || 'Admin'}
+          <h1 className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">{title}</h1>
+        </div>
+
+        <button
+          onClick={() => {
+            setSearchOpen(true);
+            setTimeout(() => searchRef.current?.focus(), 30);
+          }}
+          className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-500 transition-colors hover:border-slate-300 hover:bg-white lg:flex"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="w-40 text-left">Search modules…</span>
+          <span className="ml-2 inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+            <Command className="h-2.5 w-2.5" /> K
           </span>
         </button>
+
+        <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-slate-500 xl:flex">
+          <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+          {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
+        </div>
+
+        <div ref={wrapperRef} className="flex items-center gap-1.5">
+          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 sm:flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+            Live
+          </span>
+
+          <div className="relative">
+            <button
+              onClick={() => { setNotificationsOpen((prev) => !prev); setProfileOpen(false); }}
+              className="relative rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Action required"
+            >
+              <Bell className="h-4 w-4" />
+              {pendingCount > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                  {pendingCount > 99 ? '99+' : pendingCount}
+                </span>
+              )}
+            </button>
+
+            {notificationsOpen && (
+              <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-in">
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">Action required</div>
+                    <div className="text-[10px] text-slate-500">{pendingCount} items across queues</div>
+                  </div>
+                  <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">{pendingCount}</span>
+                </div>
+                <div className="max-h-80 overflow-y-auto p-2">
+                  {quickActions.map((action) => {
+                    const count = Number(stats?.[action.key] || 0);
+                    if (!count) return null;
+                    return (
+                      <button
+                        key={action.key}
+                        onClick={() => { setNotificationsOpen(false); nav(action.route); }}
+                        className={cn('mb-1 flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-opacity hover:opacity-80', action.tone)}
+                      >
+                        <span className="text-xs font-semibold">{action.label}</span>
+                        <span className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold">{count}</span>
+                      </button>
+                    );
+                  })}
+                  {pendingCount === 0 && (
+                    <div className="px-4 py-8 text-center">
+                      <ShieldCheck className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
+                      <div className="text-xs font-semibold text-slate-800">All queues are clear</div>
+                      <div className="mt-0.5 text-[11px] text-slate-500">Nothing needs your attention right now.</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="relative">
+            <button
+              onClick={() => { setProfileOpen((prev) => !prev); setNotificationsOpen(false); }}
+              className="flex items-center gap-2 rounded-xl border border-transparent p-1 pr-2 transition-colors hover:border-slate-200 hover:bg-slate-50"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white">
+                {(user?.full_name || 'A').charAt(0).toUpperCase()}
+              </div>
+              <div className="hidden text-left sm:block">
+                <div className="max-w-32 truncate text-[11px] font-semibold text-slate-800">{user?.full_name || 'Administrator'}</div>
+                <div className="text-[10px] text-slate-500">{user?.admin_role?.replace(/_/g, ' ') || 'super admin'}</div>
+              </div>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+
+            {profileOpen && (
+              <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-in">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <div className="truncate text-xs font-bold text-slate-900">{user?.full_name}</div>
+                  <div className="truncate text-[10px] text-slate-500">{user?.email}</div>
+                </div>
+                <div className="p-1.5">
+                  <button
+                    onClick={() => { setProfileOpen(false); nav('/profile'); }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <UserRound className="h-3.5 w-3.5" /> Security & profile
+                  </button>
+                  <button
+                    onClick={() => { setProfileOpen(false); nav('/roles'); }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" /> Role & access
+                  </button>
+                  <button
+                    onClick={logout}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sign out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
+
+      {searchOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-24">
+          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setSearchOpen(false)} />
+          <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-slide-up">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Jump to a module — dashboard, KYC, payouts, audits…"
+                className="h-8 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
+              />
+              <button onClick={() => setSearchOpen(false)} className="rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+                ESC
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2">
+              {results.map((item) => (
+                <button
+                  key={item.to}
+                  onClick={() => { setSearchOpen(false); setQuery(''); nav(item.to); }}
+                  className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-50"
+                >
+                  <div className="mt-0.5 rounded-lg bg-emerald-50 p-1.5 text-emerald-600">
+                    <item.icon className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900">{item.label}</div>
+                    <div className="truncate text-[11px] text-slate-500">{item.description}</div>
+                  </div>
+                </button>
+              ))}
+              {results.length === 0 && (
+                <div className="px-4 py-10 text-center text-xs text-slate-500">No module matches “{query}”.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

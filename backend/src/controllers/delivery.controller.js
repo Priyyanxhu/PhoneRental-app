@@ -617,6 +617,50 @@ async function handleParcelWebhook(req, res) {
   }
 }
 
+/**
+ * Shipment helpers used by the contract flow so a rental request can start,
+ * edit and cancel its doorstep delivery without duplicating the in-memory store.
+ */
+function findShipmentByContract(contractId) {
+  if (!contractId) return null;
+  return savedShipments.find((s) => String(s.contract_id) === String(contractId)) || null;
+}
+
+function upsertContractShipment(contractId, patch) {
+  const existing = findShipmentByContract(contractId);
+  // A cancelled shipment is replaced outright so re-booking after an address
+  // edit does not inherit stale cancel metadata.
+  if (existing && existing.status === 'CANCELLED') {
+    const index = savedShipments.indexOf(existing);
+    if (index >= 0) savedShipments.splice(index, 1);
+    const created = { contract_id: contractId, direction: 'reverse_pickup', scans: [], created_at: new Date().toISOString(), ...patch };
+    savedShipments.unshift(created);
+    return created;
+  }
+  if (existing) {
+    Object.assign(existing, patch, { contract_id: contractId, updated_at: new Date().toISOString() });
+    return existing;
+  }
+  const created = {
+    contract_id: contractId,
+    direction: 'reverse_pickup',
+    scans: [],
+    created_at: new Date().toISOString(),
+    ...patch
+  };
+  savedShipments.unshift(created);
+  return created;
+}
+
+function markContractShipmentCancelled(contractId, reason) {
+  const existing = findShipmentByContract(contractId);
+  if (!existing) return null;
+  existing.status = 'CANCELLED';
+  existing.cancel_reason = reason || 'Cancelled by customer';
+  existing.cancelled_at = new Date().toISOString();
+  return existing;
+}
+
 module.exports = {
   getPincodeStatus,
   listShipments,
@@ -632,5 +676,8 @@ module.exports = {
   getShipmentManifest,
   getShipmentInvoice,
   cancelShipments,
-  handleParcelWebhook
+  handleParcelWebhook,
+  findShipmentByContract,
+  upsertContractShipment,
+  markContractShipmentCancelled
 };
