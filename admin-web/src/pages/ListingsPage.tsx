@@ -325,7 +325,7 @@ export function ListingsPage() {
                     return (
                       <tr key={l.id} className="hover:bg-slate-50/70 transition-colors">
                         <Td className="font-mono text-xs font-semibold text-slate-700">
-                          {l.parcel_tag || 'PR-PKT-' + l.id.slice(0, 8).toUpperCase()}
+                          {l.parcel_tag || '-'}
                         </Td>
                         <Td>
                           <div className="flex items-center gap-3">
@@ -337,7 +337,10 @@ export function ListingsPage() {
                               )}
                             </div>
                             <div>
-                              <div className="font-medium text-slate-900">{l.brand} {l.model}</div>
+                              <div className="font-medium text-slate-900 flex items-center gap-2">
+                                <Smartphone className="w-4 h-4 text-slate-600 shrink-0" />
+                                <span>{l.brand} {l.model}</span>
+                              </div>
                               <div className="text-xs text-slate-500 flex items-center gap-2">
                                 <span>{l.storage_gb ? `${l.storage_gb}GB` : 'Standard'}</span>
                                 {l.city && <span>• {l.city}</span>}
@@ -353,7 +356,7 @@ export function ListingsPage() {
                           </div>
                         </Td>
                         <Td>
-                          <div className="font-medium text-slate-900 text-xs">{l.lender_name || 'Lender'}</div>
+                          <div className="font-medium text-slate-900 text-xs">{l.lender_name || '-'}</div>
                           <div className="text-[11px] text-slate-500 font-mono">{l.lender_user_code || ''}</div>
                         </Td>
                         <Td>
@@ -395,7 +398,7 @@ export function ListingsPage() {
                   {statusBadge(selected.status)}
                 </div>
                 <div className="text-xs text-slate-500 mt-1 flex items-center gap-3">
-                  <span className="font-mono font-semibold">{selected.parcel_tag || 'PR-PKT-' + selected.id.slice(0, 8).toUpperCase()}</span>
+                  <span className="font-mono font-semibold">{selected.parcel_tag || '-'}</span>
                   <span>• Listed {new Date(selected.created_at).toLocaleDateString('en-IN')}</span>
                 </div>
               </div>
@@ -509,8 +512,8 @@ export function ListingsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 border rounded-xl space-y-2 text-xs">
                 <div className="font-semibold text-slate-900 text-sm">Lender Information</div>
-                <div>Name: <strong>{selected.lender_name || 'Rahul Verma'}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.lender_user_code || 'PR-USR-8921'}</strong></div>
+                <div>Name: <strong>{selected.lender_name || '-'}</strong></div>
+                <div>User Code: <strong className="font-mono">{selected.lender_user_code || '-'}</strong></div>
                 <div>Phone: <strong>{selected.lender_phone || 'N/A'}</strong></div>
                 <div>Email: <strong>{selected.lender_email || 'N/A'}</strong></div>
                 <div>Linked Payout: <strong>{selected.upi_id || selected.bank_account_no || 'Pending setup'}</strong></div>

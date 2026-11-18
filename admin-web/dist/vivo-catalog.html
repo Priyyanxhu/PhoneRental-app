@@ -1,0 +1,205 @@
+<!DOCTYPE html><html class="h-full bg-white" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<meta content="mobile_tab" name="shell-type">
+<title>Vivo Smartphones Catalog</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#006948",
+            "primary-container": "#00855d",
+            "on-primary": "#ffffff",
+            "surface-dim": "#f1f5f9",
+            "on-surface": "#0f172a",
+            "on-surface-variant": "#475569"
+          },
+          fontFamily: {
+            "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "label-sm": ["Plus Jakarta Sans", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #ffffff;
+        color: #0f172a;
+      }
+      .pb-safe {
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="font-body-md text-slate-900 antialiased flex flex-col min-h-screen relative bg-white">
+<!-- Header & Search Fixed at Top -->
+<header class="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 pt-safe">
+<div class="flex flex-col px-4 pt-2 pb-3 gap-3">
+<!-- Top Bar -->
+<div class="h-11 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button aria-label="Go back" class="w-9 h-9 flex items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors" onclick="history.back()">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-lg font-bold text-slate-900 tracking-tight">Vivo Smartphones</h1>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[20px]">smartphone</span>
+</div>
+</div>
+</div>
+<!-- Search Bar -->
+<div class="flex items-center h-11 px-3.5 rounded-full border border-gray-200 bg-white shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all gap-2.5">
+<span class="material-symbols-outlined text-slate-400 text-[20px] shrink-0">search</span>
+<input class="w-full bg-transparent font-body-md text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none border-none p-0 focus:ring-0" id="catalog-search" oninput="searchModels(event)" placeholder="Search 14 Vivo models (e.g. X200, V40)..." type="text">
+<button aria-label="Filter" class="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col w-full pt-[124px] pb-24 bg-white">
+<!-- 2-Column Catalog Grid (All 14 Vivo Models) -->
+<div class="grid grid-cols-2 gap-3.5 px-4 pt-3" id="vivo-catalog-list"><!-- 1. Vivo T5 -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo T5">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_" alt="Vivo T5" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo T5</h2>
+</div>
+
+<!-- 2. Vivo S2 FE -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo S2 FE">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI" alt="Vivo S2 FE" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo S2 FE</h2>
+</div>
+
+<!-- 3. Vivo T5 Pro 5G -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo T5 Pro 5G">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS" alt="Vivo T5 Pro 5G" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo T5 Pro 5G</h2>
+</div>
+
+<!-- 4. Vivo S2 -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo S2">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p" alt="Vivo S2" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo S2</h2>
+</div>
+
+<!-- 5. Vivo V70 FE -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo V70 FE">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-" alt="Vivo V70 FE" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo V70 FE</h2>
+</div>
+
+<!-- 6. Vivo V40 Pro -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo V40 Pro">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M" alt="Vivo V40 Pro" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo V40 Pro</h2>
+</div>
+
+<!-- 7. Vivo V70 -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo V70">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_" alt="Vivo V70" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo V70</h2>
+</div>
+
+<!-- 8. Vivo V80 -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo V80">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI" alt="Vivo V80" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo V80</h2>
+</div>
+
+<!-- 9. Vivo V70 Elite -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo V70 Elite">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS" alt="Vivo V70 Elite" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo V70 Elite</h2>
+</div>
+
+<!-- 10. Vivo X200 -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo X200">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p" alt="Vivo X200" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo X200</h2>
+</div>
+
+<!-- 11. Vivo X300 FE -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo X300 FE">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-" alt="Vivo X300 FE" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo X300 FE</h2>
+</div>
+
+<!-- 12. Vivo X200T -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo X200T">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M" alt="Vivo X200T" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo X200T</h2>
+</div>
+
+<!-- 13. Vivo X200 Pro -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo X200 Pro">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_" alt="Vivo X200 Pro" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo X200 Pro</h2>
+</div>
+
+<!-- 14. Vivo X300 Ultra -->
+<div class="vivo-phone-card bg-white border border-gray-100 rounded-2xl p-3.5 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer" data-name="Vivo X300 Ultra">
+  <div class="w-full h-44 flex items-center justify-center mb-3 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI" alt="Vivo X300 Ultra" class="w-full h-44 object-contain mx-auto transition-all"></div>
+  <h2 class="font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate">Vivo X300 Ultra</h2>
+</div></div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-white/95 backdrop-blur-xl border-t border-gray-100 shadow-sm">
+<div class="flex items-center justify-around h-16 px-4">
+<!-- Explore -->
+<a class="flex flex-col items-center justify-center w-16 h-12 gap-0.5 text-slate-400 hover:text-slate-700 transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">explore</span>
+<span class="font-label-sm text-[11px] font-medium">Explore</span>
+</a>
+<!-- Devices (Active Emerald Green) -->
+<a class="flex flex-col items-center justify-center w-16 h-12 gap-0.5 text-primary relative transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px] font-semibold">smartphone</span>
+<span class="font-label-sm text-[11px] font-bold text-primary">Devices</span>
+<span class="absolute -bottom-1 w-1.5 h-1.5 bg-primary rounded-full"></span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center w-16 h-12 gap-0.5 text-slate-400 hover:text-slate-700 transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">account_circle</span>
+<span class="font-label-sm text-[11px] font-medium">Profile</span>
+</a>
+</div>
+</nav>
+<script>
+    function searchModels(e) {
+      const q = e.target.value.toLowerCase().trim();
+      const cards = document.querySelectorAll('.vivo-phone-card');
+      cards.forEach(card => {
+        const title = card.getAttribute('data-name').toLowerCase();
+        if (title.includes(q)) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+  </script>
+</body></html>

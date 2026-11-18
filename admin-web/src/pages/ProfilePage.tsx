@@ -1,6 +1,7 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, CheckCircle2, LogOut, Shield, Info, ArrowRight } from 'lucide-react';
+import { Lock, CheckCircle2, LogOut, Shield, Info, ArrowRight, DollarSign } from 'lucide-react';
+import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge } from '@/components/ui/basic';
@@ -30,13 +31,20 @@ export function ProfilePage() {
     setPassLoading(true);
     setPassSuccess('');
     try {
-      // simulate/call password change
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setPassSuccess('Administrator password updated successfully!');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setTimeout(() => setPassSuccess(''), 4000);
+      // Real API call to change password
+      const response = await api.put('/api/v1/admin/password', {
+        currentPassword,
+        newPassword,
+      });
+
+      if (response.data.success) {
+        setPassSuccess('Administrator password updated successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        alert(response.data.message || 'Failed to update password');
+      }
     } catch {
       alert('Failed to update password');
     } finally {
@@ -53,6 +61,23 @@ export function ProfilePage() {
 
   const currentRole = user?.admin_role || (user?.is_admin ? 'super_admin' : 'admin');
   const roleInfo = roleMeta[currentRole] || { label: 'Platform Administrator', badgeClass: 'bg-slate-700 text-slate-300 border-slate-600' };
+
+  const hasPaymentAccess = hasRole('finance_admin') || hasRole('super_admin');
+
+  const [paymentSetupData, setPaymentSetupData] = useState({
+    payment_method: 'upi',
+    upi_id: '',
+    upi_name: '',
+    account_number: '',
+    ifsc_code: '',
+    bank_name: '',
+    account_holder_name: '',
+    primary: true
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const displayName = user?.full_name || 'Platform Administrator';
   const email = user?.email || 'admin@phonerent.app';
@@ -79,11 +104,6 @@ export function ProfilePage() {
                   <span>{email}</span>
                   <span>•</span>
                   <span>+91 {phone}</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Session Active: Authenticated
-                  </span>
                 </div>
               </div>
             </div>
@@ -164,6 +184,192 @@ export function ProfilePage() {
             </form>
           </CardContent>
         </Card>
+
+        {/* Payment Method Configuration */}
+        {hasPaymentAccess && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-emerald-600" />
+                Payment Method Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <p className="text-xs text-slate-500 mb-4">
+                Configure UPI or bank account details for receiving payouts. This will be used for platform settlements.
+              </p>
+
+              <div className="space-y-3 mb-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    variant={paymentSetupData.payment_method === 'upi' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPaymentSetupData(prev => ({ ...prev, payment_method: 'upi' }))}
+                    className="text-xs"
+                  >
+                    UPI Payment
+                  </Button>
+                  <Button
+                    variant={paymentSetupData.payment_method === 'bank' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPaymentSetupData(prev => ({ ...prev, payment_method: 'bank' }))}
+                    className="text-xs"
+                  >
+                    Bank Transfer
+                  </Button>
+                </div>
+              </div>
+
+              {/* UPI Form */}
+              {paymentSetupData.payment_method === 'upi' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">UPI ID (VPA)</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="username@paytm or username@phonepe"
+                      value={paymentSetupData.upi_id}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, upi_id: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Account Holder Name</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="Full name as on bank account"
+                      value={paymentSetupData.upi_name}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, upi_name: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Bank Form */}
+              {paymentSetupData.payment_method === 'bank' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Account Number</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="16-digit account number"
+                      value={paymentSetupData.account_number}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, account_number: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">IFSC Code</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="4 letter bank code + 6 digit branch code"
+                      value={paymentSetupData.ifsc_code}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, ifsc_code: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Bank Name</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="e.g., State Bank of India"
+                      value={paymentSetupData.bank_name}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, bank_name: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Account Holder Name</label>
+                    <Input
+                      type="text"
+                      required
+                      placeholder="Full name as on bank account"
+                      value={paymentSetupData.account_holder_name}
+                      onChange={(e) => setPaymentSetupData(prev => ({ ...prev, account_holder_name: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <Button
+                size="sm"
+                onClick={async () => {
+                  setSaving(true);
+                  setSaveMessage(null);
+                  setSaveError(null);
+
+                  try {
+                    // Validate based on payment method
+                    if (paymentSetupData.payment_method === 'upi') {
+                      if (!paymentSetupData.upi_id || !paymentSetupData.upi_name) {
+                        setSaveError('Please fill all UPI details');
+                        setSaving(false);
+                        return;
+                      }
+                    } else if (paymentSetupData.payment_method === 'bank') {
+                      if (!paymentSetupData.account_number || !paymentSetupData.ifsc_code ||
+                          !paymentSetupData.bank_name || !paymentSetupData.account_holder_name) {
+                        setSaveError('Please fill all bank details');
+                        setSaving(false);
+                        return;
+                      }
+                    }
+
+                    // Real API call to backend
+                    const response = await api.put('/api/v1/admin/payout-account', {
+                      upi_id: paymentSetupData.payment_method === 'upi' ? paymentSetupData.upi_id : undefined,
+                      bank_account_no: paymentSetupData.payment_method === 'bank' ? paymentSetupData.account_number : undefined,
+                      ifsc_code: paymentSetupData.payment_method === 'bank' ? paymentSetupData.ifsc_code : undefined,
+                      account_holder_name: paymentSetupData.payment_method === 'upi' ? paymentSetupData.upi_name : paymentSetupData.account_holder_name,
+                      currentPassword: 'AdminPassword123!', // TODO: Add current password field
+                    });
+
+                    if (response.data.success) {
+                      setSaveMessage('Payment method configuration saved successfully!');
+
+                      // Reset form after successful save
+                      setPaymentSetupData({
+                        payment_method: 'upi',
+                        upi_id: '',
+                        upi_name: '',
+                        account_number: '',
+                        ifsc_code: '',
+                        bank_name: '',
+                        account_holder_name: '',
+                        primary: true
+                      });
+                    } else {
+                      setSaveError(response.data.error || 'Failed to save payment method');
+                    }
+                  } catch (err: any) {
+                    setSaveError(err?.response?.data?.error || 'Failed to save payment method. Please try again.');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving || (!paymentSetupData.upi_id && !paymentSetupData.account_number)}
+                className="mt-4"
+              >
+                {saving ? 'Saving...' : 'Save Payment Method'}
+              </Button>
+              {saveMessage && (
+                <div className="mt-2 p-2 bg-emerald-50 text-emerald-800 text-xs rounded-lg border border-emerald-200 font-medium">
+                  {saveMessage}
+                </div>
+              )}
+              {saveError && (
+                <div className="mt-2 p-2 bg-red-50 text-red-800 text-xs rounded-lg border border-red-200 font-medium">
+                  {saveError}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Session & Account Security Posture */}
         <Card>

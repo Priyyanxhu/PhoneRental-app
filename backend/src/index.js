@@ -30,6 +30,7 @@ const disputeRoutes = require('./routes/disputes');
 const ratingRoutes = require('./routes/ratings');
 const notificationRoutes = require('./routes/notifications');
 const supportRoutes = require('./routes/support');
+const complaintRoutes = require('./routes/complaints');
 const bannerRoutes = require('./routes/banner.routes');
 const pageRoutes = require('./routes/page.routes');
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -50,7 +51,7 @@ const strictCsp = helmet.contentSecurityPolicy({
     scriptSrc: ["'self'", "'unsafe-inline'"],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-    connectSrc: ["'self'", 'http:', 'https:'],
+    connectSrc: ["'self'", 'http:', 'https:', 'ws:', 'wss:'],
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
     baseUri: ["'self'"],
@@ -58,7 +59,10 @@ const strictCsp = helmet.contentSecurityPolicy({
 });
 app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/api'], strictCsp);
 app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) : '*',
+  origin: process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+    : true,
+  credentials: true,
 }));
 // Rate limiter applied across all incoming API requests
 app.use('/api', apiLimiter);
@@ -68,13 +72,13 @@ app.use(express.json({
 }));
 app.use('/uploads', express.static(upload.uploadDir));
 
-// Modern React Web Admin Portal (Primary application)
+// Modern React Web Admin Portal (Integrated directly with Backend for unified Railway deployment)
 const possibleAdminPaths = [
-  path.join(__dirname, '..', 'admin-dist'),
   path.join(__dirname, '..', '..', 'admin-web', 'dist'),
+  path.join(__dirname, '..', 'admin-dist'),
   path.join(__dirname, '..', 'public', 'admin-dist')
 ];
-const adminDistPath = possibleAdminPaths.find(p => fs.existsSync(p));
+const adminDistPath = possibleAdminPaths.find(p => fs.existsSync(path.join(p, 'index.html')));
 if (adminDistPath) {
   // Static assets for Web Admin Panel
   app.use('/admin', express.static(adminDistPath));
@@ -90,7 +94,7 @@ if (adminDistPath) {
     res.sendFile(path.join(adminDistPath, 'index.html'));
   };
 
-  // Primary Web Admin routes
+  // Primary Web Admin routes (supports both root '/' and '/admin/*' on Railway)
   app.get([
     '/',
     '/admin',
@@ -98,6 +102,8 @@ if (adminDistPath) {
     '/login',
     '/dashboard',
     '/catalog',
+    '/banners',
+    '/pages',
     '/finance',
     '/listings',
     '/listings/*',
@@ -107,6 +113,7 @@ if (adminDistPath) {
     '/disputes',
     '/support',
     '/users',
+    '/roles',
     '/settings',
     '/profile'
   ], sendAdminIndex);
@@ -140,6 +147,7 @@ app.get('/health', async (req, res) => {
   res.status(statusCode).json({
     status: db.ok ? 'ok' : 'degraded',
     db: db.mode || 'error',
+    adminPanel: Boolean(adminDistPath),
     time: new Date().toISOString(),
   });
 });
@@ -179,6 +187,8 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/admin/support', supportRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/v1/complaints', complaintRoutes);
 
 // Fallback to Web Admin SPA for all non-API web routes
 app.get('*', (req, res, next) => {

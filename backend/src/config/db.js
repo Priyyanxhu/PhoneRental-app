@@ -75,6 +75,9 @@ const pool = {
   isConnRefused,
   resolvePgSsl,
   async checkHealth() {
+    if (!process.env.DATABASE_URL) {
+      return { ok: true, mode: 'local-fallback' };
+    }
     try {
       await rawPool.query('SELECT 1');
       return { ok: true, mode: 'postgres' };
