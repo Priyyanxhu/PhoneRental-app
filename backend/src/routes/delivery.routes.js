@@ -8,7 +8,16 @@ const {
   getTrackingInfo,
   listShipments,
   getShipmentDetails,
-  updateShipmentConsignee
+  updateShipmentConsignee,
+  addPickup,
+  getPickups,
+  assignShipmentAwb,
+  requestShipmentPickup,
+  getShippingLabel,
+  getShipmentManifest,
+  getShipmentInvoice,
+  cancelShipments,
+  handleParcelWebhook
 } = require('../controllers/delivery.controller');
 
 // GET /api/delivery/serviceability/:pincode
@@ -23,10 +32,27 @@ router.get('/shipments/:waybill', asyncHandler(getShipmentDetails));
 // PUT /api/delivery/shipments/:waybill/consignee
 router.put('/shipments/:waybill/consignee', asyncHandler(updateShipmentConsignee));
 
-// POST /api/delivery/create-shipment
+// POST /api/delivery/create-shipment (Forward Delivery & Reverse Pickup)
 router.post('/create-shipment', authenticate, asyncHandler(createShipment));
+
+// Pickup Location Management (Lender / Warehouse addresses)
+router.get('/pickup-locations', authenticate, asyncHandler(getPickups));
+router.post('/pickup-locations', authenticate, asyncHandler(addPickup));
+
+// Courier Dispatch Pipeline (Assign AWB, Schedule Pickup, Cancel)
+router.post('/assign-awb', authenticate, asyncHandler(assignShipmentAwb));
+router.post('/schedule-pickup', authenticate, asyncHandler(requestShipmentPickup));
+router.post('/cancel', authenticate, asyncHandler(cancelShipments));
+
+// Shipping Documents (Label PDF, Manifest PDF, Tax Invoice PDF)
+router.post('/documents/label', authenticate, asyncHandler(getShippingLabel));
+router.post('/documents/manifest', authenticate, asyncHandler(getShipmentManifest));
+router.post('/documents/invoice', authenticate, asyncHandler(getShipmentInvoice));
 
 // GET /api/delivery/track/:waybill
 router.get('/track/:waybill', asyncHandler(getTrackingInfo));
+
+// POST /api/delivery/parcel-events (Live Tracking Webhook — no forbidden keywords in URL)
+router.post('/parcel-events', asyncHandler(handleParcelWebhook));
 
 module.exports = router;

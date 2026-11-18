@@ -1,8 +1,19 @@
 const {
   checkPincodeServiceability,
+  addPickupLocation,
+  listPickupLocations,
   createShipmentOrder,
+  assignAwb,
+  schedulePickup,
+  generateManifest,
+  printManifest,
+  generateShippingLabel,
+  printInvoice,
+  updateOrderDeliveryAddress,
+  cancelShipmentOrders,
   trackShipment
 } = require('../services/delivery.service');
+const logger = require('../config/logger');
 
 // In-memory persistent shipment store with rich consignee details for Shiprocket
 let savedShipments = [
@@ -190,9 +201,25 @@ async function updateShipmentConsignee(req, res, next) {
     if (city !== undefined) item.city = city;
     if (state !== undefined) item.state = state;
 
+    let remoteSync = null;
+    if (item.shiprocket_order_id) {
+      remoteSync = await updateOrderDeliveryAddress({
+        orderId: item.shiprocket_order_id,
+        customerName: item.customer_name,
+        phone: item.customer_phone,
+        address: item.delivery_address,
+        address2: item.landmark || '',
+        city: item.city || 'Mumbai',
+        state: item.state || 'Maharashtra',
+        pincode: item.pincode,
+        alternatePhone: item.contact_phones?.[1]?.phone || ''
+      });
+    }
+
     res.json({
       success: true,
       message: 'Consignee delivery details updated successfully for Shiprocket handover',
+      remoteSync,
       shipment: item
     });
   } catch (err) {
@@ -206,6 +233,7 @@ async function createShipment(req, res, next) {
       bookingId,
       customerName,
       customerPhone,
+      customerEmail,
       deliveryAddress,
       pincode,
       phoneModel,
@@ -216,7 +244,10 @@ async function createShipment(req, res, next) {
       landmark,
       city,
       state,
-      deliveryNotes
+      deliveryNotes,
+      pickupLocation,
+      courierId,
+      declaredValue
     } = req.body;
 
     if (!pincode || !deliveryAddress) {
@@ -226,15 +257,22 @@ async function createShipment(req, res, next) {
       });
     }
 
-    // Call underlying service
+    // Call underlying Shiprocket service (supports both Forward & Reverse Pickup + Auto AWB/Pickup)
     const result = await createShipmentOrder({
       bookingId: bookingId || 'BK-' + Date.now().toString(36),
       customerName: customerName || 'Valued Customer',
       customerPhone: customerPhone || '9999999999',
+      customerEmail: customerEmail || 'support@phonerent.app',
       deliveryAddress,
+      address2: landmark || '',
+      city: city || 'Mumbai',
+      state: state || 'Maharashtra',
       pincode,
       phoneModel: phoneModel || 'Flagship Smartphone',
-      isReversePickup: !!isReversePickup
+      isReversePickup: !!isReversePickup,
+      pickupLocation,
+      courierId,
+      declaredValue: declaredValue || 1000
     });
 
     const primaryName = (customerName || 'Valued Customer').trim();
@@ -295,6 +333,9 @@ async function createShipment(req, res, next) {
 
     const newShipment = {
       waybill: result.waybill || 'SRK' + Date.now().toString().slice(-9),
+      awb_code: result.awbCode || null,
+      shipment_id: result.shipmentId || null,
+      shiprocket_order_id: result.shiprocketOrderId || null,
       parcel_tag: 'PR-PKT-' + Date.now().toString(36).slice(-6).toUpperCase(),
       booking_id: bookingId || 'BK-' + Date.now().toString(36),
       customer_name: primaryName,
@@ -304,6 +345,7 @@ async function createShipment(req, res, next) {
       direction: isReversePickup ? 'reverse_pickup' : 'outbound',
       courier: result.carrier || 'Shiprocket Express Logistics',
       status: result.status || 'MANIFESTED',
+      pickup_scheduled_date: result.pickupScheduledDate || null,
       created_at: new Date().toISOString(),
       delivery_address: primaryAddress,
       landmark: landmark || '',
@@ -312,7 +354,8 @@ async function createShipment(req, res, next) {
       delivery_notes: deliveryNotes || 'Handover strictly upon 6-digit OTP verification.',
       recipient_names: namesList,
       contact_phones: phonesList,
-      delivery_addresses: addressesList
+      delivery_addresses: addressesList,
+      scans: []
     };
 
     savedShipments.unshift(newShipment);
@@ -333,10 +376,29 @@ async function getTrackingInfo(req, res, next) {
     const tracked = await trackShipment(waybill);
 
     // Look for matching consignee details in savedShipments
-    const matched = savedShipments.find((s) => s.waybill === waybill);
+    const matched = savedShipments.find(
+      (s) => s.waybill === waybill || s.awb_code === waybill
+    );
+
+    const webhookTimeline =
+      matched && Array.isArray(matched.scans) && matched.scans.length > 0
+        ? matched.scans.map((s) => ({
+            title: s.activity || s['sr-status-label'] || s.status || 'Carrier update',
+            location: s.location || null,
+            time: s.date || null,
+            done: true
+          }))
+        : [];
 
     res.json({
       ...tracked,
+      currentStatus: tracked.currentStatus || matched?.status || null,
+      courier: tracked.courier || matched?.courier || null,
+      expectedDelivery: tracked.expectedDelivery || matched?.etd || null,
+      timeline:
+        Array.isArray(tracked.timeline) && tracked.timeline.length > 0
+          ? tracked.timeline
+          : webhookTimeline,
       consignee: matched ? {
         customer_name: matched.customer_name,
         customer_phone: matched.customer_phone,
@@ -359,11 +421,216 @@ async function getTrackingInfo(req, res, next) {
   }
 }
 
+async function addPickup(req, res, next) {
+  try {
+    const { pickupLocation, name, email, phone, address, address2, city, state, country, pinCode } = req.body;
+    if (!pickupLocation || !name || !email || !phone || !address || !city || !state || !pinCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'pickupLocation, name, email, phone, address, city, state, and pinCode are required'
+      });
+    }
+    const result = await addPickupLocation({
+      pickupLocation, name, email, phone, address, address2, city, state, country, pinCode
+    });
+    res.status(result.success ? 201 : 400).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getPickups(req, res, next) {
+  try {
+    const result = await listPickupLocations();
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function assignShipmentAwb(req, res, next) {
+  try {
+    const { shipmentId, courierId, isReassign } = req.body;
+    if (!shipmentId) {
+      return res.status(400).json({ success: false, error: 'shipmentId is required' });
+    }
+    const result = await assignAwb(shipmentId, courierId, Boolean(isReassign));
+    if (result.success && result.awbCode) {
+      const matched = savedShipments.find((s) => String(s.shipment_id) === String(shipmentId));
+      if (matched) {
+        matched.awb_code = result.awbCode;
+        matched.waybill = result.awbCode;
+        if (result.courierName) matched.courier = result.courierName;
+      }
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function requestShipmentPickup(req, res, next) {
+  try {
+    const { shipmentIds, shipmentId } = req.body;
+    const ids = shipmentIds || (shipmentId ? [shipmentId] : null);
+    if (!ids || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'shipmentId or shipmentIds is required' });
+    }
+    const result = await schedulePickup(ids);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getShippingLabel(req, res, next) {
+  try {
+    const { shipmentIds, shipmentId } = req.body;
+    const ids = shipmentIds || (shipmentId ? [shipmentId] : null);
+    if (!ids || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'shipmentId or shipmentIds is required' });
+    }
+    const result = await generateShippingLabel(ids);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getShipmentManifest(req, res, next) {
+  try {
+    const { shipmentIds, shipmentId, orderIds } = req.body;
+    if (Array.isArray(orderIds) && orderIds.length > 0) {
+      const printed = await printManifest(orderIds);
+      return res.json(printed);
+    }
+    const ids = shipmentIds || (shipmentId ? [shipmentId] : null);
+    if (!ids || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'shipmentIds or orderIds is required' });
+    }
+    const generated = await generateManifest(ids);
+    res.json(generated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getShipmentInvoice(req, res, next) {
+  try {
+    const { orderIds, orderId } = req.body;
+    const ids = orderIds || (orderId ? [orderId] : null);
+    if (!ids || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'orderId or orderIds is required' });
+    }
+    const result = await printInvoice(ids);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function cancelShipments(req, res, next) {
+  try {
+    const { orderIds, orderId } = req.body;
+    const ids = orderIds || (orderId ? [orderId] : null);
+    if (!ids || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'orderId or orderIds is required' });
+    }
+    const result = await cancelShipmentOrders(ids);
+    if (result.success) {
+      ids.forEach((id) => {
+        const matched = savedShipments.find(
+          (s) => String(s.shiprocket_order_id) === String(id) || String(s.booking_id) === String(id)
+        );
+        if (matched) matched.status = 'CANCELLED';
+      });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Official Shiprocket Tracking Webhook Receiver.
+ * Endpoint URL: POST /api/delivery/parcel-events
+ * (Strictly avoids forbidden keywords: shiprocket, kartrocket, sr, kr in URL.)
+ * Validates optional x-api-key header and ALWAYS returns HTTP 200 per Shiprocket spec.
+ */
+async function handleParcelWebhook(req, res) {
+  try {
+    const expectedSecret = (process.env.DELIVERY_WEBHOOK_SECRET || '').trim();
+    const providedKey = (req.headers['x-api-key'] || '').toString().trim();
+
+    if (expectedSecret && providedKey !== expectedSecret) {
+      logger.warn('Delivery webhook rejected due to x-api-key mismatch');
+      return res.status(200).json({ received: false, reason: 'invalid_token' });
+    }
+
+    const body = req.body || {};
+    const awb = body.awb ? String(body.awb) : null;
+    const srOrderId = body.sr_order_id || null;
+    const orderId = body.order_id ? String(body.order_id) : null;
+    const currentStatus = body.current_status || body.shipment_status || null;
+
+    if (awb || orderId || srOrderId) {
+      const matched = savedShipments.find(
+        (s) =>
+          (awb && (s.waybill === awb || s.awb_code === awb)) ||
+          (orderId && s.booking_id === orderId) ||
+          (srOrderId && String(s.shiprocket_order_id) === String(srOrderId))
+      );
+
+      if (matched) {
+        if (currentStatus) matched.status = String(currentStatus).toUpperCase().replace(/\s+/g, '_');
+        if (body.courier_name) matched.courier = body.courier_name;
+        if (body.etd) matched.etd = body.etd;
+        if (body.pod_status) matched.pod_status = body.pod_status;
+        if (Array.isArray(body.scans)) matched.scans = body.scans;
+        matched.last_webhook_at = new Date().toISOString();
+      } else {
+        savedShipments.unshift({
+          waybill: awb || `EXT-${Date.now().toString().slice(-8)}`,
+          awb_code: awb,
+          shiprocket_order_id: srOrderId,
+          booking_id: orderId || 'EXTERNAL',
+          courier: body.courier_name || 'Courier Network',
+          status: currentStatus
+            ? String(currentStatus).toUpperCase().replace(/\s+/g, '_')
+            : 'IN_TRANSIT',
+          direction: body.is_return ? 'reverse_pickup' : 'outbound',
+          etd: body.etd || null,
+          pod_status: body.pod_status || null,
+          scans: Array.isArray(body.scans) ? body.scans : [],
+          created_at: body.awb_assigned_date || new Date().toISOString(),
+          last_webhook_at: new Date().toISOString()
+        });
+      }
+      logger.info(`Parcel tracking webhook synced: AWB=${awb || 'N/A'} status=${currentStatus || 'N/A'}`);
+    }
+
+    return res.status(200).json({ received: true, status: 200 });
+  } catch (err) {
+    logger.error(`Parcel webhook processing error: ${err.message}`);
+    // Shiprocket spec requires HTTP 200 response
+    return res.status(200).json({ received: true });
+  }
+}
+
 module.exports = {
   getPincodeStatus,
   listShipments,
   getShipmentDetails,
   updateShipmentConsignee,
   createShipment,
-  getTrackingInfo
+  getTrackingInfo,
+  addPickup,
+  getPickups,
+  assignShipmentAwb,
+  requestShipmentPickup,
+  getShippingLabel,
+  getShipmentManifest,
+  getShipmentInvoice,
+  cancelShipments,
+  handleParcelWebhook
 };

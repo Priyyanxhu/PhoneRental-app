@@ -18,10 +18,16 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: SHIPROCKET_EMAIL
+        sync: false
+      - key: SHIPROCKET_PASSWORD
+        sync: false
       - key: SHIPROCKET_API_KEY
-        value: "SfgPzis6I5w5cr&dqRaI@X5b^z5Vd6VC"
-      - key: SHIPROCKET_API_TOKEN
-        value: "SfgPzis6I5w5cr&dqRaI@X5b^z5Vd6VC"
+        sync: false
+      - key: SHIPROCKET_PICKUP_LOCATION
+        value: "Primary"
+      - key: DELIVERY_WEBHOOK_SECRET
+        generateValue: true
 
   - type: web
     name: phonerent-admin
