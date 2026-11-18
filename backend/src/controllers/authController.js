@@ -1,8 +1,10 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 const jwtConfig = require('../config/jwt');
 const totp = require('../services/totp');
+const { sendPasswordResetOtpEmail } = require('../services/email.service');
 const { setSessionCookie, clearSessionCookie } = require('../middleware/auth');
 const { body, validationResult } = require('express-validator');
 
@@ -568,11 +570,205 @@ async function verifyOtp(req, res) {
   return res.json(issueSessionTokens(rows[0], req, res));
 }
 
+// In-memory fallback store for password reset OTPs (used if Postgres table is unavailable in local fallback mode)
+const passwordResetFallbackStore = new Map();
+const PASSWORD_RESET_EXPIRY_MINUTES = 15;
+const PASSWORD_RESET_MAX_ATTEMPTS = 5;
+
+function hashResetOtp(email, otp) {
+  return crypto
+    .createHash('sha256')
+    .update(`${normalizeEmail(email)}:${String(otp).trim()}:${jwtConfig.accessSecret}`)
+    .digest('hex');
+}
+
+/**
+ * POST /api/v1/users/forgot-password
+ * Sends a 6-digit password reset OTP to the user's email via Brevo (Sendinblue).
+ */
+async function forgotPassword(req, res) {
+  const email = normalizeEmail(req.body && req.body.email);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please enter a valid email address' });
+  }
+
+  const genericMessage =
+    'If an account exists for this email, a 6-digit password reset code has been sent via email.';
+
+  const userRes = await pool.query(
+    'SELECT id, email, full_name, is_banned FROM users WHERE LOWER(email) = $1 LIMIT 1',
+    [email]
+  );
+  const user = userRes.rows[0];
+
+  if (!user || (user.email && user.email.endsWith('@deleted.local'))) {
+    // Do not reveal whether the email is registered
+    return res.json({ success: true, message: genericMessage });
+  }
+
+  if (user.is_banned) {
+    return res.status(403).json({
+      error: 'This account is suspended. Please contact PhoneRent support for assistance.',
+    });
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  const otpHash = hashResetOtp(email, otp);
+  const expiresAt = new Date(Date.now() + PASSWORD_RESET_EXPIRY_MINUTES * 60 * 1000);
+
+  // Store in memory fallback AND persist in PostgreSQL password_reset_otps when available
+  passwordResetFallbackStore.set(email, {
+    userId: user.id,
+    otpHash,
+    attempts: 0,
+    expiresAt: expiresAt.getTime(),
+    used: false,
+  });
+
+  try {
+    await pool.query(
+      'UPDATE password_reset_otps SET used_at = NOW() WHERE LOWER(email) = $1 AND used_at IS NULL',
+      [email]
+    );
+    await pool.query(
+      `INSERT INTO password_reset_otps (user_id, email, otp_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [user.id, email, otpHash, expiresAt.toISOString()]
+    );
+  } catch (_) {
+    // Local fallback DB mode without password_reset_otps table uses passwordResetFallbackStore
+  }
+
+  let emailResult = { delivered: false, mode: 'unconfigured' };
+  try {
+    emailResult = await sendPasswordResetOtpEmail({
+      toEmail: user.email,
+      fullName: user.full_name || 'PhoneRent User',
+      otp,
+      expiryMinutes: PASSWORD_RESET_EXPIRY_MINUTES,
+    });
+  } catch (err) {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(502).json({
+        error: 'Unable to deliver reset email right now. Please try again in a moment.',
+      });
+    }
+  }
+
+  if (process.env.NODE_ENV === 'production' && !emailResult.delivered) {
+    return res.status(503).json({
+      error: 'Email service (Brevo) is not configured yet on the server. Add BREVO_API_KEY in Railway Variables.',
+    });
+  }
+
+  return res.json({
+    success: true,
+    provider: 'brevo',
+    delivered: emailResult.delivered === true,
+    message: emailResult.delivered
+      ? `A 6-digit password reset code has been sent to ${email}. Valid for ${PASSWORD_RESET_EXPIRY_MINUTES} minutes.`
+      : genericMessage,
+    devOtp: process.env.NODE_ENV !== 'production' && !emailResult.delivered ? otp : undefined,
+  });
+}
+
+/**
+ * POST /api/v1/users/reset-password
+ * Verifies the 6-digit Brevo email OTP and updates the user's password hash.
+ */
+async function resetPassword(req, res) {
+  const email = normalizeEmail(req.body && req.body.email);
+  const otp = String((req.body && (req.body.otp || req.body.code)) || '').trim();
+  const newPassword = String((req.body && (req.body.newPassword || req.body.new_password || req.body.password)) || '');
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'A valid email address is required' });
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    return res.status(400).json({ error: 'Enter the 6-digit verification code sent to your email' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+  }
+
+  const submittedHash = hashResetOtp(email, otp);
+  let verifiedUserId = null;
+  let dbRecordId = null;
+
+  // 1. Check PostgreSQL password_reset_otps first
+  try {
+    const otpRes = await pool.query(
+      `SELECT id, user_id, otp_hash, attempts, expires_at
+         FROM password_reset_otps
+        WHERE LOWER(email) = $1 AND used_at IS NULL
+        ORDER BY created_at DESC
+        LIMIT 1`,
+      [email]
+    );
+    if (otpRes.rows.length > 0) {
+      const rec = otpRes.rows[0];
+      if (new Date(rec.expires_at).getTime() < Date.now()) {
+        return res.status(400).json({ error: 'Reset code has expired. Please request a new code.' });
+      }
+      if (rec.attempts >= PASSWORD_RESET_MAX_ATTEMPTS) {
+        return res.status(429).json({ error: 'Too many invalid attempts. Please request a new reset code.' });
+      }
+      if (rec.otp_hash !== submittedHash) {
+        await pool.query('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id = $1', [rec.id]);
+        return res.status(400).json({ error: 'Invalid verification code. Please check your email and try again.' });
+      }
+      verifiedUserId = rec.user_id;
+      dbRecordId = rec.id;
+    }
+  } catch (_) {
+    // Fall through to in-memory store if running in local fallback DB mode
+  }
+
+  // 2. Fallback store verification (for local dev / non-Postgres fallback mode)
+  if (!verifiedUserId) {
+    const mem = passwordResetFallbackStore.get(email);
+    if (!mem || mem.used) {
+      return res.status(400).json({ error: 'Invalid or expired reset code. Please request a new code.' });
+    }
+    if (mem.expiresAt < Date.now()) {
+      passwordResetFallbackStore.delete(email);
+      return res.status(400).json({ error: 'Reset code has expired. Please request a new code.' });
+    }
+    if (mem.attempts >= PASSWORD_RESET_MAX_ATTEMPTS) {
+      passwordResetFallbackStore.delete(email);
+      return res.status(429).json({ error: 'Too many invalid attempts. Please request a new reset code.' });
+    }
+    if (mem.otpHash !== submittedHash) {
+      mem.attempts += 1;
+      return res.status(400).json({ error: 'Invalid verification code. Please check your email and try again.' });
+    }
+    verifiedUserId = mem.userId;
+  }
+
+  const newHash = await bcrypt.hash(newPassword, 10);
+  await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, verifiedUserId]);
+
+  if (dbRecordId) {
+    try {
+      await pool.query('UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1', [dbRecordId]);
+    } catch (_) {}
+  }
+  passwordResetFallbackStore.delete(email);
+
+  return res.json({
+    ok: true,
+    success: true,
+    message: 'Password reset successful! You can now sign in with your new password.',
+  });
+}
+
 module.exports = {
   register,
   login,
   sendOtp,
   verifyOtp,
+  forgotPassword,
+  resetPassword,
   verifyMfaLogin,
   logout,
   mfaStatus,

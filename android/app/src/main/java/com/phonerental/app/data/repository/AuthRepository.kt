@@ -58,6 +58,38 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    suspend fun forgotPassword(email: String): ApiResult<ForgotPasswordResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.forgotPassword(ForgotPasswordRequest(email.trim().lowercase()))
+            if (res.isSuccessful && res.body() != null) {
+                ApiResult.Success(res.body()!!)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Unable to send reset code", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
+    suspend fun resetPassword(email: String, otp: String, newPassword: String): ApiResult<MessageResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.resetPassword(
+                ResetPasswordRequest(
+                    email = email.trim().lowercase(),
+                    otp = otp.trim(),
+                    newPassword = newPassword
+                )
+            )
+            if (res.isSuccessful && res.body() != null) {
+                ApiResult.Success(res.body()!!)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Password reset failed", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
     suspend fun verifyMfaLogin(mfaToken: String, code: String): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
             val res = api.verifyMfaLogin(MfaVerifyLoginRequest(mfaToken, code.trim()))

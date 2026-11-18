@@ -28,6 +28,12 @@ services:
         value: "Primary"
       - key: DELIVERY_WEBHOOK_SECRET
         generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: "PhoneRent Support"
 
   - type: web
     name: phonerent-admin

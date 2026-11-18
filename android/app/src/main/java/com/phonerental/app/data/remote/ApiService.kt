@@ -20,6 +20,12 @@ interface ApiService {
     @POST("users/otp/verify")
     suspend fun verifyOtp(@Body body: VerifyOtpRequest): Response<AuthResponse>
 
+    @POST("users/forgot-password")
+    suspend fun forgotPassword(@Body body: ForgotPasswordRequest): Response<ForgotPasswordResponse>
+
+    @POST("users/reset-password")
+    suspend fun resetPassword(@Body body: ResetPasswordRequest): Response<MessageResponse>
+
     @POST("users/logout")
     suspend fun logout(): Response<MessageResponse>
 
@@ -160,6 +166,16 @@ interface ApiService {
 
     @POST("support/tickets/{id}/messages")
     suspend fun sendTicketMessage(@Path("id") id: String, @Body body: Map<String, String>): Response<SupportMessageDto>
+
+    // ---------- Complaints & Grievances ----------
+    @POST("complaints")
+    suspend fun createComplaint(@Body body: CreateComplaintRequest): Response<ComplaintDto>
+
+    @GET("complaints")
+    suspend fun getMyComplaints(): Response<List<ComplaintDto>>
+
+    @GET("complaints/{id}")
+    suspend fun getComplaint(@Path("id") id: String): Response<ComplaintDto>
 
     // ---------- Ratings ----------
     @POST("ratings")

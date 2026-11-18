@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import com.phonerental.app.BuildConfig
 import com.phonerental.app.data.remote.dto.ContractDto
@@ -49,7 +51,6 @@ import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
 import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.util.LegalUrls
-import com.phonerental.app.util.ShareUtils
 import com.phonerental.app.viewmodel.ContractViewModel
 import com.phonerental.app.viewmodel.ProfileViewModel
 import kotlinx.coroutines.launch
@@ -58,7 +59,6 @@ data class UserProfileData(
     val name: String = "user",
     val level: String = "Active",
     val roleTitle: String = "Host & Renter",
-    val location: String = "Mumbai, IN",
     val memberSince: String = "Member",
     val phone: String = "",
     val email: String = "",
@@ -98,12 +98,15 @@ fun ProfileScreen(
     var showDepositDialog by remember { mutableStateOf(false) }
     var showPayoutDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
+    var showRentalPolicyDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showSecurityDialog by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
+    val userRole = user?.role ?: ""
+    val hasPaymentAccess = true
 
+    val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -132,7 +135,6 @@ fun ProfileScreen(
                 name = resolvedName,
                 level = if (u.is_admin) "Admin" else "Active",
                 roleTitle = resolvedRole,
-                location = "Mumbai, IN",
                 memberSince = if (created.isNotBlank()) "Member since $created" else "Member",
                 phone = u.phone ?: "",
                 email = u.email ?: "",
@@ -184,12 +186,8 @@ fun ProfileScreen(
                         }
                     }
 
-                    // Right: Share + Notification Bell
+                    // Right: Notification Bell
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { ShareUtils.shareApp(context) }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Outlined.Share, contentDescription = "Share", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(2.dp))
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
@@ -230,6 +228,8 @@ fun ProfileScreen(
             item {
                 UserProfileHeaderCard(
                     profileData = profileData,
+                    activeRentals = activeContracts.size,
+                    navController = navController,
                     onEditClick = { showEditProfileDialog = true }
                 )
             }
@@ -239,10 +239,10 @@ fun ProfileScreen(
                 AccountSettingsSection(
                     onNavigate = onNavigate,
                     onPayoutClick = { onNavigate(Routes.PAYMENT_METHODS) },
-                    onThemeClick = { showThemeDialog = true },
-                    onSupportClick = { onNavigate(Routes.SUPPORT_CHAT) },
-                    onPrivacyClick = { activeLegalDoc = LegalDocument.PRIVACY },
-                    onTermsClick = { activeLegalDoc = LegalDocument.TERMS },
+                    onRentalPolicyClick = { showRentalPolicyDialog = true },
+                    onComplaintsClick = { onNavigate(Routes.COMPLAINTS) },
+                    onPrivacyClick = { onNavigate(Routes.PRIVACY_POLICY) },
+                    onTermsClick = { onNavigate(Routes.TERMS_OF_SERVICE) },
                     onLogoutClick = { showLogoutDialog = true },
                     onDeleteAccountClick = { showDeleteAccountDialog = true }
                 )
@@ -314,7 +314,7 @@ fun ProfileScreen(
         )
     }
 
-    if (showPayoutDialog) {
+    if (showPayoutDialog && hasPaymentAccess) {
         ManagePayoutDialog(
             profileData = profileData,
             onDismiss = { showPayoutDialog = false },
@@ -363,8 +363,8 @@ fun ProfileScreen(
         EscrowSupportDialog(onDismiss = { showSupportDialog = false })
     }
 
-    if (showThemeDialog) {
-        ThemeDialog(onDismiss = { showThemeDialog = false })
+    if (showRentalPolicyDialog) {
+        RentalAgreementPolicyDialog(onDismiss = { showRentalPolicyDialog = false })
     }
 
     if (showLogoutDialog) {
@@ -400,9 +400,7 @@ fun ProfileScreen(
                 )
             }
         )
-    }
-
-    if (showSecurityDialog) {
+    } else if (showSecurityDialog) {
         SecuritySettingsDialog(
             biometricLockEnabled = biometricLockEnabled,
             mfaEnabled = mfaEnabled,
@@ -449,148 +447,261 @@ fun ProfileScreen(
 @Composable
 private fun UserProfileHeaderCard(
     profileData: UserProfileData,
+    activeRentals: Int,
+    navController: androidx.navigation.NavHostController,
     onEditClick: () -> Unit
 ) {
+    val initials = profileData.name
+        .trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotBlank() }
+        .take(2)
+        .map { it.first().uppercaseChar() }
+        .joinToString("")
+        .ifBlank { "U" }
+    val isVerified = profileData.kycStatus.equals("verified", ignoreCase = true) ||
+        profileData.kycStatus.equals("approved", ignoreCase = true)
+    val kycLabel = when {
+        isVerified -> "KYC Verified"
+        profileData.kycStatus.isBlank() -> "KYC Pending"
+        else -> "KYC ${profileData.kycStatus.replaceFirstChar { it.uppercase() }}"
+    }
+
     Surface(
         color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
-        shadowElevation = 0.dp,
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, Color(0xFFE8EEF7)),
+        shadowElevation = 3.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Top row: Avatar + Name + Edit Pencil
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFEFF6FF), Color(0xFFF8FAFF), Color.White)
+                        )
+                    )
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Profile Avatar: user initials (no stock photo)
-                    Box(modifier = Modifier.size(56.dp)) {
+                // Centered, enlarged profile avatar (user initials)
+                Box(modifier = Modifier.size(104.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFFDBEAFE), Color(0xFFE0F2FE))
+                                )
+                            )
+                            .border(3.dp, SurfaceWhite, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = initials,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NavyBlue
+                        )
+                    }
+                    if (isVerified) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .size(28.dp)
+                                .align(Alignment.BottomEnd)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE2E8F0)),
+                                .background(Color(0xFF10B981))
+                                .border(2.dp, SurfaceWhite, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = profileData.name
-                                    .trim()
-                                    .split(Regex("\\s+"))
-                                    .filter { it.isNotBlank() }
-                                    .take(2)
-                                    .map { it.first().uppercaseChar() }
-                                    .joinToString("")
-                                    .ifBlank { "U" },
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF475569)
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
-                        if (profileData.kycStatus.equals("verified", ignoreCase = true) ||
-                            profileData.kycStatus.equals("approved", ignoreCase = true)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        profileData.name.ifBlank { "user" },
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFDCFCE7)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(18.dp)
-                                    .align(Alignment.BottomEnd)
+                                    .size(5.dp)
                                     .clip(CircleShape)
                                     .background(Color(0xFF10B981))
-                                    .border(1.5.dp, SurfaceWhite, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = SurfaceWhite,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                profileData.name.ifBlank { "user" },
-                                fontSize = 18.sp,
+                                profileData.level,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFFDCFCE7)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(5.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF10B981))
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        "Active",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF15803D)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            profileData.email.ifBlank { profileData.roleTitle },
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF475569)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Outlined.LocationOn,
-                                contentDescription = null,
-                                tint = Color(0xFF94A3B8),
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                profileData.location,
-                                fontSize = 11.5.sp,
-                                color = Color(0xFF64748B)
+                                color = Color(0xFF15803D)
                             )
                         }
                     }
                 }
 
-                // Edit Pencil button
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clickable(onClick = onEditClick)
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    profileData.email.ifBlank { profileData.roleTitle },
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF475569),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.Edit,
-                            contentDescription = "Edit Profile",
-                            tint = Color(0xFF334155),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    ProfileMetaChip(
+                        icon = Icons.Outlined.DateRange,
+                        text = profileData.memberSince
+                    )
+                    ProfileMetaChip(
+                        icon = Icons.Outlined.Shield,
+                        text = kycLabel
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfileStatTile(
+                        value = activeRentals.toString(),
+                        label = "Active Rentals",
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfileStatTile(
+                        value = profileData.rating,
+                        label = "Trust Rating",
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfileStatTile(
+                        value = profileData.onTimeRate,
+                        label = "On-time Rate",
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
+
+            // Edit Pencil button pinned to the top-right corner
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .size(36.dp)
+                    .clickable(onClick = onEditClick)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "Edit Profile",
+                        tint = Color(0xFF334155),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileMetaChip(
+    icon: ImageVector,
+    text: String
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = SoftBluePill
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = BrandBlue,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextDark,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileStatTile(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(1.dp, Color(0xFFE8EEF7)),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                value.ifBlank { "—" },
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = NavyBlue,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                label,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextMuted,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -599,85 +710,82 @@ private fun UserProfileHeaderCard(
 private fun AccountSettingsSection(
     onNavigate: (String) -> Unit,
     onPayoutClick: () -> Unit,
-    onThemeClick: () -> Unit,
-    onSupportClick: () -> Unit,
+    onRentalPolicyClick: () -> Unit,
+    onComplaintsClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onTermsClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                "Account Settings & Legal",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
-            )
-            Text(
-                "Rental preferences and payment settings",
-                fontSize = 11.sp,
-                color = TextMuted
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            SettingMenuItem(
-                icon = Icons.Outlined.Share,
-                title = "Share App to Download",
-                subtitle = "Invite friends & family to download PhoneRent",
-                onClick = { ShareUtils.shareApp(context) }
-            )
-
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SettingsGroupCard(
+            title = "Rentals & Payments",
+            subtitle = "Manage payouts and your lease agreement"
+        ) {
             SettingMenuItem(
                 icon = Icons.Outlined.CreditCard,
                 title = "Payment Methods & UPI IDs",
                 subtitle = "HDFC Bank •••• 4018 & GPay linked",
                 onClick = onPayoutClick
             )
-
+            HorizontalDivider(color = BorderLight)
             SettingMenuItem(
                 icon = Icons.Outlined.Gavel,
                 title = "Rental Contracts & Agreements",
-                subtitle = "Download signed digital stamp papers",
-                onClick = { onNavigate("my_contracts") }
+                subtitle = "5-month lock-in, escrow and buyout terms",
+                onClick = onRentalPolicyClick
             )
+        }
 
+        SettingsGroupCard(
+            title = "Help & Support",
+            subtitle = "Self-service answers and direct assistance"
+        ) {
             SettingMenuItem(
-                icon = Icons.Outlined.WbSunny,
-                title = "App Theme & Display",
-                subtitle = "Light Mode (Corporate Crisp)",
-                onClick = onThemeClick
+                icon = Icons.Outlined.LiveHelp,
+                title = "FAQ",
+                subtitle = "Find answers to common questions",
+                onClick = { onNavigate(Routes.FAQ) }
             )
-
+            HorizontalDivider(color = BorderLight)
             SettingMenuItem(
                 icon = Icons.Outlined.Headphones,
-                title = "Customer Support & AI Assistant",
-                subtitle = "24/7 instant AI assistant & live escalation desk",
-                onClick = onSupportClick
+                title = "Customer Support",
+                subtitle = "Call, email or reach our support desk",
+                onClick = { onNavigate(Routes.CUSTOMER_SUPPORT) }
             )
+            HorizontalDivider(color = BorderLight)
+            SettingMenuItem(
+                icon = Icons.Outlined.GppBad,
+                title = "Complaints & Grievances",
+                subtitle = "File a complaint and track its resolution",
+                onClick = onComplaintsClick
+            )
+        }
 
+        SettingsGroupCard(
+            title = "Privacy & Legal",
+            subtitle = "How your account and rental data is handled"
+        ) {
             SettingMenuItem(
                 icon = Icons.Outlined.Security,
                 title = "Privacy Policy",
                 subtitle = "How PhoneRent protects account & rental data",
                 onClick = onPrivacyClick
             )
-
+            HorizontalDivider(color = BorderLight)
             SettingMenuItem(
                 icon = Icons.Outlined.Description,
                 title = "Terms of Service",
                 subtitle = "Rental escrow, IMEI & buyout terms",
                 onClick = onTermsClick
             )
+        }
 
+        SettingsGroupCard(
+            title = "Account",
+            subtitle = "Session and account controls"
+        ) {
             SettingMenuItem(
                 icon = Icons.AutoMirrored.Filled.ExitToApp,
                 title = "Log Out from Session",
@@ -685,7 +793,7 @@ private fun AccountSettingsSection(
                 isDestructive = true,
                 onClick = onLogoutClick
             )
-
+            HorizontalDivider(color = BorderLight)
             SettingMenuItem(
                 icon = Icons.Outlined.DeleteForever,
                 title = "Delete Account Permanently",
@@ -693,6 +801,37 @@ private fun AccountSettingsSection(
                 isDestructive = true,
                 onClick = onDeleteAccountClick
             )
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroupCard(
+    title: String,
+    subtitle: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Color(0xFFE8EEF7)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Text(
+                subtitle,
+                fontSize = 11.sp,
+                color = TextMuted
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            content()
         }
     }
 }
@@ -761,7 +900,6 @@ private fun EditProfileDialog(
     onSave: (UserProfileData) -> Unit
 ) {
     var name by remember { mutableStateOf(currentData.name) }
-    var location by remember { mutableStateOf(currentData.location) }
     var phone by remember { mutableStateOf(currentData.phone) }
     var email by remember { mutableStateOf(currentData.email) }
 
@@ -776,13 +914,6 @@ private fun EditProfileDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Full Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = location,
-                    onValueChange = { location = it },
-                    label = { Text("Hub / Location") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -808,7 +939,6 @@ private fun EditProfileDialog(
                     onSave(
                         currentData.copy(
                             name = name,
-                            location = location,
                             phone = phone,
                             email = email
                         )
@@ -1194,17 +1324,163 @@ private fun EscrowSupportDialog(onDismiss: () -> Unit) {
     )
 }
 
+private data class RentalPolicySection(
+    val title: String,
+    val points: List<String>
+)
+
 @Composable
-private fun ThemeDialog(onDismiss: () -> Unit) {
+private fun RentalAgreementPolicyDialog(onDismiss: () -> Unit) {
+    val sections = remember {
+        listOf(
+            RentalPolicySection(
+                title = "5-Month Lock-in Period",
+                points = listOf(
+                    "Every phone rental runs for a mandatory minimum of 5 months.",
+                    "The lock-in starts on the device handover date.",
+                    "Early termination during lock-in attracts a penalty of 50% of the remaining monthly payments.",
+                    "The penalty is automatically adjusted against the escrow deposit."
+                )
+            ),
+            RentalPolicySection(
+                title = "Escrow Protection",
+                points = listOf(
+                    "Monthly rent and the security deposit stay protected in escrow until a verified handoff.",
+                    "Lenders receive payouts only after the device is delivered and the IMEI matches.",
+                    "The renter cannot close the contract without lender consent during the lock-in.",
+                    "Escrow release requires both parties to confirm the device condition."
+                )
+            ),
+            RentalPolicySection(
+                title = "Early Buyout Option",
+                points = listOf(
+                    "After 3 completed months, a renter may request an early buyout at 1.5x the monthly rent.",
+                    "The buyout amount must be paid in full via UPI or bank transfer.",
+                    "On successful verification, the device is released to the lender.",
+                    "A completed buyout cancels all remaining rental obligations."
+                )
+            ),
+            RentalPolicySection(
+                title = "Return & Device Condition",
+                points = listOf(
+                    "The device must be returned in working condition with only normal wear.",
+                    "The IMEI must match the original listing.",
+                    "Original box and charger are preferred but not mandatory.",
+                    "Damage beyond normal wear is deducted from the escrow deposit."
+                )
+            ),
+            RentalPolicySection(
+                title = "Dispute Resolution",
+                points = listOf(
+                    "Condition or payment disputes must be raised before escrow release.",
+                    "Disputes are handled through the PhoneRent support and mediation desk.",
+                    "Mediation is available through the toll-free helpline and customer support."
+                )
+            )
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Theme & Display Settings", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SoftBluePill),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Gavel,
+                            contentDescription = null,
+                            tint = NavyBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        "5-Month Rental Agreement",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "All smartphone rentals require a minimum 5-month commitment with escrow protection.",
+                    fontSize = 11.5.sp,
+                    color = TextMuted,
+                    lineHeight = 16.sp
+                )
+            }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Currently active: Light Mode (Corporate Crisp)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
-                Text("Optimized for sunlight legibility during doorstep hardware inspections and IMEI scanning.", fontSize = 12.sp, color = TextMuted)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                sections.forEachIndexed { index, section ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFDCFCE7)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "${index + 1}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF15803D)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    section.title,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            section.points.forEach { point ->
+                                Row(modifier = Modifier.padding(bottom = 4.dp)) {
+                                    Text(
+                                        "\u2022",
+                                        fontSize = 12.sp,
+                                        color = BrandBlue,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        point,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF334155),
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "By signing a rental contract you agree to this 5-month policy. Full details are available in the Terms of Service.",
+                    fontSize = 10.5.sp,
+                    color = TextMuted,
+                    lineHeight = 15.sp
+                )
             }
         },
         confirmButton = {
@@ -1213,11 +1489,11 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("OK", fontWeight = FontWeight.Bold)
+                Text("I Understand", fontWeight = FontWeight.Bold)
             }
         },
         containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(18.dp)
     )
 }
 

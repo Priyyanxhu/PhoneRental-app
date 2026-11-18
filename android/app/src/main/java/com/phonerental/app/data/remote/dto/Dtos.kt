@@ -422,6 +422,31 @@ data class SupportTicketDto(
     val updated_at: String? = null
 )
 
+// ---------- Complaints & Grievances ----------
+@JsonClass(generateAdapter = true)
+data class ComplaintDto(
+    val id: String,
+    val user_id: String? = null,
+    val user_name: String? = null,
+    val user_email: String? = null,
+    val subject: String? = null,
+    val category: String? = "general",
+    val description: String? = null,
+    val priority: String? = "medium",
+    val status: String = "submitted",
+    val admin_reply: String? = null,
+    val created_at: String? = null,
+    val updated_at: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class CreateComplaintRequest(
+    val subject: String,
+    val category: String,
+    val description: String,
+    val priority: String = "medium"
+)
+
 // ---------- Auth ----------
 @JsonClass(generateAdapter = true)
 data class SendOtpRequest(val phone: String)
@@ -461,6 +486,27 @@ data class LoginRequest(
 data class MfaVerifyLoginRequest(
     val mfa_token: String,
     val code: String
+)
+
+@JsonClass(generateAdapter = true)
+data class ForgotPasswordRequest(
+    val email: String
+)
+
+@JsonClass(generateAdapter = true)
+data class ForgotPasswordResponse(
+    val success: Boolean = false,
+    val provider: String? = null,
+    val delivered: Boolean = false,
+    val message: String? = null,
+    val devOtp: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ResetPasswordRequest(
+    val email: String,
+    val otp: String,
+    val newPassword: String
 )
 
 @JsonClass(generateAdapter = true)

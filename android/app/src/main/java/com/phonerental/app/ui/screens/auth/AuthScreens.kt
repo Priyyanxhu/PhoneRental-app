@@ -51,6 +51,12 @@ fun LoginScreen(
     var totpCode by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
+    var showForgotPasswordDialog by remember { mutableStateOf(false) }
+    var resetEmailInput by remember { mutableStateOf("") }
+    var resetOtpInput by remember { mutableStateOf("") }
+    var resetNewPassword by remember { mutableStateOf("") }
+    var resetConfirmPassword by remember { mutableStateOf("") }
+    var showResetPassword by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.justLoggedIn) {
         if (state.justLoggedIn) {
@@ -253,6 +259,30 @@ fun LoginScreen(
                     }
                 )
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = "Forgot Password?",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandBlue,
+                        modifier = Modifier
+                            .clickable {
+                                resetEmailInput = email.trim()
+                                resetOtpInput = ""
+                                resetNewPassword = ""
+                                resetConfirmPassword = ""
+                                viewModel.clearForgotPasswordState()
+                                showForgotPasswordDialog = true
+                            }
+                            .padding(vertical = 4.dp, horizontal = 2.dp)
+                    )
+                }
+
                 state.error?.let { err ->
                     Spacer(modifier = Modifier.height(12.dp))
                     if (err.contains("blocked", ignoreCase = true) || err.contains("suspended", ignoreCase = true)) {
@@ -443,6 +473,191 @@ fun LoginScreen(
 
     activeLegalDoc?.let { doc ->
         LegalDocumentDialog(document = doc, onDismiss = { activeLegalDoc = null })
+    }
+
+    if (showForgotPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!state.forgotPasswordLoading) {
+                    showForgotPasswordDialog = false
+                    viewModel.clearForgotPasswordState()
+                }
+            },
+            title = {
+                Text(
+                    text = if (state.passwordResetSuccess) "Password Updated" else "Reset Password",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.passwordResetSuccess) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SuccessGreen.copy(alpha = 0.1f),
+                            border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = state.forgotPasswordMessage ?: "Password reset successful! You can now sign in with your new password.",
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF065F46),
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    } else if (!state.forgotPasswordOtpSent) {
+                        Text(
+                            text = "Enter your registered email address. We'll send you a 6-digit verification code via email.",
+                            fontSize = 12.5.sp,
+                            color = TextMuted,
+                            lineHeight = 17.sp
+                        )
+                        AuthTextField(
+                            value = resetEmailInput,
+                            onValueChange = { resetEmailInput = it },
+                            label = "Registered Email",
+                            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                            keyboardType = KeyboardType.Email
+                        )
+                    } else {
+                        Text(
+                            text = state.forgotPasswordMessage ?: "Enter the 6-digit code sent to $resetEmailInput and choose a new password.",
+                            fontSize = 12.sp,
+                            color = TextMuted,
+                            lineHeight = 16.sp
+                        )
+                        state.forgotPasswordDevOtp?.let { devCode ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SoftBluePill,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Dev Test Code: $devCode",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BrandBlue,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
+                        AuthTextField(
+                            value = resetOtpInput,
+                            onValueChange = { resetOtpInput = it.filter { c -> c.isDigit() }.take(6) },
+                            label = "6-Digit Email Code",
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                            keyboardType = KeyboardType.Number
+                        )
+                        AuthTextField(
+                            value = resetNewPassword,
+                            onValueChange = { resetNewPassword = it },
+                            label = "New Password (min 6 chars)",
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                            keyboardType = KeyboardType.Password,
+                            visualTransformation = if (showResetPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showResetPassword = !showResetPassword }) {
+                                    Icon(
+                                        if (showResetPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                        contentDescription = null,
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        )
+                        AuthTextField(
+                            value = resetConfirmPassword,
+                            onValueChange = { resetConfirmPassword = it },
+                            label = "Confirm New Password",
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)) },
+                            keyboardType = KeyboardType.Password,
+                            visualTransformation = if (showResetPassword) VisualTransformation.None else PasswordVisualTransformation()
+                        )
+                        TextButton(
+                            onClick = { viewModel.requestPasswordReset(resetEmailInput) },
+                            enabled = !state.forgotPasswordLoading
+                        ) {
+                            Text("Resend code", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                        }
+                    }
+
+                    state.forgotPasswordError?.let { err ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Danger.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = err,
+                                fontSize = 12.sp,
+                                color = Danger,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (state.passwordResetSuccess) {
+                    Button(
+                        onClick = {
+                            email = resetEmailInput.trim()
+                            password = ""
+                            showForgotPasswordDialog = false
+                            viewModel.clearForgotPasswordState()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue)
+                    ) {
+                        Text("Back to Sign In", fontWeight = FontWeight.Bold)
+                    }
+                } else if (!state.forgotPasswordOtpSent) {
+                    Button(
+                        onClick = { viewModel.requestPasswordReset(resetEmailInput) },
+                        enabled = !state.forgotPasswordLoading && resetEmailInput.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue)
+                    ) {
+                        Text(if (state.forgotPasswordLoading) "Sending..." else "Send Reset Code", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            viewModel.confirmPasswordReset(
+                                email = resetEmailInput,
+                                otp = resetOtpInput,
+                                newPassword = resetNewPassword,
+                                confirmPassword = resetConfirmPassword
+                            )
+                        },
+                        enabled = !state.forgotPasswordLoading && resetOtpInput.length == 6 && resetNewPassword.length >= 6,
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyBlue)
+                    ) {
+                        Text(if (state.forgotPasswordLoading) "Updating..." else "Reset Password", fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            dismissButton = {
+                if (!state.passwordResetSuccess) {
+                    TextButton(
+                        onClick = {
+                            showForgotPasswordDialog = false
+                            viewModel.clearForgotPasswordState()
+                        },
+                        enabled = !state.forgotPasswordLoading
+                    ) {
+                        Text("Cancel", color = TextMuted)
+                    }
+                }
+            }
+        )
     }
 }
 

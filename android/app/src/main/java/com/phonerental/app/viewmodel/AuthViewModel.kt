@@ -34,7 +34,13 @@ data class AuthUiState(
     val otpSent: Boolean = false,
     val otpPhone: String = "",
     val otpMessage: String? = null,
-    val demoOtpCode: String? = null
+    val demoOtpCode: String? = null,
+    val forgotPasswordLoading: Boolean = false,
+    val forgotPasswordOtpSent: Boolean = false,
+    val forgotPasswordMessage: String? = null,
+    val forgotPasswordError: String? = null,
+    val forgotPasswordDevOtp: String? = null,
+    val passwordResetSuccess: Boolean = false
 ) {
     val mfaRequired: Boolean get() = !mfaToken.isNullOrBlank()
 }
@@ -149,6 +155,85 @@ class AuthViewModel @Inject constructor(
 
     fun resetOtp() {
         _state.value = _state.value.copy(otpSent = false, otpMessage = null, demoOtpCode = null, error = null)
+    }
+
+    fun requestPasswordReset(email: String) {
+        val clean = email.trim().lowercase()
+        if (clean.isBlank() || !clean.contains("@")) {
+            _state.value = _state.value.copy(forgotPasswordError = "Enter a valid registered email address")
+            return
+        }
+        _state.value = _state.value.copy(
+            forgotPasswordLoading = true,
+            forgotPasswordError = null,
+            forgotPasswordMessage = null,
+            passwordResetSuccess = false
+        )
+        viewModelScope.launch {
+            when (val r = repo.forgotPassword(clean)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        forgotPasswordLoading = false,
+                        forgotPasswordOtpSent = true,
+                        forgotPasswordMessage = r.data.message ?: "6-digit reset code sent to $clean",
+                        forgotPasswordDevOtp = r.data.devOtp
+                    )
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(
+                        forgotPasswordLoading = false,
+                        forgotPasswordError = r.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmPasswordReset(email: String, otp: String, newPassword: String, confirmPassword: String) {
+        val cleanEmail = email.trim().lowercase()
+        val cleanOtp = otp.trim()
+        if (cleanOtp.length != 6) {
+            _state.value = _state.value.copy(forgotPasswordError = "Enter the 6-digit code sent to your email")
+            return
+        }
+        if (newPassword.length < 6) {
+            _state.value = _state.value.copy(forgotPasswordError = "New password must be at least 6 characters")
+            return
+        }
+        if (newPassword != confirmPassword) {
+            _state.value = _state.value.copy(forgotPasswordError = "Passwords do not match")
+            return
+        }
+        _state.value = _state.value.copy(forgotPasswordLoading = true, forgotPasswordError = null)
+        viewModelScope.launch {
+            when (val r = repo.resetPassword(cleanEmail, cleanOtp, newPassword)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(
+                        forgotPasswordLoading = false,
+                        passwordResetSuccess = true,
+                        forgotPasswordMessage = r.data.message ?: "Password updated! Please sign in.",
+                        forgotPasswordError = null
+                    )
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(
+                        forgotPasswordLoading = false,
+                        forgotPasswordError = r.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearForgotPasswordState() {
+        _state.value = _state.value.copy(
+            forgotPasswordLoading = false,
+            forgotPasswordOtpSent = false,
+            forgotPasswordMessage = null,
+            forgotPasswordError = null,
+            forgotPasswordDevOtp = null,
+            passwordResetSuccess = false
+        )
     }
 
     fun cancelMfa() {

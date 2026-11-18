@@ -7,6 +7,8 @@ const {
   login,
   sendOtp,
   verifyOtp,
+  forgotPassword,
+  resetPassword,
   verifyMfaLogin,
   logout,
   mfaStatus,
@@ -28,6 +30,8 @@ router.post('/register', authLimiter, registerValidation, asyncHandler(register)
 router.post('/login', authLimiter, asyncHandler(login));
 router.post('/otp/send', authLimiter, asyncHandler(sendOtp));
 router.post('/otp/verify', authLimiter, asyncHandler(verifyOtp));
+router.post('/forgot-password', authLimiter, asyncHandler(forgotPassword));
+router.post('/reset-password', authLimiter, asyncHandler(resetPassword));
 router.post('/refresh', authLimiter, asyncHandler(refresh));
 router.post('/logout', asyncHandler(logout));
 router.post('/mfa/verify-login', mfaLimiter, asyncHandler(verifyMfaLogin));

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, Mail, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Lock, Mail, ArrowRight, KeyRound, X, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/basic';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
@@ -13,6 +14,18 @@ export function LoginPage() {
   const [password, setPassword] = useState('admin123');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Forgot Password (Brevo Email OTP) state
+  const [showForgot, setShowForgot] = useState(false);
+  const [fpStep, setFpStep] = useState<'email' | 'reset' | 'done'>('email');
+  const [fpEmail, setFpEmail] = useState('');
+  const [fpOtp, setFpOtp] = useState('');
+  const [fpNewPassword, setFpNewPassword] = useState('');
+  const [fpConfirmPassword, setFpConfirmPassword] = useState('');
+  const [fpLoading, setFpLoading] = useState(false);
+  const [fpError, setFpError] = useState('');
+  const [fpMessage, setFpMessage] = useState('');
+  const [fpDevOtp, setFpDevOtp] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +44,63 @@ export function LoginPage() {
   function fillDemoAdmin() {
     setEmail('admin@phonerent.app');
     setPassword('admin123');
+  }
+
+  function openForgotModal() {
+    setFpEmail(email);
+    setFpOtp('');
+    setFpNewPassword('');
+    setFpConfirmPassword('');
+    setFpError('');
+    setFpMessage('');
+    setFpDevOtp(null);
+    setFpStep('email');
+    setShowForgot(true);
+  }
+
+  async function handleSendResetCode(e: React.FormEvent) {
+    e.preventDefault();
+    setFpError('');
+    setFpLoading(true);
+    try {
+      const res = await api.post('/api/v1/users/forgot-password', { email: fpEmail.trim() });
+      setFpMessage(res.data?.message || 'A 6-digit password reset code has been sent to your email.');
+      setFpDevOtp(res.data?.devOtp || null);
+      setFpStep('reset');
+    } catch (e: any) {
+      setFpError(e?.response?.data?.error || 'Could not send reset code.');
+    } finally {
+      setFpLoading(false);
+    }
+  }
+
+  async function handleConfirmReset(e: React.FormEvent) {
+    e.preventDefault();
+    setFpError('');
+    if (fpNewPassword.length < 6) {
+      setFpError('New password must be at least 6 characters.');
+      return;
+    }
+    if (fpNewPassword !== fpConfirmPassword) {
+      setFpError('Passwords do not match.');
+      return;
+    }
+    setFpLoading(true);
+    try {
+      const res = await api.post('/api/v1/users/reset-password', {
+        email: fpEmail.trim(),
+        otp: fpOtp.trim(),
+        newPassword: fpNewPassword,
+      });
+      setFpMessage(res.data?.message || 'Password updated successfully!');
+      setEmail(fpEmail.trim());
+      setPassword('');
+      setFpStep('done');
+    } catch (e: any) {
+      setFpError(e?.response?.data?.error || 'Invalid or expired reset code.');
+    } finally {
+      setFpLoading(false);
+    }
   }
 
   return (
@@ -72,9 +142,18 @@ export function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-slate-500" /> Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-slate-500" /> Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={openForgotModal}
+                    className="text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <Input
                   type="password"
                   placeholder="••••••••"
@@ -120,6 +199,121 @@ export function LoginPage() {
           <span>Restricted Portal · Role-based access control enabled</span>
         </div>
       </div>
+
+      {/* Forgot Password Modal (Powered by Brevo) */}
+      {showForgot && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-white font-semibold text-sm">
+                <KeyRound className="w-4 h-4 text-emerald-400" />
+                <span>Reset Password via Email</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowForgot(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {fpStep === 'email' && (
+              <form onSubmit={handleSendResetCode} className="space-y-4">
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Enter your registered email address. We will send a 6-digit verification code via Brevo.
+                </p>
+                <Input
+                  type="email"
+                  placeholder="your.email@example.com"
+                  value={fpEmail}
+                  onChange={(e) => setFpEmail(e.target.value)}
+                  className="bg-slate-950/60 border-slate-700 text-white"
+                  required
+                />
+                {fpError && (
+                  <div className="p-2.5 bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-lg">
+                    {fpError}
+                  </div>
+                )}
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setShowForgot(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={fpLoading} className="bg-emerald-600 hover:bg-emerald-500 text-white">
+                    {fpLoading ? 'Sending...' : 'Send Reset Code'}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {fpStep === 'reset' && (
+              <form onSubmit={handleConfirmReset} className="space-y-3">
+                <p className="text-xs text-slate-400 leading-relaxed">{fpMessage}</p>
+                {fpDevOtp && (
+                  <div className="p-2 bg-blue-950/60 border border-blue-800 text-blue-300 text-xs rounded-lg">
+                    Dev Test Code: <strong className="font-mono">{fpDevOtp}</strong>
+                  </div>
+                )}
+                <Input
+                  type="text"
+                  maxLength={6}
+                  placeholder="6-Digit Email Code"
+                  value={fpOtp}
+                  onChange={(e) => setFpOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="bg-slate-950/60 border-slate-700 text-white font-mono tracking-widest"
+                  required
+                />
+                <Input
+                  type="password"
+                  placeholder="New Password (min 6 chars)"
+                  value={fpNewPassword}
+                  onChange={(e) => setFpNewPassword(e.target.value)}
+                  className="bg-slate-950/60 border-slate-700 text-white"
+                  required
+                />
+                <Input
+                  type="password"
+                  placeholder="Confirm New Password"
+                  value={fpConfirmPassword}
+                  onChange={(e) => setFpConfirmPassword(e.target.value)}
+                  className="bg-slate-950/60 border-slate-700 text-white"
+                  required
+                />
+                {fpError && (
+                  <div className="p-2.5 bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-lg">
+                    {fpError}
+                  </div>
+                )}
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button type="button" variant="outline" onClick={() => setFpStep('email')}>
+                    Back
+                  </Button>
+                  <Button type="submit" disabled={fpLoading} className="bg-emerald-600 hover:bg-emerald-500 text-white">
+                    {fpLoading ? 'Updating...' : 'Reset Password'}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {fpStep === 'done' && (
+              <div className="space-y-4">
+                <div className="p-3 bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs rounded-lg flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{fpMessage}</span>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => setShowForgot(false)}
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white"
+                >
+                  Back to Sign In
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

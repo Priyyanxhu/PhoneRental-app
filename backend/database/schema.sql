@@ -415,6 +415,25 @@ CREATE TABLE IF NOT EXISTS support_messages (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- User Complaints & Grievances System
+CREATE TABLE IF NOT EXISTS complaints (
+    id          VARCHAR(64) PRIMARY KEY,
+    user_id     VARCHAR(64) NOT NULL,
+    user_name   VARCHAR(255),
+    user_email  VARCHAR(255),
+    subject     VARCHAR(255) NOT NULL,
+    category    VARCHAR(50) NOT NULL DEFAULT 'general',
+    description TEXT NOT NULL,
+    priority    VARCHAR(20) NOT NULL DEFAULT 'medium',
+    status      VARCHAR(20) NOT NULL DEFAULT 'submitted',
+    admin_reply TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
+
 CREATE OR REPLACE VIEW phones AS SELECT * FROM phone_models;
 
 -- Dynamic Home Banners & Admin Custom Pages
@@ -447,6 +466,19 @@ CREATE TABLE IF NOT EXISTS custom_pages (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_otps (
+    id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email       VARCHAR(255) NOT NULL,
+    otp_hash    VARCHAR(128) NOT NULL,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    expires_at  TIMESTAMPTZ NOT NULL,
+    used_at     TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_otps_email ON password_reset_otps(email, created_at DESC);
 
 -- ============================================================================
 -- End of schema

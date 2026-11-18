@@ -482,6 +482,7 @@ function loadStore() {
     disputes: [],
     support_tickets: [...DEFAULT_SUPPORT_TICKETS],
     support_messages: [...DEFAULT_SUPPORT_MESSAGES],
+    complaints: [],
   };
   try {
     if (fs.existsSync(STORE_PATH)) {
@@ -607,10 +608,21 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [publicUser], rowCount: 1 };
   }
 
-  if (upper.startsWith('SELECT * FROM USERS WHERE EMAIL = $1')) {
+  if (upper.startsWith('SELECT * FROM USERS WHERE EMAIL = $1') || (upper.startsWith('SELECT ') && upper.includes('FROM USERS WHERE LOWER(EMAIL) = $1'))) {
     const email = String(params[0] || '').toLowerCase();
     const rows = store.users.filter((u) => u.email.toLowerCase() === email);
     return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET PASSWORD_HASH = $1 WHERE ID = $2')) {
+    const [newHash, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (u) {
+      u.password_hash = newHash;
+      saveStore(store);
+      return { rows: [u], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
   }
 
   if (upper.startsWith('SELECT * FROM USERS WHERE PHONE = $1')) {
@@ -1287,6 +1299,60 @@ function executeLocalQuery(rawSql, params = []) {
     store.phone_models.push(phone);
     saveStore(store);
     return { rows: [phone], rowCount: 1 };
+  }
+
+  // USER COMPLAINTS & GRIEVANCES
+  if (upper.includes('FROM COMPLAINTS WHERE USER_ID = $1')) {
+    const userId = params[0];
+    const rows = (store.complaints || []).filter((c) => c.user_id === userId).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM COMPLAINTS WHERE ID = $1')) {
+    const complaintId = params[0];
+    const row = (store.complaints || []).find((c) => c.id === complaintId);
+    return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+  }
+
+  if (upper.includes('FROM COMPLAINTS')) {
+    const rows = (store.complaints || []).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO COMPLAINTS')) {
+    const complaint = {
+      id: params[0] || ('cmp-' + Math.floor(10000 + Math.random() * 90000)),
+      user_id: params[1] || null,
+      user_name: params[2] || 'Customer',
+      user_email: params[3] || null,
+      subject: params[4] || 'Complaint',
+      category: params[5] || 'general',
+      description: params[6] || '',
+      priority: params[7] || 'medium',
+      status: params[8] || 'submitted',
+      admin_reply: params[9] || null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.complaints = store.complaints || [];
+    store.complaints.unshift(complaint);
+    saveStore(store);
+    return { rows: [complaint], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE COMPLAINTS')) {
+    const complaintId = params[params.length - 1];
+    store.complaints = store.complaints || [];
+    const idx = store.complaints.findIndex((c) => c.id === complaintId);
+    if (idx !== -1) {
+      const c = store.complaints[idx];
+      if (params[0] !== undefined && params[0] !== null && params[0] !== '') c.status = params[0];
+      if (params[1] !== undefined) c.admin_reply = params[1];
+      c.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [c], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
   }
 
   // CUSTOMER SUPPORT TICKETS & MESSAGES
