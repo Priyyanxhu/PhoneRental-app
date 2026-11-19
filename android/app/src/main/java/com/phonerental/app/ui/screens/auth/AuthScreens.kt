@@ -691,7 +691,7 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("both") }
+    val role = "both"
     var showPassword by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
 
@@ -717,24 +717,14 @@ fun RegisterScreen(
                 fontWeight = FontWeight.Black,
                 color = TextDark
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Choose how you want to use PhoneRent",
+                "Sign up to rent or lend smartphones securely",
                 fontSize = 13.sp,
                 color = TextMuted
             )
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Role selector
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                RoleCard("lender", "Lend", "I want to rent out my phone", role == "lender", Modifier.weight(1f)) { role = "lender" }
-                RoleCard("renter", "Rent", "I need a phone on rent", role == "renter", Modifier.weight(1f)) { role = "renter" }
-                RoleCard("both", "Both", "Lend and rent", role == "both", Modifier.weight(1f)) { role = "both" }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
             AuthTextField(
                 value = fullName,
                 onValueChange = { fullName = it },
@@ -840,38 +830,6 @@ private fun LegalLinksRow(onSelect: (LegalDocument) -> Unit) {
         Text("•", fontSize = 12.sp, color = TextSubtle)
         TextButton(onClick = { onSelect(LegalDocument.PRIVACY) }) {
             Text("Privacy Policy", fontSize = 12.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-private fun RoleCard(
-    value: String,
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) SoftBluePill else SurfaceWhite,
-        border = BorderStroke(1.dp, if (selected) BrandBlue else BorderLight),
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (selected) BrandBlue else TextDark)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                subtitle,
-                fontSize = 10.sp,
-                color = TextMuted,
-                textAlign = TextAlign.Center,
-                lineHeight = 14.sp
-            )
         }
     }
 }
