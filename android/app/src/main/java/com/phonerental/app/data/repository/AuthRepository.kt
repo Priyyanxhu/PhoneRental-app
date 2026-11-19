@@ -252,9 +252,9 @@ class AuthRepository @Inject constructor(
             }
         }
 
-    suspend fun sendOtp(phone: String): ApiResult<SendOtpResponse> = withContext(Dispatchers.IO) {
+    suspend fun sendOtp(phone: String, mode: String? = null): ApiResult<SendOtpResponse> = withContext(Dispatchers.IO) {
         try {
-            val res = api.sendOtp(SendOtpRequest(phone.trim()))
+            val res = api.sendOtp(SendOtpRequest(phone.trim(), mode = mode))
             if (res.isSuccessful && res.body() != null) {
                 ApiResult.Success(res.body()!!)
             } else {
@@ -265,9 +265,9 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun verifyOtp(phone: String, otp: String, role: String? = "both", fullName: String? = null): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
+    suspend fun verifyOtp(phone: String, otp: String, role: String? = "both", fullName: String? = null, mode: String? = null): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
-            val res = api.verifyOtp(VerifyOtpRequest(phone.trim(), otp.trim(), role, fullName))
+            val res = api.verifyOtp(VerifyOtpRequest(phone.trim(), otp.trim(), role, fullName, mode = mode))
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
                 if (!data.token.isNullOrBlank() && data.user != null) {

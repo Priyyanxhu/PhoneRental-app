@@ -107,7 +107,7 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun sendOtp(phone: String) {
+    fun sendOtp(phone: String, mode: String? = null) {
         val clean = phone.trim().replace(Regex("[^0-9]"), "")
         if (clean.length < 10) {
             _state.value = _state.value.copy(error = "Enter a valid 10-digit mobile number")
@@ -115,7 +115,7 @@ class AuthViewModel @Inject constructor(
         }
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
-            when (val r = repo.sendOtp(clean)) {
+            when (val r = repo.sendOtp(clean, mode = mode)) {
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         loading = false,
@@ -130,7 +130,7 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun verifyOtp(phone: String, otp: String) {
+    fun verifyOtp(phone: String, otp: String, mode: String? = null) {
         val cleanPhone = phone.trim().replace(Regex("[^0-9]"), "")
         val cleanOtp = otp.trim()
         if (cleanPhone.length < 10) {
@@ -143,7 +143,7 @@ class AuthViewModel @Inject constructor(
         }
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
-            when (val r = repo.verifyOtp(cleanPhone, cleanOtp)) {
+            when (val r = repo.verifyOtp(cleanPhone, cleanOtp, mode = mode)) {
                 is ApiResult.Success -> {
                     _state.value = AuthUiState(loading = false, justLoggedIn = true)
                     refreshProfile()

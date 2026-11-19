@@ -547,7 +547,10 @@ data class CreateComplaintRequest(
 
 // ---------- Auth ----------
 @JsonClass(generateAdapter = true)
-data class SendOtpRequest(val phone: String)
+data class SendOtpRequest(
+    val phone: String,
+    val mode: String? = null
+)
 
 @JsonClass(generateAdapter = true)
 data class SendOtpResponse(
@@ -561,7 +564,8 @@ data class VerifyOtpRequest(
     val phone: String,
     val otp: String,
     val role: String? = "both",
-    val full_name: String? = null
+    val full_name: String? = null,
+    val mode: String? = null
 )
 
 @JsonClass(generateAdapter = true)

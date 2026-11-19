@@ -44,6 +44,10 @@ backend/test/
 /rephone_full/
 /prd/
 
+# Python cache
+__pycache__/
+*.pyc
+
 # Personal docs, installers, OS junk
 *.pdf
 *.msi

@@ -290,6 +290,11 @@ fun LoginScreen(
                             reason = err,
                             onContactSupport = { /* contact support */ }
                         )
+                    } else if (err.contains("not found", ignoreCase = true) || err.contains("register", ignoreCase = true) || err.contains("deleted", ignoreCase = true)) {
+                        AccountNotFoundRegisterCard(
+                            emailOrPhone = email.ifBlank { "your email" },
+                            onRegisterClick = { onGoRegister() }
+                        )
                     } else if (err.contains("verification", ignoreCase = true) || err.contains("verify", ignoreCase = true)) {
                         AccountVerificationPendingCard(
                             emailOrPhone = email.ifBlank { "your email" },
@@ -340,20 +345,27 @@ fun LoginScreen(
 
                     state.error?.let { err ->
                         Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Danger.copy(alpha = 0.08f),
-                            border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                        if (err.contains("not found", ignoreCase = true) || err.contains("register", ignoreCase = true) || err.contains("deleted", ignoreCase = true)) {
+                            AccountNotFoundRegisterCard(
+                                emailOrPhone = phoneInput.ifBlank { "your mobile number" },
+                                onRegisterClick = { onGoRegister() }
+                            )
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Danger.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                            }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
                     PrimaryNavyButton(
                         text = "Send OTP Code",
-                        onClick = { viewModel.sendOtp(phoneInput) },
+                        onClick = { viewModel.sendOtp(phoneInput, mode = "login") },
                         loading = state.loading,
                         enabled = phoneInput.length == 10
                     )
@@ -363,7 +375,7 @@ fun LoginScreen(
                         phone = state.otpPhone.ifBlank { phoneInput },
                         remainingSeconds = 0,
                         errorMessage = state.error,
-                        onResendOtp = { viewModel.sendOtp(phoneInput) }
+                        onResendOtp = { viewModel.sendOtp(phoneInput, mode = "login") }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -415,20 +427,27 @@ fun LoginScreen(
 
                             state.error?.let { err ->
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = Danger.copy(alpha = 0.08f),
-                                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                                if (err.contains("not found", ignoreCase = true) || err.contains("register", ignoreCase = true) || err.contains("deleted", ignoreCase = true)) {
+                                    AccountNotFoundRegisterCard(
+                                        emailOrPhone = state.otpPhone.ifBlank { phoneInput },
+                                        onRegisterClick = { onGoRegister() }
+                                    )
+                                } else {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Danger.copy(alpha = 0.08f),
+                                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                                    }
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(18.dp))
                             PrimaryNavyButton(
                                 text = "Verify & Sign In",
-                                onClick = { viewModel.verifyOtp(state.otpPhone, otpInput) },
+                                onClick = { viewModel.verifyOtp(state.otpPhone, otpInput, mode = "login") },
                                 loading = state.loading,
                                 enabled = otpInput.length == 6
                             )

@@ -852,6 +852,80 @@ enum class AppAuthState {
 /**
  * ACCOUNT BLOCKED / SUSPENDED STATE CARD
  */
+/**
+ * ACCOUNT NOT FOUND / DELETED REGISTER CARD
+ * Shows when a user whose account was deleted or not registered attempts to log in.
+ */
+@Composable
+fun AccountNotFoundRegisterCard(
+    emailOrPhone: String,
+    onRegisterClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFFFFFBEB),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.2.dp, Color(0xFFFDE68A)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFEF3C7)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.PersonAdd,
+                        contentDescription = null,
+                        tint = Color(0xFFD97706),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        "Account Not Found",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF92400E)
+                    )
+                    Text(
+                        "No active account for $emailOrPhone",
+                        fontSize = 11.sp,
+                        color = Color(0xFFB45309)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Agar aapne apna account delete kiya tha ya pehli baar visit kar rahe hain, toh kripya naya account banayein.",
+                fontSize = 12.sp,
+                color = Color(0xFF78350F),
+                lineHeight = 16.sp
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onRegisterClick,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFD97706),
+                    contentColor = SurfaceWhite
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+            ) {
+                Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Register / Create New Account →", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 fun AccountBlockedCard(
     reason: String = "Escrow safety policy violation or unresolved device inspection dispute.",

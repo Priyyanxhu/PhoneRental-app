@@ -113,7 +113,7 @@ async function login(req, res) {
   const isDemoAdminCreds = (email === 'admin@phonerent.app' || email === 'admin@example.com') &&
     (String(password) === 'admin123' || String(password) === 'Admin@123456');
 
-  if (!rows.length) {
+  if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
     if (isDemoAdminCreds) {
       // Auto-provision demo admin if missing from database
       try {
@@ -140,7 +140,10 @@ async function login(req, res) {
         }];
       }
     } else {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(404).json({
+        error: 'No account found with this email. If you deleted your account, please register to create a new one.',
+        account_not_found: true
+      });
     }
   }
 
@@ -148,7 +151,9 @@ async function login(req, res) {
   const isDemoAdmin = isDemoAdminCreds || ((user.email === 'admin@phonerent.app' || user.email === 'admin@example.com') &&
     (String(password) === 'admin123' || String(password) === 'Admin@123456'));
   const match = isDemoAdmin || (await bcrypt.compare(String(password), user.password_hash));
-  if (!match) return res.status(401).json({ error: 'Invalid email or password' });
+  if (!match) {
+    return res.status(401).json({ error: 'Incorrect password. Please verify your credentials or use Forgot Password to reset it.' });
+  }
 
   if (user.is_banned) {
     return res.status(403).json({
@@ -527,6 +532,17 @@ async function sendOtp(req, res) {
     return res.status(400).json({ error: 'A valid 10-digit mobile number is required' });
   }
 
+  // If in login mode, verify account exists and has not been deleted
+  if (req.body.mode === 'login' || req.query.mode === 'login') {
+    const checkUser = await pool.query('SELECT id, email, phone FROM users WHERE phone = $1', [phone]);
+    if (!checkUser.rows.length || (checkUser.rows[0].email && checkUser.rows[0].email.endsWith('@deleted.local'))) {
+      return res.status(404).json({
+        error: 'No account found with this mobile number. If you deleted your account, please register to create a new one.',
+        account_not_found: true
+      });
+    }
+  }
+
   // Generate 6-digit OTP (returns test OTP in development/fallback mode)
   const otp = process.env.NODE_ENV === 'production' ? Math.floor(100000 + Math.random() * 900000).toString() : '123456';
   const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
@@ -564,8 +580,14 @@ async function verifyOtp(req, res) {
 
   // Check if user exists with this phone
   let { rows } = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
-  if (!rows.length) {
-    // Auto-create user
+  if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
+    if (req.body.mode === 'login' || req.query.mode === 'login') {
+      return res.status(404).json({
+        error: 'No account found with this mobile number. If you deleted your account, please register to create a new one.',
+        account_not_found: true
+      });
+    }
+    // Auto-create user for registration/guest
     const defaultEmail = `${phone}@phonerent.app`;
     const passwordHash = await bcrypt.hash(`OTP_${Date.now()}_${Math.random()}`, 10);
     const insertRes = await pool.query(
