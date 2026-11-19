@@ -273,11 +273,17 @@ async function ensureAdminUser() {
     const hash = await bcrypt.hash('admin123', 10);
     await pool.query(
       `INSERT INTO users (id, email, phone, full_name, password_hash, role, is_admin, admin_role, kyc_status, kyc_verified_at)
-       VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@phonerent.app', '9999999998', 'Platform Administrator', $1, 'both', TRUE, 'super_admin', 'verified', NOW())
+       VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@phonerent.app', '9820123456', 'Platform Administrator', $1, 'both', TRUE, 'super_admin', 'verified', NOW())
        ON CONFLICT (email) DO UPDATE SET is_admin = TRUE, admin_role = 'super_admin'`,
       [hash]
     );
-    logger.info('Default admin account ready in database: admin@phonerent.app');
+    await pool.query(
+      `INSERT INTO users (id, email, phone, full_name, password_hash, role, is_admin, admin_role, kyc_status, kyc_verified_at)
+       VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'anupkarmakar207@gmail.com', '9820123456', 'Anup Karmakar (Admin)', $1, 'both', TRUE, 'super_admin', 'verified', NOW())
+       ON CONFLICT (email) DO UPDATE SET is_admin = TRUE, admin_role = 'super_admin'`,
+      [hash]
+    );
+    logger.info('Default admin accounts ready in database: admin@phonerent.app & anupkarmakar207@gmail.com');
   } catch (err) {
     logger.warn('Could not auto-seed admin into database: ' + err.message);
   }
