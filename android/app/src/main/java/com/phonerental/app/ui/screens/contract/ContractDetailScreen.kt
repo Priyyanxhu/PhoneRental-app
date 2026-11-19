@@ -1,6 +1,8 @@
 package com.phonerental.app.ui.screens.contract
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,11 +35,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.R
 import com.phonerental.app.data.remote.dto.ContractDeliveryDto
+import com.phonerental.app.data.remote.dto.ContractPdfResponse
 import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.ui.components.*
@@ -63,6 +68,7 @@ fun ContractDetailScreen(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val state by contractViewModel.state.collectAsState()
     val paymentState by paymentViewModel.state.collectAsState()
     val actionState by contractActionsViewModel.state.collectAsState()
@@ -80,7 +86,7 @@ fun ContractDetailScreen(
         }
     }
 
-    val contract = state.contract
+val contract = state.contract
     val activeContract = contract?.takeIf { it.id == contractId }
     var paymentFeedback by remember { mutableStateOf<String?>(null) }
     var paymentError by remember { mutableStateOf<String?>(null) }
@@ -88,6 +94,9 @@ fun ContractDetailScreen(
     var showSellDialog by remember { mutableStateOf(false) }
     var showEditDeliveryDialog by remember { mutableStateOf(false) }
     var showCancelDeliveryDialog by remember { mutableStateOf(false) }
+    var pdfDownloadResult by remember { mutableStateOf<ContractPdfResponse?>(null) }
+    var pdfDownloading by remember { mutableStateOf(false) }
+    var pdfError by remember { mutableStateOf<String?>(null) }
 
     val phoneModel = activeContract
         ?.let { listOfNotNull(it.brand, it.model).joinToString(" ").trim().ifBlank { "Phone" } }
@@ -1028,7 +1037,7 @@ fun ContractDetailScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Legal & Documents Cards
+// Legal & Documents Cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1040,13 +1049,36 @@ fun ContractDetailScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                pdfDownloading = true
+                                pdfError = null
+                                pdfDownloadResult = null
+                                coroutineScope.launch {
+                                    val pdf = contractViewModel.downloadContractPdf(contractId)
+                                    pdfDownloading = false
+                                    if (pdf != null) {
+                                        pdfDownloadResult = pdf
+                                        pdf.agreement_url?.let { url ->
+                                            // Open the PDF URL in browser
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                            context.startActivity(intent)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
                             Text("Signed Agreement", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                            Text("PDF • 1.4 MB", fontSize = 10.sp, color = TextMuted)
+                            Text(
+                                if (pdfDownloading) "Downloading..." else "PDF • 1.4 MB",
+                                fontSize = 10.sp,
+                                color = if (pdfDownloading) TextMuted else TextMuted
+                            )
                         }
                         Icon(Icons.Outlined.Description, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
                     }

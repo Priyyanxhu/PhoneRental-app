@@ -612,13 +612,6 @@ private fun AccountSettingsSection(
             )
             HorizontalDivider(color = BorderLight)
             SettingMenuItem(
-                icon = Icons.Outlined.Headphones,
-                title = "Customer Support",
-                subtitle = "Call, email or reach our support desk",
-                onClick = { onNavigate(Routes.CUSTOMER_SUPPORT) }
-            )
-            HorizontalDivider(color = BorderLight)
-            SettingMenuItem(
                 icon = Icons.Outlined.GppBad,
                 title = "Complaints & Grievances",
                 subtitle = "File a complaint and track its resolution",

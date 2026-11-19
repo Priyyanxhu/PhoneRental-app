@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { pool } = require('../config/db');
 const prisma = require('../config/prisma');
 const { validationResult } = require('express-validator');
@@ -509,26 +511,50 @@ async function listPayments(req, res) {
 }
 
 async function listPhones(req, res) {
+  const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+  let fallbackPhones = [];
+  if (fs.existsSync(catalogPath)) {
+    try {
+      fallbackPhones = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+    } catch (_) {}
+  }
+
   try {
-    if (!prisma.$isFallback && prisma.phone) {
-      const phones = await prisma.phone.findMany({
-        include: { variants: true },
-        orderBy: { createdAt: 'desc' },
+    const { rows } = await pool.query('SELECT * FROM phone_models ORDER BY brand ASC, model ASC');
+    if (rows && rows.length >= 180) {
+      const enriched = rows.map((p) => {
+        let s = p.specs;
+        if (typeof s === 'string') {
+          try { s = JSON.parse(s); } catch (_) {}
+        }
+        const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || '/images/phones/category_phone.png';
+        const fullImg = img.startsWith('http') ? img : `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}`;
+        return {
+          ...p,
+          imageUrl: img,
+          image_url: img,
+          fullImageUrl: fullImg,
+          images: Array.isArray(p.images) && p.images.length ? p.images : [img],
+          ramOptions: p.ramOptions || s?.ramOptions || ['8 GB', '12 GB'],
+          storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
+          colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
+          basePricePerDay: p.basePricePerDay || s?.basePricePerDay || (p.baseMonthlyRent ? Math.round(Number(p.baseMonthlyRent) / 30) : 99),
+          baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 99) * 30),
+          securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 99) * 60),
+          retailPrice: p.retailPrice || s?.retailPrice || 54999,
+          category: p.category || s?.category || 'Flagship Standard',
+          specs: s || {},
+          isActive: p.isActive !== false && p.is_active !== false,
+        };
       });
-      if (phones && phones.length) return res.json(phones);
+      return res.json(enriched);
     }
   } catch (_) {}
-  try {
-    const { rows } = await pool.query('SELECT * FROM phone_models ORDER BY created_at DESC');
-    return res.json(rows);
-  } catch (_) {
-    try {
-      const { rows } = await pool.query('SELECT * FROM phones ORDER BY created_at DESC');
-      return res.json(rows);
-    } catch (_) {
-      return res.json([]);
-    }
+
+  if (fallbackPhones.length > 0) {
+    return res.json(fallbackPhones);
   }
+  return res.json([]);
 }
 
 async function createPhone(req, res) {
@@ -1010,9 +1036,6 @@ async function updateSettings(req, res) {
   platformSettings = { ...platformSettings, ...req.body };
   res.json({ success: true, settings: platformSettings });
 }
-
-const fs = require('fs');
-const path = require('path');
 
 async function listPhoneImages(req, res) {
   try {

@@ -91,6 +91,16 @@ class ContractRepository @Inject constructor(private val api: ApiService) {
             ApiResult.Error(e.message ?: "Network error")
         }
     }
+
+    suspend fun downloadContractPdf(id: String): ApiResult<ContractPdfResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.downloadContractPdf(id)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Failed to download contract PDF", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
 }
 
 @Singleton

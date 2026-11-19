@@ -24,7 +24,6 @@ import com.phonerental.app.ui.screens.catalog.TabletCatalogScreen
 import com.phonerental.app.ui.screens.chat.ChatListScreen
 import com.phonerental.app.ui.screens.chat.ChatThreadScreen
 import com.phonerental.app.ui.screens.support.FAQScreen
-import com.phonerental.app.ui.screens.support.CustomerSupportScreen
 import com.phonerental.app.ui.screens.complaint.ComplaintScreen
 import com.phonerental.app.ui.screens.feedback.DisputeScreen
 import com.phonerental.app.ui.screens.feedback.RatingScreen
@@ -77,7 +76,6 @@ object Routes {
     const val PRIVACY_POLICY = "privacy_policy"
     const val TERMS_OF_SERVICE = "terms_of_service"
     const val FAQ = "faq"
-    const val CUSTOMER_SUPPORT = "customer_support"
     const val COMPLAINTS = "complaints"
     const val CHAT_LIST = "chat_list"
     const val CHAT_THREAD = "chat_thread/{conversationId}"
@@ -382,12 +380,6 @@ fun AppNavHost(
         composable(Routes.FAQ) {
             FAQScreen(
                 onBack = { navController.popBackStack() }
-            )
-        }
-        composable(Routes.CUSTOMER_SUPPORT) {
-            CustomerSupportScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = { navigateSafe(it) }
             )
         }
         composable(Routes.COMPLAINTS) {

@@ -14,11 +14,18 @@ const {
   getCustomerSupport,
 } = require('../controllers/supportController');
 
-// Optional auth for public chatbot queries
+// Optional auth for public chatbot queries - token is optional, expired tokens are ignored
 function optionalAuthenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authenticate(req, res, next);
+    const token = authHeader.split(' ')[1];
+    const jwt = require('jsonwebtoken');
+    try {
+      const decoded = jwt.verify(token, require('../config/jwt').accessSecret);
+      req.user = { id: decoded.id, role: decoded.role, email: decoded.email, is_admin: decoded.is_admin === true };
+    } catch (err) {
+      // Token expired or invalid - continue as guest
+    }
   }
   return next();
 }

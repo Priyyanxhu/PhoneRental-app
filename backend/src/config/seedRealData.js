@@ -29,12 +29,24 @@ async function seedRealData(options = {}) {
 
   const jsonPath = path.resolve(__dirname, '..', '..', '.local_dev_db.json');
   const fallbackJsonPath = path.resolve(__dirname, '..', '.local_dev_db.json');
+  const catalogDataPath = path.resolve(__dirname, 'catalogPhonesData.json');
 
   let raw = null;
   if (fs.existsSync(jsonPath)) {
     raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   } else if (fs.existsSync(fallbackJsonPath)) {
     raw = JSON.parse(fs.readFileSync(fallbackJsonPath, 'utf8'));
+  }
+
+  // Ensure all 182 phones from catalogPhonesData.json are always present
+  if (fs.existsSync(catalogDataPath)) {
+    try {
+      const catPhones = JSON.parse(fs.readFileSync(catalogDataPath, 'utf8'));
+      if (Array.isArray(catPhones) && catPhones.length) {
+        if (!raw) raw = {};
+        raw.phone_models = catPhones;
+      }
+    } catch (_) {}
   }
 
   if (!raw) {

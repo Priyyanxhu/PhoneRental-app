@@ -32,15 +32,68 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let isRefreshing = false;
+type RefreshQueueItem = (token: string | null) => void;
+let refreshQueue: RefreshQueueItem[] = [];
+
 api.interceptors.response.use(
   (r) => r,
-  (err) => {
-    if (err?.response?.status === 401) {
-      localStorage.removeItem('phonerent_token');
-      localStorage.removeItem('phonerent_user');
-      if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-        const loginPath = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
-        window.location.href = loginPath;
+  async (err) => {
+    const original = err.config;
+    if (err?.response?.status === 401 && !original._retry) {
+      const refreshToken = localStorage.getItem('phonerent_refresh');
+      if (!refreshToken) {
+        localStorage.removeItem('phonerent_token');
+        localStorage.removeItem('phonerent_user');
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+          const loginPath = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
+          window.location.href = loginPath;
+        }
+        return Promise.reject(err);
+      }
+
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          refreshQueue.push((token) => {
+            if (token) {
+              original.headers.Authorization = `Bearer ${token}`;
+              resolve(api(original));
+            } else {
+              reject(err);
+            }
+          });
+        });
+      }
+
+      original._retry = true;
+      isRefreshing = true;
+
+      try {
+        const r = await api.post('/api/v1/users/refresh', { refresh: refreshToken });
+        const newToken = r.data.token;
+        const newRefresh = r.data.refresh || refreshToken;
+        localStorage.setItem('phonerent_token', newToken);
+        localStorage.setItem('phonerent_refresh', newRefresh);
+        api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
+
+        refreshQueue.forEach((cb) => cb(newToken));
+        refreshQueue = [];
+
+        original.headers.Authorization = `Bearer ${newToken}`;
+        return api(original);
+      } catch (e) {
+        refreshQueue.forEach((cb) => cb(null));
+        refreshQueue = [];
+        localStorage.removeItem('phonerent_token');
+        localStorage.removeItem('phonerent_user');
+        localStorage.removeItem('phonerent_refresh');
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+          const loginPath = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
+          window.location.href = loginPath;
+        }
+        return Promise.reject(e);
+      } finally {
+        isRefreshing = false;
       }
     }
     return Promise.reject(err);

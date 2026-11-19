@@ -124,6 +124,7 @@ CREATE TABLE contracts (
     buyout_price       DECIMAL(12,2),
     total_paid         DECIMAL(12,2) NOT NULL DEFAULT 0,
     waybill            VARCHAR(64),              -- Shiprocket AWB once a return shipment is booked
+    agreement_url      TEXT,                     -- URL to signed contract PDF
     status             contract_status NOT NULL DEFAULT 'pending',
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),

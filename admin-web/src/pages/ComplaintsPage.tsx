@@ -86,8 +86,8 @@ export function ComplaintsPage() {
     else setLoading(true);
     try {
       const [listRes, statsRes] = await Promise.all([
-        api.get('/api/v1/complaints'),
-        api.get('/api/v1/complaints/overview/stats').catch(() => ({ data: null })),
+        api.get('/api/v1/admin/complaints'),
+        api.get('/api/v1/admin/complaints/overview/stats').catch(() => ({ data: null })),
       ]);
       setComplaints(Array.isArray(listRes.data) ? listRes.data : []);
       setStats(statsRes.data);
@@ -139,7 +139,7 @@ export function ComplaintsPage() {
     }
     setSaving(true);
     try {
-      const res = await api.patch(`/api/v1/complaints/${selected.id}`, { status, admin_reply: response.trim() });
+      const res = await api.patch(`/api/v1/admin/complaints/${selected.id}`, { status, admin_reply: response.trim() });
       setComplaints((prev) => prev.map((item) => (item.id === selected.id ? { ...item, ...res.data } : item)));
       toast.success('Complaint updated', `Status changed to ${status.replace('_', ' ')} and the customer reply was saved.`);
       setSelected(null);

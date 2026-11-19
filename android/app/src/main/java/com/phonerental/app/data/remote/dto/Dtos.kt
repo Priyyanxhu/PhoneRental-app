@@ -728,3 +728,12 @@ data class CustomPageDto(
     val is_published: Boolean? = null
 )
 
+@JsonClass(generateAdapter = true)
+data class ContractPdfResponse(
+    val contract_id: String,
+    val agreement_url: String,
+    val signed_at: String? = null,
+    val download_name: String? = null,
+    val message: String? = null
+)
+

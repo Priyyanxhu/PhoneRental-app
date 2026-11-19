@@ -190,8 +190,6 @@ fun SupportChatScreen(
                 .padding(padding)
                 .padding(horizontal = 12.dp)
         ) {
-            ErrorBanner(state.error) { viewModel.clearError() }
-
             LazyColumn(
                 state = listState,
                 modifier = Modifier

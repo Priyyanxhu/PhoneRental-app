@@ -7,6 +7,7 @@ const {
   sellPhone, returnPhone, extendContract, earlyReturn, handoffCheckout, handoffCheckin,
   returnInspection, contractValidation, extendValidation,
   getContractDelivery, updateContractDelivery, cancelContractDelivery,
+  downloadContractPdf,
 } = require('../controllers/contractController');
 const { calculateRent } = require('../services/rentCalculation');
 
@@ -25,6 +26,7 @@ router.get('/', authenticate, asyncHandler(getMyContracts));
 router.get('/:id', authenticate, asyncHandler(getContract));
 router.get('/:id/eligibility', authenticate, asyncHandler(contractEligibility));
 router.get('/:id/delivery', authenticate, asyncHandler(getContractDelivery));
+router.get('/:id/pdf', authenticate, asyncHandler(downloadContractPdf));
 router.put('/:id/delivery', authenticate, asyncHandler(updateContractDelivery));
 router.delete('/:id/delivery', authenticate, asyncHandler(cancelContractDelivery));
 router.post('/:id/sell', authenticate, asyncHandler(sellPhone));

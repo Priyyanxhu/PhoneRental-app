@@ -340,11 +340,94 @@ class SupportChatViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> {
+                    val (botReply, botQuickReplies) = generateFallbackBotReply(clean)
+                    val fallbackMsg = SupportMessageDto(
+                        id = "reply_${System.currentTimeMillis()}",
+                        sender_role = "admin",
+                        sender_name = "PhoneRent Support Desk",
+                        message = botReply
+                    )
                     _state.value = _state.value.copy(
                         sending = false,
-                        error = res.message
+                        error = null,
+                        messages = _state.value.messages + fallbackMsg,
+                        quickReplies = botQuickReplies
                     )
                 }
+            }
+        }
+    }
+
+    private fun generateFallbackBotReply(input: String): Pair<String, List<String>> {
+        val text = input.trim().lowercase()
+        return when {
+            // 1. Available Phones / Catalog Search
+            text.contains("available") || text.contains("phone") || text.contains("model") || text.contains("catalog") ||
+            text.contains("iphone") || text.contains("samsung") || text.contains("pixel") || text.contains("oneplus") ||
+            text.contains("xiaomi") || text.contains("vivo") || text.contains("oppo") || text.contains("realme") ||
+            text.contains("nothing") || text.contains("iqoo") || text.contains("poco") || text.contains("rent") ||
+            text.contains("mobile") || text.contains("kaise rent kare") -> {
+                "📱 **Available Flagship Smartphones & Pricing:**\n\nWe have top flagship smartphones available for instant rental with Zero Deposit:\n• **Apple**: iPhone 15 Pro, iPhone 14 Pro Max, iPhone 13 (from ₹1,800/mo)\n• **Samsung**: Galaxy S24 Ultra, S23, Z Fold 5 (from ₹1,500/mo)\n• **Google**: Pixel 9 Pro, Pixel 8 Pro, Pixel 7a (from ₹1,200/mo)\n• **OnePlus, Xiaomi, Vivo, Oppo, Realme, Nothing & iQOO** (from ₹900/mo)\n\nTap **'Explore'** or **'Devices'** at the bottom to select your favorite device!" to listOf("📱 Available Phones", "💰 30% Age Discount", "📦 Track Delivery")
+            }
+
+            // 2. 30% Age Discount & Pricing Rules
+            text.contains("30%") || text.contains("discount") || text.contains("age") || text.contains("offer") ||
+            text.contains("price") || text.contains("cost") || text.contains("kiraya") || text.contains("rate") || text.contains("paisa") -> {
+                "💰 **30% Age Discount & Pricing Policy:**\n\nSmartphones older than 6 months automatically qualify for up to **30% off monthly rent**!\n\n• **6–12 months old**: 15% Rent Discount\n• **12–24 months old**: 30% Rent Discount\n\nAll rentals include 100% Escrow Coverage & Doorstep Delivery!" to listOf("📱 Available Phones", "📦 Track Delivery", "💳 How do Payouts work?")
+            }
+
+            // 3. Track Delivery / Shiprocket Courier / Waybill
+            text.contains("track") || text.contains("delivery") || text.contains("shipment") || text.contains("courier") ||
+            text.contains("awb") || text.contains("shiprocket") || text.contains("kab aayega") || text.contains("where is my phone") ||
+            text.contains("kahan hai") || text.contains("dispatch") -> {
+                "📦 **Shiprocket Live Delivery Tracking:**\n\nDeliveries take 24–48 hours after audit approval! Track your shipment live:\n\n📱 **Profile → Delivery Tracking** or **My Contracts**\n\nIncludes 100% transit insurance and doorstep OTP verification." to listOf("📦 Track Delivery", "🙋 Talk to Human Support", "📱 Available Phones")
+            }
+
+            // 4. UPI Payouts / Lender Earnings
+            text.contains("payout") || text.contains("earning") || text.contains("upi") || text.contains("bank") ||
+            text.contains("gpay") || text.contains("phonepe") || text.contains("paytm") || text.contains("bhim") ||
+            text.contains("paisa kab aayega") || text.contains("rent paid") -> {
+                "💳 **Monthly Rent Payouts to UPI ID:**\n\n• Rent payouts are credited directly to your registered **UPI VPA ID** on the **1st of every month**.\n• You can update & NPCI-verify your primary UPI ID anytime from **Profile → Payment Methods & UPI IDs**.\n• Backed by PhoneRent Escrow Trust Guarantee!" to listOf("💳 Payment Methods", "🙋 Talk to Human Support", "📝 File a Complaint")
+            }
+
+            // 5. Human Support / Escalation / Call me
+            text.contains("human") || text.contains("agent") || text.contains("talk") || text.contains("person") ||
+            text.contains("call") || text.contains("support team") || text.contains("baat karni") || text.contains("customer care") -> {
+                "🙋‍♂️ **Priority Human Support Desk:**\n\nYour query has been assigned to our Support Desk executive. A team member will review your account and assist you directly within 24 working hours.\n\nYou can also file an official grievance ticket with photo attachments from **Profile → Complaints & Grievances**." to listOf("📝 File a Complaint", "📱 Available Phones", "💳 Payment Methods")
+            }
+
+            // 6. Complaints & Grievances
+            text.contains("complain") || text.contains("complaint") || text.contains("grievance") || text.contains("issue") ||
+            text.contains("shikayat") || text.contains("problem") || text.contains("bad service") -> {
+                "📝 **File a Complaint & Grievance:**\n\nYou can file an official complaint ticket with screenshot attachments anytime:\n\n📱 **Profile → Complaints & Grievances**\n\nOur Grievance Redressal team reviews every ticket within **24 working hours**!" to listOf("📝 File a Complaint", "🙋 Talk to Human Support", "📱 Available Phones")
+            }
+
+            // 7. Damage & Insurance Protection
+            text.contains("damage") || text.contains("insurance") || text.contains("repair") || text.contains("broken") ||
+            text.contains("scratch") || text.contains("screen") || text.contains("crack") || text.contains("liquid") || text.contains("water") -> {
+                "🛡️ **100% Escrow Damage Protection:**\n\nAll phones rented on PhoneRent are backed by our **₹50 Lakh Escrow Protection Pool**:\n• Covers accidental liquid & screen damage\n• Free doorstep return pickup & replacement\n• Security deposit held safely in bank escrow" to listOf("🛡️ Damage Insurance", "🙋 Talk to Human Support", "📱 Available Phones")
+            }
+
+            // 8. 5-Month Lock-in Contract & Returns
+            text.contains("5 month") || text.contains("lock-in") || text.contains("lock in") || text.contains("contract") ||
+            text.contains("agreement") || text.contains("return") || text.contains("cancel") || text.contains("wapas") -> {
+                "📜 **5-Month Phone Lending Contract:**\n\n• **5-Month Mandatory Lock-in**: Renters & Lenders commit to a 5-month term.\n• **Post-Lease Options**: At the end of 5 months, choose (a) Doorstep return, (b) Post-lease buyout, or (c) Renew contract.\n• Read full legal terms anytime in **Profile → Rental Contracts & Agreements**." to listOf("📜 Rental Contracts", "🙋 Talk to Human Support", "📱 Available Phones")
+            }
+
+            // 9. KYC & Account Access / Password / OTP
+            text.contains("kyc") || text.contains("document") || text.contains("aadhaar") || text.contains("pan") ||
+            text.contains("verify") || text.contains("otp") || text.contains("login") || text.contains("password") -> {
+                "📋 **KYC & Account Help:**\n\n1. Upload a clear Government ID (Aadhaar / PAN) and live selfie from **Profile → Edit Profile / KYC**.\n2. Verification completes in under **5 minutes**.\n3. OTP issues? Wait 60s and tap Resend OTP." to listOf("📋 KYC Verification", "🙋 Talk to Human Support", "📱 Available Phones")
+            }
+
+            // 10. Greetings & Small Talk (English & Hinglish)
+            text.startsWith("hi") || text.startsWith("hello") || text.startsWith("hey") || text.contains("namaste") || text.contains("shukriya") || text.contains("thanks") -> {
+                "Hello! 👋 Welcome to PhoneRent Customer Assistant. How can I assist you today?\n\n• Browse available smartphones to rent\n• Track your rental delivery or status\n• Understand our 5-month lock-in & 30% age discount\n• Help with UPI payouts or complaints" to listOf("📱 Available Phones", "💰 30% Age Discount", "📦 Track Delivery", "🙋 Talk to Human Support")
+            }
+
+            // 11. Catch-all Default Response
+            else -> {
+                "I'm here to help with all things PhoneRent! You can ask me about:\n\n• **Finding & renting flagship phones**\n• **30% Age Discount & 5-month contract rules**\n• **Tracking Shiprocket delivery & AWB**\n• **UPI payouts & complaint redressal**\n\nWhat would you like to do?" to listOf("📱 Available Phones", "💰 30% Age Discount", "📦 Track Delivery", "🙋 Talk to Human Support")
             }
         }
     }

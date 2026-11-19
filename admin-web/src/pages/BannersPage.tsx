@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Plus, Edit, Trash2, ArrowRight, Smartphone,
   CheckCircle2, XCircle, MoveRight, Sparkles, Layers,
-  ChevronLeft, ChevronRight, Link2
+  ChevronLeft, ChevronRight, Link2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -15,12 +15,12 @@ export interface BannerItem {
   subtitle: string;
   badge?: string;
   bg_color: 'navy' | 'white' | 'green';
-  image_url: string;
   has_arrow: boolean;
   link_type: 'custom_page' | 'route' | 'none';
   link_target: string;
   is_active: boolean;
   sort_order: number;
+  image_url: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -80,7 +80,6 @@ export function BannersPage() {
   // Form State
   const [formData, setFormData] = useState<{
     title: string;
-    subtitle: string;
     badge: string;
     bg_color: 'navy' | 'white' | 'green';
     image_url: string;
@@ -91,7 +90,6 @@ export function BannersPage() {
     sort_order: number;
   }>({
     title: '',
-    subtitle: '',
     badge: '',
     bg_color: 'navy',
     image_url: '/images/phones/phone_iphone16_promax.png',
@@ -101,6 +99,15 @@ export function BannersPage() {
     is_active: true,
     sort_order: 1,
   });
+
+  const IMAGE_OPTIONS = [
+    { label: 'iPhone 16 Pro Max', url: '/images/phones/phone_iphone16_promax.png' },
+    { label: 'iPhone 15 Pro', url: '/images/phones/phone_iphone15pro.png' },
+    { label: 'Samsung Galaxy S24 Ultra', url: '/images/phones/phone_galaxys24ultra.png' },
+    { label: 'Samsung Galaxy S24+', url: '/images/phones/phone_galaxys24plus.png' },
+    { label: 'Google Pixel 8', url: '/images/phones/phone_pixel8.png' },
+    { label: 'OnePlus 12', url: '/images/phones/phone_oneplus12.png' },
+  ];
 
   // Simulator / carousel preview state
   const [simIndex, setSimIndex] = useState(0);
@@ -139,7 +146,6 @@ export function BannersPage() {
     setEditingId(null);
     setFormData({
       title: 'Monsoon Mega Rental Fest',
-      subtitle: 'Flat ₹500 off on Flagship Apple & Samsung Rentals',
       badge: 'LIMITED OFFER',
       bg_color: 'navy',
       image_url: '/images/phones/phone_iphone16_promax.png',
@@ -156,10 +162,9 @@ export function BannersPage() {
     setEditingId(banner.id);
     setFormData({
       title: banner.title,
-      subtitle: banner.subtitle,
       badge: banner.badge || '',
       bg_color: banner.bg_color,
-      image_url: banner.image_url,
+      image_url: banner.image_url || IMAGE_OPTIONS[0].url,
       has_arrow: banner.has_arrow,
       link_type: banner.link_type,
       link_target: banner.link_target,
@@ -462,33 +467,39 @@ export function BannersPage() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
               {/* Live Preview Inside Modal */}
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Live Banner Preview
                 </label>
                 <div
                   style={{ backgroundColor: selectedColorMeta.hex }}
                   className={`p-5 rounded-2xl border transition-all duration-300 min-h-[135px] flex flex-col justify-between ${selectedColorMeta.previewBorder}`}
                 >
-                  <div>
-                    {formData.badge && (
-                      <span className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border mb-1.5 ${selectedColorMeta.badgeBg}`}>
-                        {formData.badge}
-                      </span>
+                  <div className="flex items-center gap-3">
+                    {formData.image_url && (
+                      <img
+                        src={formData.image_url}
+                        alt="Preview"
+                        className="w-16 h-16 object-cover rounded-lg border border-white/20"
+                      />
                     )}
-                    <h4 className={`text-base font-bold leading-tight ${selectedColorMeta.textColor}`}>
-                      {formData.title || 'Your Banner Title Here'}
-                    </h4>
-                    <p className={`text-xs mt-1 font-normal line-clamp-2 ${selectedColorMeta.subColor}`}>
-                      {formData.subtitle || 'Your promotional description goes here...'}
-                    </p>
+                    <div className="flex-1">
+                      {formData.badge && (
+                        <span className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border mb-1 ${selectedColorMeta.badgeBg}`}>
+                          {formData.badge}
+                        </span>
+                      )}
+                      <h4 className={`text-base font-bold leading-tight ${selectedColorMeta.textColor}`}>
+                        {formData.title || 'Your Banner Title Here'}
+                      </h4>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between mt-3 pt-2">
-                    <span className={`text-[11px] font-mono truncate max-w-[200px] ${selectedColorMeta.subColor}`}>
+                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
+                    <span className={`text-[11px] font-mono truncate max-w-[180px] ${selectedColorMeta.subColor}`}>
                       {formData.link_type === 'custom_page'
-                        ? `Links to Page: /${formData.link_target || 'choose-page'}`
-                        : `Links to Route: ${formData.link_target || 'selection'}`}
+                        ? `Page: /${formData.link_target || 'choose-page'}`
+                        : `Route: ${formData.link_target || 'selection'}`}
                     </span>
                     {formData.has_arrow && (
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center ${selectedColorMeta.arrowBg}`}>
@@ -537,7 +548,7 @@ export function BannersPage() {
               {/* Title & Badge */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-900 mb-1">
                     Banner Title *
                   </label>
                   <input
@@ -550,7 +561,7 @@ export function BannersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-900 mb-1">
                     Badge Tag (Optional)
                   </label>
                   <input
@@ -563,18 +574,32 @@ export function BannersPage() {
                 </div>
               </div>
 
-              {/* Subtitle */}
+              {/* Device Image Selector */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Subtitle / Promo Text
+                <label className="block text-xs font-bold text-slate-900 mb-2">
+                  Device Image
                 </label>
-                <textarea
-                  rows={2}
-                  value={formData.subtitle}
-                  onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
-                  placeholder="e.g. Flat ₹500 off on Flagship Apple & Samsung Rentals • Code: MONSOON500"
-                  className="w-full p-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {IMAGE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.url}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, image_url: opt.url })}
+                      className={`relative rounded-lg border-2 p-2 transition-all ${
+                        formData.image_url === opt.url
+                          ? 'border-emerald-500 bg-emerald-50'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <img
+                        src={opt.url}
+                        alt={opt.label}
+                        className="w-full h-20 object-cover rounded-md"
+                      />
+                      <span className="text-xs block mt-1 text-slate-600 text-center">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Action Arrow & Navigation Link Options */}

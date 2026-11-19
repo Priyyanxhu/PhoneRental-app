@@ -3,6 +3,7 @@ package com.phonerental.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonerental.app.data.remote.dto.ContractDto
+import com.phonerental.app.data.remote.dto.ContractPdfResponse
 import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.data.remote.dto.EligibilityDto
 import com.phonerental.app.data.repository.ApiResult
@@ -103,6 +104,16 @@ class ContractViewModel @Inject constructor(
                     loadContract(contractId)
                 }
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    suspend fun downloadContractPdf(contractId: String): ContractPdfResponse? {
+        return when (val r = contractRepository.downloadContractPdf(contractId)) {
+            is ApiResult.Success -> r.data
+            is ApiResult.Error -> {
+                _state.value = _state.value.copy(error = r.message)
+                null
             }
         }
     }

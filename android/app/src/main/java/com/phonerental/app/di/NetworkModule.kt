@@ -4,6 +4,7 @@ import android.os.Build
 import com.phonerental.app.BuildConfig
 import com.phonerental.app.data.remote.ApiService
 import com.phonerental.app.data.remote.AuthInterceptor
+import com.phonerental.app.data.remote.RefreshTokenApi
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Module
@@ -20,6 +21,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
 import java.net.ConnectException
 import java.util.concurrent.TimeUnit
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Module
@@ -37,9 +39,38 @@ object NetworkModule {
             .build()
     }
 
+    private fun isEmulator(): Boolean {
+        return Build.FINGERPRINT.startsWith("generic") ||
+                Build.FINGERPRINT.startsWith("unknown") ||
+                Build.FINGERPRINT.contains("emulator") ||
+                Build.FINGERPRINT.contains("vbox") ||
+                Build.FINGERPRINT.contains("genymotion") ||
+                Build.MODEL.contains("google_sdk") ||
+                Build.MODEL.contains("Emulator") ||
+                Build.MODEL.contains("Android SDK built for") ||
+                Build.MANUFACTURER.contains("Genymotion") ||
+                Build.HARDWARE.contains("goldfish") ||
+                Build.HARDWARE.contains("ranchu") ||
+                Build.PRODUCT.contains("sdk") ||
+                Build.PRODUCT.contains("vbox86p") ||
+                Build.PRODUCT.contains("emulator") ||
+                Build.PRODUCT.contains("simulator")
+    }
+
+    private fun resolveBaseUrl(): String {
+        val configured = BuildConfig.BASE_URL
+        return if (!isEmulator() && configured.contains("10.0.2.2")) {
+            configured.replace("10.0.2.2", "127.0.0.1")
+        } else {
+            configured
+        }
+    }
+
     @Provides
     @Singleton
-    fun provideOkHttp(authInterceptor: AuthInterceptor): OkHttpClient {
+    fun provideOkHttpClient(
+        authInterceptor: AuthInterceptor
+    ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
             else HttpLoggingInterceptor.Level.NONE
@@ -76,6 +107,7 @@ object NetworkModule {
                 }
             }
         }
+
         val clientBuilder = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(hostFailoverInterceptor)
@@ -99,41 +131,12 @@ object NetworkModule {
         return clientBuilder.build()
     }
 
-    /**
-     * 10.0.2.2 is the emulator's alias for the host machine and does not exist on
-     * real hardware. On a USB-connected phone we use loopback instead, which the
-     * `adb reverse tcp:4000 tcp:4000` tunnel forwards to the host's port 4000.
-     */
-    private fun isEmulator(): Boolean {
-        return Build.FINGERPRINT.startsWith("generic") ||
-                Build.FINGERPRINT.startsWith("unknown") ||
-                Build.FINGERPRINT.contains("emulator") ||
-                Build.FINGERPRINT.contains("vbox") ||
-                Build.FINGERPRINT.contains("genymotion") ||
-                Build.MODEL.contains("google_sdk") ||
-                Build.MODEL.contains("Emulator") ||
-                Build.MODEL.contains("Android SDK built for") ||
-                Build.MANUFACTURER.contains("Genymotion") ||
-                Build.HARDWARE.contains("goldfish") ||
-                Build.HARDWARE.contains("ranchu") ||
-                Build.PRODUCT.contains("sdk") ||
-                Build.PRODUCT.contains("vbox86p") ||
-                Build.PRODUCT.contains("emulator") ||
-                Build.PRODUCT.contains("simulator")
-    }
-
-    private fun resolveBaseUrl(): String {
-        val configured = BuildConfig.BASE_URL
-        return if (!isEmulator() && configured.contains("10.0.2.2")) {
-            configured.replace("10.0.2.2", "127.0.0.1")
-        } else {
-            configured
-        }
-    }
-
     @Provides
     @Singleton
-    fun provideRetrofit(client: OkHttpClient, moshi: Moshi): Retrofit {
+    fun provideRetrofit(
+        client: OkHttpClient,
+        moshi: Moshi
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(resolveBaseUrl())
             .client(client)
@@ -144,4 +147,13 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideApiService(retrofit: Retrofit): ApiService = retrofit.create(ApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideRefreshTokenApi(retrofit: Retrofit): RefreshTokenApi {
+        return object : RefreshTokenApi {
+            private val api = retrofit.create(ApiService::class.java)
+            override suspend fun refresh(body: com.phonerental.app.data.remote.dto.RefreshRequest) = api.refresh(body)
+        }
+    }
 }

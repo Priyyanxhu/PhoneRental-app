@@ -228,6 +228,9 @@ interface ApiService {
     @POST("contracts/{id}/inspection")
     suspend fun submitInspection(@Path("id") id: String, @Body body: InspectionRequest): Response<ContractDto>
 
+    @GET("contracts/{id}/pdf")
+    suspend fun downloadContractPdf(@Path("id") id: String): Response<ContractPdfResponse>
+
     // ---------- Doorstep delivery (Shiprocket) ----------
     @GET("contracts/{id}/delivery")
     suspend fun getContractDelivery(@Path("id") id: String): Response<ContractDeliveryDto>

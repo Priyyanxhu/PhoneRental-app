@@ -1,9 +1,21 @@
 /**
  * Phone catalog service: search & retrieve phone models for listing auto-population.
  */
+const fs = require('fs');
+const path = require('path');
 const { pool } = require('../config/db');
 
-async function searchPhones({ q, brand, limit = 50, offset = 0 }) {
+function getFallbackPhones() {
+  try {
+    const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+    if (fs.existsSync(catalogPath)) {
+      return JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+    }
+  } catch (_) {}
+  return [];
+}
+
+async function searchPhones({ q, brand, limit = 250, offset = 0 }) {
   let query = `SELECT * FROM phone_models`;
   const params = [];
   let idx = 1;
@@ -22,17 +34,37 @@ async function searchPhones({ q, brand, limit = 50, offset = 0 }) {
   query += ` ORDER BY brand, model LIMIT $${idx} OFFSET $${idx + 1}`;
   params.push(limit, offset);
 
-  const { rows } = await pool.query(query, params);
+  let rows = [];
+  try {
+    const res = await pool.query(query, params);
+    rows = res.rows || [];
+  } catch (_) {}
+
+  if (!rows || rows.length === 0) {
+    let all = getFallbackPhones();
+    if (q) {
+      const qLower = q.toLowerCase();
+      all = all.filter((p) => p.brand?.toLowerCase().includes(qLower) || p.model?.toLowerCase().includes(qLower));
+    }
+    if (brand) {
+      const bLower = brand.toLowerCase();
+      all = all.filter((p) => p.brand?.toLowerCase().includes(bLower));
+    }
+    return all.slice(offset, offset + limit);
+  }
+
   return (rows || []).map((p) => {
     let s = p.specs;
     if (typeof s === 'string') {
       try { s = JSON.parse(s); } catch (e) {}
     }
     const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+    const fullImg = img && !img.startsWith('http') ? `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}` : img;
     return {
       ...p,
       imageUrl: img,
       image_url: img,
+      fullImageUrl: fullImg,
       ramOptions: p.ramOptions || s?.ramOptions || ['8 GB'],
       storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
       colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
