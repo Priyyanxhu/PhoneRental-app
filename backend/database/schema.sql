@@ -511,13 +511,17 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS escalated BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS support_messages (
-    id          VARCHAR(64) PRIMARY KEY,
+    id          VARCHAR(64) PRIMARY KEY DEFAULT ('msg-' || md5(random()::text || clock_timestamp()::text)),
     ticket_id   VARCHAR(64) NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
     sender_role VARCHAR(20) NOT NULL,
     sender_name VARCHAR(255) NOT NULL,
     message     TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE support_messages ALTER COLUMN id SET DEFAULT ('msg-' || md5(random()::text || clock_timestamp()::text));
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS admin_reply TEXT;
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
 -- User Complaints & Grievances System
 CREATE TABLE IF NOT EXISTS complaints (

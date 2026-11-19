@@ -43,6 +43,8 @@ CREATE TABLE users (
     phone           VARCHAR(20) UNIQUE NOT NULL,
     password_hash   VARCHAR(255) NOT NULL,
     full_name       VARCHAR(255) NOT NULL,
+    city            VARCHAR(120),
+    area            VARCHAR(120),
     role            user_role NOT NULL DEFAULT 'both',
     kyc_status      kyc_status NOT NULL DEFAULT 'pending',
     kyc_document_no VARCHAR(64),
@@ -56,8 +58,6 @@ CREATE TABLE users (
 
 CREATE INDEX idx_users_kyc_status ON users(kyc_status);
 CREATE INDEX idx_users_role ON users(role);
-
-ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_url TEXT;
 
 -- No pre-seeded demo account with verified KYC or placeholder password in production schemas.
 
@@ -124,6 +124,7 @@ CREATE TABLE contracts (
     buyout_price       DECIMAL(12,2),
     total_paid         DECIMAL(12,2) NOT NULL DEFAULT 0,
     waybill            VARCHAR(64),              -- Shiprocket AWB once a return shipment is booked
+    agreement_url      TEXT,                     -- URL to signed contract PDF
     status             contract_status NOT NULL DEFAULT 'pending',
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -366,11 +367,27 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS upi_id VARCHAR(100);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account_no VARCHAR(100);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ifsc_code VARCHAR(50);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS account_holder_name VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS area VARCHAR(120);
+CREATE INDEX IF NOT EXISTS idx_users_geo ON users(city, area);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS storage_gb INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS battery_health_pct INTEGER;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+UPDATE users u
+SET city = (
+    SELECT NULLIF(TRIM(l.city), '')
+    FROM listings l
+    WHERE l.lender_id = u.id AND NULLIF(TRIM(l.city), '') IS NOT NULL
+    ORDER BY l.created_at DESC
+    LIMIT 1
+)
+WHERE NULLIF(TRIM(u.city), '') IS NULL
+  AND EXISTS (
+    SELECT 1 FROM listings l
+    WHERE l.lender_id = u.id AND NULLIF(TRIM(l.city), '') IS NOT NULL
+  );
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS rental_months INTEGER NOT NULL DEFAULT 5;
 CREATE INDEX IF NOT EXISTS idx_listings_geo ON listings(latitude, longitude);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS handoff_token VARCHAR(64);
@@ -379,6 +396,89 @@ ALTER TABLE contracts ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_condition_grade VARCHAR(20);
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS return_notes TEXT;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS waybill VARCHAR(64);
+-- Doorstep delivery (Shiprocket) driven straight from the rental request
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_recipient VARCHAR(255);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_phone VARCHAR(30);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_address TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_landmark VARCHAR(255);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_city VARCHAR(120);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_state VARCHAR(120);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_pincode VARCHAR(10);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) NOT NULL DEFAULT 'not_requested';
+-- 'reverse_pickup' (owner-confirmed handover) or 'forward' (renter delivery)
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_direction VARCHAR(30);
+
+-- Faulty phone returns (admin rejects the box audit and ships the device back;
+-- the receiver pays the delivery charge in cash on delivery)
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_status VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_reason TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_recipient VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_phone VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_landmark VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_city VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_state VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_pincode VARCHAR(10);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_cod_amount DECIMAL(10,2);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_cod_status VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_waybill VARCHAR(64);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_order_id VARCHAR(64);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_booked_at TIMESTAMPTZ;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_waybill VARCHAR(64);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_order_id VARCHAR(64);
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_cancel_reason TEXT;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_booked_at TIMESTAMPTZ;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_updated_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_contracts_delivery_status ON contracts(delivery_status);
+
+-- ------------------------------------------------------------
+-- TABLE: shipments (Shiprocket shipment + tracking persistence)
+-- Replaces the previous in-memory shipment store so AWB/tracking data
+-- survives a server restart and can be reconciled from carrier webhooks.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shipments (
+    id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contract_id            UUID REFERENCES contracts(id) ON DELETE SET NULL,
+    created_by             UUID REFERENCES users(id) ON DELETE SET NULL,
+    waybill                VARCHAR(64),
+    awb_code               VARCHAR(64),
+    shipment_id            BIGINT,
+    shiprocket_order_id    BIGINT,
+    booking_id             VARCHAR(64),
+    parcel_tag             VARCHAR(64),
+    customer_name          VARCHAR(255),
+    customer_phone         VARCHAR(30),
+    pincode                VARCHAR(10),
+    phone_model            VARCHAR(255),
+    direction              VARCHAR(30) NOT NULL DEFAULT 'reverse_pickup',
+    courier                VARCHAR(120),
+    status                 VARCHAR(60) NOT NULL DEFAULT 'ORDER_CREATED',
+    pickup_scheduled_date  VARCHAR(64),
+    etd                    VARCHAR(64),
+    pod_status             VARCHAR(60),
+    delivery_address       TEXT,
+    landmark               VARCHAR(255),
+    city                   VARCHAR(120),
+    state                  VARCHAR(120),
+    delivery_notes         TEXT,
+    recipient_names        JSONB NOT NULL DEFAULT '[]'::jsonb,
+    contact_phones         JSONB NOT NULL DEFAULT '[]'::jsonb,
+    delivery_addresses     JSONB NOT NULL DEFAULT '[]'::jsonb,
+    scans                  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    cancel_reason          TEXT,
+    cancelled_at           TIMESTAMPTZ,
+    last_webhook_at        TIMESTAMPTZ,
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_shipments_contract ON shipments(contract_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_waybill ON shipments(waybill);
+CREATE INDEX IF NOT EXISTS idx_shipments_awb ON shipments(awb_code);
+CREATE INDEX IF NOT EXISTS idx_shipments_shiprocket_order ON shipments(shiprocket_order_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_booking ON shipments(booking_id);
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_shipments_created_by ON shipments(created_by);
 
 CREATE TABLE IF NOT EXISTS payment_events (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -408,14 +508,43 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS escalated BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS support_messages (
-    id          VARCHAR(64) PRIMARY KEY,
+    id          VARCHAR(64) PRIMARY KEY DEFAULT ('msg-' || md5(random()::text || clock_timestamp()::text)),
     ticket_id   VARCHAR(64) NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
     sender_role VARCHAR(20) NOT NULL,
     sender_name VARCHAR(255) NOT NULL,
     message     TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE support_messages ALTER COLUMN id SET DEFAULT ('msg-' || md5(random()::text || clock_timestamp()::text));
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS admin_reply TEXT;
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- User Complaints & Grievances System
+CREATE TABLE IF NOT EXISTS complaints (
+    id          VARCHAR(64) PRIMARY KEY,
+    user_id     VARCHAR(64) NOT NULL,
+    user_name   VARCHAR(255),
+    user_email  VARCHAR(255),
+    subject     VARCHAR(255) NOT NULL,
+    category    VARCHAR(50) NOT NULL DEFAULT 'general',
+    description TEXT NOT NULL,
+    priority    VARCHAR(20) NOT NULL DEFAULT 'medium',
+    status      VARCHAR(20) NOT NULL DEFAULT 'submitted',
+    admin_reply TEXT,
+    image_url   TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_name VARCHAR(100);
+
+CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
 
 CREATE OR REPLACE VIEW phones AS SELECT * FROM phone_models;
 
@@ -449,6 +578,19 @@ CREATE TABLE IF NOT EXISTS custom_pages (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_otps (
+    id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email       VARCHAR(255) NOT NULL,
+    otp_hash    VARCHAR(128) NOT NULL,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    expires_at  TIMESTAMPTZ NOT NULL,
+    used_at     TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_otps_email ON password_reset_otps(email, created_at DESC);
 
 -- ============================================================================
 -- End of schema

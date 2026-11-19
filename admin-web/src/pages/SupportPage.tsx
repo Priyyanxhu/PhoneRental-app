@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, Input } from '@/components/ui/basic';
+import { useToast } from '@/components/ui/Toast';
 
 type Ticket = {
   id: string;
@@ -54,6 +55,7 @@ const TEMPLATES = [
 ];
 
 export function SupportPage() {
+  const toast = useToast();
   const [searchParams] = useSearchParams();
   const filterUserParam = searchParams.get('user');
 
@@ -134,13 +136,14 @@ export function SupportPage() {
       });
       setMessages((prev) => [...prev, res.data]);
       setReplyText('');
+      toast.success('Reply Sent', 'Your response has been added to this ticket.');
 
       // Mark in_progress if currently open
       if (selectedTicket.status === 'open') {
         updateTicketStatus(selectedTicket.id, 'in_progress');
       }
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to send message');
+      toast.error('Failed to Send', err?.response?.data?.error || 'Could not send message. Please try again.');
     } finally {
       setSending(false);
     }

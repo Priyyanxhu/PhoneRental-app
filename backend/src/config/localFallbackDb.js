@@ -1517,18 +1517,26 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('INSERT INTO SUPPORT_MESSAGES')) {
+    const hasExplicitId = upper.includes('(ID,') || params.length >= 5;
+    const idVal = hasExplicitId ? params[0] : uuidv4();
+    const ticketIdVal = hasExplicitId ? params[1] : params[0];
+    const roleVal = hasExplicitId ? (params[2] || 'user') : (params[1] || 'user');
+    const nameVal = hasExplicitId ? (params[3] || 'Customer') : (params[2] || 'Customer');
+    const msgVal = hasExplicitId ? (params[4] || '') : (params[3] || '');
+    const createdAtVal = (hasExplicitId && params[5]) ? params[5] : new Date().toISOString();
+
     const msg = {
-      id: uuidv4(),
-      ticket_id: params[0],
-      sender_role: params[1] || 'user',
-      sender_name: params[2] || 'Customer',
-      message: params[3] || '',
-      created_at: new Date().toISOString(),
+      id: idVal || uuidv4(),
+      ticket_id: ticketIdVal,
+      sender_role: roleVal,
+      sender_name: nameVal,
+      message: msgVal,
+      created_at: createdAtVal,
     };
     store.support_messages = store.support_messages || [];
     store.support_messages.push(msg);
     // Touch parent ticket updated_at
-    const parentTicket = (store.support_tickets || []).find((t) => t.id === params[0]);
+    const parentTicket = (store.support_tickets || []).find((t) => t.id === ticketIdVal);
     if (parentTicket) {
       parentTicket.updated_at = new Date().toISOString();
       if (msg.sender_role === 'admin' && parentTicket.status === 'open') {
