@@ -208,6 +208,9 @@ app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/admin/support', supportRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/v1/complaints', complaintRoutes);
+const { getPublicFaqs } = require('./controllers/faqController');
+app.get('/api/faqs', asyncHandler(getPublicFaqs));
+app.get('/api/v1/faqs', asyncHandler(getPublicFaqs));
 
 // Fallback to Web Admin SPA for all non-API web routes
 app.get('*', (req, res, next) => {

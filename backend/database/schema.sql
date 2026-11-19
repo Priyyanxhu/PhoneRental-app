@@ -592,6 +592,21 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_otps_email ON password_reset_otps(email, created_at DESC);
 
+-- FAQs & Self-Service Knowledge Base
+CREATE TABLE IF NOT EXISTS faqs (
+    id          VARCHAR(64) PRIMARY KEY DEFAULT ('faq-' || md5(random()::text || clock_timestamp()::text)),
+    question    TEXT NOT NULL,
+    answer      TEXT NOT NULL,
+    category    VARCHAR(50) NOT NULL DEFAULT 'Renting',
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    is_active   BOOLEAN NOT NULL DEFAULT true,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_faqs_category ON faqs(category);
+CREATE INDEX IF NOT EXISTS idx_faqs_active ON faqs(is_active);
+
 -- ============================================================================
 -- End of schema
 -- ============================================================================

@@ -13,6 +13,7 @@ const {
   getFAQ,
   getCustomerSupport,
 } = require('../controllers/supportController');
+const { getPublicFaqs } = require('../controllers/faqController');
 
 // Optional auth for public chatbot queries - token is optional, expired tokens are ignored
 function optionalAuthenticate(req, res, next) {
@@ -30,7 +31,7 @@ function optionalAuthenticate(req, res, next) {
   return next();
 }
 
-router.get('/faq', asyncHandler(getFAQ));
+router.get('/faq', asyncHandler(getPublicFaqs));
 router.get('/customer-support', asyncHandler(getCustomerSupport));
 router.post('/chat', optionalAuthenticate, asyncHandler(postChatMessage));
 router.get('/tickets', authenticate, asyncHandler(listTickets));

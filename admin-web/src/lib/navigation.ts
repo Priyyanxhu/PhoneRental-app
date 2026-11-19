@@ -1,8 +1,8 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers, Sparkles,
-  BookOpen, FileText, Truck, Users, Headset, MessageSquareWarning, Star,
+  BookOpen, FileText, Truck, Users, MessageSquareWarning, Star,
   Wallet, TrendingUp, Scale, BellRing, ScrollText, ShieldCheck, Settings,
-  UserRound, type LucideIcon,
+  UserRound, HelpCircle, type LucideIcon,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -92,9 +92,9 @@ export const navGroups: NavGroup[] = [
         title: 'Users & KYC Compliance', description: 'Identity verification, account health, bans and payout details.',
       },
       {
-        to: '/support', label: 'Support Hub', icon: Headset, permission: 'support',
-        roles: ['super_admin', 'support_admin'], badgeKey: 'open_support_tickets', badgeTone: 'blue',
-        title: 'Support Desk & Bot Hub', description: 'AI chatbot escalations, support tickets and live customer conversations.',
+        to: '/faqs', label: 'FAQ Manager', icon: HelpCircle, permission: 'support',
+        roles: allAdmins,
+        title: 'FAQ & Knowledge Base Manager', description: 'Create and publish instant answers for renting, KYC, delivery and payouts.',
       },
       {
         to: '/complaints', label: 'Complaints Desk', icon: MessageSquareWarning, permission: 'support',

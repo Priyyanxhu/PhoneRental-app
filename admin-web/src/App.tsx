@@ -12,7 +12,8 @@ import { LogisticsPage } from '@/pages/LogisticsPage';
 import { FinancePage } from '@/pages/FinancePage';
 import { DisputesPage } from '@/pages/DisputesPage';
 import { UsersPage } from '@/pages/UsersPage';
-import { SupportPage } from '@/pages/SupportPage';
+
+import { FaqsPage } from '@/pages/FaqsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { BannersPage } from '@/pages/BannersPage';
@@ -96,7 +97,7 @@ export default function App() {
             <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
             <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
-            <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin']}><SupportPage /></PermRoute>} />
+            <Route path="faqs" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin', 'finance_admin']}><FaqsPage /></PermRoute>} />
             <Route path="complaints" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ComplaintsPage /></PermRoute>} />
             <Route path="reviews" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ReviewsPage /></PermRoute>} />
             <Route path="growth" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin', 'operations_admin']}><GrowthPage /></PermRoute>} />

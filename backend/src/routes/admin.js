@@ -23,6 +23,9 @@ const {
   listComplaints, updateComplaint, getComplaintStats
 } = require('../controllers/complaintController');
 const {
+  adminListFaqs, adminCreateFaq, adminUpdateFaq, adminDeleteFaq
+} = require('../controllers/faqController');
+const {
   listRatings, deleteRating, listReferrals, updateReferral,
   listInsurance, updateInsurance, listAuditLogs, listNotifications,
   listNotificationAudience, broadcastNotification,
@@ -83,6 +86,12 @@ router.delete('/banners/:id', requireRole('super_admin', 'operations_admin'), as
 router.get('/complaints', asyncHandler(listComplaints));
 router.get('/complaints/overview/stats', asyncHandler(getComplaintStats));
 router.patch('/complaints/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(updateComplaint));
+
+// FAQs & Knowledge Base Management
+router.get('/faqs', asyncHandler(adminListFaqs));
+router.post('/faqs', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminCreateFaq));
+router.put('/faqs/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminUpdateFaq));
+router.delete('/faqs/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminDeleteFaq));
 
 // Dedicated Pages Management
 router.get('/pages', asyncHandler(adminListPages));

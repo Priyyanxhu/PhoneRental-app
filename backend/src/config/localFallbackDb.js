@@ -493,6 +493,7 @@ function loadStore() {
     support_tickets: [...DEFAULT_SUPPORT_TICKETS],
     support_messages: [...DEFAULT_SUPPORT_MESSAGES],
     complaints: [],
+    faqs: [],
   };
   try {
     if (fs.existsSync(resolveStorePath())) {
@@ -1454,6 +1455,76 @@ function executeLocalQuery(rawSql, params = []) {
       return { rows: [c], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
+  }
+
+  // FAQS & KNOWLEDGE BASE
+  if (upper.includes('FROM FAQS WHERE ID = $1')) {
+    const faqId = params[0];
+    const item = (store.faqs || []).find((f) => f.id === faqId);
+    return { rows: item ? [item] : [], rowCount: item ? 1 : 0 };
+  }
+
+  if (upper.includes('FROM FAQS WHERE IS_ACTIVE = TRUE') || upper.includes('FROM FAQS WHERE IS_ACTIVE = $1')) {
+    const rows = (store.faqs || [])
+      .filter((f) => f.is_active !== false)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('COUNT(*) AS COUNT FROM FAQS')) {
+    return { rows: [{ count: (store.faqs || []).length }], rowCount: 1 };
+  }
+
+  if (upper.includes('FROM FAQS')) {
+    const rows = (store.faqs || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO FAQS')) {
+    const item = {
+      id: params[0] || ('faq-' + Math.floor(1000 + Math.random() * 9000)),
+      question: params[1] || '',
+      answer: params[2] || '',
+      category: params[3] || 'General',
+      sort_order: Number(params[4] || 0),
+      is_active: params[5] !== false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    store.faqs = store.faqs || [];
+    const existingIdx = store.faqs.findIndex((f) => f.id === item.id);
+    if (existingIdx !== -1) {
+      store.faqs[existingIdx] = { ...store.faqs[existingIdx], ...item };
+    } else {
+      store.faqs.push(item);
+    }
+    saveStore(store);
+    return { rows: [item], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE FAQS')) {
+    const faqId = params[params.length - 1];
+    store.faqs = store.faqs || [];
+    const idx = store.faqs.findIndex((f) => f.id === faqId);
+    if (idx !== -1) {
+      const f = store.faqs[idx];
+      if (params[0] !== undefined) f.question = params[0];
+      if (params[1] !== undefined) f.answer = params[1];
+      if (params[2] !== undefined) f.category = params[2];
+      if (params[3] !== undefined) f.sort_order = Number(params[3]);
+      if (params[4] !== undefined) f.is_active = Boolean(params[4]);
+      f.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [f], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('DELETE FROM FAQS')) {
+    const faqId = params[0];
+    store.faqs = (store.faqs || []).filter((f) => f.id !== faqId);
+    saveStore(store);
+    return { rows: [], rowCount: 1 };
   }
 
   // CUSTOMER SUPPORT TICKETS & MESSAGES

@@ -379,7 +379,8 @@ fun AppNavHost(
         }
         composable(Routes.FAQ) {
             FAQScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onNavigate = { route -> navController.navigate(route) }
             )
         }
         composable(Routes.COMPLAINTS) {
