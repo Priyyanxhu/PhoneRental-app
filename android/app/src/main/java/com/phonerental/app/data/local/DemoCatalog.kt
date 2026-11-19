@@ -2629,6 +2629,31 @@ object DemoCatalog {
             s.contains("note 60") -> "phone_infinix_note_60_pro_5g.png"
             s.contains("infinix") -> "phone_infinix_gt_50_pro_5g.png"
 
+            // Tecno Lineup
+            s.contains("phantom v fold2") || s.contains("v fold2") -> "phone_tecno_phantom_v_fold2.png"
+            s.contains("phantom v flip2") || s.contains("v flip2") -> "phone_tecno_phantom_v_flip2.png"
+            s.contains("phantom v fold") -> "phone_tecno_phantom_v_fold.png"
+            s.contains("phantom x2 pro") || s.contains("x2 pro") -> "phone_tecno_phantom_x2_pro.png"
+            s.contains("camon 30 premier") -> "phone_tecno_camon_30_premier.png"
+            s.contains("camon 30 pro") -> "phone_tecno_camon_30_pro.png"
+            s.contains("camon 30") -> "phone_tecno_camon_30.png"
+            s.contains("camon 20 pro") || s.contains("camon 20") -> "phone_tecno_camon_20_pro.png"
+            s.contains("pova 6 pro") -> "phone_tecno_pova_6_pro.png"
+            s.contains("pova 6 neo") -> "phone_tecno_pova_6_neo.png"
+            s.contains("pova 5 pro") || s.contains("pova 5") -> "phone_tecno_pova_5_pro.png"
+            s.contains("spark 20 pro+") || s.contains("spark 20 pro plus") -> "phone_tecno_spark_20_pro_plus.png"
+            s.contains("spark 20") -> "phone_tecno_spark_20.png"
+            s.contains("pop 8") -> "phone_tecno_pop_8.png"
+            s.contains("tecno") -> "phone_tecno.png"
+
+            // Lava Lineup
+            s.contains("agni 3") -> "phone_lava_agni_3.png"
+            s.contains("agni 2") -> "phone_lava_agni_2.png"
+            s.contains("blaze curve") -> "phone_lava_blaze_curve.png"
+            s.contains("storm") -> "phone_lava_storm_5g.png"
+            s.contains("yuva") -> "phone_lava_yuva_5g.png"
+            s.contains("lava") -> "phone_lava.png"
+
             else -> "phone_samsung_s25u.png"
         }
     }
@@ -2653,6 +2678,9 @@ object DemoCatalog {
             s.contains("motorola") || s.contains("moto") -> R.drawable.phone_motorola
             s.contains("iqoo") -> R.drawable.phone_iqoo
             s.contains("poco") -> R.drawable.phone_poco
+            s.contains("tecno") -> R.drawable.phone_tecno
+            s.contains("infinix") -> R.drawable.phone_infinix
+            s.contains("lava") -> R.drawable.phone_lava
             s.contains("asus") || s.contains("rog") -> R.drawable.phone_rog
             s.contains("infinix") -> R.drawable.phone_infinix
             else -> R.drawable.phone_placeholder

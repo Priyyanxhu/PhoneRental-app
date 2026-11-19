@@ -21,6 +21,7 @@ backend/public/images/phones_pre_front_only_backup/
 backend/public/images/phones_pre_front_only_backup2/
 backend/catalog-photo-refresh-spd76mps/
 backend/scripts/test_crops/
+backend/scripts/test_wallpapers_preview/
 *-catalog.html
 acl-report/
 backend/test/
