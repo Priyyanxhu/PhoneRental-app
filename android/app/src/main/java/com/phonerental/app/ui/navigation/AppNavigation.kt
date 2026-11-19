@@ -487,10 +487,12 @@ fun AppNavHost(
             val waybill = entry.arguments?.getString("waybill").orEmpty()
             val model = entry.arguments?.getString("model").orEmpty()
             val pincode = entry.arguments?.getString("pincode").orEmpty()
+            val customerUniqueId = session?.uniqueId
             DeliveryTrackingScreen(
                 waybillNumber = waybill,
                 phoneModel = model,
                 deliveryPincode = pincode,
+                customerUniqueId = customerUniqueId,
                 onBack = { navController.popBackStack() }
             )
         }

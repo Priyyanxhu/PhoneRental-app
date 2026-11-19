@@ -19,6 +19,8 @@ backend/public/images/phones_raw_backup/
 backend/public/images/phones_pre_front_only_backup/
 backend/scripts/test_crops/
 *-catalog.html
+acl-report/
+backend/test/
 
 # Android / Gradle build outputs & IDE files
 .gradle/

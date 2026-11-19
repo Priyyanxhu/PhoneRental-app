@@ -2,7 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 
-const STORE_PATH = path.resolve(__dirname, '..', '..', '.local_dev_db.json');
+const DEFAULT_STORE_PATH = path.resolve(__dirname, '..', '..', '.local_dev_db.json');
+
+function resolveStorePath() {
+  const override = String(process.env.LOCAL_DB_PATH || '').trim();
+  return override ? path.resolve(override) : DEFAULT_STORE_PATH;
+}
 
 const DEFAULT_PHONE_MODELS = [
   {
@@ -476,6 +481,7 @@ function loadStore() {
     ],
     listings: [...DEFAULT_REAL_LISTINGS],
     contracts: [],
+    shipments: [],
     notifications: [],
     phone_models: [...DEFAULT_PHONE_MODELS],
     payments: [],
@@ -489,8 +495,8 @@ function loadStore() {
     complaints: [],
   };
   try {
-    if (fs.existsSync(STORE_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+    if (fs.existsSync(resolveStorePath())) {
+      const parsed = JSON.parse(fs.readFileSync(resolveStorePath(), 'utf8'));
       const store = { ...defaultStore, ...parsed };
       if (!store.users.some((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app')) {
         store.users.unshift(defaultStore.users[0]);
@@ -538,7 +544,7 @@ function loadStore() {
 
 function saveStore(store) {
   try {
-    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+    fs.writeFileSync(resolveStorePath(), JSON.stringify(store, null, 2), 'utf8');
   } catch (_) { }
 }
 
@@ -1172,6 +1178,7 @@ function executeLocalQuery(rawSql, params = []) {
         lender_email: lu.email || '',
         lender_upi: lu.upi_id || null,
         renter_id: ru.id,
+        renter_upi: ru.upi_id || null,
         renter_name: ru.full_name || 'Renter',
         renter_phone: ru.phone || '',
         renter_email: ru.email || '',
@@ -1735,6 +1742,16 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows, rowCount: rows.length };
   }
 
+  // CONTRACTS: lookup by the courier waybill / Shiprocket order id (webhook sync)
+  if (upper.startsWith('SELECT ') && upper.includes('FROM CONTRACTS WHERE DELIVERY_WAYBILL = $1 OR DELIVERY_ORDER_ID = $2')) {
+    const waybill = params[0];
+    const orderId = params[1];
+    const rows = (store.contracts || []).filter(
+      (c) => (waybill && c.delivery_waybill === waybill) || (orderId && c.delivery_order_id === orderId)
+    );
+    return { rows, rowCount: rows.length };
+  }
+
   // CONTRACTS: generic UPDATE ... SET ... WHERE id = $n (status, delivery, timestamps)
   if (upper.startsWith('UPDATE CONTRACTS SET ')) {
     const setMatch = sql.match(/^UPDATE\s+contracts\s+SET\s+([\s\S]+?)\s+WHERE\s+([\s\S]+)$/i);
@@ -1770,6 +1787,123 @@ function executeLocalQuery(rawSql, params = []) {
       contract.updated_at = new Date().toISOString();
       saveStore(store);
       return { rows: [contract], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // SHIPMENTS: persisted Shiprocket shipment + tracking records
+  if (upper.startsWith('SELECT ') && upper.includes('FROM SHIPMENTS')) {
+    store.shipments = store.shipments || [];
+    let rows = [...store.shipments];
+    const waybill = (sql.match(/WAYBILL\s*=\s*\$(\d+)/i) || [])[1];
+    const awb = (sql.match(/AWB_CODE\s*=\s*\$(\d+)/i) || [])[1];
+    const contractId = (sql.match(/CONTRACT_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const shipmentId = (sql.match(/\bSHIPMENT_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const orderId = (sql.match(/SHIPROCKET_ORDER_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const bookingId = (sql.match(/BOOKING_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const idParam = /\bID\s*=\s*\$(\d+)/i.test(sql) ? (sql.match(/\bID\s*=\s*\$(\d+)/i) || [])[1] : null;
+
+    const paramAt = (n) => (n ? params[Number(n) - 1] : null);
+    const waybillValue = paramAt(waybill);
+    const awbValue = paramAt(awb);
+    const contractValue = paramAt(contractId);
+    const shipmentIdValue = paramAt(shipmentId);
+    const orderValue = paramAt(orderId);
+    const bookingValue = paramAt(bookingId);
+    const idValue = paramAt(idParam);
+
+    if (contractValue) {
+      rows = rows.filter((s) => String(s.contract_id) === String(contractValue));
+    } else if (waybillValue || awbValue) {
+      rows = rows.filter(
+        (s) => (waybillValue && s.waybill === waybillValue) || (awbValue && s.awb_code === awbValue)
+      );
+    } else if (orderValue || bookingValue) {
+      rows = rows.filter(
+        (s) => (orderValue && String(s.shiprocket_order_id) === String(orderValue)) || (bookingValue && s.booking_id === bookingValue)
+      );
+    } else if (shipmentIdValue) {
+      rows = rows.filter((s) => String(s.shipment_id) === String(shipmentIdValue));
+    } else if (idValue) {
+      rows = rows.filter((s) => s.id === idValue);
+    }
+
+    rows.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    if (upper.includes('LIMIT 1')) rows = rows.slice(0, 1);
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO SHIPMENTS')) {
+    const colsMatch = sql.match(/INSERT\s+INTO\s+shipments\s*\(([\s\S]+?)\)\s*VALUES/i);
+    const cols = colsMatch
+      ? colsMatch[1].split(',').map((c) => c.trim().toLowerCase()).filter(Boolean)
+      : [];
+    const now = new Date().toISOString();
+    const shipment = {
+      id: uuidv4(),
+      direction: 'reverse_pickup',
+      status: 'ORDER_CREATED',
+      recipient_names: [],
+      contact_phones: [],
+      delivery_addresses: [],
+      scans: [],
+      created_at: now,
+      updated_at: now
+    };
+    cols.forEach((col, index) => {
+      if (!/^[a-z_][a-z0-9_]*$/.test(col)) return;
+      shipment[col] = params[index];
+    });
+    if (!shipment.created_at) shipment.created_at = now;
+    shipment.updated_at = now;
+    store.shipments = store.shipments || [];
+    store.shipments.unshift(shipment);
+    saveStore(store);
+    return { rows: [shipment], rowCount: 1 };
+  }
+
+  if (upper.startsWith('UPDATE SHIPMENTS SET ')) {
+    const setMatch = sql.match(/^UPDATE\s+shipments\s+SET\s+([\s\S]+?)\s+WHERE\s+([\s\S]+)$/i);
+    if (setMatch) {
+      const whereMatch = setMatch[2];
+      const pickParam = (column) => {
+        const n = (whereMatch.match(new RegExp(`\\b${column}\\s*=\\s*\\$(\\d+)`, 'i')) || [])[1];
+        return n ? params[Number(n) - 1] : null;
+      };
+      const shipmentId = pickParam('id');
+      const waybill = pickParam('waybill');
+      const awb = pickParam('awb_code');
+      const contractId = pickParam('contract_id');
+      const shipment = (store.shipments || []).find(
+        (s) =>
+          (shipmentId && s.id === shipmentId) ||
+          (waybill && s.waybill === waybill) ||
+          (awb && s.awb_code === awb) ||
+          (contractId && String(s.contract_id) === String(contractId))
+      );
+      if (!shipment) return { rows: [], rowCount: 0 };
+
+      const assignments = setMatch[1].split(',');
+      for (const raw of assignments) {
+        const eq = raw.indexOf('=');
+        if (eq < 0) continue;
+        const key = raw.slice(0, eq).trim().toLowerCase();
+        if (!/^[a-z_][a-z0-9_]*$/.test(key)) continue;
+        const expression = raw.slice(eq + 1).trim();
+
+        if (/^now\(\)$/i.test(expression) || /^current_timestamp$/i.test(expression) || /^current_date$/i.test(expression)) {
+          shipment[key] = new Date().toISOString();
+        } else if (/^\$\d+$/.test(expression)) {
+          shipment[key] = params[Number(expression.slice(1)) - 1];
+        } else if (/^null$/i.test(expression)) {
+          shipment[key] = null;
+        } else if (/^'[\s\S]*'$/.test(expression)) {
+          shipment[key] = expression.slice(1, -1);
+        }
+      }
+      shipment.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [shipment], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
   }

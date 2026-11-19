@@ -54,8 +54,15 @@ const templates = {
     type: 'listing',
   }),
   contractRequested: (brand, model) => ({
-    title: 'New Rental Request 📥',
+    title: 'New Rental Request',
     body: `A verified renter requested your ${brand} ${model}. Review and accept to activate the rental.`,
+    type: 'rental',
+  }),
+  rentalOrderPlaced: (brand, model, imei, lenderName, lenderUpi, renterName, awb, direction) => ({
+    title: 'New Rental Order Placed',
+    body: `A rental delivery was placed for ${brand} ${model} (IMEI ${imei}). Direction: ${
+      direction === 'reverse_pickup' ? 'reverse pickup from owner' : 'forward delivery to renter'
+    }. AWB: ${awb || 'pending'}. Lender: ${lenderName} (UPI ${lenderUpi || 'n/a'}). Renter: ${renterName}. Review the device from the admin panel and approve or reject.`,
     type: 'rental',
   }),
   contractAccepted: (brand, model) => ({

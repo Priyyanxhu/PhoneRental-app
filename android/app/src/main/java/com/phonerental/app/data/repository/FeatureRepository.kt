@@ -254,3 +254,15 @@ class GrowthRepository @Inject constructor(private val api: ApiService) {
         } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
     }
 }
+
+@Singleton
+class LegalPagesRepository @Inject constructor(private val api: ApiService) {
+
+    suspend fun get(slug: String): ApiResult<CustomPageDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getCustomPage(slug)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error("Page not found", res.code())
+        } catch (e: Exception) { ApiResult.Error(e.message ?: "Network error") }
+    }
+}

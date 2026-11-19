@@ -33,6 +33,7 @@ const supportRoutes = require('./routes/support');
 const complaintRoutes = require('./routes/complaints');
 const bannerRoutes = require('./routes/banner.routes');
 const pageRoutes = require('./routes/page.routes');
+const { ensureLegalPages, getLegalPageBySlug, renderLegalPageHtml } = require('./services/legalPages');
 const { apiLimiter } = require('./middleware/rateLimiter');
 
 const fs = require('fs');
@@ -57,7 +58,7 @@ const strictCsp = helmet.contentSecurityPolicy({
     baseUri: ["'self'"],
   },
 });
-app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/api'], strictCsp);
+app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/rental-contracts', '/api'], strictCsp);
 app.use(cors({
   origin: process.env.CORS_ORIGIN
     ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
@@ -152,8 +153,25 @@ app.get('/health', async (req, res) => {
   });
 });
 
-app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'privacy.html')));
-app.get('/terms', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'terms.html')));
+async function serveLegalPage(res, slug, fallbackFile) {
+  try {
+    const page = await getLegalPageBySlug(slug);
+    if (page) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.send(renderLegalPageHtml(page));
+    }
+  } catch (err) {
+    logger.warn(`Failed to render legal page "${slug}": ${err.message}`);
+  }
+  if (fallbackFile) {
+    return res.sendFile(path.join(__dirname, '..', 'public', fallbackFile));
+  }
+  return res.status(404).send('Page not found');
+}
+
+app.get('/privacy', (req, res) => serveLegalPage(res, 'privacy', 'privacy.html'));
+app.get('/terms', (req, res) => serveLegalPage(res, 'terms', 'terms.html'));
+app.get('/rental-contracts', (req, res) => serveLegalPage(res, 'rental-contracts', null));
 app.get('/delete-account', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'delete-account.html')));
 
 // Core REST API Endpoints requested for Google Play Store Backend Architecture
@@ -200,6 +218,7 @@ app.get('*', (req, res, next) => {
     req.path.startsWith('/health') ||
     req.path === '/privacy' ||
     req.path === '/terms' ||
+    req.path === '/rental-contracts' ||
     req.path === '/delete-account'
   ) {
     return next();
@@ -268,6 +287,7 @@ async function startServer() {
   await ensureDatabaseReady();
   await ensureAdminUser();
   await seedRealData();
+  await ensureLegalPages();
   return app.listen(PORT, '0.0.0.0', () => {
     logger.info(`Server listening on port ${PORT}`);
     startScheduler();

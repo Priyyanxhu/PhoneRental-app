@@ -262,4 +262,8 @@ interface ApiService {
 
     @GET("delivery/serviceability/{pincode}")
     suspend fun checkServiceability(@Path("pincode") pincode: String): Response<ServiceabilityResponse>
+
+    // ---------- Custom pages / legal documents ----------
+    @GET("pages/{slug}")
+    suspend fun getCustomPage(@Path("slug") slug: String): Response<CustomPageDto>
 }

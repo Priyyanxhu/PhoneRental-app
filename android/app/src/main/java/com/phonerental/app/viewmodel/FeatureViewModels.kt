@@ -10,6 +10,7 @@ import com.phonerental.app.data.repository.SupportChatRepository
 import com.phonerental.app.data.repository.ContractActionsRepository
 import com.phonerental.app.data.repository.DeliveryRepository
 import com.phonerental.app.data.repository.FeedbackRepository
+import com.phonerental.app.data.repository.LegalPagesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -438,7 +439,8 @@ class DeliveryViewModel @Inject constructor(
             when (val r = repo.track(waybill)) {
                 is ApiResult.Success -> {
                     val data = r.data
-                    _state.value = if (data.success) {
+                    val hasTrackingData = data.currentStatus != null || data.timeline.isNotEmpty()
+                    _state.value = if (data.success || hasTrackingData) {
                         DeliveryUiState(loading = false, track = data)
                     } else {
                         DeliveryUiState(loading = false, error = data.message ?: data.error ?: "Tracking unavailable right now.")
@@ -492,5 +494,37 @@ class DeliveryViewModel @Inject constructor(
 
     fun clearCreatedShipment() {
         _state.value = _state.value.copy(createdShipment = null, createError = null)
+    }
+}
+
+data class LegalPageUiState(
+    val loading: Boolean = false,
+    val title: String? = null,
+    val subtitle: String? = null,
+    val content: String? = null,
+    val error: String? = null
+)
+
+@HiltViewModel
+class LegalPageViewModel @Inject constructor(
+    private val repo: LegalPagesRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(LegalPageUiState())
+    val state: StateFlow<LegalPageUiState> = _state
+
+    fun load(slug: String) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.get(slug)) {
+                is ApiResult.Success -> _state.value = _state.value.copy(
+                    loading = false,
+                    title = r.data.title,
+                    subtitle = r.data.subtitle,
+                    content = r.data.content
+                )
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
     }
 }

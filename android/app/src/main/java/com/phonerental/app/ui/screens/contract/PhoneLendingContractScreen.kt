@@ -31,23 +31,34 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.components.DetailTopBar
 import com.phonerental.app.ui.components.PrimaryNavyButton
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.LegalDocument
+import com.phonerental.app.util.legalSectionsFromMarkdown
+import com.phonerental.app.viewmodel.LegalPageViewModel
 import com.phonerental.app.viewmodel.ProfileViewModel
 
 @Composable
 fun PhoneLendingContractScreen(
     onBack: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = hiltViewModel(),
+    legalViewModel: LegalPageViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val user by viewModel.user.collectAsState()
+    val legalState by legalViewModel.state.collectAsState()
+    val document = LegalDocument.CONTRACT
 
     LaunchedEffect(Unit) {
         viewModel.load()
+        legalViewModel.load(document.urlPath.trimStart('/'))
     }
 
     val userName = user?.full_name?.ifBlank { "Lender / Customer" } ?: "Lender / Customer"
     val userEmail = user?.email.orEmpty()
     val upiId = user?.upi_id?.ifBlank { "Primary UPI ID" } ?: "Primary UPI ID"
+    val sections = remember(legalState.content, upiId) {
+        legalSectionsFromMarkdown(legalState.content)
+            .ifEmpty { document.sections.map { it.first to it.second.replace("{upi}", upiId) } }
+    }
 
     Scaffold(
         topBar = {
@@ -85,40 +96,13 @@ fun PhoneLendingContractScreen(
                         color = Color(0xFF0F172A)
                     )
 
-                    // Clause 1
-                    ContractClauseItem(
-                        number = "1",
-                        title = "Mandatory 5-Month Lock-in Lease Term",
-                        body = "The Lender agrees to lease and lend their verified smartphone to PhoneRent for a fixed 5-month mandatory lock-in period. The phone will be safely listed on the PhoneRent platform for verified renters."
-                    )
-
-                    // Clause 2
-                    ContractClauseItem(
-                        number = "2",
-                        title = "Guaranteed Rent Payouts to Primary UPI ID",
-                        body = "PhoneRent guarantees fixed monthly lease rent payouts directly credited to the Lender's registered UPI VPA ID ($upiId) on the 1st of every calendar month without delay."
-                    )
-
-                    // Clause 3
-                    ContractClauseItem(
-                        number = "3",
-                        title = "100% Physical Safety & Escrow Protection",
-                        body = "PhoneRent assumes 100% financial and legal liability for the smartphone's physical safety, liquid damage, theft, and loss during the lease term. A ₹3,000 security deposit per device is held safely in escrow."
-                    )
-
-                    // Clause 4
-                    ContractClauseItem(
-                        number = "4",
-                        title = "Doorstep Logistics & IMEI Verification",
-                        body = "Free doorstep pickup, hardware diagnostic audit, and IMEI matching will be conducted by an authorized PhoneRent logistics executive before activating monthly rent payouts."
-                    )
-
-                    // Clause 5
-                    ContractClauseItem(
-                        number = "5",
-                        title = "Post-Lease Options (Return, Buyout or Renewal)",
-                        body = "At the end of the 5-month lending contract, the Lender can choose to: (a) receive their phone back at doorstep in original condition, (b) sell the phone via post-lease buyout, or (c) extend the contract for another term."
-                    )
+                    sections.forEachIndexed { index, (sectionTitle, sectionBody) ->
+                        ContractClauseItem(
+                            number = "${index + 1}",
+                            title = sectionTitle,
+                            body = sectionBody.replace("{upi}", upiId)
+                        )
+                    }
                 }
             }
 

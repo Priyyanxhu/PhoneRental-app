@@ -30,6 +30,7 @@ fun DeliveryTrackingScreen(
     waybillNumber: String? = null,
     phoneModel: String = "",
     deliveryPincode: String = "",
+    customerUniqueId: String? = null,
     onBack: () -> Unit = {},
     deliveryViewModel: DeliveryViewModel = hiltViewModel()
 ) {
@@ -98,6 +99,23 @@ fun DeliveryTrackingScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
+                            // Customer Unique ID displayed prominently for admin reference
+                            if (!customerUniqueId.isNullOrBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text("Customer ID", fontSize = 11.sp, color = TextMuted)
+                                        Text(customerUniqueId!!, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(color = BorderLight)
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

@@ -9,8 +9,11 @@ const { setSessionCookie, clearSessionCookie } = require('../middleware/auth');
 const { body, validationResult } = require('express-validator');
 
 function toPublicUser(user) {
+  const userCode = user.user_code || ('PR-USR-' + String(user.id || '').toUpperCase().slice(0, 8));
   return {
     id: user.id,
+    user_code: userCode,
+    unique_id: userCode,
     email: user.email,
     phone: user.phone,
     full_name: user.full_name,

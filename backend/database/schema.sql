@@ -430,6 +430,55 @@ ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_booked_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_updated_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_contracts_delivery_status ON contracts(delivery_status);
 
+-- ------------------------------------------------------------
+-- TABLE: shipments (Shiprocket shipment + tracking persistence)
+-- Replaces the previous in-memory shipment store so AWB/tracking data
+-- survives a server restart and can be reconciled from carrier webhooks.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shipments (
+    id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contract_id            UUID REFERENCES contracts(id) ON DELETE SET NULL,
+    created_by             UUID REFERENCES users(id) ON DELETE SET NULL,
+    waybill                VARCHAR(64),
+    awb_code               VARCHAR(64),
+    shipment_id            BIGINT,
+    shiprocket_order_id    BIGINT,
+    booking_id             VARCHAR(64),
+    parcel_tag             VARCHAR(64),
+    customer_name          VARCHAR(255),
+    customer_phone         VARCHAR(30),
+    pincode                VARCHAR(10),
+    phone_model            VARCHAR(255),
+    direction              VARCHAR(30) NOT NULL DEFAULT 'reverse_pickup',
+    courier                VARCHAR(120),
+    status                 VARCHAR(60) NOT NULL DEFAULT 'ORDER_CREATED',
+    pickup_scheduled_date  VARCHAR(64),
+    etd                    VARCHAR(64),
+    pod_status             VARCHAR(60),
+    delivery_address       TEXT,
+    landmark               VARCHAR(255),
+    city                   VARCHAR(120),
+    state                  VARCHAR(120),
+    delivery_notes         TEXT,
+    recipient_names        JSONB NOT NULL DEFAULT '[]'::jsonb,
+    contact_phones         JSONB NOT NULL DEFAULT '[]'::jsonb,
+    delivery_addresses     JSONB NOT NULL DEFAULT '[]'::jsonb,
+    scans                  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    cancel_reason          TEXT,
+    cancelled_at           TIMESTAMPTZ,
+    last_webhook_at        TIMESTAMPTZ,
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_shipments_contract ON shipments(contract_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_waybill ON shipments(waybill);
+CREATE INDEX IF NOT EXISTS idx_shipments_awb ON shipments(awb_code);
+CREATE INDEX IF NOT EXISTS idx_shipments_shiprocket_order ON shipments(shiprocket_order_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_booking ON shipments(booking_id);
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_shipments_created_by ON shipments(created_by);
+
 CREATE TABLE IF NOT EXISTS payment_events (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     event_id    VARCHAR(255) UNIQUE NOT NULL,

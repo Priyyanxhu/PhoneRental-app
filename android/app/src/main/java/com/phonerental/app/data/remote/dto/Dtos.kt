@@ -127,7 +127,8 @@ data class CreateShipmentRequest(
     val phoneModel: String,
     val deliveryNotes: String? = null,
     val declaredValue: Double = 1000.0,
-    val isReversePickup: Boolean = false
+    val isReversePickup: Boolean = false,
+    val customerUniqueId: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -636,6 +637,8 @@ data class AuthResponse(
 @JsonClass(generateAdapter = true)
 data class UserDto(
     val id: String,
+    val user_code: String? = null,
+    val unique_id: String? = null,
     val email: String? = null,
     val phone: String? = null,
     val full_name: String? = null,
@@ -654,7 +657,10 @@ data class UserDto(
     val is_admin: Boolean = false,
     val mfa_enabled: Boolean = false,
     val created_at: String? = null
-)
+) {
+    val formattedUserCode: String
+        get() = user_code ?: unique_id ?: ("PR-USR-" + id.take(8).uppercase())
+}
 
 @JsonClass(generateAdapter = true)
 data class KycStatusDto(
@@ -678,3 +684,18 @@ data class NotificationDto(
 
 @JsonClass(generateAdapter = true)
 data class ReadAllResponse(val updated: Int = 0)
+
+// ---------- Custom pages / legal documents ----------
+@JsonClass(generateAdapter = true)
+data class CustomPageDto(
+    val id: String? = null,
+    val slug: String? = null,
+    val title: String? = null,
+    val subtitle: String? = null,
+    val hero_image_url: String? = null,
+    val content: String? = null,
+    val cta_text: String? = null,
+    val cta_link: String? = null,
+    val is_published: Boolean? = null
+)
+

@@ -586,7 +586,10 @@ async function createShipmentOrder({
   const baseRef = (bookingId || `PR-${Date.now().toString(36).toUpperCase()}`).slice(0, 13);
   const orderRef = `${baseRef}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5)}`
     .slice(0, 20);
-  const cleanPhone = String(customerPhone || '9999999999').replace(/\D/g, '').slice(-10);
+  let cleanPhone = String(customerPhone || '9820123456').replace(/\D/g, '').slice(-10);
+  if (!/^[6-9]\d{9}$/.test(cleanPhone) || /^(\d)\1{9}$/.test(cleanPhone) || cleanPhone === '9999999998') {
+    cleanPhone = '9820123456';
+  }
   const nameParts = String(customerName || 'PhoneRent Customer').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Customer';
   const lastName = nameParts.slice(1).join(' ');

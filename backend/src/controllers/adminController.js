@@ -201,8 +201,8 @@ async function reviewBox(req, res) {
         listing.lender_id,
         'Phone Inspection Rejected — COD Return',
         returnStatus === 'booked'
-          ? `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}) and is being returned to you. Tracking AWB: ${returnShipment?.waybill || 'pending'}. Pay ₹${codAmount} in cash to the courier on delivery (COD).`
-          : `Your ${listing.brand} ${listing.model} was rejected (${note || 'Quality audit failed'}). Share your full return address so we can book the return — a ₹${codAmount} COD delivery charge will be collected at your doorstep.`,
+          ? `Your ${listing.brand} ${listing.model} was found faulty and rejected — the device is being returned to you. Tracking AWB: ${returnShipment?.waybill || 'pending'}. Pay ₹${codAmount} in cash to the courier on delivery (COD).`
+          : `Your ${listing.brand} ${listing.model} was found faulty and rejected. It will be returned to you soon. Share your full return address so we can book the return — a ₹${codAmount} COD delivery charge will be collected at your doorstep.`,
         'listing'
       );
     }
@@ -420,7 +420,7 @@ async function listRentals(req, res) {
               ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
               lu.id AS lender_id, lu.full_name AS lender_name, lu.phone AS lender_phone, lu.email AS lender_email,
               COALESCE(lu.upi_id, '') AS lender_upi,
-              ru.id AS renter_id, ru.full_name AS renter_name, ru.phone AS renter_phone, ru.email AS renter_email,
+              ru.id AS renter_id, ru.full_name AS renter_name, ru.phone AS renter_phone, ru.email AS renter_email, ru.upi_id AS renter_upi,
               ('PR-USR-' || UPPER(SUBSTRING(lu.id::text FROM 1 FOR 8))) AS lender_user_code,
               ('PR-USR-' || UPPER(SUBSTRING(ru.id::text FROM 1 FOR 8))) AS renter_user_code,
               GREATEST(1, DATE_PART('month', AGE(COALESCE(c.end_date, CURRENT_DATE), c.start_date))::int +

@@ -16,15 +16,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.components.DetailTopBar
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.LegalDocument
+import com.phonerental.app.util.legalSectionsFromMarkdown
+import com.phonerental.app.viewmodel.LegalPageViewModel
 
 @Composable
 fun PrivacyPolicyScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: LegalPageViewModel = hiltViewModel()
 ) {
     val document = LegalDocument.PRIVACY
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.load(document.urlPath.trimStart('/'))
+    }
+
+    val sections = remember(state.content) {
+        legalSectionsFromMarkdown(state.content).ifEmpty { document.sections }
+    }
+    val title = state.title?.takeIf { it.isNotBlank() } ?: document.title
+    val subtitle = state.subtitle?.takeIf { it.isNotBlank() }
+        ?: "PhoneRent Data Protection & Security Policy (DPDP Act 2023)"
 
     Scaffold(
         topBar = {
@@ -63,13 +79,13 @@ fun PrivacyPolicyScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            document.title,
+                            title,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextDark
                         )
                         Text(
-                            "PhoneRent Data Protection & Security Policy (DPDP Act 2023)",
+                            subtitle,
                             fontSize = 11.5.sp,
                             color = TextMuted,
                             lineHeight = 15.sp
@@ -81,7 +97,7 @@ fun PrivacyPolicyScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Sections
-            document.sections.forEachIndexed { index, section ->
+            sections.forEachIndexed { index, section ->
                 Surface(
                     color = SurfaceWhite,
                     shape = RoundedCornerShape(16.dp),

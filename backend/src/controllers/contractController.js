@@ -14,7 +14,8 @@ const {
   findShipmentByContract,
   upsertContractShipment,
   markContractShipmentCancelled
-} = require('./delivery.controller');
+} = require('../services/shipmentStore');
+const { classifyCancellationOutcome } = require('../services/deliveryTracking');
 
 const contractValidation = [
   body('listing_id').isUUID(),
@@ -129,7 +130,7 @@ async function bookContractDelivery(contract, listing, address) {
     logger.warn(`Failed to persist delivery booking for contract ${contract.id}: ${err.message}`);
   }
 
-  upsertContractShipment(contract.id, {
+  await upsertContractShipment(contract.id, {
     direction,
     waybill: waybill || null,
     awb_code: result.awbCode || null,
@@ -346,6 +347,35 @@ async function requestRental(req, res) {
       || (deliveryStatus === 'awaiting_address' ? 'Add your delivery address to start the doorstep pickup.' : null),
     monthly_rent_calc: rentCalc
   });
+
+  // Notify the operations team that the user placed a delivery (rental order).
+  try {
+    const { rows: adminRows } = await pool.query('SELECT id FROM users WHERE is_admin = TRUE');
+    const lenderRow = (await pool.query(
+      'SELECT id, full_name, upi_id FROM users WHERE id = $1',
+      [listing[0].lender_id]
+    )).rows[0];
+    const renterRow = (await pool.query(
+      'SELECT id, full_name, upi_id FROM users WHERE id = $1',
+      [effectiveRenterId]
+    )).rows[0];
+    for (const admin of adminRows) {
+      await notifyFromTemplate(
+        admin.id,
+        'rentalOrderPlaced',
+        listing[0].brand,
+        listing[0].model,
+        listing[0].imei,
+        lenderRow?.full_name || 'Lender',
+        lenderRow?.upi_id || '',
+        renterRow?.full_name || 'Renter',
+        deliveryResult?.waybill || null,
+        deliveryDirection
+      );
+    }
+  } catch (err) {
+    logger.warn(`Admin rental order notification failed: ${err.message}`);
+  }
 }
 
 async function acceptContract(req, res) {
@@ -702,7 +732,7 @@ async function getContractDelivery(req, res) {
   if (loaded.error) return res.status(loaded.error.status).json({ error: loaded.error.message });
   const { contract } = loaded;
 
-  const shipment = findShipmentByContract(contract.id);
+  const shipment = await findShipmentByContract(contract.id);
   res.json({
     contract_id: contract.id,
     status: contract.delivery_status || 'not_requested',
@@ -748,8 +778,6 @@ async function updateContractDelivery(req, res) {
   );
   const listing = listingRows[0] || {};
 
-  await saveDeliveryAddress(contract.id, delivery);
-
   const refetchContract = async () => {
     const { rows } = await pool.query('SELECT * FROM contracts WHERE id = $1', [contract.id]);
     return rows[0] || {};
@@ -758,22 +786,31 @@ async function updateContractDelivery(req, res) {
   // This shipment is a reverse pickup, so the stored address IS the courier's
   // pickup point: changing it means cancelling the old Shiprocket order and
   // booking a brand new one against the corrected address.
-  const hasOrder = Boolean(contract.delivery_order_id) || Boolean(findShipmentByContract(contract.id));
+  const existingShipment = await findShipmentByContract(contract.id);
+  const hasOrder = Boolean(contract.delivery_order_id) || Boolean(existingShipment);
   if (hasOrder) {
     let cancelResult = null;
+    let cancelError = null;
     if (contract.delivery_order_id) {
       try {
         cancelResult = await cancelShipmentOrders([contract.delivery_order_id]);
       } catch (err) {
+        cancelError = err.message;
         logger.warn(`Carrier cancellation before rebook failed for contract ${contract.id}: ${err.message}`);
       }
     }
 
-    if (cancelResult && cancelResult.success === false) {
-      const fresh = await refetchContract();
-      return res.json({
-        ...fresh,
-        delivery_message: 'Address saved, but this shipment has already been picked up by the courier and cannot be rebooked. Contact PhoneRent support to arrange a correction.'
+    const cancellation = classifyCancellationOutcome(cancelResult || {}, cancelError);
+    if (cancellation.outcome === 'refused') {
+      return res.status(409).json({
+        error: 'This shipment has already been collected by the courier and cannot be rebooked. Contact PhoneRent support to arrange a correction.',
+        detail: cancellation.message
+      });
+    }
+    if (cancellation.outcome === 'unavailable' && contract.delivery_order_id) {
+      return res.status(502).json({
+        error: 'The courier could not be reached to cancel the existing shipment, so a new booking was not created. Your saved address was left unchanged; please try again shortly.',
+        detail: cancellation.message
       });
     }
 
@@ -784,6 +821,8 @@ async function updateContractDelivery(req, res) {
       [contract.id]
     );
   }
+
+  await saveDeliveryAddress(contract.id, delivery);
 
   const booking = await bookContractDelivery(contract, listing, delivery);
   const fresh = await refetchContract();
@@ -809,18 +848,32 @@ async function cancelContractDelivery(req, res) {
 
   const reason = String(req.body.reason || 'Cancelled by customer').slice(0, 300);
 
+  let carrierCancellation = { outcome: 'none', message: '' };
   if (contract.delivery_order_id) {
+    let result = null;
+    let cancelError = null;
     try {
-      const result = await cancelShipmentOrders([contract.delivery_order_id]);
-      if (result?.success === false) {
-        logger.warn(`Carrier cancellation failed for contract ${contract.id}: ${result.error}`);
-      }
+      result = await cancelShipmentOrders([contract.delivery_order_id]);
     } catch (err) {
+      cancelError = err.message;
       logger.warn(`Carrier cancellation errored for contract ${contract.id}: ${err.message}`);
+    }
+    carrierCancellation = classifyCancellationOutcome(result || {}, cancelError);
+
+    if (carrierCancellation.outcome === 'refused') {
+      return res.status(409).json({
+        error: 'The courier has already collected this shipment, so it cannot be cancelled. Contact PhoneRent support to handle the return.',
+        detail: carrierCancellation.message
+      });
+    }
+    if (carrierCancellation.outcome === 'unavailable') {
+      logger.warn(
+        `Carrier cancellation unconfirmed for contract ${contract.id}: ${carrierCancellation.message}`
+      );
     }
   }
 
-  markContractShipmentCancelled(contract.id, reason);
+  await markContractShipmentCancelled(contract.id, reason);
 
   await pool.query(
     `UPDATE contracts SET delivery_status = 'cancelled', delivery_cancel_reason = $1, delivery_updated_at = NOW()
@@ -849,7 +902,9 @@ async function cancelContractDelivery(req, res) {
     contract_id: contract.id,
     delivery_status: 'cancelled',
     cancel_reason: reason,
-    contract_status: contractStatus
+    contract_status: contractStatus,
+    carrier_cancel_status: carrierCancellation.outcome,
+    carrier_cancel_message: carrierCancellation.message || null
   });
 }
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/requireAdmin');
 const asyncHandler = require('../middleware/asyncHandler');
 const {
   getPincodeStatus,
@@ -24,13 +25,13 @@ const {
 router.get('/serviceability/:pincode', asyncHandler(getPincodeStatus));
 
 // GET /api/delivery/shipments
-router.get('/shipments', asyncHandler(listShipments));
+router.get('/shipments', authenticate, requireAdmin, asyncHandler(listShipments));
 
 // GET /api/delivery/shipments/:waybill
-router.get('/shipments/:waybill', asyncHandler(getShipmentDetails));
+router.get('/shipments/:waybill', authenticate, requireAdmin, asyncHandler(getShipmentDetails));
 
 // PUT /api/delivery/shipments/:waybill/consignee
-router.put('/shipments/:waybill/consignee', asyncHandler(updateShipmentConsignee));
+router.put('/shipments/:waybill/consignee', authenticate, requireAdmin, asyncHandler(updateShipmentConsignee));
 
 // POST /api/delivery/create-shipment (Forward Delivery & Reverse Pickup)
 router.post('/create-shipment', authenticate, asyncHandler(createShipment));
@@ -50,7 +51,7 @@ router.post('/documents/manifest', authenticate, asyncHandler(getShipmentManifes
 router.post('/documents/invoice', authenticate, asyncHandler(getShipmentInvoice));
 
 // GET /api/delivery/track/:waybill
-router.get('/track/:waybill', asyncHandler(getTrackingInfo));
+router.get('/track/:waybill', authenticate, asyncHandler(getTrackingInfo));
 
 // POST /api/delivery/parcel-events (Live Tracking Webhook — no forbidden keywords in URL)
 router.post('/parcel-events', asyncHandler(handleParcelWebhook));

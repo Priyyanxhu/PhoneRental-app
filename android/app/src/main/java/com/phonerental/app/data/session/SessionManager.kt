@@ -21,6 +21,7 @@ data class Session(
     val email: String? = null,
     val fullName: String? = null,
     val role: String? = null,
+    val uniqueId: String? = null,
     val kycStatus: String? = null,
     val isAdmin: Boolean = false,
     val biometricLockEnabled: Boolean = false
@@ -38,6 +39,7 @@ class SessionManager @Inject constructor(
     private val keyEmail = stringPreferencesKey("email")
     private val keyName = stringPreferencesKey("full_name")
     private val keyRole = stringPreferencesKey("role")
+    private val keyUniqueId = stringPreferencesKey("unique_id")
     private val keyKyc = stringPreferencesKey("kyc_status")
     private val keyAdmin = stringPreferencesKey("is_admin")
     private val keyBiometric = booleanPreferencesKey("biometric_lock")
@@ -50,6 +52,7 @@ class SessionManager @Inject constructor(
             email = TokenCipher.decrypt(p[keyEmail]),
             fullName = p[keyName],
             role = p[keyRole],
+            uniqueId = p[keyUniqueId],
             kycStatus = p[keyKyc],
             isAdmin = p[keyAdmin] == "true",
             biometricLockEnabled = p[keyBiometric] == true
@@ -65,6 +68,7 @@ class SessionManager @Inject constructor(
         email: String?,
         fullName: String?,
         role: String?,
+        uniqueId: String?,
         kycStatus: String?,
         isAdmin: Boolean
     ) {
@@ -75,6 +79,7 @@ class SessionManager @Inject constructor(
             if (email != null) p[keyEmail] = TokenCipher.encrypt(email)
             if (fullName != null) p[keyName] = fullName
             if (role != null) p[keyRole] = role
+            if (uniqueId != null) p[keyUniqueId] = uniqueId
             if (kycStatus != null) p[keyKyc] = kycStatus
             p[keyAdmin] = isAdmin.toString()
         }

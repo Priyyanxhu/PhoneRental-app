@@ -164,6 +164,7 @@ class AuthRepository @Inject constructor(
                     email = user.email ?: s.email,
                     fullName = user.full_name ?: s.fullName,
                     role = user.role ?: s.role,
+                    uniqueId = user.formattedUserCode,
                     kycStatus = user.kyc_status ?: s.kycStatus,
                     isAdmin = user.is_admin
                 )
@@ -328,6 +329,7 @@ class AuthRepository @Inject constructor(
             email = user.email,
             fullName = user.full_name,
             role = user.role,
+            uniqueId = user.formattedUserCode,
             kycStatus = user.kyc_status,
             isAdmin = user.is_admin
         )

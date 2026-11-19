@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "db:init": "node scripts/init-db.js",
     "db:migrate": "node scripts/migrate.js",
+    "test": "node --test",
     "lint": "standard src/**/*.js"
   },
   "dependencies": {
