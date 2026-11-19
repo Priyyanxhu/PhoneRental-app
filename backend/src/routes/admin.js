@@ -26,6 +26,9 @@ const {
   adminListFaqs, adminCreateFaq, adminUpdateFaq, adminDeleteFaq
 } = require('../controllers/faqController');
 const {
+  getLenderRents, payLenderRent
+} = require('../controllers/lenderRentController');
+const {
   listRatings, deleteRating, listReferrals, updateReferral,
   listInsurance, updateInsurance, listAuditLogs, listNotifications,
   listNotificationAudience, broadcastNotification,
@@ -92,6 +95,10 @@ router.get('/faqs', asyncHandler(adminListFaqs));
 router.post('/faqs', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminCreateFaq));
 router.put('/faqs/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminUpdateFaq));
 router.delete('/faqs/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(adminDeleteFaq));
+
+// Lender Rent Payouts & 5-Month Commitment Management
+router.get('/lender-rents', asyncHandler(getLenderRents));
+router.post('/lender-rents/:id/pay', requireRole('super_admin', 'finance_admin', 'operations_admin'), asyncHandler(payLenderRent));
 
 // Dedicated Pages Management
 router.get('/pages', asyncHandler(adminListPages));

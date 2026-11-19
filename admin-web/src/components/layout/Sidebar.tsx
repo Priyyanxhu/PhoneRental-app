@@ -96,6 +96,8 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
               )}
               {group.items.map((item) => {
                 const badge = item.badgeKey ? Number(stats?.[item.badgeKey] || 0) : 0;
+                const isCriticalOverdue = item.to === '/lender-rents' && Number(stats?.overdue_lender_rents || 0) > 0;
+
                 return (
                   <NavLink
                     key={item.to}
@@ -106,7 +108,9 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
                       cn(
                         'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-all',
                         isCompact && 'justify-center px-2',
-                        isActive
+                        isCriticalOverdue
+                          ? 'bg-gradient-to-r from-rose-600/30 via-red-500/20 to-rose-950/40 text-rose-100 ring-2 ring-rose-500/80 border border-rose-500/50 shadow-md shadow-rose-950/50 animate-pulse font-bold'
+                          : isActive
                           ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/5 text-white ring-1 ring-inset ring-emerald-400/20'
                           : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
                       )
@@ -114,15 +118,24 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-emerald-400" />}
-                        <item.icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300')} />
-                        {!isCompact && <span className="flex-1 truncate">{item.label}</span>}
-                        {!isCompact && badge > 0 && (
+                        {isActive && !isCriticalOverdue && <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-emerald-400" />}
+                        {isCriticalOverdue && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-rose-500 animate-pulse" />}
+                        <item.icon className={cn('h-4 w-4 shrink-0 transition-colors', isCriticalOverdue ? 'text-rose-400' : isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300')} />
+                        {!isCompact && <span className={cn('flex-1 truncate', isCriticalOverdue && 'text-rose-100 font-bold')}>{item.label}</span>}
+                        {!isCompact && isCriticalOverdue && (
+                          <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold bg-rose-600 text-white ring-2 ring-rose-400/80 shadow-xs animate-bounce">
+                            {badge > 0 ? `${badge} DUE` : 'DUE'}
+                          </span>
+                        )}
+                        {!isCompact && !isCriticalOverdue && badge > 0 && (
                           <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', badgeTones[item.badgeTone || 'emerald'])}>
                             {badge > 99 ? '99+' : badge}
                           </span>
                         )}
-                        {isCompact && badge > 0 && (
+                        {isCompact && isCriticalOverdue && (
+                          <span className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-rose-300 animate-ping" />
+                        )}
+                        {isCompact && !isCriticalOverdue && badge > 0 && (
                           <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-400" />
                         )}
                       </>

@@ -145,13 +145,14 @@ async function postChatMessage(req, res) {
 
 async function checkIsAdmin(req) {
   if (!req.user) return false;
-  if (req.user.is_admin === true || req.user.is_admin === 'true' || req.user.role === 'admin' || req.user.admin_role) return true;
+  const adminRoles = ['admin', 'super_admin', 'operations_admin', 'finance_admin', 'support_admin'];
+  if (req.user.is_admin === true || req.user.is_admin === 'true' || adminRoles.includes(req.user.role) || req.user.admin_role) return true;
   if (req.user.email === 'admin@phonerent.app' || req.user.id === 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') return true;
   if (!req.user.id) return false;
   try {
     const { rows } = await pool.query('SELECT is_admin, role FROM users WHERE id = $1', [req.user.id]);
     if (!rows.length) return false;
-    return Boolean(rows[0].is_admin === true || rows[0].role === 'admin');
+    return Boolean(rows[0].is_admin === true || adminRoles.includes(rows[0].role));
   } catch (e) {
     return false;
   }

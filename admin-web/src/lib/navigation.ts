@@ -2,7 +2,7 @@ import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers, Sparkles,
   BookOpen, FileText, Truck, Users, MessageSquareWarning, Star,
   Wallet, TrendingUp, Scale, BellRing, ScrollText, ShieldCheck, Settings,
-  UserRound, HelpCircle, type LucideIcon,
+  UserRound, HelpCircle, Coins, type LucideIcon,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -75,6 +75,11 @@ export const navGroups: NavGroup[] = [
         to: '/contracts', label: 'Rental Contracts', icon: FileText, permission: 'contracts',
         roles: ['super_admin', 'operations_admin', 'finance_admin'], badgeKey: 'active_contracts', badgeTone: 'emerald',
         title: 'Rental Contracts & Lifecycle', description: 'Handovers, OTP checkouts, returns, extensions and inspections.',
+      },
+      {
+        to: '/lender-rents', label: 'Lender Rent Dues', icon: Coins, permission: 'contracts',
+        roles: allAdmins, badgeKey: 'overdue_lender_rents', badgeTone: 'red',
+        title: 'Lender Rent Dues & 5-Month Payouts', description: 'Track users who lent phones, monthly rental schedules, and record UPI payouts.',
       },
       {
         to: '/logistics', label: 'Logistics & Tracking', icon: Truck, permission: 'logistics',

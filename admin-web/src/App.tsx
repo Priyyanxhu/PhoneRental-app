@@ -8,6 +8,7 @@ import { ApprovalsPage } from '@/pages/ApprovalsPage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { CatalogPage } from '@/pages/CatalogPage';
 import { ContractsPage } from '@/pages/ContractsPage';
+import { LenderRentsPage } from '@/pages/LenderRentsPage';
 import { LogisticsPage } from '@/pages/LogisticsPage';
 import { FinancePage } from '@/pages/FinancePage';
 import { DisputesPage } from '@/pages/DisputesPage';
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="banners" element={<PermRoute permission="banners" roles={['super_admin', 'operations_admin']}><BannersPage /></PermRoute>} />
             <Route path="pages" element={<PermRoute permission="pages" roles={['super_admin', 'operations_admin']}><CustomPagesPage /></PermRoute>} />
             <Route path="contracts" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin']}><ContractsPage /></PermRoute>} />
+            <Route path="lender-rents" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><LenderRentsPage /></PermRoute>} />
             <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
             <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />

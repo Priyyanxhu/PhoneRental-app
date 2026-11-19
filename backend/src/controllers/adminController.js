@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pool } = require('../config/db');
+const { getLenderRentDueCounts } = require('./lenderRentController');
 const prisma = require('../config/prisma');
 const { validationResult } = require('express-validator');
 const cashfreeService = require('../services/cashfree.service');
@@ -38,6 +39,16 @@ async function stats(req, res) {
     activeInsurance = iRows.length;
   } catch (_) {}
 
+  let overdueLenderRents = 0;
+  let dueSoonLenderRents = 0;
+  let hasCriticalLenderDue = false;
+  try {
+    const counts = getLenderRentDueCounts();
+    overdueLenderRents = counts.overdueCount || 0;
+    dueSoonLenderRents = counts.dueSoonCount || 0;
+    hasCriticalLenderDue = Boolean(counts.hasCriticalDue);
+  } catch (_) {}
+
   res.json({
     users: users[0]?.count ?? 0,
     listings: listings[0]?.count ?? 0,
@@ -51,6 +62,9 @@ async function stats(req, res) {
     open_complaints: openComplaints,
     pending_referrals: pendingReferrals,
     active_insurance: activeInsurance,
+    overdue_lender_rents: overdueLenderRents,
+    due_soon_lender_rents: dueSoonLenderRents,
+    has_critical_lender_due: hasCriticalLenderDue,
     gmv: Number(gmv[0]?.total ?? 0),
     outstanding_dues: Number(dues[0]?.total ?? 0),
   });

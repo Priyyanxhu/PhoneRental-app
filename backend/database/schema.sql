@@ -607,6 +607,30 @@ CREATE TABLE IF NOT EXISTS faqs (
 CREATE INDEX IF NOT EXISTS idx_faqs_category ON faqs(category);
 CREATE INDEX IF NOT EXISTS idx_faqs_active ON faqs(is_active);
 
+-- Lender Rent Payouts & 5-Month Commitment Schedules
+CREATE TABLE IF NOT EXISTS lender_rent_payouts (
+    id               VARCHAR(64) PRIMARY KEY DEFAULT ('lrp-' || md5(random()::text || clock_timestamp()::text)),
+    contract_id      VARCHAR(64) NOT NULL,
+    lender_id        VARCHAR(64) NOT NULL,
+    listing_id       VARCHAR(64),
+    installment_no   INTEGER NOT NULL,
+    total_months     INTEGER NOT NULL DEFAULT 5,
+    amount           DECIMAL(12,2) NOT NULL,
+    due_date         DATE NOT NULL,
+    paid_date        TIMESTAMPTZ,
+    status           VARCHAR(20) NOT NULL DEFAULT 'paid',
+    payment_method   VARCHAR(50) DEFAULT 'UPI',
+    upi_id           VARCHAR(100),
+    utr_number       VARCHAR(100),
+    admin_notes      TEXT,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lrp_contract ON lender_rent_payouts(contract_id);
+CREATE INDEX IF NOT EXISTS idx_lrp_lender ON lender_rent_payouts(lender_id);
+CREATE INDEX IF NOT EXISTS idx_lrp_status ON lender_rent_payouts(status);
+CREATE INDEX IF NOT EXISTS idx_lrp_due_date ON lender_rent_payouts(due_date);
+
 -- ============================================================================
 -- End of schema
 -- ============================================================================
