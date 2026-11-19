@@ -41,6 +41,30 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    suspend fun registerWithPhoto(
+        email: String,
+        phone: String,
+        password: String,
+        role: String,
+        fullName: String,
+        profilePhoto: MultipartBody.Part?
+    ): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.registerMultipart(email, phone, password, role, fullName, profilePhoto)
+            if (res.isSuccessful && res.body() != null) {
+                val data = res.body()!!
+                if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
+                    persist(data)
+                }
+                ApiResult.Success(data)
+            } else {
+                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Registration failed", res.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
     suspend fun login(email: String, password: String): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
             val res = api.login(LoginRequest(email.trim().lowercase(), password))

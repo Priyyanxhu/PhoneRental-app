@@ -23,10 +23,16 @@ const {
   updatePayoutAccount,
   registerValidation,
 } = require('../controllers/authController');
+
+const {
+  getUserDeliveries,
+  updateDeliveryAddress,
+  cancelDeliveryOrder
+} = require('../controllers/deliveryController');
 const upload = require('../middleware/upload');
 const asyncHandler = require('../middleware/asyncHandler');
 
-router.post('/register', authLimiter, registerValidation, asyncHandler(register));
+router.post('/register', authLimiter, upload.single('profile_photo'), registerValidation, asyncHandler(register));
 router.post('/login', authLimiter, asyncHandler(login));
 router.post('/otp/send', authLimiter, asyncHandler(sendOtp));
 router.post('/otp/verify', authLimiter, asyncHandler(verifyOtp));
@@ -44,6 +50,11 @@ router.post('/mfa/disable', authenticate, mfaLimiter, asyncHandler(mfaDisable));
 router.get('/me', authenticate, asyncHandler(me));
 router.put('/payout-account', authenticate, asyncHandler(updatePayoutAccount));
 router.delete('/me', authenticate, asyncHandler(deleteAccount));
+
+// Delivery Management endpoints
+router.get('/deliveries', authenticate, asyncHandler(getUserDeliveries));
+router.put('/delivery-address', authenticate, asyncHandler(updateDeliveryAddress));
+router.delete('/contracts/:contractId/cancel', authenticate, asyncHandler(cancelDeliveryOrder));
 
 // KYC upload must NOT require an already-verified KYC (that would deadlock onboarding).
 router.post(

@@ -806,7 +806,7 @@ fun AppNavHost(
                 color = color,
                 monthlyRent = monthlyRent,
                 onBack = { navController.popBackStack() },
-                onConfirmLease = { imei, months ->
+                onConfirmLease = { imei, months, rent ->
                     navigateSafe(
                         Routes.deliveryProcess(
                             brand = brand,
@@ -816,7 +816,7 @@ fun AppNavHost(
                             color = color,
                             imei = imei,
                             months = months,
-                            rent = monthlyRent
+                            rent = rent.toDouble()
                         )
                     )
                 },

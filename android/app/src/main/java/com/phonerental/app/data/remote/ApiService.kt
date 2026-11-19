@@ -11,6 +11,17 @@ interface ApiService {
     @POST("users/register")
     suspend fun register(@Body body: RegisterRequest): Response<AuthResponse>
 
+    @Multipart
+    @POST("users/register")
+    suspend fun registerMultipart(
+        @Part("email") email: String,
+        @Part("phone") phone: String,
+        @Part("password") password: String,
+        @Part("role") role: String,
+        @Part("full_name") fullName: String,
+        @Part profilePhoto: MultipartBody.Part?
+    ): Response<AuthResponse>
+
     @POST("users/login")
     suspend fun login(@Body body: LoginRequest): Response<AuthResponse>
 

@@ -35,6 +35,7 @@ function toPublicUser(user) {
     is_banned: user.is_banned === true,
     ban_reason: user.ban_reason || null,
     mfa_enabled: user.mfa_enabled === true,
+    profile_photo_url: user.profile_photo_url || null,
     created_at: user.created_at || null,
   };
 }
@@ -77,6 +78,7 @@ async function register(req, res) {
   const phone = String(req.body.phone || '').trim();
   const fullName = String(req.body.full_name || '').trim();
   const { password, role } = req.body;
+  const profilePhoto = req.file ? `/uploads/${req.file.filename}` : null;
 
   const existing = await pool.query(
     `SELECT id, email, phone FROM users 
@@ -102,10 +104,10 @@ async function register(req, res) {
   const passwordHash = await bcrypt.hash(password, 10);
   try {
     const { rows } = await pool.query(
-      `INSERT INTO users (email, phone, password_hash, role, full_name, kyc_status)
-       VALUES ($1,$2,$3,$4,$5,'pending')
-       RETURNING id, email, phone, full_name, role, kyc_status, created_at`,
-      [email, phone, passwordHash, role, fullName]
+      `INSERT INTO users (email, phone, password_hash, role, full_name, kyc_status, profile_photo_url)
+       VALUES ($1,$2,$3,$4,$5,'pending',$6)
+       RETURNING id, email, phone, full_name, role, kyc_status, created_at, profile_photo_url`,
+      [email, phone, passwordHash, role, fullName, profilePhoto]
     );
     const user = rows[0];
     return res.status(201).json(issueSessionTokens(user, req, res));
@@ -233,7 +235,7 @@ async function me(req, res) {
     `SELECT id, email, phone, full_name, role, kyc_status, kyc_rejection_reason,
             kyc_document_no, kyc_document_url, kyc_selfie_url, kyc_verified_at,
             upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name,
-            is_admin, mfa_enabled, created_at
+            is_admin, mfa_enabled, profile_photo_url, created_at
      FROM users WHERE id = $1`,
     [req.user.id]
   );

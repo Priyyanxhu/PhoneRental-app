@@ -104,7 +104,7 @@ fun DeviceInvoiceProofScreen(
     color: String,
     monthlyRent: Double = 1500.0,
     onBack: () -> Unit,
-    onConfirmLease: (imei: String, durationMonths: Int) -> Unit,
+    onConfirmLease: (imei: String, durationMonths: Int, finalMonthlyRent: Int) -> Unit,
     onNotifications: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -120,17 +120,34 @@ fun DeviceInvoiceProofScreen(
     var agreementAccepted by DeviceDiagnosticsStateHolder::agreementAccepted
     var showSuccessDialog by remember { mutableStateOf(false) }
     var attemptedSubmit by remember { mutableStateOf(false) }
+    var extractedPurchaseDate by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    // Total lease payout
-    val totalLeasePayout = monthlyRent * selectedDurationMonths
+    // Calculate age-based discount
+    val phoneAgeInMonths = remember { mutableStateOf(0) }
+    val discountPercentage = if (phoneAgeInMonths.value < 6) 0 else 30
+    val adjustedMonthlyRent = if (discountPercentage > 0) monthlyRent * (1 - discountPercentage / 100.0) else monthlyRent
+    val finalMonthlyRent = adjustedMonthlyRent.toDouble()
+    val totalLeasePayout = finalMonthlyRent * selectedDurationMonths
 
     // File pickers
     val docPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "uploaded_invoice.pdf"
             selectedInvoicePdfName = fileName
+            // Extract purchase date from invoice
+            try {
+                val file = File.createTempFile("invoice_extract", ".pdf", context.cacheDir)
+                context.contentResolver.openInputStream(uri)!!.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                InvoiceExtractor.extractFromFile(file) { result ->
+                    extractedPurchaseDate = result.purchaseDate
+                    phoneAgeInMonths.value = InvoiceExtractor.calculatePhoneAgeInMonths(result.purchaseDate)
+                }
+                file.delete()
+            } catch (_: Exception) {}
         }
     }
 
@@ -246,7 +263,7 @@ fun DeviceInvoiceProofScreen(
                                     scrollState.animateScrollTo(0)
                                 }
                             } else if (agreementAccepted) {
-                                onConfirmLease(imeiNumber, selectedDurationMonths)
+                                onConfirmLease(imeiNumber, selectedDurationMonths, finalMonthlyRent.toInt())
                             }
                         },
                         enabled = agreementAccepted,
@@ -955,7 +972,7 @@ fun DeviceInvoiceProofScreen(
         AlertDialog(
             onDismissRequest = {
                 showSuccessDialog = false
-                onConfirmLease(imeiNumber, selectedDurationMonths)
+                onConfirmLease(imeiNumber, selectedDurationMonths, finalMonthlyRent.toInt())
             },
             title = {
                 Text(
@@ -973,7 +990,7 @@ fun DeviceInvoiceProofScreen(
                         color = Color(0xFF334155)
                     )
                     Text(
-                        text = "Monthly Rent: ₹${monthlyRent.toInt()}/month\nTotal Payout: ₹${totalLeasePayout.toInt()}\nIMEI: $imeiNumber",
+                        text = "Monthly Rent: ₹${if (discountPercentage > 0) "₹${finalMonthlyRent.toInt()} (after ${discountPercentage}% age discount)" else "₹${monthlyRent.toInt()}"}\nTotal Payout: ₹${totalLeasePayout.toInt()}\nIMEI: $imeiNumber",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF0F766E)
@@ -989,7 +1006,7 @@ fun DeviceInvoiceProofScreen(
                 Button(
                     onClick = {
                         showSuccessDialog = false
-                        onConfirmLease(imeiNumber, selectedDurationMonths)
+onConfirmLease(imeiNumber, selectedDurationMonths, finalMonthlyRent.toInt())
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))
                 ) {

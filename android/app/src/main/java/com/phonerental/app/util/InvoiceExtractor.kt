@@ -37,10 +37,25 @@ object InvoiceExtractor {
         val imeiMatcher = imeiPattern.matcher(text)
         val imei = if (imeiMatcher.find()) imeiMatcher.group() else null
 
-        val datePattern = Pattern.compile("\\b(\\d{4}-\\d{2}-\\d{2})\\b")
-        val dateMatcher = datePattern.matcher(text)
+        // Multiple date patterns for invoice purchase dates
+        val purchaseDatePatterns = listOf(
+            Pattern.compile("(?i)(?:purchased|date of purchase|invoice date)[:\\s]*(\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})"),
+            Pattern.compile("(?i)(?:purchased|date of purchase)[:\\s]*(\\d{4}[-/]\\d{1,2}[-/]\\d{1,2})"),
+            Pattern.compile("\\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\b"),
+            Pattern.compile("\\b(\\d{4}-\\d{2}-\\d{2})\\b")
+        )
+
+        var date: String? = null
+        for (pattern in purchaseDatePatterns) {
+            val matcher = pattern.matcher(text)
+            if (matcher.find()) {
+                date = matcher.group(1)
+                break
+            }
+        }
+
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        val date = if (dateMatcher.find()) dateMatcher.group(1) else today
+        val parsedDate = parseInvoiceDate(date ?: today)
 
         val pricePattern = Pattern.compile("(?i)(?:rs|inr|price|amt|total)[^0-9]*([0-9]{4,6})")
         val priceMatcher = pricePattern.matcher(text)
@@ -49,7 +64,7 @@ object InvoiceExtractor {
         onResult(
             InvoiceExtraction(
                 imei = imei,
-                purchaseDate = date,
+                purchaseDate = parsedDate,
                 purchasePrice = price,
                 invoiceNumber = "INV-${file.nameWithoutExtension.takeLast(8).uppercase()}"
             )
@@ -69,5 +84,48 @@ object InvoiceExtractor {
                 invoiceNumber = "INV-${System.currentTimeMillis().toString().takeLast(6)}"
             )
         )
+    }
+
+    private fun parseInvoiceDate(dateStr: String): String {
+        if (dateStr == null) return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+
+        return try {
+            val formats = listOf(
+                SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()),
+                SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()),
+                SimpleDateFormat("MM/dd/yyyy", Locale.getDefault()),
+                SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()),
+                SimpleDateFormat("MM-dd-yyyy", Locale.getDefault()),
+                SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
+            )
+
+            for (format in formats) {
+                try {
+                    val parsed = format.parse(dateStr)
+                    if (parsed != null) {
+                        return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(parsed)
+                    }
+                } catch (e: Exception) {
+                    continue
+                }
+            }
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        } catch (e: Exception) {
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        }
+    }
+
+    fun calculatePhoneAgeInMonths(purchaseDateStr: String?): Int {
+        if (purchaseDateStr == null) return 0
+        return try {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val purchaseDate = sdf.parse(purchaseDateStr)
+            val today = Date()
+            val diff = today.time - purchaseDate.time
+            val days = diff / (1000 * 60 * 60 * 24)
+            Math.max(0, (days / 30).toInt())
+        } catch (e: Exception) {
+            0
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.phonerental.app.data.remote.dto
 
 import com.squareup.moshi.JsonClass
+import okhttp3.MultipartBody
 
 // ---------- Catalog ----------
 @JsonClass(generateAdapter = true)
@@ -589,6 +590,16 @@ data class RegisterRequest(
     val password: String,
     val role: String,
     val full_name: String
+)
+
+// Multipart registration request with optional profile photo
+data class RegisterMultipartRequest(
+    val email: String,
+    val phone: String,
+    val password: String,
+    val role: String,
+    val full_name: String,
+    val profilePhoto: MultipartBody.Part? = null
 )
 
 @JsonClass(generateAdapter = true)

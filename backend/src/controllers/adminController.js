@@ -261,12 +261,38 @@ async function moderateListing(req, res) {
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const { status } = req.body;
-  const { rows } = await pool.query(
+  const isApproved = status === 'approved';
+
+  const { rows: listingRows } = await pool.query(
+    `SELECT l.*, u.full_name AS lender_name, u.upi_id, u.bank_account_no
+     FROM listings l JOIN users u ON u.id = l.lender_id WHERE l.id = $1`,
+    [req.params.id]
+  );
+  if (!listingRows.length) return res.status(404).json({ error: 'Listing not found' });
+  const listing = listingRows[0];
+
+  const result = await pool.query(
     'UPDATE listings SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
     [status, req.params.id]
   );
-  if (!rows.length) return res.status(404).json({ error: 'Listing not found' });
-  res.json(rows[0]);
+
+  if (isApproved) {
+    await notify(
+      listing.lender_id,
+      'Phone Listing Approved! ✅',
+      `Your ${listing.brand} ${listing.model} has been approved and is now live for rent. First month rent will be credited to your account.`,
+      'listing'
+    );
+  } else {
+    await notify(
+      listing.lender_id,
+      'Phone Listing Rejected ❌',
+      `Your ${listing.brand} ${listing.model} listing was rejected. Please check the listing requirements and resubmit.`,
+      'listing'
+    );
+  }
+
+  res.json(result.rows[0]);
 }
 
 async function listPendingKyc(req, res) {
@@ -1081,10 +1107,66 @@ async function getRevenueAnalytics(req, res) {
   }
 }
 
+async function updateAdminEmail(req, res) {
+  const { email } = req.body || {};
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid email is required' });
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  try {
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1 AND id != $2', [cleanEmail, req.user.id]);
+    if (existing.rows.length) {
+      return res.status(409).json({ error: 'This email is already in use by another account' });
+    }
+    const { rows } = await pool.query(
+      'UPDATE users SET email = $1, updated_at = NOW() WHERE id = $2 RETURNING id, email, full_name',
+      [cleanEmail, req.user.id]
+    );
+    return res.json({ success: true, user: rows[0], message: 'Administrator email updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to update email', details: err.message });
+  }
+}
+
+async function updateAdminPhone(req, res) {
+  const { phone } = req.body || {};
+  if (!phone || String(phone).replace(/\D/g, '').length < 10) {
+    return res.status(400).json({ error: 'Valid 10-digit phone number is required' });
+  }
+  const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
+  try {
+    const existing = await pool.query('SELECT id FROM users WHERE phone = $1 AND id != $2', [cleanPhone, req.user.id]);
+    if (existing.rows.length) {
+      return res.status(409).json({ error: 'This phone number is already registered' });
+    }
+    const { rows } = await pool.query(
+      'UPDATE users SET phone = $1, updated_at = NOW() WHERE id = $2 RETURNING id, phone, full_name',
+      [cleanPhone, req.user.id]
+    );
+    return res.json({ success: true, user: rows[0], message: 'Administrator phone updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to update phone', details: err.message });
+  }
+}
+
+async function deleteListing(req, res) {
+  const { id } = req.params;
+  try {
+    const { rows } = await pool.query('DELETE FROM listings WHERE id = $1 RETURNING id, brand, model', [id]);
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+    return res.json({ success: true, message: `Listing ${rows[0].brand} ${rows[0].model} deleted successfully` });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to delete listing', details: err.message });
+  }
+}
+
 module.exports = {
   stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
   listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,
-  createAdminUser, getRentMatrixSettings, updateRentMatrixSettings
+  createAdminUser, getRentMatrixSettings, updateRentMatrixSettings, updatePayoutAccount, updateAdminPassword,
+  updateAdminEmail, updateAdminPhone, deleteListing
 };

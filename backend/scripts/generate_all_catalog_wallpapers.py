@@ -667,13 +667,6 @@ def render_prismatic_butterfly_wings(w: int, h: int, seed: int) -> Image.Image:
     nx = x / max(w - 1, 1)
     ny = y / max(h - 1, 1)
 
-    h1 = (seed % 360) / 360.0
-    h2 = ((seed >> 6) % 360) / 360.0
-    c_wing1 = np.array(colorsys.hsv_to_rgb(h1, 0.65, 0.95), dtype=np.float32) * 255
-    c_wing2 = np.array(colorsys.hsv_to_rgb(h2, 0.75, 0.95), dtype=np.float32) * 255
-    c_wing3 = np.array(colorsys.hsv_to_rgb((h1 + 0.35) % 1.0, 0.60, 0.95), dtype=np.float32) * 255
-    ridge_freq = 40.0 + (seed % 10)
-
     for side in [-1.0, 1.0]:
         wcx = 0.50 + side * 0.22
         wcy = 0.50
@@ -684,11 +677,14 @@ def render_prismatic_butterfly_wings(w: int, h: int, seed: int) -> Image.Image:
         wing_shape = np.sin(theta * 2.0 + 1.25) * 0.5 + 0.5
         wing_mask = np.clip(1.0 - r / (0.32 + 0.16 * wing_shape), 0.0, 1.0) ** 1.8
         wing_mask = wing_mask[..., None]
-        ridges = (np.sin(r * ridge_freq - theta * 6.0) * 0.5 + 0.5) ** 4.0
+        ridges = (np.sin(r * 44.0 - theta * 6.0) * 0.5 + 0.5) ** 4.0
         ridge_glow = ridges[..., None] * wing_mask
 
+        c_gold = np.array([238, 198, 122], dtype=np.float32)
+        c_cyan = np.array([85, 205, 245], dtype=np.float32)
+        c_purp = np.array([175, 115, 242], dtype=np.float32)
         grad = np.clip(nx + ny * 0.5, 0.0, 1.0)[..., None]
-        wing_color = c_wing1 * (1.0 - grad) + c_wing2 * (grad * 0.7) + c_wing3 * 0.3
+        wing_color = c_gold * (1.0 - grad) + c_cyan * (grad * 0.7) + c_purp * 0.3
         base += wing_mask * wing_color * 0.88 + ridge_glow * np.array([255, 248, 235]) * 0.95
 
     amb_dist = np.sqrt((nx - 0.5)**2 + ((ny - 0.5) * 1.2)**2)
@@ -1052,4 +1048,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

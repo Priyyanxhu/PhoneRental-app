@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import okhttp3.MultipartBody
 
 data class AuthUiState(
     val loading: Boolean = false,
@@ -252,6 +253,34 @@ class AuthViewModel @Inject constructor(
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
             when (val r = repo.register(RegisterRequest(email, phone, password, role, fullName))) {
+                is ApiResult.Success -> {
+                    _state.value = AuthUiState(loading = false, registered = true, justLoggedIn = true)
+                    refreshProfile()
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    fun registerWithPhoto(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        role: String,
+        profilePhoto: MultipartBody.Part?
+    ) {
+        if (fullName.isBlank() || email.isBlank() || phone.isBlank() || password.isBlank()) {
+            _state.value = _state.value.copy(error = "All fields are required")
+            return
+        }
+        if (password.length < 8) {
+            _state.value = _state.value.copy(error = "Password must be at least 8 characters")
+            return
+        }
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = repo.registerWithPhoto(email, phone, password, role, fullName, profilePhoto)) {
                 is ApiResult.Success -> {
                     _state.value = AuthUiState(loading = false, registered = true, justLoggedIn = true)
                     refreshProfile()

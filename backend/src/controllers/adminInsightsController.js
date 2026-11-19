@@ -167,7 +167,7 @@ async function listAuditLogs(req, res) {
 async function listNotifications(req, res) {
   try {
     const { rows } = await pool.query(
-      `SELECT n.*, u.full_name AS user_name, u.email AS user_email
+      `SELECT n.*, u.full_name AS user_name, u.email AS user_email, u.profile_photo_url
        FROM notifications n
        JOIN users u ON u.id = n.user_id
        ORDER BY n.created_at DESC

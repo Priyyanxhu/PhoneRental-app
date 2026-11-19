@@ -1,6 +1,10 @@
 package com.phonerental.app.ui.screens.auth
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Email
@@ -23,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,6 +41,11 @@ import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.viewmodel.AuthViewModel
+import coil.compose.rememberAsyncImagePainter
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
 
 @Composable
 fun LoginScreen(
@@ -694,6 +705,35 @@ fun RegisterScreen(
     val role = "both"
     var showPassword by remember { mutableStateOf(false) }
     var activeLegalDoc by remember { mutableStateOf<LegalDocument?>(null) }
+    var profilePhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var showImagePicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && profilePhotoUri != null) {
+            val file = File(context.cacheDir, "profile_${System.currentTimeMillis()}.jpg")
+            context.contentResolver.openInputStream(profilePhotoUri!!)!!.use { stream ->
+                file.outputStream().use { out -> stream.copyTo(out) }
+            }
+            val requestFile = file.asRequestBody("image/*".toMediaTypeOrNull())
+            val photoPart = MultipartBody.Part.createFormData("profile_photo", file.name, requestFile)
+            viewModel.registerWithPhoto(fullName, email, phone, password, role, photoPart)
+        }
+    }
+
+    val pickImageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            profilePhotoUri = it
+            val file = File(context.cacheDir, "profile_${System.currentTimeMillis()}.jpg")
+            context.contentResolver.openInputStream(it)?.use { stream ->
+                file.outputStream().use { out -> stream.copyTo(out) }
+            }
+        }
+    }
 
     LaunchedEffect(state.justLoggedIn) {
         if (state.justLoggedIn) {
@@ -723,6 +763,43 @@ fun RegisterScreen(
                 fontSize = 13.sp,
                 color = TextMuted
             )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(
+                        if (profilePhotoUri != null) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.1f),
+                        RoundedCornerShape(50.dp)
+                    )
+                    .clickable { showImagePicker = true },
+                contentAlignment = Alignment.Center
+            ) {
+                if (profilePhotoUri != null) {
+                    Image(
+                        painter = rememberAsyncImagePainter(profilePhotoUri),
+                        contentDescription = "Profile photo",
+                        modifier = Modifier.size(100.dp).clip(RoundedCornerShape(50.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = "Add photo",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+
+            Text(
+                "Add profile photo (optional)",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.padding(top = 4.dp)
+            )
+
             Spacer(modifier = Modifier.height(24.dp))
 
             AuthTextField(
@@ -790,7 +867,17 @@ fun RegisterScreen(
             PrimaryNavyButton(
                 text = "Create Account",
                 onClick = {
-                    viewModel.register(fullName, email, phone, password, role)
+                    if (profilePhotoUri != null) {
+                        val file = File(context.cacheDir, "profile_${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(profilePhotoUri!!)!!.use { stream ->
+                            file.outputStream().use { out -> stream.copyTo(out) }
+                        }
+                        val requestFile = file.asRequestBody("image/*".toMediaTypeOrNull())
+                        val photoPart = MultipartBody.Part.createFormData("profile_photo", file.name, requestFile)
+                        viewModel.registerWithPhoto(fullName, email, phone, password, role, photoPart)
+                    } else {
+                        viewModel.register(fullName, email, phone, password, role)
+                    }
                 },
                 loading = state.loading,
                 enabled = fullName.isNotBlank() && email.isNotBlank() && phone.isNotBlank() && password.isNotBlank()
@@ -815,6 +902,38 @@ fun RegisterScreen(
 
     activeLegalDoc?.let { doc ->
         LegalDocumentDialog(document = doc, onDismiss = { activeLegalDoc = null })
+    }
+
+    if (showImagePicker) {
+        AlertDialog(
+            onDismissRequest = { showImagePicker = false },
+            title = {
+                Text("Add Profile Photo", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showImagePicker = false
+                        pickImageLauncher.launch("image/*")
+                    }) {
+                        Text("Choose from gallery")
+                    }
+                    TextButton(onClick = {
+                        showImagePicker = false
+                        val uri = File.createTempFile("profile", ".jpg", context.cacheDir)
+                        profilePhotoUri = Uri.fromFile(uri)
+                        takePictureLauncher.launch(profilePhotoUri!!)
+                    }) {
+                        Text("Take a photo")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showImagePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

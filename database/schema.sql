@@ -57,6 +57,8 @@ CREATE TABLE users (
 CREATE INDEX idx_users_kyc_status ON users(kyc_status);
 CREATE INDEX idx_users_role ON users(role);
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_url TEXT;
+
 -- No pre-seeded demo account with verified KYC or placeholder password in production schemas.
 
 -- ------------------------------------------------------------
