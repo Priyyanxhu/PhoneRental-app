@@ -36,6 +36,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT / "backend" / "public" / "images" / "phones"
 ADMIN_DIR = ROOT / "admin-web" / "public" / "phones"
+ADMIN_DIST_DIR = ROOT / "admin-web" / "dist" / "phones"
+BACKEND_ADMIN_DIST_DIR = ROOT / "backend" / "admin-dist" / "phones"
+BACKEND_PUBLIC_ADMIN_DIST_DIR = ROOT / "backend" / "public" / "admin-dist" / "phones"
+ANDROID_DRAWABLE_DIR = ROOT / "android" / "app" / "src" / "main" / "res" / "drawable"
 CANVAS_SIZE = 1024
 
 # Mapping of all 159 catalog phone files
@@ -299,20 +303,191 @@ def generate_unique_pro_wallpaper(w: int, h: int, brand: str, model_name: str, f
         return img.filter(ImageFilter.GaussianBlur(1.2))
 
     elif "samsung" in brand_l:
-        # Samsung One UI: Modern geometric crystalline layers & prism ribbon
-        h1 = (seed % 360) / 360.0
-        h2 = ((seed >> 9) % 360) / 360.0
-        c1 = np.array(colorsys.hsv_to_rgb(h1, 0.85, 0.28)) * 255
-        c2 = np.array(colorsys.hsv_to_rgb(h2, 0.68, 0.95)) * 255
+        # Authentic 8K Samsung Galaxy S23 Ultra / S-Series Stock Wallpaper Suite:
+        # Deep inky AMOLED pitch-black backdrop with glowing volumetric 3D celestial orb,
+        # brilliant radiant crescent rim highlight (Fresnel halo arc), ethereal atmospheric aura,
+        # and fine cosmic stardust micro-particles clustered along the glowing rim.
+        fn_l = filename.lower()
+        mod_l = model_name.lower()
+        is_fold = "fold" in fn_l or "fold" in mod_l
 
-        facet1 = np.clip(np.sin(nx * 4.0 - ny * 3.0 + (seed % 10)) * 0.5 + 0.5, 0, 1)[..., None]
-        base = c1 * (1 - facet1 * 0.6) + c2 * (facet1 * 0.6)
+        if is_fold:
+            # Samsung Galaxy Z Fold flagship: unfolded iridescent prismatic butterfly wings on pure AMOLED black
+            base = np.zeros((h, w, 3), dtype=np.float32)
+            for side in [-1.0, 1.0]:
+                wcx = 0.50 + side * 0.22
+                wcy = 0.50
+                wdx = (nx - wcx) * side
+                wdy = (ny - wcy)
+                r = np.sqrt(wdx**2 + (wdy * 1.35)**2)
+                theta = np.arctan2(wdy, wdx)
+                wing_shape = np.sin(theta * 2.0 + 1.25) * 0.5 + 0.5
+                wing_mask = np.clip(1.0 - r / (0.32 + 0.16 * wing_shape), 0.0, 1.0) ** 1.8
+                wing_mask = wing_mask[..., None]
+                ridges = (np.sin(r * 44.0 - theta * 6.0) * 0.5 + 0.5) ** 4.0
+                ridge_glow = ridges[..., None] * wing_mask
 
-        edge = np.exp(-((nx - 0.45 * ny - 0.25)**2) / 0.008)[..., None]
-        base += edge * np.array([245, 250, 255]) * 0.65
+                c_gold = np.array([238, 198, 122], dtype=np.float32)
+                c_cyan = np.array([85, 205, 245], dtype=np.float32)
+                c_purp = np.array([175, 115, 242], dtype=np.float32)
+                grad = np.clip(nx + ny * 0.5, 0.0, 1.0)[..., None]
+                wing_color = c_gold * (1.0 - grad) + c_cyan * (grad * 0.7) + c_purp * 0.3
+                base += wing_mask * wing_color * 0.88 + ridge_glow * np.array([255, 248, 235]) * 0.95
+
+            amb_dist = np.sqrt((nx - 0.5)**2 + ((ny - 0.5) * 1.2)**2)
+            base += np.exp(-amb_dist / 0.35)[..., None] * np.array([18, 14, 28], dtype=np.float32)
+            img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+            return img.filter(ImageFilter.GaussianBlur(1.0))
+
+        # Colorway determination matching real Samsung S23/S24/S25 palettes
+        if any(k in fn_l for k in ["s24u", "s24_ultra", "s25.png", "zflip6"]):
+            theme_name = "cream_gold"
+        elif any(k in fn_l for k in ["s26_ultra", "a37", "m47"]):
+            theme_name = "sapphire_blue"
+        elif any(k in fn_l for k in ["s26.png", "a27"]):
+            theme_name = "botanic_green"
+        elif any(k in fn_l for k in ["s24fe", "s26_fe", "f70"]):
+            theme_name = "solar_coral"
+        elif any(k in fn_l for k in ["s26_plus", "s25plus"]):
+            theme_name = "phantom_black"
+        elif any(k in fn_l for k in ["a55"]):
+            theme_name = "titanium_gray"
+        else:
+            # Default / S25 Ultra / S23 Ultra Signature: Lavender / Violet Orb
+            theme_name = "lavender"
+
+        s23_palettes = {
+            "lavender": {
+                "bg": np.array([6, 3, 11], dtype=np.float32),
+                "dark_pole": np.array([32, 16, 54], dtype=np.float32),
+                "mid_body": np.array([115, 62, 185], dtype=np.float32),
+                "bright_crest": np.array([210, 168, 255], dtype=np.float32),
+                "rim_highlight": np.array([255, 250, 255], dtype=np.float32),
+                "halo": np.array([175, 120, 250], dtype=np.float32),
+                "stardust": np.array([250, 240, 255], dtype=np.float32),
+                "light_dir": np.array([-0.35, -0.76, 0.55], dtype=np.float32),
+            },
+            "cream_gold": {
+                "bg": np.array([10, 7, 3], dtype=np.float32),
+                "dark_pole": np.array([55, 36, 18], dtype=np.float32),
+                "mid_body": np.array([195, 142, 60], dtype=np.float32),
+                "bright_crest": np.array([255, 222, 145], dtype=np.float32),
+                "rim_highlight": np.array([255, 255, 242], dtype=np.float32),
+                "halo": np.array([230, 185, 100], dtype=np.float32),
+                "stardust": np.array([255, 242, 185], dtype=np.float32),
+                "light_dir": np.array([-0.30, -0.78, 0.54], dtype=np.float32),
+            },
+            "phantom_black": {
+                "bg": np.array([4, 6, 12], dtype=np.float32),
+                "dark_pole": np.array([16, 22, 36], dtype=np.float32),
+                "mid_body": np.array([50, 85, 145], dtype=np.float32),
+                "bright_crest": np.array([125, 190, 255], dtype=np.float32),
+                "rim_highlight": np.array([245, 252, 255], dtype=np.float32),
+                "halo": np.array([80, 150, 240], dtype=np.float32),
+                "stardust": np.array([210, 235, 255], dtype=np.float32),
+                "light_dir": np.array([-0.36, -0.74, 0.56], dtype=np.float32),
+            },
+            "botanic_green": {
+                "bg": np.array([4, 12, 8], dtype=np.float32),
+                "dark_pole": np.array([18, 44, 30], dtype=np.float32),
+                "mid_body": np.array([46, 130, 90], dtype=np.float32),
+                "bright_crest": np.array([140, 230, 180], dtype=np.float32),
+                "rim_highlight": np.array([245, 255, 248], dtype=np.float32),
+                "halo": np.array([95, 200, 145], dtype=np.float32),
+                "stardust": np.array([220, 255, 235], dtype=np.float32),
+                "light_dir": np.array([-0.32, -0.76, 0.56], dtype=np.float32),
+            },
+            "sapphire_blue": {
+                "bg": np.array([5, 8, 18], dtype=np.float32),
+                "dark_pole": np.array([20, 32, 65], dtype=np.float32),
+                "mid_body": np.array([52, 108, 220], dtype=np.float32),
+                "bright_crest": np.array([130, 205, 255], dtype=np.float32),
+                "rim_highlight": np.array([248, 254, 255], dtype=np.float32),
+                "halo": np.array([85, 165, 255], dtype=np.float32),
+                "stardust": np.array([225, 245, 255], dtype=np.float32),
+                "light_dir": np.array([-0.35, -0.75, 0.55], dtype=np.float32),
+            },
+            "solar_coral": {
+                "bg": np.array([14, 6, 6], dtype=np.float32),
+                "dark_pole": np.array([52, 20, 16], dtype=np.float32),
+                "mid_body": np.array([205, 75, 60], dtype=np.float32),
+                "bright_crest": np.array([255, 165, 120], dtype=np.float32),
+                "rim_highlight": np.array([255, 248, 238], dtype=np.float32),
+                "halo": np.array([245, 115, 85], dtype=np.float32),
+                "stardust": np.array([255, 225, 205], dtype=np.float32),
+                "light_dir": np.array([-0.34, -0.76, 0.55], dtype=np.float32),
+            },
+            "titanium_gray": {
+                "bg": np.array([6, 7, 9], dtype=np.float32),
+                "dark_pole": np.array([28, 30, 35], dtype=np.float32),
+                "mid_body": np.array([95, 105, 120], dtype=np.float32),
+                "bright_crest": np.array([195, 205, 225], dtype=np.float32),
+                "rim_highlight": np.array([255, 255, 255], dtype=np.float32),
+                "halo": np.array([150, 165, 190], dtype=np.float32),
+                "stardust": np.array([235, 240, 250], dtype=np.float32),
+                "light_dir": np.array([-0.35, -0.75, 0.55], dtype=np.float32),
+            }
+        }
+
+        cfg = s23_palettes.get(theme_name, s23_palettes["lavender"])
+        l_dir = cfg["light_dir"] / np.linalg.norm(cfg["light_dir"])
+
+        cx = 0.50 + ((seed % 7) - 3) * 0.005
+        cy = 0.53 + (((seed >> 3) % 7) - 3) * 0.005
+        rad = min(w, h) * 0.385
+
+        pdx = x - (cx * w)
+        pdy = y - (cy * h)
+        pdist = np.sqrt(pdx**2 + pdy**2)
+
+        # 1. Subtle background glow
+        bg_d = np.sqrt((nx - (cx - 0.15))**2 + (ny - (cy - 0.25))**2)
+        base = cfg["bg"] * 0.6 + cfg["halo"] * (np.exp(-bg_d / 0.48)[..., None]) * 0.18
+
+        # 2. Outer atmospheric aura
+        h_dist = np.maximum(0.0, pdist - rad)
+        ang_l = (pdx * l_dir[0] + pdy * l_dir[1]) / (pdist + 1e-6)
+        halo_dir = np.clip(ang_l * 0.65 + 0.35, 0.05, 1.0)
+        base += (np.exp(-h_dist / (rad * 0.35)) * halo_dir)[..., None] * cfg["halo"] * 0.85
+
+        # 3. 3D Spherical Volume
+        inside = pdist <= rad
+        norm_d = np.clip(pdist / rad, 0.0, 1.0)
+        sz = np.sqrt(np.maximum(0.0, 1.0 - norm_d**2))
+        snx = pdx / rad
+        sny = pdy / rad
+        ndotl = np.clip(snx * l_dir[0] + sny * l_dir[1] + sz * l_dir[2], 0.0, 1.0)
+
+        t1 = np.clip(ndotl * 1.6, 0.0, 1.0)[..., None]
+        t2 = np.clip((ndotl - 0.35) * 1.6, 0.0, 1.0)[..., None]
+        sp_col = (cfg["dark_pole"] * (1.0 - t1) + cfg["mid_body"] * t1) * (1.0 - t2) + cfg["bright_crest"] * t2
+        sp_col *= np.clip(0.35 + 0.65 * ndotl, 0.0, 1.0)[..., None]
+
+        # 4. Brilliant Crescent Rim Highlight
+        edge_p = np.clip(1.0 - np.abs(norm_d - 0.97) / 0.075, 0.0, 1.0)
+        crescent_w = (edge_p ** 2.0) * np.clip(ang_l * 0.85 + 0.15, 0.0, 1.0)
+        crescent_glow = crescent_w[..., None] * cfg["rim_highlight"] * 1.75
+        apex_w = (edge_p ** 4.5) * (np.clip(ang_l, 0.0, 1.0) ** 2.2)
+        apex_glow = apex_w[..., None] * np.array([255, 255, 255], dtype=np.float32) * 1.35
+
+        in_3d = inside[..., None].astype(np.float32)
+        base = base * (1.0 - in_3d) + (sp_col + crescent_glow + apex_glow) * in_3d
+
+        # 5. Cosmic Stardust Particles along lower rim
+        dust_cnt = 220 + (seed % 80)
+        for _ in range(dust_cnt):
+            theta = np.random.uniform(0.25 * np.pi, 1.45 * np.pi)
+            r_off = np.random.normal(rad * 0.93, rad * 0.08)
+            px = int(cx * w + r_off * np.cos(theta))
+            py = int(cy * h + r_off * np.sin(theta))
+            if 3 <= px < w - 3 and 3 <= py < h - 3:
+                p_c = cfg["stardust"] * np.random.uniform(0.4, 1.0)
+                base[py, px] += p_c
+                base[py-1:py+2, px] += p_c * 0.4
+                base[py, px-1:px+2] += p_c * 0.4
 
         img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
-        return img.filter(ImageFilter.GaussianBlur(1.2))
+        return img.filter(ImageFilter.GaussianBlur(0.75))
 
     elif "google" in brand_l:
         # Google Material You: Mineral botanical curves and soft organic pebbles
@@ -496,11 +671,19 @@ def render_phone_image(
 
 def main() -> int:
     print(f"Beginning photorealistic front photo generation for {len(PHONE_SPECS)} phones...")
-    BACKEND_DIR.mkdir(parents=True, exist_ok=True)
-    ADMIN_DIR.mkdir(parents=True, exist_ok=True)
+    for d in [BACKEND_DIR, ADMIN_DIR, ADMIN_DIST_DIR, BACKEND_ADMIN_DIST_DIR, BACKEND_PUBLIC_ADMIN_DIST_DIR, ANDROID_DRAWABLE_DIR]:
+        d.mkdir(parents=True, exist_ok=True)
 
     generated_hashes = set()
     total = len(PHONE_SPECS)
+
+    # List of files that also exist in android drawables
+    android_drawables = {
+        "phone_apple.png", "phone_infinix.png", "phone_iqoo.png", "phone_motorola.png",
+        "phone_nothing.png", "phone_oneplus.png", "phone_oppo.png", "phone_pixel.png",
+        "phone_poco.png", "phone_realme.png", "phone_rog.png", "phone_samsung.png",
+        "phone_vivo.png", "phone_xiaomi.png"
+    }
 
     for i, (filename, (brand, model, cam, corners, color)) in enumerate(sorted(PHONE_SPECS.items()), start=1):
         img = render_phone_image(brand, model, filename, cam, corners, color)
@@ -509,9 +692,13 @@ def main() -> int:
         out_path = BACKEND_DIR / filename
         img.save(out_path, "PNG", optimize=True)
 
-        # Sync to admin-web
-        admin_path = ADMIN_DIR / filename
-        shutil.copy2(out_path, admin_path)
+        # Sync to all web & admin directories
+        for target_dir in [ADMIN_DIR, ADMIN_DIST_DIR, BACKEND_ADMIN_DIST_DIR, BACKEND_PUBLIC_ADMIN_DIST_DIR]:
+            shutil.copy2(out_path, target_dir / filename)
+
+        # Sync to Android res drawable if it's a brand master
+        if filename in android_drawables:
+            shutil.copy2(out_path, ANDROID_DRAWABLE_DIR / filename)
 
         file_hash = hashlib.sha256(out_path.read_bytes()).hexdigest()
         generated_hashes.add(file_hash)
@@ -524,7 +711,7 @@ def main() -> int:
     else:
         print(f"Verified all {total} images are 100% unique in SHA256!")
 
-    print(f"Successfully generated all {total} HD phone catalog images!")
+    print(f"Successfully generated all {total} HD phone catalog images across all destinations!")
     return 0
 
 

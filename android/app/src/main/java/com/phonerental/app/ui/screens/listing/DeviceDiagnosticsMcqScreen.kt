@@ -46,24 +46,24 @@ fun DeviceDiagnosticsMcqScreen(
     var attemptedSubmit by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
-    // All 17 Hardware Diagnostic MCQ State Variables
-    var isWifiWorking by remember { mutableStateOf("") }
-    var isBatteryFaulty by remember { mutableStateOf("") }
-    var isSpeakerWorking by remember { mutableStateOf("") }
-    var isPowerButtonPresent by remember { mutableStateOf("") }
-    var isPowerButtonWorking by remember { mutableStateOf("") }
-    var areVolumeButtonsWorking by remember { mutableStateOf("") }
-    var isChargingPortWorking by remember { mutableStateOf("") }
-    var isMicrophoneWorking by remember { mutableStateOf("") }
-    var isVibratorWorking by remember { mutableStateOf("") }
-    var canReceiveCalls by remember { mutableStateOf("") }
-    var isTouchWorking by remember { mutableStateOf("") }
-    var isScreenOriginal by remember { mutableStateOf("") }
-    var areCamerasWorking by remember { mutableStateOf("") }
-    var scratchesCondition by remember { mutableStateOf("") }
-    var waterDamage by remember { mutableStateOf("") }
-    var screenReplaced by remember { mutableStateOf("") }
-    var batteryHealth by remember { mutableStateOf("") }
+    // All 17 Hardware Diagnostic MCQ State Variables backed by DeviceDiagnosticsStateHolder
+    var isWifiWorking by DeviceDiagnosticsStateHolder::isWifiWorking
+    var isBatteryFaulty by DeviceDiagnosticsStateHolder::isBatteryFaulty
+    var isSpeakerWorking by DeviceDiagnosticsStateHolder::isSpeakerWorking
+    var isPowerButtonPresent by DeviceDiagnosticsStateHolder::isPowerButtonPresent
+    var isPowerButtonWorking by DeviceDiagnosticsStateHolder::isPowerButtonWorking
+    var areVolumeButtonsWorking by DeviceDiagnosticsStateHolder::areVolumeButtonsWorking
+    var isChargingPortWorking by DeviceDiagnosticsStateHolder::isChargingPortWorking
+    var isMicrophoneWorking by DeviceDiagnosticsStateHolder::isMicrophoneWorking
+    var isVibratorWorking by DeviceDiagnosticsStateHolder::isVibratorWorking
+    var canReceiveCalls by DeviceDiagnosticsStateHolder::canReceiveCalls
+    var isTouchWorking by DeviceDiagnosticsStateHolder::isTouchWorking
+    var isScreenOriginal by DeviceDiagnosticsStateHolder::isScreenOriginal
+    var areCamerasWorking by DeviceDiagnosticsStateHolder::areCamerasWorking
+    var scratchesCondition by DeviceDiagnosticsStateHolder::scratchesCondition
+    var waterDamage by DeviceDiagnosticsStateHolder::waterDamage
+    var screenReplaced by DeviceDiagnosticsStateHolder::screenReplaced
+    var batteryHealth by DeviceDiagnosticsStateHolder::batteryHealth
 
     var showRejectionDialog by remember { mutableStateOf(false) }
 
@@ -190,8 +190,10 @@ fun DeviceDiagnosticsMcqScreen(
                                     scrollState.animateScrollTo(0)
                                 }
                             } else if (detectedIssues.isNotEmpty()) {
+                                DeviceDiagnosticsStateHolder.currentIssues = detectedIssues
                                 onIneligibleDevice(detectedIssues)
                             } else {
+                                DeviceDiagnosticsStateHolder.currentIssues = emptyList()
                                 onProceedToVerification(finalRent)
                             }
                         },

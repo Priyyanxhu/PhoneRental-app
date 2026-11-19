@@ -109,15 +109,15 @@ fun DeviceInvoiceProofScreen(
 ) {
     val context = LocalContext.current
 
-    // State
-    var imeiNumber by remember { mutableStateOf("") }
-    var hasPackagingBox by remember { mutableStateOf<Boolean?>(null) }
-    var hasOriginalCharger by remember { mutableStateOf<Boolean?>(null) }
-    var selectedDurationMonths by remember { mutableIntStateOf(5) }
-    var selectedInvoicePdfName by remember { mutableStateOf<String?>(null) }
-    var hasCapturedPhoto by remember { mutableStateOf(false) }
-    var capturedPhotoFile by remember { mutableStateOf<File?>(null) }
-    var agreementAccepted by remember { mutableStateOf(true) }
+    // State backed by DeviceDiagnosticsStateHolder to preserve inputs on back/forward navigation
+    var imeiNumber by DeviceDiagnosticsStateHolder::imeiNumber
+    var hasPackagingBox by DeviceDiagnosticsStateHolder::hasPackagingBox
+    var hasOriginalCharger by DeviceDiagnosticsStateHolder::hasOriginalCharger
+    var selectedDurationMonths by DeviceDiagnosticsStateHolder::selectedDurationMonths
+    var selectedInvoicePdfName by DeviceDiagnosticsStateHolder::selectedInvoicePdfName
+    var hasCapturedPhoto by DeviceDiagnosticsStateHolder::hasCapturedPhoto
+    var capturedPhotoFile by DeviceDiagnosticsStateHolder::capturedPhotoFile
+    var agreementAccepted by DeviceDiagnosticsStateHolder::agreementAccepted
     var showSuccessDialog by remember { mutableStateOf(false) }
     var attemptedSubmit by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()

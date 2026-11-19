@@ -354,6 +354,20 @@ data class RatingDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class BannerDto(
+    val id: String,
+    val title: String? = null,
+    val subtitle: String? = null,
+    val badge: String? = null,
+    val bg_color: String? = null,
+    val image_url: String? = null,
+    val has_arrow: Boolean = true,
+    val link_type: String? = null,
+    val link_target: String? = null,
+    val is_active: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
 data class UserRatingsResponse(
     val ratings: List<RatingDto> = emptyList(),
     val average: Double = 0.0,

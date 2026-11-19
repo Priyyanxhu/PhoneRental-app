@@ -1,6 +1,9 @@
 package com.phonerental.app.data.local
 
 import com.phonerental.app.R
+import com.phonerental.app.data.remote.dto.PhoneModelDto
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 
 data class DemoDevice(
@@ -2656,7 +2659,26 @@ object DemoCatalog {
         }
     }
 
+    private val dynamicCatalogSpecs = ConcurrentHashMap<String, PhoneModelSpecConfig>()
+
+    fun updateDynamicCatalogFromApi(models: List<PhoneModelDto>) {
+        models.forEach { dto ->
+            val key = "${dto.brand.trim().lowercase()}_${dto.model.trim().lowercase()}"
+            val monthlyRent = dto.baseMonthlyRent ?: (dto.basePricePerDay ?: 100.0) * 30.0
+            val specsConfig = PhoneModelSpecConfig(
+                ramOptions = dto.ramOptions ?: listOf("8 GB", "12 GB"),
+                storageOptions = dto.storageOptions ?: listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = dto.colorOptions ?: listOf("Black", "Silver", "Blue"),
+                baseMonthlyRent = monthlyRent
+            )
+            dynamicCatalogSpecs[key] = specsConfig
+        }
+    }
+
     fun getPhoneSpecsForModel(brand: String, model: String): PhoneModelSpecConfig {
+        val key = "${brand.trim().lowercase()}_${model.trim().lowercase()}"
+        dynamicCatalogSpecs[key]?.let { return it }
+
         val b = brand.lowercase()
         val m = model.lowercase()
 

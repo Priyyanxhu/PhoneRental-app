@@ -18,6 +18,7 @@ import javax.inject.Inject
 
 data class ListingUiState(
     val listings: List<ListingDto> = emptyList(),
+    val banners: List<BannerDto> = emptyList(),
     val selectedListing: ListingDto? = null,
     val rentPreview: RentPreviewResponse? = null,
     val loading: Boolean = false,
@@ -60,6 +61,17 @@ class ListingViewModel @Inject constructor(
             when (val r = listingRepository.browse()) {
                 is ApiResult.Success -> _state.value = _state.value.copy(loading = false, listings = r.data)
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            }
+        }
+        viewModelScope.launch {
+            when (val r = listingRepository.getBanners()) {
+                is ApiResult.Success -> {
+                    val activeBanners = r.data.filter { it.is_active }
+                    if (activeBanners.isNotEmpty()) {
+                        _state.value = _state.value.copy(banners = activeBanners)
+                    }
+                }
+                is ApiResult.Error -> {}
             }
         }
     }

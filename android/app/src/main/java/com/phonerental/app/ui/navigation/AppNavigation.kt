@@ -774,6 +774,10 @@ fun AppNavHost(
                 onProceedToVerification = { finalRent ->
                     navigateSafe(Routes.invoiceProof(brand, model, ram, storage, color, finalRent))
                 },
+                onIneligibleDevice = { issues ->
+                    val joined = issues.joinToString("||")
+                    navigateSafe(Routes.ineligibleDevice(joined))
+                },
                 onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
             )
         }
@@ -867,9 +871,13 @@ fun AppNavHost(
             )
         ) { backStackEntry ->
             val rawIssues = backStackEntry.arguments?.getString("issues").orEmpty()
-            val list = rawIssues.split("||").filter { it.isNotBlank() }
+            val list = if (rawIssues.isNotBlank()) {
+                rawIssues.split("||").map { Uri.decode(it) }.filter { it.isNotBlank() }
+            } else {
+                com.phonerental.app.ui.screens.listing.DeviceDiagnosticsStateHolder.currentIssues
+            }
             IneligibleDeviceScreen(
-                issuesList = list.ifEmpty { listOf("Hardware Defects / Unapproved Condition") },
+                issuesList = list.ifEmpty { com.phonerental.app.ui.screens.listing.DeviceDiagnosticsStateHolder.currentIssues.ifEmpty { listOf("Hardware Defects / Unapproved Condition") } },
                 onRecheck = { navController.popBackStack() },
                 onGoHome = {
                     navController.navigate(Routes.BROWSE) {

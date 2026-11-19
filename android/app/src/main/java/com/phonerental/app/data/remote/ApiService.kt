@@ -90,6 +90,9 @@ interface ApiService {
     @GET("listings")
     suspend fun listListings(@Query("status") status: String = "active"): Response<List<ListingDto>>
 
+    @GET("banners")
+    suspend fun getBanners(): Response<List<BannerDto>>
+
     @GET("listings/{id}")
     suspend fun getListing(@Path("id") id: String): Response<ListingDto>
 

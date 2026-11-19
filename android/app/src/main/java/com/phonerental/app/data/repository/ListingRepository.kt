@@ -35,6 +35,16 @@ class ListingRepository @Inject constructor(private val api: ApiService) {
         }
     }
 
+    suspend fun getBanners(): ApiResult<List<BannerDto>> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getBanners()
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error("Failed to load banners", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
     suspend fun create(body: CreateListingRequest): ApiResult<ListingDto> = withContext(Dispatchers.IO) {
         try {
             val res = api.createListing(body)

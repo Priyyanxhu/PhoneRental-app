@@ -13,6 +13,7 @@ local.properties
 node_modules/
 logs/
 uploads/
+phones/
 *.log
 npm-debug.log*
 backend/public/images/phones_raw_backup/

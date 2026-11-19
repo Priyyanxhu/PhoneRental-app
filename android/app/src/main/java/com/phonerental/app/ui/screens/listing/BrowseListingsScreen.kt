@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.R
+import com.phonerental.app.data.remote.dto.BannerDto
 import com.phonerental.app.ui.components.OfflineTopBarPill
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
@@ -213,6 +215,20 @@ fun BrowseListingsScreen(
                 )
             }
 
+            // DYNAMIC ADMIN BANNERS CAROUSEL / CARDS
+            if (state.banners.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.banners.forEach { banner ->
+                            DynamicAdminBannerCard(
+                                banner = banner,
+                                onBannerClick = onBannerRouteClick
+                            )
+                        }
+                    }
+                }
+            }
+
             // 1. SECTION HEADER ("Select Smartphone Brand")
             item {
                 Text(
@@ -251,6 +267,75 @@ fun BrowseListingsScreen(
             // Bottom space for comfortable scroll clearance above bottom nav
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DynamicAdminBannerCard(
+    banner: BannerDto,
+    onBannerClick: (String) -> Unit
+) {
+    val bgColor = try {
+        Color(android.graphics.Color.parseColor(banner.bg_color ?: "#0F172A"))
+    } catch (_: Exception) {
+        Color(0xFF0F172A)
+    }
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onBannerClick(banner.link_target ?: "phone_selection") }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                banner.badge?.takeIf { it.isNotBlank() }?.let { badge ->
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White.copy(alpha = 0.2f)
+                    ) {
+                        Text(
+                            text = badge,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+                Text(
+                    text = banner.title ?: "Special Offer",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                banner.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = sub,
+                        fontSize = 11.5.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+            if (banner.has_arrow) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

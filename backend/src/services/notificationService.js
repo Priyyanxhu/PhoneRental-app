@@ -176,4 +176,17 @@ async function notifyMany(userIds, key, ...args) {
   return Promise.all(userIds.map((id) => notify(id, t.title, t.body, t.type)));
 }
 
-module.exports = { notify, notifyFromTemplate, notifyMany, templates };
+async function notifyAll(title, body, type = 'system') {
+  try {
+    const { rows: users } = await pool.query(`SELECT id FROM users`);
+    if (users && users.length) {
+      await Promise.all(users.map((u) => notify(u.id, title, body, type)));
+    } else {
+      await notify('all', title, body, type);
+    }
+  } catch (err) {
+    await notify('all', title, body, type);
+  }
+}
+
+module.exports = { notify, notifyAll, notifyFromTemplate, notifyMany, templates };
