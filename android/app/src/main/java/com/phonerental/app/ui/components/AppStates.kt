@@ -926,6 +926,80 @@ fun AccountNotFoundRegisterCard(
     }
 }
 
+/**
+ * ACCOUNT ALREADY EXISTS LOGIN CARD
+ * Shows when a user attempts to register with an email or phone number that is already registered.
+ */
+@Composable
+fun AccountAlreadyExistsLoginCard(
+    emailOrPhone: String,
+    onLoginClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFFEFF6FF),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.2.dp, Color(0xFFBFDBFE)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFDBEAFE)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.Person,
+                        contentDescription = null,
+                        tint = Color(0xFF1D4ED8),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        "Account Already Exists",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1E3A8A)
+                    )
+                    Text(
+                        "Registered: $emailOrPhone",
+                        fontSize = 11.sp,
+                        color = Color(0xFF2563EB)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Is email ya mobile number se pehle se account bana hua hai. Kripya naya account banane ke bajay login karein.",
+                fontSize = 12.sp,
+                color = Color(0xFF1E40AF),
+                lineHeight = 16.sp
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onLoginClick,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF1D4ED8),
+                    contentColor = SurfaceWhite
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Sign In to Your Account →", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 fun AccountBlockedCard(
     reason: String = "Escrow safety policy violation or unresolved device inspection dispute.",

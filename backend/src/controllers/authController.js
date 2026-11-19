@@ -78,9 +78,25 @@ async function register(req, res) {
   const fullName = String(req.body.full_name || '').trim();
   const { password, role } = req.body;
 
-  const existing = await pool.query('SELECT id FROM users WHERE email = $1 OR phone = $2', [email, phone]);
+  const existing = await pool.query(
+    `SELECT id, email, phone FROM users 
+     WHERE (email = $1 OR phone = $2)
+       AND NOT (email LIKE '%@deleted.local')`,
+    [email, phone]
+  );
   if (existing.rows.length) {
-    return res.status(409).json({ error: 'An account with this email or phone already exists' });
+    const matchEmail = existing.rows.some(r => r.email === email);
+    const matchPhone = existing.rows.some(r => r.phone === phone);
+    let errorMsg = 'An account with this email already exists. Please log in instead.';
+    if (matchEmail && matchPhone) {
+      errorMsg = 'An account with this email and mobile number already exists. Please log in instead.';
+    } else if (matchPhone) {
+      errorMsg = 'An account with this mobile number already exists. Please log in instead.';
+    }
+    return res.status(409).json({
+      error: errorMsg,
+      account_exists: true
+    });
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -96,7 +112,10 @@ async function register(req, res) {
   } catch (err) {
     // 23505 = unique_violation (race between the pre-check and insert)
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'An account with this email or phone already exists' });
+      return res.status(409).json({
+        error: 'An account with this email or mobile number already exists. Please log in instead.',
+        account_exists: true
+      });
     }
     throw err;
   }

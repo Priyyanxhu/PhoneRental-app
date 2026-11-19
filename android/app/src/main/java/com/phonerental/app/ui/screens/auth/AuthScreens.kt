@@ -779,13 +779,20 @@ fun RegisterScreen(
 
             state.error?.let { err ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Danger.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                if (err.contains("already exists", ignoreCase = true) || err.contains("already registered", ignoreCase = true) || err.contains("log in instead", ignoreCase = true) || err.contains("sign in instead", ignoreCase = true)) {
+                    AccountAlreadyExistsLoginCard(
+                        emailOrPhone = email.ifBlank { phone.ifBlank { "your email/mobile" } },
+                        onLoginClick = { onGoLogin() }
+                    )
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Danger.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(err, fontSize = 12.sp, color = Danger, fontWeight = FontWeight.Medium, modifier = Modifier.padding(12.dp))
+                    }
                 }
             }
 
