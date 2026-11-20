@@ -48,18 +48,6 @@ export const FEATURE_MODULES = [
     description: 'Create and update standard smartphone models, official specs, brand categories, and images.',
   },
   {
-    id: 'banners',
-    label: 'Promotional Banners',
-    category: 'Marketing',
-    description: 'Publish and manage home banners, campaign cards, promotional links, and display ordering.',
-  },
-  {
-    id: 'pages',
-    label: 'Dedicated Custom Pages',
-    category: 'Marketing',
-    description: 'Author markdown-powered rich campaign landing pages with custom slugs and CTA buttons.',
-  },
-  {
     id: 'pricing_matrix',
     label: 'Dynamic Rent Matrix',
     category: 'Pricing',
@@ -123,7 +111,7 @@ const ROLE_PRESETS: Record<string, { label: string; perms: string[]; badgeClass:
   },
   operations_admin: {
     label: 'Operations Admin',
-    perms: ['dashboard', 'audits', 'inventory', 'catalog', 'banners', 'pages', 'pricing_matrix', 'contracts', 'logistics', 'users_kyc'],
+    perms: ['dashboard', 'audits', 'inventory', 'catalog', 'pricing_matrix', 'contracts', 'logistics', 'users_kyc'],
     badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
   },
   finance_admin: {

@@ -1,6 +1,6 @@
 import {
-  LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers, Sparkles,
-  BookOpen, FileText, Truck, Users, MessageSquareWarning, Star,
+  LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
+  FileText, Truck, Users, MessageSquareWarning, Star,
   Wallet, TrendingUp, Scale, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, type LucideIcon,
 } from 'lucide-react';
@@ -55,11 +55,6 @@ export const navGroups: NavGroup[] = [
         to: '/catalog', label: 'Master Catalog', icon: Layers, permission: 'catalog',
         roles: ['super_admin', 'operations_admin'],
         title: 'Master Device Catalog', description: 'Manage the canonical phone models, variants, pricing and imagery.',
-      },
-      {
-        to: '/pages', label: 'Dedicated Pages', icon: BookOpen, permission: 'pages',
-        roles: ['super_admin', 'operations_admin'],
-        title: 'Dedicated Landing Pages', description: 'Publish story-driven content pages that open inside the app.',
       },
     ],
   },

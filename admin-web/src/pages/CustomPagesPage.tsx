@@ -169,7 +169,7 @@ export function CustomPagesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this dedicated page? Banners linked to this page will need updating.')) return;
+    if (!window.confirm('Are you sure you want to delete this dedicated page?')) return;
     try {
       await api.delete(`/api/v1/admin/pages/${id}`);
       fetchPages();
@@ -231,7 +231,7 @@ export function CustomPagesPage() {
             </Badge>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Build custom dedicated landing pages in the app (promotions, offers, escrow terms) that your home banners link directly into.
+            Build custom dedicated landing pages in the app (promotions, offers, escrow terms) with custom URLs and CTA buttons.
             Edits to Privacy Policy, Terms &amp; Conditions, and the 5-Month Contract Agreement appear in the Android app and on
             the hosted /privacy, /terms and /rental-contracts pages.
           </p>
@@ -270,7 +270,7 @@ export function CustomPagesPage() {
             <BookOpen className="w-12 h-12 text-slate-400 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-slate-700">No dedicated pages created yet</h3>
             <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
-              Build your first dedicated page to link your home banners to seasonal promotions, policy guides, or partner programs.
+              Build your first dedicated page for promotions, policy guides, or partner programs.
             </p>
             <Button onClick={handleOpenAdd} className="mt-4 bg-emerald-600 text-white">
               <Plus className="w-4 h-4 mr-1" /> Create Dedicated Page
@@ -400,7 +400,7 @@ export function CustomPagesPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    URL Slug * (Used for Banner Linking)
+                    URL Slug * (External Link Reference)
                   </label>
                   <div className="flex items-center">
                     <span className="h-10 px-3 flex items-center bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg text-xs font-mono text-slate-500">

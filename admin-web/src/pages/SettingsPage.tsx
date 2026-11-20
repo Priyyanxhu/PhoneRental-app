@@ -25,8 +25,6 @@ const ALL_PERMISSIONS = [
   { id: 'audits', label: 'Box Quality Audits' },
   { id: 'inventory', label: 'Device Inventory' },
   { id: 'catalog', label: 'Master Phone Catalog' },
-  { id: 'banners', label: 'Home Banners' },
-  { id: 'pages', label: 'Dedicated Pages' },
   { id: 'pricing_matrix', label: 'Dynamic Rent Matrix' },
   { id: 'contracts', label: 'Rental Contracts & Lock-in' },
   { id: 'logistics', label: 'Logistics & Tracking' },
