@@ -2442,6 +2442,8 @@ object DemoCatalog {
             s.contains("s26+") || s.contains("s26 plus") -> "phone_samsung_s26_plus.png"
             s.contains("s26 fe") -> "phone_samsung_s26_fe.png"
             s.contains("s26") -> "phone_samsung_s26.png"
+            s.contains("z fold 7") || s.contains("fold 7") || s.contains("fold7") -> "phone_samsung_z_fold7.png"
+            s.contains("z flip 7") || s.contains("flip 7") || s.contains("flip7") -> "phone_samsung_z_flip7.png"
             s.contains("fold8 ultra") -> "phone_samsung_z_fold8_ultra.png"
             s.contains("fold8") || s.contains("fold 8") -> "phone_samsung_z_fold8.png"
             s.contains("flip8") || s.contains("flip 8") -> "phone_samsung_z_flip8.png"

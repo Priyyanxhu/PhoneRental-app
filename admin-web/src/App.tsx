@@ -92,7 +92,6 @@ export default function App() {
             <Route path="listings/approvals" element={<PermRoute permission="audits" roles={['super_admin', 'operations_admin']}><ApprovalsPage /></PermRoute>} />
             <Route path="listings" element={<PermRoute permission="inventory" roles={['super_admin', 'operations_admin']}><ListingsPage /></PermRoute>} />
             <Route path="catalog" element={<PermRoute permission="catalog" roles={['super_admin', 'operations_admin']}><CatalogPage /></PermRoute>} />
-            <Route path="banners" element={<PermRoute permission="banners" roles={['super_admin', 'operations_admin']}><BannersPage /></PermRoute>} />
             <Route path="pages" element={<PermRoute permission="pages" roles={['super_admin', 'operations_admin']}><CustomPagesPage /></PermRoute>} />
             <Route path="contracts" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin']}><ContractsPage /></PermRoute>} />
             <Route path="lender-rents" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><LenderRentsPage /></PermRoute>} />

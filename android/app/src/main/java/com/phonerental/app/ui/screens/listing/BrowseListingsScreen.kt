@@ -215,20 +215,6 @@ fun BrowseListingsScreen(
                 )
             }
 
-            // DYNAMIC ADMIN BANNERS CAROUSEL / CARDS
-            if (state.banners.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        state.banners.forEach { banner ->
-                            DynamicAdminBannerCard(
-                                banner = banner,
-                                onBannerClick = onBannerRouteClick
-                            )
-                        }
-                    }
-                }
-            }
-
             // 1. SECTION HEADER ("Select Smartphone Brand")
             item {
                 Text(
@@ -267,75 +253,6 @@ fun BrowseListingsScreen(
             // Bottom space for comfortable scroll clearance above bottom nav
             item {
                 Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DynamicAdminBannerCard(
-    banner: BannerDto,
-    onBannerClick: (String) -> Unit
-) {
-    val bgColor = try {
-        Color(android.graphics.Color.parseColor(banner.bg_color ?: "#0F172A"))
-    } catch (_: Exception) {
-        Color(0xFF0F172A)
-    }
-
-    Surface(
-        color = bgColor,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onBannerClick(banner.link_target ?: "phone_selection") }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                banner.badge?.takeIf { it.isNotBlank() }?.let { badge ->
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.2f)
-                    ) {
-                        Text(
-                            text = badge,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-                Text(
-                    text = banner.title ?: "Special Offer",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                banner.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = sub,
-                        fontSize = 11.5.sp,
-                        color = Color.White.copy(alpha = 0.85f),
-                        lineHeight = 15.sp
-                    )
-                }
-            }
-            if (banner.has_arrow) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }

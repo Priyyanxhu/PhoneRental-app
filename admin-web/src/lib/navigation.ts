@@ -57,11 +57,6 @@ export const navGroups: NavGroup[] = [
         title: 'Master Device Catalog', description: 'Manage the canonical phone models, variants, pricing and imagery.',
       },
       {
-        to: '/banners', label: 'Home Banners', icon: Sparkles, permission: 'banners',
-        roles: ['super_admin', 'operations_admin'],
-        title: 'Banners & Campaigns', description: 'Curate in-app hero banners, badges and campaign deep links.',
-      },
-      {
         to: '/pages', label: 'Dedicated Pages', icon: BookOpen, permission: 'pages',
         roles: ['super_admin', 'operations_admin'],
         title: 'Dedicated Landing Pages', description: 'Publish story-driven content pages that open inside the app.',

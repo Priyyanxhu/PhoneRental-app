@@ -25,7 +25,7 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('phonerent_sidebar_collapsed') === '1');
 
   useEffect(() => {
-    const load = () => api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
+    const load = () => api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => { });
     load();
     const interval = setInterval(load, 20000);
     return () => clearInterval(interval);
@@ -111,8 +111,8 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
                         isCriticalOverdue
                           ? 'bg-gradient-to-r from-rose-600/30 via-red-500/20 to-rose-950/40 text-rose-100 ring-2 ring-rose-500/80 border border-rose-500/50 shadow-md shadow-rose-950/50 animate-pulse font-bold'
                           : isActive
-                          ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/5 text-white ring-1 ring-inset ring-emerald-400/20'
-                          : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                            ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/5 text-white ring-1 ring-inset ring-emerald-400/20'
+                            : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
                       )
                     }
                   >

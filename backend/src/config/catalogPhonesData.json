@@ -10788,5 +10788,119 @@
     "launchYear": 2025,
     "isActive": true,
     "description": "Lava LAVA Yuva 5G featuring Dimensity 7300 / Snapdragon 7s Gen 3, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "samsung-galaxy-z-fold7",
+    "brand": "Samsung",
+    "model": "Galaxy Z Fold 7",
+    "category": "flagship",
+    "display_name": "Samsung Galaxy Z Fold 7",
+    "basePricePerDay": 299,
+    "baseMonthlyRent": 4899,
+    "securityDeposit": 9999,
+    "retailPrice": 164999,
+    "imageUrl": "/images/phones/phone_samsung_z_fold7.png",
+    "fullImageUrl": "/images/phones/phone_samsung_z_fold7.png",
+    "images": [
+      "/images/phones/phone_samsung_z_fold7.png"
+    ],
+    "imageFileName": "phone_samsung_z_fold7.png",
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Crafted Black",
+      "Shadow Silver",
+      "Navy"
+    ],
+    "specs": {
+      "ram": "12 GB / 16 GB LPDDR5X",
+      "storage": "256 GB / 512 GB / 1 TB UFS 4.0",
+      "battery": "4400 mAh Dual Battery",
+      "display": "7.6\" Dynamic AMOLED 2X 120Hz Foldable",
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Crafted Black",
+        "Shadow Silver",
+        "Navy"
+      ],
+      "baseMonthlyRent": 4899,
+      "securityDeposit": 9999
+    },
+    "launch_year": 2025,
+    "launchYear": 2025,
+    "isActive": true,
+    "description": "Next-generation ultra-slim foldable flagship with Snapdragon 8 Elite, titanium hinge and immersive 7.6\" display."
+  },
+  {
+    "id": "samsung-galaxy-z-flip7",
+    "brand": "Samsung",
+    "model": "Galaxy Z Flip 7 5G",
+    "category": "flagship",
+    "display_name": "Samsung Galaxy Z Flip 7 5G",
+    "basePricePerDay": 219,
+    "baseMonthlyRent": 3499,
+    "securityDeposit": 6999,
+    "retailPrice": 109999,
+    "imageUrl": "/images/phones/phone_samsung_z_flip7.png",
+    "fullImageUrl": "/images/phones/phone_samsung_z_flip7.png",
+    "images": [
+      "/images/phones/phone_samsung_z_flip7.png"
+    ],
+    "imageFileName": "phone_samsung_z_flip7.png",
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Lavender Pink",
+      "Mint",
+      "Silver Shadow",
+      "Yellow"
+    ],
+    "specs": {
+      "ram": "8 GB / 12 GB",
+      "storage": "256 GB / 512 GB",
+      "battery": "4000 mAh",
+      "display": "6.7\" Dynamic AMOLED 2X + 3.4\" FlexWindow",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Lavender Pink",
+        "Mint",
+        "Silver Shadow",
+        "Yellow"
+      ],
+      "baseMonthlyRent": 3499,
+      "securityDeposit": 6999
+    },
+    "launch_year": 2025,
+    "launchYear": 2025,
+    "isActive": true,
+    "description": "Pocket-sized iconic flip phone with large FlexWindow, flagship cameras, and zero-gap flex hinge."
   }
 ]

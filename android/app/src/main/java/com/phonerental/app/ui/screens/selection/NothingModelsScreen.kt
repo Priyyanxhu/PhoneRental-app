@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,7 @@ data class NothingModelCardItem(
     val id: String,
     val name: String,
     val series: String = "",
-    val imageRes: Int = R.drawable.phone_nothing,
+    val imageUrl: String,
     val listingId: String
 )
 
@@ -64,17 +65,17 @@ fun NothingModelsScreen(
 
     val nothingModels = remember {
         listOf(
-            NothingModelCardItem("np2", "Nothing Phone (2)", "Phone Number Series", R.drawable.phone_nothing, "demo-2026-np2"),
-            NothingModelCardItem("np1", "Nothing Phone (1)", "Phone Number Series", R.drawable.phone_nothing, "demo-nothing-phone-1"),
-            NothingModelCardItem("np3", "Nothing Phone (3)", "Phone Number Series", R.drawable.phone_nothing, "demo-nothing-phone-3"),
-            NothingModelCardItem("np2ap", "Nothing Phone (2a) Plus", "Phone (a) Series", R.drawable.phone_nothing, "demo-2026-np2ap"),
-            NothingModelCardItem("np2a", "Nothing Phone (2a)", "Phone (a) Series", R.drawable.phone_nothing, "demo-nothing-phone-2a"),
-            NothingModelCardItem("np4a", "Nothing Phone (4a)", "Phone (a) Series", R.drawable.phone_nothing, "demo-nothing-4a"),
-            NothingModelCardItem("np4ap", "Nothing Phone (4a) Pro", "Phone (a) Series", R.drawable.phone_nothing, "demo-nothing-4a-pro"),
-            NothingModelCardItem("np4b", "Nothing Phone (4b)", "Phone (a) Series", R.drawable.phone_nothing, "demo-nothing-4b"),
-            NothingModelCardItem("cmfp1", "CMF Phone 1 by Nothing", "CMF by Nothing", R.drawable.phone_nothing, "demo-cmf-phone-1"),
-            NothingModelCardItem("cmfp2", "CMF Phone 2 by Nothing", "CMF by Nothing", R.drawable.phone_nothing, "demo-cmf-phone-2"),
-            NothingModelCardItem("cmfp1lite", "CMF Phone 1 Lite", "CMF by Nothing", R.drawable.phone_nothing, "demo-cmf-phone-1-lite")
+            NothingModelCardItem("np2", "Nothing Phone (2)", "Phone Number Series", "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop", "demo-2026-np2"),
+            NothingModelCardItem("np1", "Nothing Phone (1)", "Phone Number Series", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop", "demo-nothing-phone-1"),
+            NothingModelCardItem("np3", "Nothing Phone (3)", "Phone Number Series", "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop", "demo-nothing-phone-3"),
+            NothingModelCardItem("np2ap", "Nothing Phone (2a) Plus", "Phone (a) Series", "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop", "demo-2026-np2ap"),
+            NothingModelCardItem("np2a", "Nothing Phone (2a)", "Phone (a) Series", "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop", "demo-nothing-phone-2a"),
+            NothingModelCardItem("np4a", "Nothing Phone (4a)", "Phone (a) Series", "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop", "demo-nothing-4a"),
+            NothingModelCardItem("np4ap", "Nothing Phone (4a) Pro", "Phone (a) Series", "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop", "demo-nothing-4a-pro"),
+            NothingModelCardItem("np4b", "Nothing Phone (4b)", "Phone (a) Series", "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop", "demo-nothing-4b"),
+            NothingModelCardItem("cmfp1", "CMF Phone 1 by Nothing", "CMF by Nothing", "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop", "demo-cmf-phone-1"),
+            NothingModelCardItem("cmfp2", "CMF Phone 2 by Nothing", "CMF by Nothing", "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop", "demo-cmf-phone-2"),
+            NothingModelCardItem("cmfp1lite", "CMF Phone 1 Lite", "CMF by Nothing", "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop", "demo-cmf-phone-1-lite")
         )
     }
 
@@ -368,37 +369,28 @@ private fun NothingModelCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceWhite,
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White)
+                .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(118.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .height(126.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("nothing", model.name))
-                        .crossfade(true)
-                        .placeholder(R.drawable.phone_nothing)
-                        .error(R.drawable.phone_nothing)
-                        .build(),
-                    contentDescription = model.name,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp),
-                    contentScale = ContentScale.Fit
-                )
+                NothingRealPhoneDisplay(modelName = model.name, imageUrl = model.imageUrl)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -412,6 +404,93 @@ private fun NothingModelCard(
                 lineHeight = 15.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun NothingRealPhoneDisplay(modelName: String, imageUrl: String) {
+    val m = modelName.lowercase()
+    val (screenGradient, cameraAlignment) = when {
+        m.contains("phone (1)") || (m.contains("phone 1") && !m.contains("cmf")) ->
+            listOf(Color(0xFFCBD5E1), Color(0xFFE2E8F0), Color(0xFFFFFFFF)) to Alignment.TopStart
+        m.contains("phone (2a) plus") ->
+            listOf(Color(0xFF94A3B8), Color(0xFFCBD5E1), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (2a)") ->
+            listOf(Color(0xFFA7F3D0), Color(0xFFECFDF5), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (2)") ->
+            listOf(Color(0xFFBAE6FD), Color(0xFFE0F2FE), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (3)") ->
+            listOf(Color(0xFF99F6E4), Color(0xFFF0FDFA), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (4a) pro") ->
+            listOf(Color(0xFFE9D5FF), Color(0xFFF3E8FF), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (4a)") ->
+            listOf(Color(0xFF6EE7B7), Color(0xFFD1FAE5), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("phone (4b)") ->
+            listOf(Color(0xFFFDE68A), Color(0xFFFEF3C7), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("cmf phone 1") ->
+            listOf(Color(0xFFFDBA74), Color(0xFFFFEDD5), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        m.contains("cmf phone 2") ->
+            listOf(Color(0xFF5EEAD4), Color(0xFFCCFBF1), Color(0xFFFFFFFF)) to Alignment.TopCenter
+        else ->
+            listOf(Color(0xFFBAE6FD), Color(0xFFF8FAFC), Color(0xFFFFFFFF)) to Alignment.TopCenter
+    }
+
+    // Outer Smartphone Body Frame (Isolated Front View)
+    Box(
+        modifier = Modifier
+            .width(58.dp)
+            .height(112.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0F172A))
+            .border(1.5.dp, Color(0xFF0F172A), RoundedCornerShape(12.dp))
+            .padding(2.5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Inner Display Screen with Light Gradient Wallpaper
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(9.dp))
+                .background(Brush.verticalGradient(screenGradient))
+                .border(0.5.dp, Color(0xFF94A3B8), RoundedCornerShape(9.dp))
+        ) {
+            // Real Front View Image
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .placeholder(R.drawable.phone_nothing)
+                    .error(R.drawable.phone_nothing)
+                    .build(),
+                contentDescription = modelName,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(3.dp),
+                contentScale = ContentScale.Fit
+            )
+
+            // Front Camera Punch Hole Lens (Clearly Visible on Top of Display)
+            Box(
+                modifier = Modifier
+                    .align(cameraAlignment)
+                    .padding(top = 4.dp, start = if (cameraAlignment == Alignment.TopStart) 6.dp else 0.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF0F172A))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.9f), CircleShape)
+            )
+
+            // Bottom Speaker Line
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .width(16.dp)
+                    .height(1.5.dp)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(Color(0xFF0F172A).copy(alpha = 0.4f))
             )
         }
     }
