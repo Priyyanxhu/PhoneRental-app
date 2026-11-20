@@ -484,40 +484,40 @@ export function LenderRentsPage() {
                       </div>
                     </div>
 
-                    {/* Status Badge */}
-                    <div className="flex items-center gap-2 self-start md:self-auto">
+                    {/* Status Badge: Saaf Saaf Dikhata Hai Iss Month Ka Rent Baki Hai Ki Nahi */}
+                    <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
                       {item.is_due_today && (
-                        <div className="px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-lg shadow-sm animate-pulse flex items-center gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          <span>DUE TODAY</span>
+                        <div className="px-3.5 py-1.5 bg-rose-600 text-white text-xs font-black rounded-lg shadow-sm animate-pulse flex items-center gap-1.5">
+                          <AlertCircle className="w-4 h-4" />
+                          <span>ISS MONTH KA RENT: BAKI HAI (DUE TODAY ₹{item.monthly_rent.toLocaleString('en-IN')})</span>
                         </div>
                       )}
 
                       {item.is_overdue && (
-                        <div className="px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-lg shadow-sm flex items-center gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          <span>OVERDUE ({Math.abs(item.diff_days)} Days Late)</span>
+                        <div className="px-3.5 py-1.5 bg-rose-600 text-white text-xs font-black rounded-lg shadow-sm flex items-center gap-1.5 animate-pulse">
+                          <AlertCircle className="w-4 h-4" />
+                          <span>ISS MONTH KA RENT: BAKI HAI ({Math.abs(item.diff_days)} Days Overdue)</span>
                         </div>
                       )}
 
                       {item.is_due_soon && (
-                        <div className="px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>DUE IN {item.diff_days} DAYS</span>
+                        <div className="px-3.5 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
+                          <Clock className="w-4 h-4" />
+                          <span>ISS MONTH KA RENT: DATE AA RAHI HAI (Due in {item.diff_days} Days)</span>
                         </div>
                       )}
 
                       {!isCritical && !item.is_due_soon && !item.is_completed && (
-                        <div className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Cycle Paid (Due in {item.diff_days} days)</span>
+                        <div className="px-3.5 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>ISS MONTH KA RENT: CHUKTA (Cycle Paid ✓)</span>
                         </div>
                       )}
 
                       {item.is_completed && (
-                        <div className="px-3 py-1 bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold rounded-lg flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>5/5 Months Completed</span>
+                        <div className="px-3.5 py-1.5 bg-purple-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4" />
+                          <span>ALL 5 MONTHS SETTLED (Contract Complete ✓)</span>
                         </div>
                       )}
                     </div>
@@ -593,10 +593,17 @@ export function LenderRentsPage() {
                         5-Month Contract Schedule
                       </div>
 
-                      <div className="space-y-1.5 text-xs">
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-center justify-between p-1.5 bg-slate-50 rounded-lg">
+                          <span className="text-slate-600 font-medium">📅 Phone Rent Pe Diya:</span>
+                          <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                            {item.start_date}
+                          </span>
+                        </div>
+
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Tenure Commitment:</span>
-                          <span className="font-bold text-slate-900">{item.contract_months} Months Fixed Term</span>
+                          <span className="text-slate-500">Contract Tenure:</span>
+                          <span className="font-bold text-slate-900">{item.contract_months} Months (5-Month Lock-in)</span>
                         </div>
 
                         <div className="flex items-center justify-between">
@@ -619,24 +626,24 @@ export function LenderRentsPage() {
                         </div>
 
                         {/* Next Due Date Box */}
-                        <div className={`mt-2 p-2 rounded-lg border flex items-center justify-between ${
+                        <div className={`mt-2 p-2.5 rounded-lg border flex items-center justify-between ${
                           isCritical
                             ? 'bg-rose-50 border-rose-300 text-rose-900'
                             : item.is_due_soon
                             ? 'bg-amber-50 border-amber-300 text-amber-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-800'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-900'
                         }`}>
                           <div>
-                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                              {item.is_completed ? 'Contract Completed' : 'Next Rent Due Date'}
+                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                              {item.is_completed ? 'Contract Status' : 'Next Rent Kab Dena Hai'}
                             </div>
-                            <div className="font-bold text-sm">
+                            <div className="font-black text-sm">
                               {item.is_completed ? 'All 5 Months Settled ✓' : item.next_due_date}
                             </div>
                           </div>
                           {!item.is_completed && (
                             <div className="text-right">
-                              <span className="text-[10px] font-bold opacity-75">Due Amount:</span>
+                              <span className="text-[10px] font-bold opacity-75">Rent Amount:</span>
                               <div className="text-sm font-extrabold text-emerald-700">
                                 ₹{item.monthly_rent.toLocaleString('en-IN')}
                               </div>

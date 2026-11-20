@@ -62,14 +62,14 @@ export const navGroups: NavGroup[] = [
     label: 'Rentals',
     items: [
       {
+        to: '/lender-rents', label: 'Phone Lenders (Rent Pe Diye)', icon: Coins, permission: 'contracts',
+        roles: allAdmins, badgeKey: 'overdue_lender_rents', badgeTone: 'red',
+        title: 'Phone Lenders (Jinhone Phone Rent Pe Diya)', description: 'Un sabhi users ki details jinhone phone rent pe diya, unki UPI ID, tenure aur monthly rent payouts.',
+      },
+      {
         to: '/contracts', label: 'Rental Contracts', icon: FileText, permission: 'contracts',
         roles: ['super_admin', 'operations_admin', 'finance_admin'], badgeKey: 'active_contracts', badgeTone: 'emerald',
         title: 'Rental Contracts & Lifecycle', description: 'Handovers, OTP checkouts, returns, extensions and inspections.',
-      },
-      {
-        to: '/lender-rents', label: 'Lender Rent Dues', icon: Coins, permission: 'contracts',
-        roles: allAdmins, badgeKey: 'overdue_lender_rents', badgeTone: 'red',
-        title: 'Lender Rent Dues & 5-Month Payouts', description: 'Track users who lent phones, monthly rental schedules, and record UPI payouts.',
       },
       {
         to: '/logistics', label: 'Logistics & Tracking', icon: Truck, permission: 'logistics',
