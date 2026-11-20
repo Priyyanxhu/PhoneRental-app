@@ -10,6 +10,7 @@ const { pool } = require('./config/db');
 const { migrateDatabase } = require('./config/schema');
 const { seedRealData } = require('./config/seedRealData');
 const upload = require('./middleware/upload');
+const asyncHandler = require('./middleware/asyncHandler');
 
 const userRoutes = require('./routes/users');
 const listingRoutes = require('./routes/listings');

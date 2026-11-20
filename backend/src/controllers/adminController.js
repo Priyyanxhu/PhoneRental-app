@@ -535,30 +535,37 @@ async function listPhones(req, res) {
 
   try {
     const { rows } = await pool.query('SELECT * FROM phone_models ORDER BY brand ASC, model ASC');
-    if (rows && rows.length >= 180) {
+    if (rows && rows.length > 0) {
       const enriched = rows.map((p) => {
         let s = p.specs;
         if (typeof s === 'string') {
           try { s = JSON.parse(s); } catch (_) {}
         }
-        const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || '/images/phones/category_phone.png';
+        s = s || {};
+        const img = (Array.isArray(s.images) && s.images[0]) || s.imageUrl || p.image_url || '/images/phones/category_phone.png';
         const fullImg = img.startsWith('http') ? img : `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}`;
         return {
-          ...p,
+          id: p.id,
+          brand: p.brand,
+          model: p.model,
+          displayName: p.display_name,
           imageUrl: img,
           image_url: img,
           fullImageUrl: fullImg,
-          images: Array.isArray(p.images) && p.images.length ? p.images : [img],
-          ramOptions: p.ramOptions || s?.ramOptions || ['8 GB', '12 GB'],
-          storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
-          colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
-          basePricePerDay: p.basePricePerDay || s?.basePricePerDay || (p.baseMonthlyRent ? Math.round(Number(p.baseMonthlyRent) / 30) : 99),
-          baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 99) * 30),
-          securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 99) * 60),
-          retailPrice: p.retailPrice || s?.retailPrice || 54999,
-          category: p.category || s?.category || 'Flagship Standard',
-          specs: s || {},
-          isActive: p.isActive !== false && p.is_active !== false,
+          images: Array.isArray(s.images) && s.images.length ? s.images : [img],
+          ramOptions: s.ramOptions || ['8 GB', '12 GB'],
+          storageOptions: s.storageOptions || ['128 GB', '256 GB'],
+          colorOptions: s.colorOptions || ['Default Color'],
+          basePricePerDay: s.basePricePerDay || 99,
+          baseMonthlyRent: s.baseMonthlyRent || (Number(s.basePricePerDay || 99) * 30),
+          securityDeposit: s.securityDeposit || (Number(s.basePricePerDay || 99) * 60),
+          retailPrice: s.retailPrice || 54999,
+          category: s.category || 'Flagship Standard',
+          description: s.description || null,
+          specs: s,
+          isActive: p.is_active !== false,
+          createdAt: p.created_at,
+          updatedAt: p.updated_at
         };
       });
       return res.json(enriched);
@@ -574,80 +581,174 @@ async function listPhones(req, res) {
 async function createPhone(req, res) {
   const { brand, model, category, description, images, imageUrl, basePricePerDay, baseMonthlyRent, securityDeposit, ramOptions, storageOptions, colorOptions, isActive, specs } = req.body;
   const imgArr = Array.isArray(images) ? images.map(String) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : (imageUrl ? [imageUrl] : []));
+  const daily = Number(basePricePerDay) || 100;
   const specsPayload = {
     ...(typeof specs === 'object' && specs !== null ? specs : {}),
+    category: category || 'Flagship',
+    basePricePerDay: daily,
+    baseMonthlyRent: baseMonthlyRent !== undefined ? Number(baseMonthlyRent) : daily * 30,
+    securityDeposit: securityDeposit !== undefined ? Number(securityDeposit) : daily * 60,
     ramOptions: Array.isArray(ramOptions) ? ramOptions : (specs?.ramOptions || ['8 GB']),
     storageOptions: Array.isArray(storageOptions) ? storageOptions : (specs?.storageOptions || ['128 GB', '256 GB']),
     colorOptions: Array.isArray(colorOptions) ? colorOptions : (specs?.colorOptions || ['Default Color']),
-    baseMonthlyRent: baseMonthlyRent !== undefined ? Number(baseMonthlyRent) : (Number(basePricePerDay || 100) * 30),
-    securityDeposit: securityDeposit !== undefined ? Number(securityDeposit) : (Number(basePricePerDay || 100) * 60),
-    imageUrl: imgArr[0] || imageUrl || null
+    images: imgArr,
+    imageUrl: imgArr[0] || imageUrl || null,
+    description: description || null
   };
 
   if (!prisma.$isFallback && prisma.phone) {
-    const phone = await prisma.phone.create({
-      data: {
-        brand: String(brand || ''),
-        model: String(model || ''),
-        category: String(category || 'Flagship'),
-        description: description || null,
-        images: imgArr,
-        basePricePerDay: basePricePerDay === undefined ? 0 : Number(basePricePerDay),
-        isActive: isActive === undefined ? true : Boolean(isActive),
-      },
-    });
-    const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
-    return res.status(201).json(withVariants);
+    try {
+      const phone = await prisma.phone.create({
+        data: {
+          brand: String(brand || ''),
+          model: String(model || ''),
+          category: String(category || 'Flagship'),
+          description: description || null,
+          images: imgArr,
+          basePricePerDay: daily,
+          isActive: isActive === undefined ? true : Boolean(isActive),
+        },
+      });
+      const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
+      return res.status(201).json(withVariants);
+    } catch (prismaErr) {
+      // Fall through to raw SQL
+    }
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO phone_models (brand, model, category, basePricePerDay, images, isActive, description, specs)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO phone_models (brand, model, display_name, specs, image_url, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [brand, model, category || 'Flagship', Number(basePricePerDay) || 100, imgArr, isActive !== false, description || null, JSON.stringify(specsPayload)]
+    [
+      brand,
+      model,
+      `${brand} ${model}`,
+      JSON.stringify(specsPayload),
+      imgArr[0] || imageUrl || null,
+      isActive !== false
+    ]
   );
-  return res.status(201).json(rows[0]);
+  const row = rows[0];
+  let sp = row.specs;
+  if (typeof sp === 'string') { try { sp = JSON.parse(sp); } catch (_) { sp = {}; } }
+  return res.status(201).json({
+    ...row,
+    category: sp.category || row.category || 'Flagship',
+    basePricePerDay: sp.basePricePerDay || daily,
+    baseMonthlyRent: sp.baseMonthlyRent || daily * 30,
+    securityDeposit: sp.securityDeposit || daily * 60,
+    images: sp.images || (row.image_url ? [row.image_url] : []),
+    imageUrl: row.image_url,
+    description: sp.description || null,
+    ramOptions: sp.ramOptions || ['8 GB'],
+    storageOptions: sp.storageOptions || ['128 GB', '256 GB'],
+    colorOptions: sp.colorOptions || ['Default Color'],
+    isActive: row.is_active
+  });
 }
 
 async function updatePhone(req, res) {
   const { id } = req.params;
   const { brand, model, category, description, images, imageUrl, basePricePerDay, baseMonthlyRent, securityDeposit, ramOptions, storageOptions, colorOptions, isActive, specs } = req.body;
-  const imgArr = Array.isArray(images) ? images.map(String) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : (imageUrl ? [imageUrl] : []));
+  const imgArr = Array.isArray(images) ? images.map(String).filter(Boolean) : (images ? String(images).split(',').map((s) => s.trim()).filter(Boolean) : (imageUrl ? [String(imageUrl)] : []));
+  const daily = Number(basePricePerDay) || 100;
+
+  // Build specs payload - merge existing specs with new values
+  let existingSpecs = {};
+  try {
+    const found = await pool.query('SELECT specs FROM phone_models WHERE id = $1', [id]);
+    if (found.rows[0]?.specs) {
+      existingSpecs = typeof found.rows[0].specs === 'string' ? JSON.parse(found.rows[0].specs) : found.rows[0].specs;
+    }
+  } catch (_) {}
+
   const specsPayload = {
+    ...existingSpecs,
     ...(typeof specs === 'object' && specs !== null ? specs : {}),
+    ...(category !== undefined ? { category } : {}),
+    ...(basePricePerDay !== undefined ? { basePricePerDay: daily } : {}),
+    ...(baseMonthlyRent !== undefined ? { baseMonthlyRent: Number(baseMonthlyRent) } : {}),
+    ...(securityDeposit !== undefined ? { securityDeposit: Number(securityDeposit) } : {}),
     ...(ramOptions !== undefined ? { ramOptions: Array.isArray(ramOptions) ? ramOptions : [ramOptions] } : {}),
     ...(storageOptions !== undefined ? { storageOptions: Array.isArray(storageOptions) ? storageOptions : [storageOptions] } : {}),
     ...(colorOptions !== undefined ? { colorOptions: Array.isArray(colorOptions) ? colorOptions : [colorOptions] } : {}),
-    ...(baseMonthlyRent !== undefined ? { baseMonthlyRent: Number(baseMonthlyRent) } : {}),
-    ...(securityDeposit !== undefined ? { securityDeposit: Number(securityDeposit) } : {}),
-    imageUrl: imgArr[0] || imageUrl || null
+    ...(description !== undefined ? { description: description || null } : {}),
+    ...(imgArr.length > 0 ? { images: imgArr, imageUrl: imgArr[0] } : {}),
+    updatedAt: new Date().toISOString()
   };
 
+  const newImageUrl = imgArr[0] || null;
+  const newIsActive = isActive !== undefined ? Boolean(isActive) : null;
+
   if (!prisma.$isFallback && prisma.phone) {
-    const phone = await prisma.phone.update({
-      where: { id },
-      data: {
-        ...(brand !== undefined ? { brand: String(brand) } : {}),
-        ...(model !== undefined ? { model: String(model) } : {}),
-        ...(category !== undefined ? { category: String(category) } : {}),
-        ...(description !== undefined ? { description: description ? String(description) : null } : {}),
-        ...(images !== undefined ? { images: imgArr } : {}),
-        ...(basePricePerDay !== undefined ? { basePricePerDay: Number(basePricePerDay) } : {}),
-        ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
-      },
-    });
-    const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
-    return res.json(withVariants);
+    try {
+      const phone = await prisma.phone.update({
+        where: { id },
+        data: {
+          ...(brand !== undefined ? { brand: String(brand) } : {}),
+          ...(model !== undefined ? { model: String(model) } : {}),
+          ...(category !== undefined ? { category: String(category) } : {}),
+          ...(description !== undefined ? { description: description ? String(description) : null } : {}),
+          ...(imgArr.length > 0 ? { images: imgArr } : {}),
+          ...(basePricePerDay !== undefined ? { basePricePerDay: daily } : {}),
+          ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+        },
+      });
+      const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
+      // Also update phone_models table for consistency
+      try {
+        await pool.query(
+          `UPDATE phone_models SET specs = $1, image_url = COALESCE($2, image_url), updated_at = NOW() WHERE id = $3`,
+          [JSON.stringify(specsPayload), newImageUrl, id]
+        );
+      } catch (_) {}
+      return res.json(withVariants);
+    } catch (prismaErr) {
+      // Fall through to raw SQL
+    }
   }
 
   const { rows } = await pool.query(
     `UPDATE phone_models
-     SET brand = $1, model = $2, category = $3, basePricePerDay = $4, images = $5, isActive = $6, description = $7, specs = $8, updatedAt = NOW()
-     WHERE id = $9
+     SET brand = COALESCE($1, brand),
+         model = COALESCE($2, model),
+         display_name = COALESCE($3, display_name),
+         specs = $4,
+         image_url = COALESCE($5, image_url),
+         is_active = COALESCE($6, is_active),
+         updated_at = NOW()
+     WHERE id = $7
      RETURNING *`,
-    [brand, model, category, Number(basePricePerDay), imgArr, isActive !== false, description, JSON.stringify(specsPayload), id]
+    [
+      brand || null,
+      model || null,
+      brand && model ? `${brand} ${model}` : null,
+      JSON.stringify(specsPayload),
+      newImageUrl,
+      newIsActive,
+      id
+    ]
   );
-  return res.json(rows[0] || { id, ...req.body });
+  const row = rows[0];
+  if (!row) return res.status(404).json({ error: 'Phone not found' });
+  let sp = row.specs;
+  if (typeof sp === 'string') { try { sp = JSON.parse(sp); } catch (_) { sp = {}; } }
+  const finalImages = sp.images || (row.image_url ? [row.image_url] : []);
+  return res.json({
+    ...row,
+    category: sp.category || 'Flagship',
+    basePricePerDay: sp.basePricePerDay || daily,
+    baseMonthlyRent: sp.baseMonthlyRent || daily * 30,
+    securityDeposit: sp.securityDeposit || daily * 60,
+    images: finalImages,
+    imageUrl: row.image_url || finalImages[0] || null,
+    description: sp.description || null,
+    ramOptions: sp.ramOptions || ['8 GB'],
+    storageOptions: sp.storageOptions || ['128 GB', '256 GB'],
+    colorOptions: sp.colorOptions || ['Default Color'],
+    isActive: row.is_active
+  });
 }
 
 async function deletePhone(req, res) {

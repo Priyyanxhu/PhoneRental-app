@@ -248,108 +248,53 @@ async function getPhones(req, res, next) {
       }
     }
 
-    // 2. Direct PostgreSQL query (if database is running)
-    try {
-      let whereClause = `WHERE 1=1`;
-      const params = [];
-      let pIdx = 1;
-
-      if (searchQuery) {
-        whereClause += ` AND (brand ILIKE $${pIdx} OR model ILIKE $${pIdx})`;
-        params.push(`%${searchQuery}%`);
-        pIdx++;
-      }
-
-      if (brand) {
-        whereClause += ` AND brand ILIKE $${pIdx}`;
-        params.push(`%${brand}%`);
-        pIdx++;
-      }
-
-      const countRes = await pool.query(
-        `SELECT COUNT(*) FROM listings ${whereClause}`,
-        params
-      );
-      const totalItems = parseInt(countRes.rows[0].count) || 0;
-
-      if (totalItems > 0) {
-        const dataRes = await pool.query(
-          `SELECT id, brand, model, condition_grade, base_monthly_rent,
-                  ROUND(base_monthly_rent / 30, 2) as price_per_day,
-                  base_monthly_rent * 2 as security_deposit,
-                  photos, box_photo_url, status, created_at
-           FROM listings
-           ${whereClause}
-           ORDER BY base_monthly_rent ASC
-           LIMIT $${pIdx} OFFSET $${pIdx + 1}`,
-          [...params, limit, skip]
-        );
-
-        return res.json({
-          success: true,
-          data: dataRes.rows.map(row => ({
-            id: row.id,
-            brand: row.brand,
-            model: row.model,
-            category: row.brand.toLowerCase() === 'apple' ? 'iOS' : 'Android Flagship',
-            pricePerDay: parseFloat(row.price_per_day),
-            baseMonthlyRent: parseFloat(row.base_monthly_rent),
-            securityDeposit: parseFloat(row.security_deposit),
-            conditionGrade: row.condition_grade,
-            images: row.photos && row.photos.length > 0 ? row.photos : (row.box_photo_url ? [row.box_photo_url] : []),
-            status: row.status,
-            variants: [
-              {
-                id: row.id,
-                ramGb: 8,
-                storageGb: 256,
-                color: "Factory Unlocked",
-                pricePerDay: parseFloat(row.price_per_day),
-                securityDeposit: parseFloat(row.security_deposit),
-                stockQuantity: row.status === 'active' ? 1 : 0
-              }
-            ]
-          })),
-          pagination: {
-            page,
-            limit,
-            totalItems,
-            totalPages: Math.ceil(totalItems / limit) || 1
-          }
-        });
-      }
-    } catch (pgErr) {
-      // Database not reachable, proceed to verified demo catalog fallback
-    }
-
-    // 3. Master Catalog & Live Inventory Fallback with filter and pagination support
+    // 2. Master Catalog from phone_models (where admin adds phones)
     let catalogModels = [];
     try {
-      const pmRes = await pool.query('SELECT * FROM phone_models WHERE isActive = true');
+      let pmWhere = `WHERE is_active = true`;
+      const pmParams = [];
+      let pmIdx = 1;
+      if (searchQuery) {
+        pmWhere += ` AND (brand ILIKE $${pmIdx} OR model ILIKE $${pmIdx})`;
+        pmParams.push(`%${searchQuery}%`);
+        pmIdx++;
+      }
+      if (brand) {
+        pmWhere += ` AND brand ILIKE $${pmIdx}`;
+        pmParams.push(`%${brand}%`);
+        pmIdx++;
+      }
+      const pmRes = await pool.query(`SELECT * FROM phone_models ${pmWhere} ORDER BY brand ASC, model ASC`, pmParams);
       if (pmRes.rows && pmRes.rows.length > 0) {
         catalogModels = pmRes.rows.map(m => {
-          const daily = Number(m.basePricePerDay || 100);
+          let specs = m.specs;
+          if (typeof specs === 'string') {
+            try { specs = JSON.parse(specs); } catch (_) { specs = {}; }
+          }
+          specs = specs || {};
+          const daily = Number(specs.basePricePerDay || 100);
+          const imgList = Array.isArray(specs.images) && specs.images.length ? specs.images : (m.image_url ? [m.image_url] : ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"]);
           return {
             id: m.id,
             brand: m.brand,
             model: m.model,
-            category: m.category || (m.brand.toLowerCase() === 'apple' ? 'iOS' : 'Android Flagship'),
+            category: specs.category || (m.brand.toLowerCase() === 'apple' ? 'iOS' : 'Android Flagship'),
             pricePerDay: daily,
-            baseMonthlyRent: daily * 30,
-            securityDeposit: daily * 60,
+            baseMonthlyRent: specs.baseMonthlyRent || daily * 30,
+            securityDeposit: specs.securityDeposit || daily * 60,
             conditionGrade: "Verified Grade A+",
-            description: m.description,
-            specs: m.specs,
-            images: Array.isArray(m.images) && m.images.length ? m.images : ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
-            status: m.isActive ? 'active' : 'inactive',
+            description: specs.description || null,
+            specs,
+            images: imgList,
+            status: m.is_active ? 'active' : 'inactive',
             variants: [
               {
                 id: m.id + '-v1',
-                ramGb: parseInt(m.specs?.ram) || 8,
-                storageGb: parseInt(m.specs?.storage) || 256,
+                ramGb: parseInt(specs.ram) || 8,
+                storageGb: parseInt(specs.storage) || 256,
                 color: "Factory Unlocked",
                 pricePerDay: daily,
-                securityDeposit: daily * 60,
+                securityDeposit: specs.securityDeposit || daily * 60,
                 stockQuantity: 5
               }
             ]

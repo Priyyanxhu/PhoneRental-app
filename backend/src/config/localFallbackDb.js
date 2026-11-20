@@ -1338,26 +1338,30 @@ function executeLocalQuery(rawSql, params = []) {
     const idx = store.phone_models.findIndex((p) => p.id === id);
     if (idx !== -1) {
       const p = store.phone_models[idx];
-      p.brand = params[0] !== undefined ? params[0] : p.brand;
-      p.model = params[1] !== undefined ? params[1] : p.model;
-      p.category = params[2] !== undefined ? params[2] : p.category;
-      p.basePricePerDay = params[3] !== undefined ? Number(params[3]) : p.basePricePerDay;
-      p.baseMonthlyRent = p.basePricePerDay * 30;
-      p.images = Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : p.images);
-      p.imageUrl = (p.images && p.images[0]) || p.imageUrl;
-      p.isActive = params[5] !== undefined ? Boolean(params[5]) : p.isActive;
-      p.description = params[6] !== undefined ? params[6] : p.description;
-      if (params[7]) {
+      if (params[0] !== null && params[0] !== undefined) p.brand = params[0];
+      if (params[1] !== null && params[1] !== undefined) p.model = params[1];
+      if (params[2] !== null && params[2] !== undefined) p.displayName = params[2];
+      if (params[3]) {
         try {
-          const parsed = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7];
+          const parsed = typeof params[3] === 'string' ? JSON.parse(params[3]) : params[3];
           p.specs = parsed;
+          if (parsed.category) p.category = parsed.category;
+          if (parsed.basePricePerDay) p.basePricePerDay = Number(parsed.basePricePerDay);
+          if (parsed.baseMonthlyRent) p.baseMonthlyRent = Number(parsed.baseMonthlyRent);
+          if (parsed.securityDeposit) p.securityDeposit = Number(parsed.securityDeposit);
           if (parsed.ramOptions) p.ramOptions = parsed.ramOptions;
           if (parsed.storageOptions) p.storageOptions = parsed.storageOptions;
           if (parsed.colorOptions) p.colorOptions = parsed.colorOptions;
-          if (parsed.baseMonthlyRent) p.baseMonthlyRent = Number(parsed.baseMonthlyRent);
-          if (parsed.securityDeposit) p.securityDeposit = Number(parsed.securityDeposit);
+          if (parsed.images) p.images = parsed.images;
+          if (parsed.imageUrl) p.imageUrl = parsed.imageUrl;
+          if (parsed.description !== undefined) p.description = parsed.description;
         } catch (e) { }
       }
+      if (params[4] !== null && params[4] !== undefined) {
+        p.imageUrl = params[4];
+        p.images = [params[4]];
+      }
+      if (params[5] !== null && params[5] !== undefined) p.isActive = Boolean(params[5]);
       p.updatedAt = new Date().toISOString();
       saveStore(store);
       return { rows: [p], rowCount: 1 };
@@ -1366,29 +1370,36 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.includes('FROM PHONES') || upper.includes('FROM PHONE_MODELS')) {
-    const models = (store.phone_models || []).sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0));
+    let models = (store.phone_models || []).sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0));
+    // Apply is_active filter if present in query
+    if (/is_active\s*=\s*true/i.test(text) || /is_active\s*=\s*\$?\d+/i.test(text)) {
+      models = models.filter(m => m.isActive !== false && m.is_active !== false);
+    }
     return { rows: models, rowCount: models.length };
   }
 
   if (upper.startsWith('INSERT INTO PHONES') || upper.startsWith('INSERT INTO PHONE_MODELS')) {
+    // New format: (brand, model, display_name, specs, image_url, is_active)
     let specsObj = {};
-    if (params[7]) {
-      try { specsObj = typeof params[7] === 'string' ? JSON.parse(params[7]) : params[7]; } catch (e) { }
+    const specsParam = params[3];
+    if (specsParam) {
+      try { specsObj = typeof specsParam === 'string' ? JSON.parse(specsParam) : specsParam; } catch (e) { }
     }
-    const daily = Number(params[3] || 100);
-    const imgArr = Array.isArray(params[4]) ? params[4] : (params[4] ? [params[4]] : []);
+    const daily = Number(specsObj.basePricePerDay || 100);
+    const imgArr = Array.isArray(specsObj.images) ? specsObj.images : (params[4] ? [params[4]] : []);
     const phone = {
       id: uuidv4(),
       brand: params[0] || 'Apple',
       model: params[1] || 'iPhone 15',
-      category: params[2] || 'Flagship',
+      displayName: params[2] || `${params[0] || ''} ${params[1] || ''}`.trim(),
+      category: specsObj.category || 'Flagship',
       basePricePerDay: daily,
       baseMonthlyRent: specsObj.baseMonthlyRent || (daily * 30),
       securityDeposit: specsObj.securityDeposit || (daily * 60),
       images: imgArr,
-      imageUrl: imgArr[0] || '/images/phones/phone_apple.png',
+      imageUrl: imgArr[0] || params[4] || '/images/phones/phone_apple.png',
       isActive: params[5] !== undefined ? Boolean(params[5]) : true,
-      description: params[6] || null,
+      description: specsObj.description || null,
       specs: specsObj,
       ramOptions: specsObj.ramOptions || ['8 GB'],
       storageOptions: specsObj.storageOptions || ['128 GB', '256 GB'],

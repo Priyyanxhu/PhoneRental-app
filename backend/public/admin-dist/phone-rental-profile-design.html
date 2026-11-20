@@ -81,6 +81,12 @@
   .nav-fab { width: 46px; height: 46px; border-radius: 50%; background: var(--cobalt); color: #fff; display: flex; align-items: center; justify-content: center; margin-top: -26px; box-shadow: 0 12px 24px rgba(37,99,235,0.35); border: 4px solid #fff; }
   .nav-fab svg { width: 20px; height: 20px; }
   @media (max-width: 430px) { body { background: #F8FAFC; } .phone { border: 0; border-radius: 0; width: 100vw; height: 100vh; box-shadow: none; } }
+  .order-btn { width:100%;background:#EFF6FF;color:var(--cobalt);border:none;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s; }
+  .order-btn:hover { background:#DBEAFE; }
+  .order-btn-small { flex:1;min-width:120px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s; }
+  .order-btn-small:hover { background:#F1F5F9; }
+  .order-btn-small.cancel { background:#FEF2F2;color:var(--red);border:1px solid #FECACA; }
+  .order-btn-small.cancel:hover { background:#FEE2E2;border-color:#FDAAEA; }
 </style>
 </head>
 <body>
@@ -209,14 +215,39 @@
       </div>
 
       <div class="menu-card">
-        <div class="menu-group-title">Deliveries &amp; Logistics</div>
-        <div class="menu-row">
-          <div class="left"><div class="label">Saved Addresses</div><div class="value">Add address</div></div>
-          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        <div class="menu-group-title">My Orders &amp; Delivery</div>
+        <div style="padding: 14px 14px 6px;">
+          <div class="order-row">
+            <button class="order-btn">
+              <span>Track Delivery</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/><path d="M12 7v6l4 2"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="menu-row">
-          <div class="left"><div class="label">Delivery Preference</div><div class="value">Not set</div></div>
-          <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        <div style="padding: 0 14px 14px;">
+          <div class="order-row">
+            <button class="order-btn-small">Update Address</button>
+            <button class="order-btn-small cancel">Cancel Order</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <div class="menu-group-title">Ratings &amp; Feedback</div>
+        <div style="padding: 14px 14px 6px;">
+          <div style="text-align:center; margin-bottom: 12px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+              <span style="font-size:28px; color:#F59E0B;">4.8</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26 8.41.91-6.63 6.18 1.68 8.39L12 19.89l-7.55 4.27 1.68-8.39L2.51 9.17l8.41-.91z"/></svg>
+              <span style="font-size:14px; color:var(--text-2);">Excellent</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-2); margin-bottom:12px;">Based on 42 ratings</div>
+            <button class="order-btn" style="margin-bottom:8px;">
+              <span>Give Rating</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/><path d="M12 7v6l4 2"/></svg>
+            </button>
+            <button class="order-btn-small" style="margin-bottom:8px;">Leave Feedback</button>
+          </div>
         </div>
       </div>
 
