@@ -2668,6 +2668,40 @@ object DemoCatalog {
     fun getLocalDrawableRes(brand: String, model: String = ""): Int {
         val s = (brand + " " + model).lowercase()
         return when {
+            // Samsung Specific Flagships & Foldables (including the 6 primary requested models)
+            s.contains("s26 ultra") -> R.drawable.phone_samsung_s26_ultra
+            s.contains("s26+") || s.contains("s26 plus") -> R.drawable.phone_samsung_s26_plus
+            s.contains("s26 fe") -> R.drawable.phone_samsung_s26_fe
+            s.contains("s26") -> R.drawable.phone_samsung_s26
+            s.contains("z fold 7") || s.contains("fold 7") || s.contains("fold7") -> R.drawable.phone_samsung_z_fold7
+            s.contains("z flip 7") || s.contains("flip 7") || s.contains("flip7") -> R.drawable.phone_samsung_z_flip7
+            s.contains("s25 ultra") -> R.drawable.phone_samsung_s25u
+            s.contains("s25+") || s.contains("s25 plus") -> R.drawable.phone_samsung_s25plus
+            s.contains("s25") -> R.drawable.phone_samsung_s25
+            s.contains("z fold 8 ultra") || s.contains("fold8 ultra") -> R.drawable.phone_samsung_z_fold8_ultra
+            s.contains("z fold 8") || s.contains("fold8") -> R.drawable.phone_samsung_z_fold8
+            s.contains("z flip 8") || s.contains("flip8") -> R.drawable.phone_samsung_z_flip8
+            s.contains("z fold 6") || s.contains("fold6") || s.contains("fold 6") -> R.drawable.phone_samsung_zfold6
+            s.contains("z flip 6") || s.contains("flip6") || s.contains("flip 6") -> R.drawable.phone_samsung_zflip6
+            s.contains("s24 ultra") -> R.drawable.phone_samsung_s24u
+            s.contains("s24 fe") || s.contains("s24fe") -> R.drawable.phone_samsung_s24fe
+            s.contains("a57") -> R.drawable.phone_samsung_a57_5g
+            s.contains("a37") -> R.drawable.phone_samsung_a37_5g
+            s.contains("a27") -> R.drawable.phone_samsung_a27_5g
+            s.contains("m47") -> R.drawable.phone_samsung_m47_5g
+            s.contains("f70") -> R.drawable.phone_samsung_f70_pro_5g
+            s.contains("a55") -> R.drawable.phone_samsung_a55
+
+            // Apple iPhones
+            s.contains("16 pro max") -> R.drawable.phone_iphone16_promax
+            s.contains("16 pro") -> R.drawable.phone_iphone16_pro
+            s.contains("16 plus") -> R.drawable.phone_iphone16_plus
+            s.contains("iphone 16") || s.contains("apple 16") -> R.drawable.phone_iphone16
+            s.contains("15 pro") -> R.drawable.phone_iphone15_pro
+            s.contains("iphone 15") || s.contains("apple 15") -> R.drawable.phone_iphone15
+            s.contains("se 4") || s.contains("se4") -> R.drawable.phone_iphone_se4
+
+            // Other Brands
             s.contains("apple") || s.contains("iphone") -> R.drawable.phone_apple
             s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung
             s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
@@ -2684,7 +2718,6 @@ object DemoCatalog {
             s.contains("infinix") -> R.drawable.phone_infinix
             s.contains("lava") -> R.drawable.phone_lava
             s.contains("asus") || s.contains("rog") -> R.drawable.phone_rog
-            s.contains("infinix") -> R.drawable.phone_infinix
             else -> R.drawable.phone_placeholder
         }
     }

@@ -420,7 +420,14 @@ fun DevicePhotoCard(
     imageUrl: String,
     modifier: Modifier = Modifier
 ) {
-    val finalImageUrl = imageUrl.ifBlank { DemoCatalog.getServerImageUrl(title, colorSpec) }
+    val fallbackRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
+    val finalImageUrl: Any = if (fallbackRes != R.drawable.phone_placeholder && fallbackRes != R.drawable.phone_samsung) {
+        fallbackRes
+    } else if (imageUrl.isNotBlank()) {
+        imageUrl
+    } else {
+        DemoCatalog.getServerImageUrl(title, colorSpec)
+    }
 
     Box(
         modifier = modifier
@@ -433,8 +440,8 @@ fun DevicePhotoCard(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(finalImageUrl)
                 .crossfade(true)
-                .placeholder(R.drawable.phone_placeholder)
-                .error(R.drawable.phone_placeholder)
+                .placeholder(fallbackRes)
+                .error(fallbackRes)
                 .build(),
             contentDescription = title,
             contentScale = ContentScale.Fit,

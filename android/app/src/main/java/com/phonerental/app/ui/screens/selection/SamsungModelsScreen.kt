@@ -56,76 +56,91 @@ fun SamsungModelsScreen(
             SamsungModelCardItem(
                 id = "s26u",
                 name = "Galaxy S26 Ultra 5G",
+                imageRes = R.drawable.phone_samsung_s26_ultra,
                 listingId = "demo-samsung-s26u"
             ),
             SamsungModelCardItem(
                 id = "s26p",
                 name = "Galaxy S26+",
+                imageRes = R.drawable.phone_samsung_s26_plus,
                 listingId = "demo-samsung-s26_plus"
             ),
             SamsungModelCardItem(
                 id = "s26",
                 name = "Galaxy S26",
+                imageRes = R.drawable.phone_samsung_s26,
                 listingId = "demo-samsung-s26"
             ),
             SamsungModelCardItem(
                 id = "zfold7",
                 name = "Galaxy Z Fold 7",
+                imageRes = R.drawable.phone_samsung_z_fold7,
                 listingId = "demo-samsung-zfold7"
             ),
             SamsungModelCardItem(
                 id = "zflip7",
                 name = "Galaxy Z Flip 7 5G",
+                imageRes = R.drawable.phone_samsung_z_flip7,
                 listingId = "demo-samsung-zflip7"
             ),
             SamsungModelCardItem(
                 id = "s25u",
                 name = "Galaxy S25 Ultra",
+                imageRes = R.drawable.phone_samsung_s25u,
                 listingId = "demo-2026-s25u"
             ),
             SamsungModelCardItem(
                 id = "s25p",
                 name = "Galaxy S25+",
+                imageRes = R.drawable.phone_samsung_s25plus,
                 listingId = "demo-2026-s25p"
             ),
             SamsungModelCardItem(
                 id = "s25",
                 name = "Galaxy S25",
+                imageRes = R.drawable.phone_samsung_s25,
                 listingId = "demo-2026-s25"
             ),
             SamsungModelCardItem(
                 id = "zfold6",
                 name = "Galaxy Z Fold 6",
+                imageRes = R.drawable.phone_samsung_zfold6,
                 listingId = "demo-2026-zfold6"
             ),
             SamsungModelCardItem(
                 id = "s24fe",
                 name = "Galaxy S24 FE",
+                imageRes = R.drawable.phone_samsung_s24fe,
                 listingId = "demo-2026-s24fe"
             ),
             SamsungModelCardItem(
                 id = "a57",
                 name = "Galaxy A57 5G",
+                imageRes = R.drawable.phone_samsung_a57_5g,
                 listingId = "demo-samsung-a57-5g"
             ),
             SamsungModelCardItem(
                 id = "a37",
                 name = "Galaxy A37 5G",
+                imageRes = R.drawable.phone_samsung_a37_5g,
                 listingId = "demo-samsung-a37-5g"
             ),
             SamsungModelCardItem(
                 id = "a27",
                 name = "Galaxy A27 5G",
+                imageRes = R.drawable.phone_samsung_a27_5g,
                 listingId = "demo-samsung-a27-5g"
             ),
             SamsungModelCardItem(
                 id = "f70p",
                 name = "Galaxy F70 Pro 5G",
+                imageRes = R.drawable.phone_samsung_f70_pro_5g,
                 listingId = "demo-samsung-f70-pro-5g"
             ),
             SamsungModelCardItem(
                 id = "m47",
                 name = "Galaxy M47 5G",
+                imageRes = R.drawable.phone_samsung_m47_5g,
                 listingId = "demo-samsung-m47-5g"
             )
         )
@@ -343,12 +358,18 @@ private fun SamsungModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val imageSource: Any = if (model.imageRes != 0 && model.imageRes != R.drawable.phone_samsung) {
+                    model.imageRes
+                } else {
+                    DemoCatalog.getServerImageUrl("samsung", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("samsung", model.name))
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_samsung)
-                        .error(R.drawable.phone_samsung)
+                        .placeholder(model.imageRes)
+                        .error(model.imageRes)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier

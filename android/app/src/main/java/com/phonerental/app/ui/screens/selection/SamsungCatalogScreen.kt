@@ -20,7 +20,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
+import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.data.local.DemoDevice
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,8 +84,22 @@ fun SamsungPhoneCard(device: DemoDevice, onClick: () -> Unit) {
                     .background(Color(0xFFE2E8F0)),
                 contentAlignment = Alignment.Center
             ) {
+                val localRes = DemoCatalog.getLocalDrawableRes(device.brand, device.model)
+                val imageSource: Any = if (localRes != R.drawable.phone_samsung && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else if (device.imageUrl.isNotBlank()) {
+                    device.imageUrl
+                } else {
+                    DemoCatalog.getServerImageUrl(device.brand, device.model)
+                }
+
                 AsyncImage(
-                    model = device.imageUrl,
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(imageSource)
+                        .crossfade(true)
+                        .placeholder(localRes)
+                        .error(localRes)
+                        .build(),
                     contentDescription = device.title,
                     modifier = Modifier.fillMaxSize().padding(8.dp),
                     contentScale = ContentScale.Fit
