@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Smartphone, Plus, Search, Edit, Trash2, CheckCircle2,
   Filter, Copy, Check, Image as ImageIcon,
@@ -8,6 +8,7 @@ import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge } from '@/components/ui/basic';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 
 type PhoneModel = {
   id: string;
@@ -97,7 +98,7 @@ export function CatalogPage() {
   const [customColorInput, setCustomColorInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -112,11 +113,19 @@ export function CatalogPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+
+    const unsubscribe = onSyncEvent(SYNC_EVENTS.catalogUpdated, (payload) => {
+      if (payload?.entity === 'phone') {
+        loadData();
+      }
+    });
+
+    return unsubscribe;
+  }, [loadData]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

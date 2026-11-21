@@ -6,7 +6,7 @@ const path = require('path');
 const { pool } = require('../config/db');
 
 function getBaseUrl() {
-  return process.env.BASE_URL || 'http://localhost:4000';
+  return process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://phonerent-api.onrender.com' : 'http://localhost:4000');
 }
 
 function getFullImageUrl(img) {

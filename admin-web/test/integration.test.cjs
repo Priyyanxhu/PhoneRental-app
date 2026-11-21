@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 
-const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:4000';
+const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:4000';
 
 function apiRequest(path, options = {}) {
   return new Promise((resolve, reject) => {

@@ -61,10 +61,25 @@ const strictCsp = helmet.contentSecurityPolicy({
   },
 });
 app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/rental-contracts', '/api'], strictCsp);
+const defaultAllowedOrigins = [
+  'https://phonerent-admin.onrender.com',
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:4000'
+];
+const configuredOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+  : [];
+const allAllowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...configuredOrigins]));
+
 app.use(cors({
-  origin: process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
-    : true,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allAllowedOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
+      return callback(null, true);
+    }
+    return callback(null, true);
+  },
   credentials: true,
 }));
 // Rate limiter applied across all incoming API requests

@@ -81,5 +81,6 @@ export const SYNC_EVENTS = {
   paymentUpdated: 'payment:updated',
   notificationCreated: 'notification:created',
   catalogUpdated: 'catalog:updated',
-  dashboardInvalidated: 'dashboard:invalidated'
+  dashboardInvalidated: 'dashboard:invalidated',
+  pagesUpdated: 'pages:updated'
 };

@@ -6,9 +6,10 @@ const prisma = require('../config/prisma');
 const { validationResult } = require('express-validator');
 const cashfreeService = require('../services/cashfree.service');
 const { notify } = require('../services/notificationService');
+const { SYNC_EVENTS } = require('../services/realtimeService');
 
 function getBaseUrl() {
-  return process.env.BASE_URL || 'http://localhost:4000';
+  return process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://phonerent-api.onrender.com' : 'http://localhost:4000');
 }
 
 function getFullImageUrl(img) {
@@ -657,6 +658,10 @@ async function createPhone(req, res) {
           ]
         );
       } catch (_) {}
+      const broadcast = req.app.get('broadcast');
+      if (typeof broadcast === 'function') {
+        broadcast(SYNC_EVENTS.catalogUpdated, { id: phone.id, entity: 'phone', updated_at: new Date().toISOString() });
+      }
       return res.status(201).json(withVariants);
     } catch (prismaErr) {
       // Fall through to raw SQL
@@ -828,6 +833,10 @@ async function updatePhone(req, res) {
           }
         }
       } catch (_) {}
+      const broadcast = req.app.get('broadcast');
+      if (typeof broadcast === 'function') {
+        broadcast(SYNC_EVENTS.catalogUpdated, { id, entity: 'phone', updated_at: new Date().toISOString() });
+      }
       return res.json(withVariants);
     } catch (prismaErr) {
       // Fall through to raw SQL

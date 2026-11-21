@@ -27,7 +27,8 @@ const SYNC_EVENTS = Object.freeze({
   paymentUpdated: 'payment:updated',
   notificationCreated: 'notification:created',
   catalogUpdated: 'catalog:updated',
-  dashboardInvalidated: 'dashboard:invalidated'
+  dashboardInvalidated: 'dashboard:invalidated',
+  pagesUpdated: 'pages:updated'
 });
 
 /**
@@ -42,7 +43,12 @@ function attachRealtime(app, opts = {}) {
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
     cors: {
-      origin: opts.corsOrigin ? opts.corsOrigin.split(',').map((s) => s.trim()) : true,
+      origin: (origin, callback) => {
+        if (!origin || origin.endsWith('.onrender.com') || origin.includes('localhost')) {
+          return callback(null, true);
+        }
+        callback(null, true);
+      },
       credentials: true,
       methods: ['GET', 'POST']
     },

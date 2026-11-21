@@ -1,6 +1,16 @@
 const prisma = require('../config/prisma');
 const { pool } = require('../config/db');
 
+function getBaseUrl() {
+  return process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://phonerent-api.onrender.com' : 'http://localhost:4000');
+}
+
+function getFullImageUrl(img) {
+  if (!img) return null;
+  if (img.startsWith('http')) return img;
+  return `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`;
+}
+
 // Fallback 2026 Flagship Catalog (> ₹30,000 INR) for offline / standalone preview
 const DEMO_2026_PHONES = [
   {
@@ -233,9 +243,19 @@ async function getPhones(req, res, next) {
           })
         ]);
 
+        const enriched = phones.map(p => {
+          const img = p.images?.[0] || p.imageUrl || null;
+          return {
+            ...p,
+            imageUrl: img,
+            image_url: img,
+            fullImageUrl: getFullImageUrl(img)
+          };
+        });
+
         return res.json({
           success: true,
-          data: phones,
+          data: enriched,
           pagination: {
             page,
             limit,
@@ -273,7 +293,8 @@ async function getPhones(req, res, next) {
           }
           specs = specs || {};
           const daily = Number(specs.basePricePerDay || 100);
-          const imgList = Array.isArray(specs.images) && specs.images.length ? specs.images : (m.image_url ? [m.image_url] : ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"]);
+          const img = (Array.isArray(specs.images) && specs.images[0]) || specs.imageUrl || m.image_url || '/images/phones/category_phone.png';
+          const imgList = Array.isArray(specs.images) && specs.images.length ? specs.images : [img];
           return {
             id: m.id,
             brand: m.brand,
@@ -286,6 +307,9 @@ async function getPhones(req, res, next) {
             description: specs.description || null,
             specs,
             images: imgList,
+            imageUrl: img,
+            image_url: img,
+            fullImageUrl: getFullImageUrl(img),
             status: m.is_active ? 'active' : 'inactive',
             variants: [
               {
@@ -304,6 +328,17 @@ async function getPhones(req, res, next) {
     } catch (_) { }
 
     let filtered = catalogModels.length > 0 ? catalogModels : DEMO_2026_PHONES;
+    if (filtered.length > 0 && 'fullImageUrl' in filtered[0]) {
+      filtered = filtered.map(p => ({
+        ...p,
+        fullImageUrl: p.fullImageUrl
+      }));
+    } else {
+      filtered = filtered.map(p => ({
+        ...p,
+        fullImageUrl: getFullImageUrl((Array.isArray(p.images) && p.images[0]) || p.imageUrl || null)
+      }));
+    }
     if (searchQuery) {
       filtered = filtered.filter(p => p.brand.toLowerCase().includes(searchQuery) || p.model.toLowerCase().includes(searchQuery));
     }

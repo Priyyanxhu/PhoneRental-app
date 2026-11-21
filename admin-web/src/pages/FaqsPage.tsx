@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/basic';
 import { useToast } from '@/components/ui/Toast';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 
 export interface FaqItem {
   id: string;
@@ -103,7 +104,15 @@ export function FaqsPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+
+    const unsubPages = onSyncEvent(SYNC_EVENTS.pagesUpdated, () => {
+      loadData(true);
+    });
+
+    return () => {
+      if (unsubPages) unsubPages();
+    };
+  }, [loadData]);
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => {

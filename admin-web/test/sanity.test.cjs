@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:4000';
+const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:4000';
 
 function request(path, options = {}) {
   return new Promise((resolve, reject) => {
