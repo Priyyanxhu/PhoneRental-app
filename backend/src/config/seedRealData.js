@@ -89,7 +89,8 @@ async function seedRealData(options = {}) {
              ON CONFLICT (id) DO UPDATE SET
                specs = EXCLUDED.specs,
                image_url = EXCLUDED.image_url,
-               is_active = EXCLUDED.is_active`,
+               is_active = EXCLUDED.is_active
+             WHERE phone_models.updated_at = phone_models.created_at`,
             [id, m.brand, m.model, displayName, JSON.stringify(specs), img, m.launchYear || 2024, m.isActive !== false]
           );
           results.phone_models += 1;

@@ -5,6 +5,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const { startScheduler } = require('./services/paymentScheduler');
+const { attachRealtime, SYNC_EVENTS } = require('./services/realtimeService');
 const logger = require('./config/logger');
 const { pool } = require('./config/db');
 const { migrateDatabase } = require('./config/schema');
@@ -298,8 +299,13 @@ async function startServer() {
   await ensureAdminUser();
   await seedRealData();
   await ensureLegalPages();
-  return app.listen(PORT, '0.0.0.0', () => {
-    logger.info(`Server listening on port ${PORT}`);
+
+  // Attach socket.io so writes on any client are broadcast to every
+  // other client in near-real-time. This is what closes the gap between
+  // "the admin approved it" and "the app actually showing it".
+  const { httpServer } = attachRealtime(app, { corsOrigin: process.env.CORS_ORIGIN });
+  return httpServer.listen(PORT, '0.0.0.0', () => {
+    logger.info(`Server listening on port ${PORT} (with real-time sync)`);
     startScheduler();
   });
 }

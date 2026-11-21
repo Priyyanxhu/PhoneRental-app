@@ -292,6 +292,18 @@ async function moderateListing(req, res) {
     [status, req.params.id]
   );
 
+  // Broadcast the change to every connected client (admin console and
+  // mobile app) so they can invalidate their cache and re-read instead
+  // of waiting for their next poll interval.
+  const broadcast = req.app.get('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast('listing:updated', {
+      id: req.params.id,
+      status,
+      updated_at: result.rows[0]?.updated_at
+    });
+  }
+
   if (isApproved) {
     await notify(
       listing.lender_id,
@@ -610,6 +622,23 @@ async function createPhone(req, res) {
         },
       });
       const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
+      // Also ensure phone_models table is updated so it is immediately visible in the live app catalog
+      try {
+        await pool.query(
+          `INSERT INTO phone_models (id, brand, model, display_name, specs, image_url, is_active)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (id) DO UPDATE SET specs = $5, image_url = $6, updated_at = NOW()`,
+          [
+            phone.id,
+            brand,
+            model,
+            `${brand} ${model}`,
+            JSON.stringify(specsPayload),
+            imgArr[0] || imageUrl || null,
+            isActive !== false
+          ]
+        );
+      } catch (_) {}
       return res.status(201).json(withVariants);
     } catch (prismaErr) {
       // Fall through to raw SQL
@@ -632,7 +661,46 @@ async function createPhone(req, res) {
   const row = rows[0];
   let sp = row.specs;
   if (typeof sp === 'string') { try { sp = JSON.parse(sp); } catch (_) { sp = {}; } }
-  return res.status(201).json({
+
+  // Mirror the new phone into catalogPhonesData.json so a backend restart
+  // (which re-runs seedRealData) does not resurrect a deleted phone or drop
+  // a freshly added one. The catalog endpoint falls back to this file when
+  // phone_models is empty, so it must stay in sync with the DB.
+  try {
+    const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+    if (fs.existsSync(catalogPath)) {
+      const cat = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+      const idx = cat.findIndex((m) => m.id === row.id || (m.brand?.toLowerCase() === brand?.toLowerCase() && m.model?.toLowerCase() === model?.toLowerCase()));
+      const entry = {
+        id: row.id,
+        brand: brand,
+        model: model,
+        displayName: `${brand} ${model}`,
+        category: sp.category || 'Flagship',
+        basePricePerDay: daily,
+        baseMonthlyRent: sp.baseMonthlyRent || daily * 30,
+        securityDeposit: sp.securityDeposit || daily * 60,
+        images: sp.images || (row.image_url ? [row.image_url] : []),
+        imageUrl: row.image_url || sp.images?.[0] || null,
+        image_url: row.image_url || sp.images?.[0] || null,
+        ramOptions: sp.ramOptions || ['8 GB'],
+        storageOptions: sp.storageOptions || ['128 GB'],
+        colorOptions: sp.colorOptions || ['Default Color'],
+        description: sp.description || null,
+        launch_year: row.launch_year || 2024,
+        isActive: row.is_active !== false,
+        specs: sp
+      };
+      if (idx !== -1) {
+        cat[idx] = entry;
+      } else {
+        cat.push(entry);
+      }
+      fs.writeFileSync(catalogPath, JSON.stringify(cat, null, 2), 'utf8');
+    }
+  } catch (_) {}
+
+  res.status(201).json({
     ...row,
     category: sp.category || row.category || 'Flagship',
     basePricePerDay: sp.basePricePerDay || daily,
@@ -642,10 +710,17 @@ async function createPhone(req, res) {
     imageUrl: row.image_url,
     description: sp.description || null,
     ramOptions: sp.ramOptions || ['8 GB'],
-    storageOptions: sp.storageOptions || ['128 GB', '256 GB'],
+    storageOptions: sp.storageOptions || ['128 GB'],
     colorOptions: sp.colorOptions || ['Default Color'],
     isActive: row.is_active
   });
+
+  try {
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.catalogUpdated, { id: row.id, entity: 'phone', updated_at: new Date().toISOString() });
+    }
+  } catch (_) {}
 }
 
 async function updatePhone(req, res) {
@@ -696,12 +771,44 @@ async function updatePhone(req, res) {
         },
       });
       const withVariants = await prisma.phone.findUnique({ where: { id: phone.id }, include: { variants: true } });
-      // Also update phone_models table for consistency
+      // The app reads the catalog from phone_models (not the prisma
+      // `phones` table), so mirror the full edit there too -- otherwise an
+      // admin update lands in prisma and the app keeps showing the old row.
       try {
         await pool.query(
-          `UPDATE phone_models SET specs = $1, image_url = COALESCE($2, image_url), updated_at = NOW() WHERE id = $3`,
-          [JSON.stringify(specsPayload), newImageUrl, id]
+          `UPDATE phone_models
+           SET brand = COALESCE($1, brand),
+               model = COALESCE($2, model),
+               display_name = COALESCE($3, display_name),
+               specs = $4,
+               image_url = COALESCE($5, image_url),
+               is_active = COALESCE($6, is_active),
+               updated_at = NOW()
+           WHERE id = $7`,
+          [brand || null, model || null, brand && model ? `${brand} ${model}` : null, JSON.stringify(specsPayload), newImageUrl, newIsActive, id]
         );
+      } catch (_) {}
+      try {
+        const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+        if (fs.existsSync(catalogPath)) {
+          const cat = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+          const idx = cat.findIndex((m) => m.id === id || (m.brand?.toLowerCase() === brand?.toLowerCase() && m.model?.toLowerCase() === model?.toLowerCase()));
+          if (idx !== -1) {
+            cat[idx].brand = brand || cat[idx].brand;
+            cat[idx].model = model || cat[idx].model;
+            cat[idx].imageUrl = newImageUrl || cat[idx].imageUrl;
+            cat[idx].image_url = cat[idx].imageUrl;
+            if (newImageUrl) cat[idx].images = [newImageUrl];
+            cat[idx].specs = specsPayload;
+            if (specsPayload.ramOptions) cat[idx].ramOptions = specsPayload.ramOptions;
+            if (specsPayload.storageOptions) cat[idx].storageOptions = specsPayload.storageOptions;
+            if (specsPayload.colorOptions) cat[idx].colorOptions = specsPayload.colorOptions;
+            if (specsPayload.baseMonthlyRent) cat[idx].baseMonthlyRent = specsPayload.baseMonthlyRent;
+            if (specsPayload.basePricePerDay) cat[idx].basePricePerDay = specsPayload.basePricePerDay;
+            if (specsPayload.securityDeposit) cat[idx].securityDeposit = specsPayload.securityDeposit;
+            fs.writeFileSync(catalogPath, JSON.stringify(cat, null, 2), 'utf8');
+          }
+        }
       } catch (_) {}
       return res.json(withVariants);
     } catch (prismaErr) {
@@ -732,10 +839,36 @@ async function updatePhone(req, res) {
   );
   const row = rows[0];
   if (!row) return res.status(404).json({ error: 'Phone not found' });
+
+  // Sync update to catalogPhonesData.json fallback file if present
+  try {
+    const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+    if (fs.existsSync(catalogPath)) {
+      const cat = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+      const idx = cat.findIndex((m) => m.id === id || (m.brand?.toLowerCase() === row.brand?.toLowerCase() && m.model?.toLowerCase() === row.model?.toLowerCase()));
+      if (idx !== -1) {
+        cat[idx].brand = row.brand || cat[idx].brand;
+        cat[idx].model = row.model || cat[idx].model;
+        cat[idx].imageUrl = row.image_url || newImageUrl || cat[idx].imageUrl;
+        cat[idx].image_url = cat[idx].imageUrl;
+        if (newImageUrl) cat[idx].images = [newImageUrl];
+        const parsedSpecs = typeof row.specs === 'string' ? JSON.parse(row.specs) : (row.specs || {});
+        cat[idx].specs = parsedSpecs;
+        if (parsedSpecs.ramOptions) cat[idx].ramOptions = parsedSpecs.ramOptions;
+        if (parsedSpecs.storageOptions) cat[idx].storageOptions = parsedSpecs.storageOptions;
+        if (parsedSpecs.colorOptions) cat[idx].colorOptions = parsedSpecs.colorOptions;
+        if (parsedSpecs.baseMonthlyRent) cat[idx].baseMonthlyRent = parsedSpecs.baseMonthlyRent;
+        if (parsedSpecs.basePricePerDay) cat[idx].basePricePerDay = parsedSpecs.basePricePerDay;
+        if (parsedSpecs.securityDeposit) cat[idx].securityDeposit = parsedSpecs.securityDeposit;
+        fs.writeFileSync(catalogPath, JSON.stringify(cat, null, 2), 'utf8');
+      }
+    }
+  } catch (_) {}
+
   let sp = row.specs;
   if (typeof sp === 'string') { try { sp = JSON.parse(sp); } catch (_) { sp = {}; } }
-  const finalImages = sp.images || (row.image_url ? [row.image_url] : []);
-  return res.json({
+const finalImages = sp.images || (row.image_url ? [row.image_url] : []);
+  const payload = {
     ...row,
     category: sp.category || 'Flagship',
     basePricePerDay: sp.basePricePerDay || daily,
@@ -745,10 +878,22 @@ async function updatePhone(req, res) {
     imageUrl: row.image_url || finalImages[0] || null,
     description: sp.description || null,
     ramOptions: sp.ramOptions || ['8 GB'],
-    storageOptions: sp.storageOptions || ['128 GB', '256 GB'],
+    storageOptions: sp.storageOptions || ['128 GB'],
     colorOptions: sp.colorOptions || ['Default Color'],
     isActive: row.is_active
-  });
+  };
+  res.json(payload);
+
+  // Tell every client (admin panel, app) that this catalog entry just
+  // changed. Without this, a phone edited on the admin panel only shows up
+  // on the app after the app's next poll or screen re-entry -- which is
+  // exactly the "admin updates it, app doesn't see it" gap.
+  try {
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.catalogUpdated, { id, entity: 'phone', updated_at: new Date().toISOString() });
+    }
+  } catch (_) {}
 }
 
 async function deletePhone(req, res) {
@@ -757,6 +902,29 @@ async function deletePhone(req, res) {
     await prisma.phone.delete({ where: { id } }).catch(() => {});
   }
   await pool.query('DELETE FROM phone_models WHERE id = $1', [id]);
+
+  // Remove from catalogPhonesData.json too -- otherwise the next backend
+  // restart re-seeds the deleted phone from this file and it silently
+  // comes back, which is exactly the kind of "it's gone on the admin
+  // panel but still shows on the app" gap.
+  try {
+    const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
+    if (fs.existsSync(catalogPath)) {
+      const cat = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+      const next = cat.filter((m) => m.id !== id);
+      if (next.length !== cat.length) {
+        fs.writeFileSync(catalogPath, JSON.stringify(next, null, 2), 'utf8');
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.catalogUpdated, { id, entity: 'phone', deleted: true, updated_at: new Date().toISOString() });
+    }
+  } catch (_) {}
+
   return res.json({ success: true, message: 'Phone model removed from catalog' });
 }
 

@@ -7,6 +7,7 @@ import {
   FileCheck2, AlertCircle
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/basic';
@@ -130,12 +131,12 @@ export function LenderRentsPage() {
     }
   }
 
-  useEffect(() => {
-    loadData();
-    // Poll every 30 seconds for live payment dues
-    const interval = setInterval(() => loadData(true), 30000);
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => { loadData(); }, []);
+  // Replaced the hand-rolled setInterval with the shared hook so this
+  // page pauses while the tab is hidden instead of polling a sleeping
+  // backend -- and so the "pause when hidden" behaviour is consistent
+  // across every admin page.
+  usePoll(() => loadData(true), [], { interval: 30000 });
 
   function copyToClipboard(text: string, key: string, label: string) {
     navigator.clipboard.writeText(text);

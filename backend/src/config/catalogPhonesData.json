@@ -1761,10 +1761,10 @@
     "baseMonthlyRent": 1899,
     "securityDeposit": 3799,
     "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_a27_5g.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_a27_5g.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10",
     "images": [
-      "/images/phones/phone_samsung_a27_5g.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10"
     ],
     "imageFileName": "phone_samsung_a27_5g.png",
     "ramOptions": [
@@ -10902,5 +10902,586 @@
     "launchYear": 2025,
     "isActive": true,
     "description": "Pocket-sized iconic flip phone with large FlexWindow, flagship cameras, and zero-gap flex hinge."
+  },
+  {
+    "id": "abe980f7-762e-4b1b-b213-4ccac71b1ee7",
+    "brand": "Xiaomi",
+    "model": "Xiaomi 17",
+    "displayName": "Xiaomi Xiaomi 17",
+    "category": "Flagship Standard",
+    "basePricePerDay": 129,
+    "baseMonthlyRent": 3870,
+    "securityDeposit": 7740,
+    "retailPrice": 69999,
+    "imageUrl": "/images/phones/phone_xiaomi_17.png",
+    "image_url": "/images/phones/phone_xiaomi_17.png",
+    "images": [
+      "/images/phones/phone_xiaomi_17.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Black",
+      "White",
+      "Jade Green"
+    ],
+    "description": "Xiaomi 17 with Leica Optics & Snapdragon 8 Elite",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 8 Elite",
+      "display": "6.36\" 1.5K LTPO AMOLED 120Hz",
+      "camera": "50MP Light Fusion 900 Leica + 50MP Telephoto",
+      "battery": "5000 mAh (90W HyperCharge)",
+      "retailPrice": 69999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Black",
+        "White",
+        "Jade Green"
+      ],
+      "baseMonthlyRent": 3870,
+      "securityDeposit": 7740
+    }
+  },
+  {
+    "id": "10c851c4-fd8e-4c88-b8d1-ddfac67cba54",
+    "brand": "Xiaomi",
+    "model": "Xiaomi 17 Ultra",
+    "displayName": "Xiaomi Xiaomi 17 Ultra",
+    "category": "Flagship Standard",
+    "basePricePerDay": 169,
+    "baseMonthlyRent": 5070,
+    "securityDeposit": 10140,
+    "retailPrice": 99999,
+    "imageUrl": "/images/phones/phone_xiaomi_17_ultra.png",
+    "image_url": "/images/phones/phone_xiaomi_17_ultra.png",
+    "images": [
+      "/images/phones/phone_xiaomi_17_ultra.png"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Titanium Black",
+      "White",
+      "Olive Green"
+    ],
+    "description": "Xiaomi 17 Ultra with 1-inch LYT-900 Leica Quad OIS",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 8 Elite",
+      "display": "6.73\" 2K LTPO AMOLED 120Hz",
+      "camera": "50MP 1-inch Sony LYT-900 Leica Quad OIS",
+      "battery": "5500 mAh (120W HyperCharge)",
+      "retailPrice": 99999,
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Titanium Black",
+        "White",
+        "Olive Green"
+      ],
+      "baseMonthlyRent": 5070,
+      "securityDeposit": 10140
+    }
+  },
+  {
+    "id": "0c27388a-2913-4fc2-887c-3a69f7449287",
+    "brand": "Xiaomi",
+    "model": "Xiaomi 17T",
+    "displayName": "Xiaomi Xiaomi 17T",
+    "category": "Flagship Standard",
+    "basePricePerDay": 99,
+    "baseMonthlyRent": 2970,
+    "securityDeposit": 5940,
+    "retailPrice": 44999,
+    "imageUrl": "/images/phones/phone_xiaomi_17t.png",
+    "image_url": "/images/phones/phone_xiaomi_17t.png",
+    "images": [
+      "/images/phones/phone_xiaomi_17t.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Titan Black",
+      "Meadow Green",
+      "Blue"
+    ],
+    "description": "Xiaomi 17T with 144Hz CrystalRes AMOLED & Dimensity 8400-Ultra",
+    "isActive": true,
+    "specs": {
+      "processor": "MediaTek Dimensity 8400-Ultra",
+      "display": "6.67\" 1.5K CrystalRes AMOLED 144Hz",
+      "camera": "50MP Leica Main OIS + 50MP Telephoto",
+      "battery": "5000 mAh (67W Turbo)",
+      "retailPrice": 44999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Titan Black",
+        "Meadow Green",
+        "Blue"
+      ],
+      "baseMonthlyRent": 2970,
+      "securityDeposit": 5940
+    }
+  },
+  {
+    "id": "47eda19d-1b4a-4016-a7f4-8b0abca9a01c",
+    "brand": "Xiaomi",
+    "model": "Redmi Turbo 5",
+    "displayName": "Xiaomi Redmi Turbo 5",
+    "category": "Flagship Standard",
+    "basePricePerDay": 89,
+    "baseMonthlyRent": 2670,
+    "securityDeposit": 5340,
+    "retailPrice": 34999,
+    "imageUrl": "/images/phones/phone_redmi_turbo_5.png",
+    "image_url": "/images/phones/phone_redmi_turbo_5.png",
+    "images": [
+      "/images/phones/phone_redmi_turbo_5.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Black",
+      "Green",
+      "Titanium"
+    ],
+    "description": "Redmi Turbo 5 with Snapdragon 8s Gen 3",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 8s Gen 3",
+      "display": "6.67\" 1.5K 120Hz AMOLED",
+      "camera": "50MP Sony LYT-600 OIS Dual",
+      "battery": "5000 mAh (90W Fast Charge)",
+      "retailPrice": 34999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Black",
+        "Green",
+        "Titanium"
+      ],
+      "baseMonthlyRent": 2670,
+      "securityDeposit": 5340
+    }
+  },
+  {
+    "id": "f673cb6f-677b-495b-8c5b-7c6c15f1c510",
+    "brand": "Xiaomi",
+    "model": "Redmi Note 15 Pro+ 5G",
+    "displayName": "Xiaomi Redmi Note 15 Pro+ 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 89,
+    "baseMonthlyRent": 2670,
+    "securityDeposit": 5340,
+    "retailPrice": 32999,
+    "imageUrl": "/images/phones/phone_redmi_note_15_pro_plus_5g.png",
+    "image_url": "/images/phones/phone_redmi_note_15_pro_plus_5g.png",
+    "images": [
+      "/images/phones/phone_redmi_note_15_pro_plus_5g.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Midnight Dark",
+      "Mirror Porcelain",
+      "Lilac Purple"
+    ],
+    "description": "Redmi Note 15 Pro+ 5G with 200MP OIS & 120W HyperCharge",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 7s Gen 3",
+      "display": "6.67\" 1.5K Curved AMOLED 120Hz",
+      "camera": "200MP OIS Ultra-Clear + 8MP Ultra-Wide",
+      "battery": "5100 mAh (120W HyperCharge)",
+      "retailPrice": 32999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Midnight Dark",
+        "Mirror Porcelain",
+        "Lilac Purple"
+      ],
+      "baseMonthlyRent": 2670,
+      "securityDeposit": 5340
+    }
+  },
+  {
+    "id": "1b432c8e-01a8-47d4-825d-b886c3103669",
+    "brand": "Xiaomi",
+    "model": "Redmi Note 15 Pro 5G",
+    "displayName": "Xiaomi Redmi Note 15 Pro 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 79,
+    "baseMonthlyRent": 2370,
+    "securityDeposit": 4740,
+    "retailPrice": 27999,
+    "imageUrl": "/images/phones/phone_redmi_note_15_pro_5g.png",
+    "image_url": "/images/phones/phone_redmi_note_15_pro_5g.png",
+    "images": [
+      "/images/phones/phone_redmi_note_15_pro_5g.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Midnight Black",
+      "Ocean Blue",
+      "Titanium Gray"
+    ],
+    "description": "Redmi Note 15 Pro 5G with Dimensity 7300-Ultra",
+    "isActive": true,
+    "specs": {
+      "processor": "MediaTek Dimensity 7300-Ultra",
+      "display": "6.67\" 1.5K AMOLED 120Hz",
+      "camera": "50MP Sony LYT-600 OIS + 8MP Wide",
+      "battery": "5500 mAh (45W Turbo)",
+      "retailPrice": 27999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Midnight Black",
+        "Ocean Blue",
+        "Titanium Gray"
+      ],
+      "baseMonthlyRent": 2370,
+      "securityDeposit": 4740
+    }
+  },
+  {
+    "id": "f49ccfb3-66da-4bf0-ae3e-66a6836178a1",
+    "brand": "Xiaomi",
+    "model": "Redmi Note 17 Pro Max 5G",
+    "displayName": "Xiaomi Redmi Note 17 Pro Max 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 99,
+    "baseMonthlyRent": 2970,
+    "securityDeposit": 5940,
+    "retailPrice": 38999,
+    "imageUrl": "/images/phones/phone_redmi_note_17_pro_max_5g.png",
+    "image_url": "/images/phones/phone_redmi_note_17_pro_max_5g.png",
+    "images": [
+      "/images/phones/phone_redmi_note_17_pro_max_5g.png"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Obsidian Black",
+      "Glacier White",
+      "Emerald"
+    ],
+    "description": "Redmi Note 17 Pro Max 5G with Snapdragon 7+ Gen 3 & 200MP OIS",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 7+ Gen 3",
+      "display": "6.78\" 1.5K 144Hz AMOLED",
+      "camera": "200MP OIS Periscope Triple",
+      "battery": "6000 mAh (100W HyperCharge)",
+      "retailPrice": 38999,
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Obsidian Black",
+        "Glacier White",
+        "Emerald"
+      ],
+      "baseMonthlyRent": 2970,
+      "securityDeposit": 5940
+    }
+  },
+  {
+    "id": "a21b7509-30d5-477d-b0cd-e1c3de6433de",
+    "brand": "Xiaomi",
+    "model": "Redmi Note 17 Pro 5G",
+    "displayName": "Xiaomi Redmi Note 17 Pro 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 89,
+    "baseMonthlyRent": 2670,
+    "securityDeposit": 5340,
+    "retailPrice": 31999,
+    "imageUrl": "/images/phones/phone_redmi_note_17_pro_5g.png",
+    "image_url": "/images/phones/phone_redmi_note_17_pro_5g.png",
+    "images": [
+      "/images/phones/phone_redmi_note_17_pro_5g.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Shadow Black",
+      "Aurora Green",
+      "Silver"
+    ],
+    "description": "Redmi Note 17 Pro 5G with 108MP OIS Dual",
+    "isActive": true,
+    "specs": {
+      "processor": "MediaTek Dimensity 8300-Ultra",
+      "display": "6.67\" 1.5K 120Hz AMOLED",
+      "camera": "108MP OIS Dual Camera",
+      "battery": "5500 mAh (67W Turbo)",
+      "retailPrice": 31999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Shadow Black",
+        "Aurora Green",
+        "Silver"
+      ],
+      "baseMonthlyRent": 2670,
+      "securityDeposit": 5340
+    }
+  },
+  {
+    "id": "57c9ff0a-a7b1-450c-bcbe-9d99e8201a68",
+    "brand": "OnePlus",
+    "model": "OnePlus Nord 6 5G",
+    "displayName": "OnePlus OnePlus Nord 6 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 79,
+    "baseMonthlyRent": 2370,
+    "securityDeposit": 4740,
+    "retailPrice": 32999,
+    "imageUrl": "/images/phones/phone_oneplus_nord_6_5g.png",
+    "image_url": "/images/phones/phone_oneplus_nord_6_5g.png",
+    "images": [
+      "/images/phones/phone_oneplus_nord_6_5g.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Mercurial Silver",
+      "Oasis Green",
+      "Black Eclipse"
+    ],
+    "description": "OnePlus Nord 6 5G with Snapdragon 7+ Gen 3 & 100W SUPERVOOC",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 7+ Gen 3",
+      "display": "6.74\" 1.5K AMOLED 120Hz",
+      "camera": "50MP Sony LYT-600 OIS Dual",
+      "battery": "5500 mAh (100W SUPERVOOC)",
+      "retailPrice": 32999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Mercurial Silver",
+        "Oasis Green",
+        "Black Eclipse"
+      ],
+      "baseMonthlyRent": 2370,
+      "securityDeposit": 4740
+    }
+  },
+  {
+    "id": "66229d59-463a-46fb-afa1-9db9123d0ce5",
+    "brand": "OnePlus",
+    "model": "OnePlus Nord CE 6 5G",
+    "displayName": "OnePlus OnePlus Nord CE 6 5G",
+    "category": "Flagship Standard",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 2070,
+    "securityDeposit": 4140,
+    "retailPrice": 24999,
+    "imageUrl": "/images/phones/phone_oneplus_nord_ce_6_5g.png",
+    "image_url": "/images/phones/phone_oneplus_nord_ce_6_5g.png",
+    "images": [
+      "/images/phones/phone_oneplus_nord_ce_6_5g.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Celadon Marble",
+      "Dark Chrome"
+    ],
+    "description": "OnePlus Nord CE 6 5G with Snapdragon 7 Gen 3 & 80W SUPERVOOC",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 7 Gen 3",
+      "display": "6.7\" FHD+ AMOLED 120Hz",
+      "camera": "50MP Sony LYT-600 OIS",
+      "battery": "5500 mAh (80W SUPERVOOC)",
+      "retailPrice": 24999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Celadon Marble",
+        "Dark Chrome"
+      ],
+      "baseMonthlyRent": 2070,
+      "securityDeposit": 4140
+    }
+  },
+  {
+    "id": "091a9d20-3c46-44ee-bd53-f9701ce69788",
+    "brand": "OnePlus",
+    "model": "OnePlus 11R",
+    "displayName": "OnePlus OnePlus 11R",
+    "category": "Flagship Standard",
+    "basePricePerDay": 79,
+    "baseMonthlyRent": 2370,
+    "securityDeposit": 4740,
+    "retailPrice": 39999,
+    "imageUrl": "/images/phones/phone_oneplus_11r.png",
+    "image_url": "/images/phones/phone_oneplus_11r.png",
+    "images": [
+      "/images/phones/phone_oneplus_11r.png"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Galactic Silver",
+      "Sonic Black"
+    ],
+    "description": "OnePlus 11R 5G with Snapdragon 8+ Gen 1 & 50MP IMX890 OIS",
+    "isActive": true,
+    "specs": {
+      "processor": "Snapdragon 8+ Gen 1",
+      "display": "6.74\" 1.5K Super Fluid AMOLED 120Hz",
+      "camera": "50MP Sony IMX890 OIS Triple",
+      "battery": "5000 mAh (100W SUPERVOOC)",
+      "retailPrice": 39999,
+      "ramOptions": [
+        "8 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Galactic Silver",
+        "Sonic Black"
+      ],
+      "baseMonthlyRent": 2370,
+      "securityDeposit": 4740
+    }
   }
 ]

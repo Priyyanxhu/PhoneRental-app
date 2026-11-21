@@ -10,6 +10,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/basic';
@@ -58,11 +59,11 @@ export function DashboardPage() {
     setRefreshing(false);
   }
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(() => load(true), 45000);
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => { load(); }, []);
+  // Replaced the hand-rolled setInterval with the shared hook so the
+  // dashboard pauses while the tab is hidden instead of hammering a
+  // sleeping backend every 45s.
+  usePoll(() => load(true), [], { interval: 45000 });
 
   const { stats, overview, revenue, complaints, support } = data;
 

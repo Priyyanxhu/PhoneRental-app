@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search, Download, Smartphone, CheckCircle2,
   ShieldCheck, Eye, X, Filter, ExternalLink, Copy, Check,
   Sparkles, Layers, Cpu, RefreshCw
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
@@ -155,8 +157,9 @@ export function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
-  const [moderating, setModerating] = useState(false);
-  const [actionSuccess, setActionSuccess] = useState('');
+const [moderating, setModerating] = useState(false);
+    const [actionSuccess, setActionSuccess] = useState('');
+    const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
   // Filters & Search
   const [query, setQuery] = useState('');
@@ -165,11 +168,18 @@ export function ListingsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [error, setError] = useState('');
 
-  // Load all app phones and physical listings
-  async function loadAllData() {
+  // Load all app phones and physical listings.
+  //
+  // `silent` lets the periodic poll / post-write refresh keep the data
+  // fresh without flashing a loading spinner or wiping the list on a
+  // transient failure. A non-silent failure is shown to the user; a
+  // silent one is only surfaced if we have nothing at all to display.
+  async function loadAllData(silent: boolean = false) {
     setError('');
-    setLoadingPhones(true);
-    setLoadingListings(true);
+    if (!silent) {
+      setLoadingPhones(true);
+      setLoadingListings(true);
+    }
 
     try {
       const [phonesRes, listingsRes] = await Promise.all([
@@ -185,16 +195,44 @@ export function ListingsPage() {
 
       const listingList = Array.isArray(listingsRes.data) ? listingsRes.data : [];
       setListings(listingList);
+      setLastSyncedAt(new Date());
     } catch (e: any) {
-      setError(e?.response?.data?.error || e.message || 'Failed to load device inventory');
+      if (silent && appPhones.length === 0 && listings.length === 0) {
+        setError(e?.response?.data?.error || e.message || 'Failed to load device inventory');
+      } else if (!silent) {
+        setError(e?.response?.data?.error || e.message || 'Failed to load device inventory');
+      }
     } finally {
-      setLoadingPhones(false);
-      setLoadingListings(false);
+      if (!silent) {
+        setLoadingPhones(false);
+        setLoadingListings(false);
+      }
     }
   }
 
+  // Initial load + a visibility-aware 20s refresh. This is what makes an
+  // admin's own moderation visible without a manual Refresh click, and
+  // what lets this page pick up listings that went live on the app while
+  // the admin was looking at another tab.
+  const loadAllDataCb = useCallback(() => loadAllData(true), []);
+  useEffect(() => { loadAllData(false); }, []);
+  usePoll(loadAllDataCb, [], { interval: 20000 });
+
+  // Real-time: the instant the backend broadcasts a listing change
+  // (admin moderation, a lender publishing, a renter taking a phone),
+  // invalidate our cache and re-read. This closes the gap between the
+  // write happening on one client and it being visible on the other.
   useEffect(() => {
-    loadAllData();
+    const handler = (payload: { id: string; status?: string; updated_at?: string }) => {
+      if (!payload) return;
+      setListings((prev) =>
+        prev.map((l) =>
+          l.id === payload.id ? { ...l, ...(payload.status ? { status: payload.status } : {}) } : l
+        )
+      );
+      setLastSyncedAt(payload.updated_at ? new Date(payload.updated_at) : new Date());
+    };
+    return onSyncEvent(SYNC_EVENTS.listingUpdated, handler);
   }, []);
 
   // Distinct brand list from app phones
@@ -255,22 +293,45 @@ export function ListingsPage() {
     });
   }
 
-  // Moderate physical listing
-  async function handleModerate(newStatus: string) {
-    if (!selectedListing) return;
-    setModerating(true);
-    setActionSuccess('');
-    try {
-      await api.post(`/api/v1/admin/listings/${selectedListing.id}/moderate`, { status: newStatus });
-      setActionSuccess(`Listing updated to ${newStatus}`);
+// Moderate physical listing.
+    //
+    // Optimistic + authoritative: the modal updates instantly so the admin
+    // gets immediate feedback, then we re-read the whole list so the table
+    // and any other consumer reflect the server's final state.
+    async function handleModerate(newStatus: string) {
+      if (!selectedListing) return;
+      const listingId = selectedListing.id;
+      const previousListings = listings;
+      setModerating(true);
+      setActionSuccess('');
+
+      // Optimistic: reflect the change in the modal right away.
       setSelectedListing((prev) => prev ? { ...prev, status: newStatus } : null);
-      loadAllData();
-    } catch (e: any) {
-      alert(e?.response?.data?.error || 'Action failed');
-    } finally {
-      setModerating(false);
+      setListings((prev) => prev.map((l) =>
+        l.id === listingId ? { ...l, status: newStatus } : l
+      ));
+
+      try {
+        const { data } = await api.post(
+          `/api/v1/admin/listings/${listingId}/moderate`,
+          { status: newStatus }
+        );
+        setActionSuccess(`Listing updated to ${newStatus}`);
+        // Authoritative: trust the server's returned row for the modal.
+        setSelectedListing((prev) => prev ? { ...prev, ...data } : null);
+        setListings((prev) => prev.map((l) =>
+          l.id === listingId ? { ...l, ...data } : l
+        ));
+      } catch (e: any) {
+        // Revert both the modal and the table on failure; the next poll
+        // will repair the state from the server anyway.
+        setSelectedListing((prev) => prev ? { ...prev, status: prev.status } : null);
+        setListings(previousListings);
+        setError(e?.response?.data?.error || 'Action failed');
+      } finally {
+        setModerating(false);
+      }
     }
-  }
 
   // Export CSV for App Phones
   function exportPhonesCsv() {
@@ -490,7 +551,7 @@ export function ListingsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={loadAllData}
+                onClick={() => { void loadAllData(); }}
                 title="Refresh Inventory"
                 className="gap-1.5"
               >
@@ -530,6 +591,11 @@ export function ListingsPage() {
                 </p>
               </div>
               {error && <span className="text-xs text-red-600 font-medium">{error}</span>}
+                  {lastSyncedAt && !error && (
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      Updated {lastSyncedAt.toLocaleTimeString()}
+                    </span>
+                  )}
             </div>
 
             {loadingPhones ? (

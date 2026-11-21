@@ -57,3 +57,5 @@ __pycache__/
 !android/gradlew.bat
 .DS_Store
 Thumbs.db
+*resume*
+*Resume*

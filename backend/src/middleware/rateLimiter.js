@@ -11,8 +11,13 @@ const mfaLimiter = buildLimiter(6, 5 * 60, 'Too many 2FA verification attempts. 
 });
 
 function buildLimiter(points, duration, message, keySelector = (req) => req.ip) {
-  const limiter = new RateLimiterMemory({ points, duration });
+  const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+  const effectivePoints = isDevOrTest ? points * 100 : points;
+  const limiter = new RateLimiterMemory({ points: effectivePoints, duration });
   return (req, res, next) => {
+    if (process.env.NODE_ENV === 'test' || process.env.DISABLE_RATE_LIMITER === 'true') {
+      return next();
+    }
     limiter.consume(keySelector(req))
       .then(() => next())
       .catch((rejRes) => {

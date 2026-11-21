@@ -9,7 +9,9 @@
     "build": "npm run build:admin && npm run build:backend",
     "start": "cd backend && node src/index.js",
     "dev:backend": "cd backend && node src/index.js",
-    "dev:admin": "cd admin-web && npm run dev"
+    "dev:admin": "cd admin-web && npm run dev",
+    "test:admin": "cd admin-web && npm test",
+    "test": "npm run test:admin"
   },
   "engines": {
     "node": ">=20.x"

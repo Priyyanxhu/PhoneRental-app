@@ -269,6 +269,11 @@ async function requestRental(req, res) {
   try {
     await client.query('BEGIN');
     await client.query('UPDATE listings SET status = $1 WHERE id = $2', ['rented', listing_id]);
+      // Notify every connected client that this listing just became rented.
+      const broadcast = req.app.get('broadcast');
+      if (typeof broadcast === 'function') {
+        broadcast('listing:updated', { id: listing_id, status: 'rented' });
+      }
     const { rows } = await client.query(
       `INSERT INTO contracts (listing_id, lender_id, renter_id, start_date, lock_in_end_date, monthly_rent, buyout_price, status, insurance_covered, insurance_premium,
                               delivery_recipient, delivery_phone, delivery_address, delivery_landmark, delivery_city, delivery_state, delivery_pincode, delivery_status, delivery_direction)
@@ -295,6 +300,19 @@ async function requestRental(req, res) {
       );
     }
     await client.query('COMMIT');
+
+    // After a successful commit, broadcast the new contract to every
+    // connected client so the renter's "My Contracts" and the admin's
+    // contract list refresh without polling.
+    if (typeof broadcast === 'function') {
+      broadcast('contract:updated', {
+        id: createdContract.id,
+        listing_id,
+        status: createdContract.status,
+        renter_id: effectiveRenterId,
+        lender_id: listing[0].lender_id
+      });
+    }
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -495,6 +513,12 @@ async function sellPhone(req, res) {
     await client.query('UPDATE contracts SET status = $1, buyout_price = $2, end_date = CURRENT_DATE, updated_at = NOW() WHERE id = $3', ['sold', finalBuyoutPrice, contractId]);
     await client.query('UPDATE listings SET status = $1 WHERE id = (SELECT listing_id FROM contracts WHERE id = $2)', ['sold', contractId]);
 
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast('contract:updated', { id: contractId, status: 'sold' });
+      broadcast('listing:updated', { id: contractId, status: 'sold' });
+    }
+
     // Auto-create payout request for Lender's buyout amount
     const payoutRes = await client.query(
       `INSERT INTO payout_requests (lender_id, amount, status)
@@ -572,6 +596,12 @@ async function returnPhone(req, res) {
     );
     await client.query('UPDATE listings SET status = $1 WHERE id = (SELECT listing_id FROM contracts WHERE id = $2)', ['returned', contractId]);
     await client.query('COMMIT');
+
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast('contract:updated', { id: contractId, status: 'returned' });
+      broadcast('listing:updated', { id: contractId, status: 'returned' });
+    }
 
     await notify(
       c.lender_id,

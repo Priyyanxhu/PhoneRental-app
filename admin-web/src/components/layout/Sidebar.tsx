@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronsLeft, ChevronsRight, LogOut, Phone, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
 import { navGroups } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
@@ -24,12 +25,18 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
   const [stats, setStats] = useState<any>(null);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('phonerent_sidebar_collapsed') === '1');
 
-  useEffect(() => {
-    const load = () => api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => { });
-    load();
-    const interval = setInterval(load, 20000);
-    return () => clearInterval(interval);
+  // Must be called unconditionally at the top level -- it is a React hook.
+  const load = useCallback(() => {
+    return api.get('/api/v1/admin/stats').then((r) => setStats(r.data)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Shared hook: pauses while the tab is hidden so a backgrounded admin
+  // console does not keep polling (and does not show stale badges).
+  usePoll(load, [], { interval: 20000 });
 
   useEffect(() => {
     localStorage.setItem('phonerent_sidebar_collapsed', collapsed ? '1' : '0');

@@ -50,7 +50,23 @@ async function searchPhones({ q, brand, limit = 250, offset = 0 }) {
       const bLower = brand.toLowerCase();
       all = all.filter((p) => p.brand?.toLowerCase().includes(bLower));
     }
-    return all.slice(offset, offset + limit);
+    const sliced = all.slice(offset, offset + limit);
+    const getBaseUrl = () => {
+      return process.env.BASE_URL || 'http://localhost:4000';
+    };
+
+    return sliced.map(p => {
+      const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+      const fullImg = img && !img.startsWith('http')
+        ? `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`
+        : img;
+      return {
+        ...p,
+        imageUrl: img,
+        image_url: img,
+        fullImageUrl: fullImg
+      };
+    });
   }
 
   return (rows || []).map((p) => {
@@ -58,18 +74,23 @@ async function searchPhones({ q, brand, limit = 250, offset = 0 }) {
     if (typeof s === 'string') {
       try { s = JSON.parse(s); } catch (e) {}
     }
-    const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+    s = s || {};
+    const img = p.image_url || (Array.isArray(s.images) && s.images[0]) || s.imageUrl || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || null;
     const fullImg = img && !img.startsWith('http') ? `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}` : img;
+    const daily = Number(s.basePricePerDay || p.basePricePerDay || 99);
+    const monthly = Number(s.baseMonthlyRent || p.baseMonthlyRent || (daily * 30));
+    const deposit = Number(s.securityDeposit || p.securityDeposit || (daily * 60));
     return {
       ...p,
       imageUrl: img,
       image_url: img,
       fullImageUrl: fullImg,
-      ramOptions: p.ramOptions || s?.ramOptions || ['8 GB'],
-      storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
-      colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
-      baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 100) * 30),
-      securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 100) * 60)
+      ramOptions: s.ramOptions || p.ramOptions || ['8 GB', '12 GB'],
+      storageOptions: s.storageOptions || p.storageOptions || ['128 GB', '256 GB'],
+      colorOptions: s.colorOptions || p.colorOptions || ['Default Color'],
+      basePricePerDay: daily,
+      baseMonthlyRent: monthly,
+      securityDeposit: deposit
     };
   });
 }
@@ -82,16 +103,23 @@ async function getPhoneById(id) {
   if (typeof s === 'string') {
     try { s = JSON.parse(s); } catch (e) {}
   }
-  const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
+  s = s || {};
+  const img = p.image_url || (Array.isArray(s.images) && s.images[0]) || s.imageUrl || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || null;
+  const fullImg = img && !img.startsWith('http') ? `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}` : img;
+  const daily = Number(s.basePricePerDay || p.basePricePerDay || 99);
+  const monthly = Number(s.baseMonthlyRent || p.baseMonthlyRent || (daily * 30));
+  const deposit = Number(s.securityDeposit || p.securityDeposit || (daily * 60));
   return {
     ...p,
     imageUrl: img,
     image_url: img,
-    ramOptions: p.ramOptions || s?.ramOptions || ['8 GB'],
-    storageOptions: p.storageOptions || s?.storageOptions || ['128 GB', '256 GB'],
-    colorOptions: p.colorOptions || s?.colorOptions || ['Default Color'],
-    baseMonthlyRent: p.baseMonthlyRent || s?.baseMonthlyRent || (Number(p.basePricePerDay || 100) * 30),
-    securityDeposit: p.securityDeposit || s?.securityDeposit || (Number(p.basePricePerDay || 100) * 60)
+    fullImageUrl: fullImg,
+    ramOptions: s.ramOptions || p.ramOptions || ['8 GB', '12 GB'],
+    storageOptions: s.storageOptions || p.storageOptions || ['128 GB', '256 GB'],
+    colorOptions: s.colorOptions || p.colorOptions || ['Default Color'],
+    basePricePerDay: daily,
+    baseMonthlyRent: monthly,
+    securityDeposit: deposit
   };
 }
 
