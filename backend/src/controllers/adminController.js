@@ -7,6 +7,16 @@ const { validationResult } = require('express-validator');
 const cashfreeService = require('../services/cashfree.service');
 const { notify } = require('../services/notificationService');
 
+function getBaseUrl() {
+  return process.env.BASE_URL || 'http://localhost:4000';
+}
+
+function getFullImageUrl(img) {
+  if (!img) return null;
+  if (img.startsWith('http')) return img;
+  return `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`;
+}
+
 async function stats(req, res) {
   const { rows: users } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   const { rows: listings } = await pool.query('SELECT COUNT(*)::int AS count FROM listings');
@@ -545,6 +555,8 @@ async function listPhones(req, res) {
     } catch (_) {}
   }
 
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+
   try {
     const { rows } = await pool.query('SELECT * FROM phone_models ORDER BY brand ASC, model ASC');
     if (rows && rows.length > 0) {
@@ -555,7 +567,7 @@ async function listPhones(req, res) {
         }
         s = s || {};
         const img = (Array.isArray(s.images) && s.images[0]) || s.imageUrl || p.image_url || '/images/phones/category_phone.png';
-        const fullImg = img.startsWith('http') ? img : `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}`;
+        const fullImg = img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? img : '/' + img}`;
         return {
           id: p.id,
           brand: p.brand,
@@ -585,7 +597,13 @@ async function listPhones(req, res) {
   } catch (_) {}
 
   if (fallbackPhones.length > 0) {
-    return res.json(fallbackPhones);
+    const enrichedFallback = fallbackPhones.map(p => ({
+      ...p,
+      fullImageUrl: Array.isArray(p.images) && p.images[0]
+        ? getFullImageUrl(p.images[0])
+        : getFullImageUrl(p.imageUrl || p.image_url || null)
+    }));
+    return res.json(enrichedFallback);
   }
   return res.json([]);
 }
