@@ -46,7 +46,13 @@ data class TecnoModelCardItem(
     val name: String,
     val series: String = "",
     val imageRes: Int = R.drawable.phone_placeholder,
-    val listingId: String
+    val listingId: String,
+    val monthlyRent: Double = 0.0,
+    val dailyRent: Double = 0.0,
+    val deposit: Double = 0.0,
+    val ramOptions: List<String> = emptyList(),
+    val storageOptions: List<String> = emptyList(),
+    val colorOptions: List<String> = emptyList()
 )
 
 @Composable
@@ -57,12 +63,17 @@ fun TecnoModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("All") }
 
     val seriesTabs = listOf("All", "Phantom Foldable", "Camon Imaging", "Pova Gaming", "Spark Series")
 
-    val tecnoModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackTecnoModels = remember {
         listOf(
             TecnoModelCardItem("tecvfold2", "Phantom V Fold2 5G", "Phantom Foldable", R.drawable.phone_placeholder, "demo-tecno-phantom-v-fold2"),
             TecnoModelCardItem("tecvflip2", "Phantom V Flip2 5G", "Phantom Foldable", R.drawable.phone_placeholder, "demo-tecno-phantom-v-flip2"),
@@ -81,7 +92,43 @@ fun TecnoModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery, selectedSeries) {
+    val tecnoModels = remember(catalogVersion) {
+        val mappedFallback = fallbackTecnoModels.map { f ->
+            com.phonerental.app.data.local.DynamicBrandPhoneItem(
+                id = f.id,
+                brand = "Tecno",
+                name = f.name,
+                imageUrl = "",
+                imageRes = f.imageRes,
+                listingId = f.listingId
+            )
+        }
+        val liveItems = DemoCatalog.getBrandModels("Tecno", mappedFallback)
+        liveItems.map { item ->
+            val m = item.name.lowercase()
+            val ser = when {
+                m.contains("phantom") || m.contains("fold") || m.contains("flip") -> "Phantom Foldable"
+                m.contains("camon") -> "Camon Imaging"
+                m.contains("pova") -> "Pova Gaming"
+                else -> "Spark Series"
+            }
+            TecnoModelCardItem(
+                id = item.id,
+                name = item.name,
+                series = ser,
+                imageRes = item.imageRes,
+                listingId = item.listingId,
+                monthlyRent = item.monthlyRent,
+                dailyRent = item.dailyRent,
+                deposit = item.deposit,
+                ramOptions = item.ramOptions,
+                storageOptions = item.storageOptions,
+                colorOptions = item.colorOptions
+            )
+        }
+    }
+
+    val filteredModels = remember(searchQuery, selectedSeries, tecnoModels) {
         val q = searchQuery.trim().lowercase()
         tecnoModels.filter { item ->
             val matchesSearch = q.isBlank() || item.name.lowercase().contains(q)
@@ -389,12 +436,27 @@ private fun TecnoModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Tecno", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("tecno", model.name)
+                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "tecno", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("tecno", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("tecno", model.name))
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_placeholder)
-                        .error(R.drawable.phone_placeholder)
+                        .size(coil.size.Size.ORIGINAL)
+                        .precision(coil.size.Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
@@ -416,6 +478,65 @@ private fun TecnoModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF4F46E5) // Tecno indigo/blue
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

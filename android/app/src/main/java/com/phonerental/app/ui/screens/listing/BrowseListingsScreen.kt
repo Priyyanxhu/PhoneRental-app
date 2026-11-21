@@ -16,6 +16,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -76,8 +80,42 @@ fun BrowseListingsScreen(
 ) {
     val state by viewModel.state.collectAsState()
 
+    // Load once per composition. Without this the feed would only ever be
+    // fetched when the screen is first created.
     LaunchedEffect(Unit) {
         viewModel.loadListings()
+        com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground()
+    }
+
+    // Refresh whenever the app returns to the foreground. This is the
+    // single most important piece for "admin changed it but the app
+    // doesn't show it": a one-shot LaunchedEffect(Unit) is NOT re-run on
+    // resume, so a listing that went live while the user was elsewhere
+    // never appeared.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val resumeTrigger = remember { mutableStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Bump the trigger so the LaunchedEffect below re-launches.
+                resumeTrigger.value++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(resumeTrigger.value) {
+        viewModel.loadListings(silent = true)
+    }
+
+    // Periodic background refresh so admin-moderated status changes
+    // (approved / rented / returned) propagate without the user having to
+    // reopen the app.
+    LaunchedEffect(Unit) {
+        viewModel.startPolling(intervalMs = 30_000L)
+    }
+    DisposableEffect(Unit) {
+        onDispose { viewModel.stopPolling() }
     }
 
     // Exact 13 brand cards in the order matching the Stitch UI design (Screen 49527477efca4bc3a86e3a7b008d55ec)

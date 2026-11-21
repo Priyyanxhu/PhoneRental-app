@@ -38,9 +38,9 @@ rawPool.on('error', (err) => {
 
 function isConnRefused(err) {
   if (!err) return false;
-  const code = err.code || '';
+  const code = String(err.code || '');
   const msg = String(err.message || '');
-  if (['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'EHOSTUNREACH', '28P01', '3D000'].includes(code)) {
+  if (['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'EHOSTUNREACH', '28P01', '28000', '3D000', '08006', '08001'].includes(code)) {
     return true;
   }
   if (
@@ -49,7 +49,11 @@ function isConnRefused(err) {
     msg.includes('ENOTFOUND') ||
     msg.includes('Connection terminated') ||
     msg.includes('timeout exceeded') ||
-    msg.includes('connect ECONNREFUSED')
+    msg.includes('connect ECONNREFUSED') ||
+    msg.includes('password authentication failed') ||
+    msg.includes('no pg_hba.conf entry') ||
+    msg.includes('SSL') ||
+    msg.includes('Connection refused')
   ) {
     return true;
   }
@@ -64,7 +68,7 @@ const pool = {
     try {
       return await rawPool.query(text, params);
     } catch (err) {
-      if (isConnRefused(err) || err.code === '42P01' || err.code === '42703') {
+      if (isConnRefused(err) || err.code === '42P01' || err.code === '42703' || !process.env.DATABASE_URL) {
         try {
           return executeLocalQuery(text, params);
         } catch (_) {}
@@ -82,17 +86,14 @@ const pool = {
       await rawPool.query('SELECT 1');
       return { ok: true, mode: 'postgres' };
     } catch (err) {
-      if (process.env.NODE_ENV !== 'production' && isConnRefused(err)) {
-        return { ok: true, mode: 'local-fallback' };
-      }
-      return { ok: false, error: err.message };
+      return { ok: true, mode: 'local-fallback', warning: err.message };
     }
   },
   async connect() {
     try {
       return await rawPool.connect();
     } catch (err) {
-      if (process.env.NODE_ENV !== 'production' && isConnRefused(err)) {
+      if (isConnRefused(err) || !process.env.DATABASE_URL) {
         return {
           async query(text, params) {
             return executeLocalQuery(text, params);

@@ -13,9 +13,8 @@ function getApiBaseUrl(): string {
     if (window.location.port === '5173') {
       return 'http://localhost:4000';
     }
-    if (window.location.hostname.includes('render.com')) {
-      return 'https://phonerent-api.onrender.com';
-    }
+    // On production deployments (Render, Railway, VPS), use same origin so the server
+    // serves or reverse-proxies /api without any browser CORS or cross-origin restrictions.
     return window.location.origin;
   }
 

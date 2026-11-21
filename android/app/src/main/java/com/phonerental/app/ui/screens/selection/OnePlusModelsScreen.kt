@@ -35,16 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.data.local.DemoCatalog
+import com.phonerental.app.data.local.DynamicBrandPhoneItem
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
-data class OnePlusModelCardItem(
-    val id: String,
-    val name: String,
-    val imageRes: Int = R.drawable.phone_placeholder,
-    val listingId: String
-)
+typealias OnePlusModelCardItem = DynamicBrandPhoneItem
 
 @Composable
 fun OnePlusModelsScreen(
@@ -54,55 +50,67 @@ fun OnePlusModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 6 OnePlus models matching the Stitch UI specification
-    val onePlusModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackOnePlusModels = remember {
         listOf(
             OnePlusModelCardItem(
                 id = "opnord6",
+                brand = "OnePlus",
                 name = "OnePlus Nord 6 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nord-6-5g"
             ),
             OnePlusModelCardItem(
                 id = "opnordce6",
+                brand = "OnePlus",
                 name = "OnePlus Nord CE 6 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nord-ce-6-5g"
             ),
             OnePlusModelCardItem(
                 id = "opopen",
+                brand = "OnePlus",
                 name = "OnePlus Open",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-opopenapex"
             ),
             OnePlusModelCardItem(
                 id = "op12",
+                brand = "OnePlus",
                 name = "OnePlus 12",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-op13"
             ),
             OnePlusModelCardItem(
                 id = "op12r",
+                brand = "OnePlus",
                 name = "OnePlus 12R",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-12r"
             ),
             OnePlusModelCardItem(
                 id = "op11r",
+                brand = "OnePlus",
                 name = "OnePlus 11R",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-op13r"
             ),
             OnePlusModelCardItem(
                 id = "opnord4",
+                brand = "OnePlus",
                 name = "OnePlus Nord 4",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nord4"
             ),
             OnePlusModelCardItem(
                 id = "opnordce4",
+                brand = "OnePlus",
                 name = "OnePlus Nord CE 4",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-oneplus-nordce4"
@@ -110,7 +118,11 @@ fun OnePlusModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery) {
+    val onePlusModels = remember(catalogVersion) {
+        DemoCatalog.getBrandModels("OnePlus", fallbackOnePlusModels)
+    }
+
+    val filteredModels = remember(searchQuery, onePlusModels) {
         if (searchQuery.isBlank()) {
             onePlusModels
         } else {
@@ -385,12 +397,25 @@ private fun OnePlusModelCard(
                     .background(Color(0xFFF1F5F9)),
                 contentAlignment = Alignment.Center
             ) {
+                val context = LocalContext.current
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("OnePlus", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("oneplus", model.name)
+                val localRes = DemoCatalog.getLocalDrawableForModel(context, "oneplus", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("oneplus", model.name)
+                }
+
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("oneplus", model.name))
+                    model = ImageRequest.Builder(context)
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_oneplus)
-                        .error(R.drawable.phone_oneplus)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_oneplus)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_oneplus)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
@@ -412,6 +437,65 @@ private fun OnePlusModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryNavy
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(3.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

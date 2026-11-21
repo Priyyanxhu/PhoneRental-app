@@ -46,7 +46,13 @@ data class PocoModelCardItem(
     val name: String,
     val series: String = "",
     val imageRes: Int = R.drawable.phone_poco,
-    val listingId: String
+    val listingId: String,
+    val monthlyRent: Double = 0.0,
+    val dailyRent: Double = 0.0,
+    val deposit: Double = 0.0,
+    val ramOptions: List<String> = emptyList(),
+    val storageOptions: List<String> = emptyList(),
+    val colorOptions: List<String> = emptyList()
 )
 
 @Composable
@@ -57,12 +63,17 @@ fun PocoModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("All") }
 
     val seriesTabs = listOf("All", "F Series (Flagship)", "X Series (Pro)", "M Series (5G)", "C Series")
 
-    val pocoModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackPocoModels = remember {
         listOf(
             PocoModelCardItem("pocf6p", "POCO F6 Pro", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f6-pro"),
             PocoModelCardItem("pocf6", "POCO F6 5G", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f6"),
@@ -82,7 +93,44 @@ fun PocoModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery, selectedSeries) {
+    val pocoModels = remember(catalogVersion) {
+        val mappedFallback = fallbackPocoModels.map { f ->
+            com.phonerental.app.data.local.DynamicBrandPhoneItem(
+                id = f.id,
+                brand = "POCO",
+                name = f.name,
+                imageUrl = "",
+                imageRes = f.imageRes,
+                listingId = f.listingId
+            )
+        }
+        val liveItems = DemoCatalog.getBrandModels("POCO", mappedFallback)
+        liveItems.map { item ->
+            val m = item.name.lowercase()
+            val ser = when {
+                m.contains(" f") || m.startsWith("f") -> "F Series (Flagship)"
+                m.contains(" x") || m.startsWith("x") -> "X Series (Pro)"
+                m.contains(" m") || m.startsWith("m") -> "M Series (5G)"
+                m.contains(" c") || m.startsWith("c") -> "C Series"
+                else -> "F Series (Flagship)"
+            }
+            PocoModelCardItem(
+                id = item.id,
+                name = item.name,
+                series = ser,
+                imageRes = item.imageRes,
+                listingId = item.listingId,
+                monthlyRent = item.monthlyRent,
+                dailyRent = item.dailyRent,
+                deposit = item.deposit,
+                ramOptions = item.ramOptions,
+                storageOptions = item.storageOptions,
+                colorOptions = item.colorOptions
+            )
+        }
+    }
+
+    val filteredModels = remember(searchQuery, selectedSeries, pocoModels) {
         val q = searchQuery.trim().lowercase()
         pocoModels.filter { item ->
             val matchesSearch = q.isBlank() || item.name.lowercase().contains(q)
@@ -390,12 +438,28 @@ private fun PocoModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("POCO", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("poco", model.name)
+                    ?: (if (model.name.startsWith("POCO", ignoreCase = true)) null else DemoCatalog.getDynamicImageUrl("POCO", "POCO ${model.name}"))
+                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "poco", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("poco", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("poco", model.name))
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_poco)
-                        .error(R.drawable.phone_poco)
+                        .size(coil.size.Size.ORIGINAL)
+                        .precision(coil.size.Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_poco)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_poco)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
@@ -407,8 +471,9 @@ private fun PocoModelCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            val displayTitle = if (model.name.startsWith("POCO", ignoreCase = true)) model.name else "POCO ${model.name}"
             Text(
-                text = model.name,
+                text = displayTitle,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF0F172A),
@@ -417,6 +482,65 @@ private fun PocoModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFEAB308) // POCO yellow
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

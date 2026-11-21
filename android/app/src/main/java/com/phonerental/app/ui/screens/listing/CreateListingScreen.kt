@@ -3,6 +3,7 @@ package com.phonerental.app.ui.screens.listing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,10 +64,36 @@ fun CreateListingScreen(
     // Step state: 1 = Device Specs & Legal 5-Month Agreement, 2 = Physical Condition, Charger/Box & Invoice Upload
     var currentStep by remember { mutableIntStateOf(1) }
 
+    LaunchedEffect(Unit) {
+        com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground(force = true)
+        viewModel.searchCatalog("")
+    }
+
+    val catalogVersion = com.phonerental.app.data.local.DemoCatalog.catalogVersion
+
     // Dynamic phone models loaded from backend API (with offline DemoCatalog fallback)
-    val availableModels = remember(catalogModels) {
+    val availableModels = remember(catalogModels, catalogVersion) {
         if (catalogModels.isNotEmpty()) {
             catalogModels
+        } else if (com.phonerental.app.data.local.DemoCatalog.dynamicBrandPhones.isNotEmpty()) {
+            com.phonerental.app.data.local.DemoCatalog.dynamicBrandPhones.map { p ->
+                val s = com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(p.brand, p.name)
+                com.phonerental.app.data.remote.dto.PhoneModelDto(
+                    id = p.id,
+                    brand = p.brand,
+                    model = p.name,
+                    category = "Flagship",
+                    basePricePerDay = p.dailyRent,
+                    baseMonthlyRent = p.monthlyRent,
+                    securityDeposit = p.deposit,
+                    imageUrl = p.imageUrl,
+                    images = listOf(p.imageUrl),
+                    ramOptions = s.ramOptions.ifEmpty { p.ramOptions },
+                    storageOptions = s.storageOptions.ifEmpty { p.storageOptions },
+                    colorOptions = s.colorOptions.ifEmpty { p.colorOptions },
+                    launch_year = 2026
+                )
+            }
         } else {
             com.phonerental.app.data.local.DemoCatalog.devices.map { d ->
                 val s = com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(d.brand, d.model)
@@ -89,6 +117,8 @@ fun CreateListingScreen(
     }
 
     var isManual by remember { mutableStateOf(false) }
+    var selectedBrandFilter by remember { mutableStateOf("All") }
+    var modelSearchQuery by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("Apple") }
     var model by remember { mutableStateOf("iPhone 16 Pro") }
     var specs by remember { mutableStateOf("128 GB • Natural Titanium") }
@@ -97,23 +127,28 @@ fun CreateListingScreen(
     var colorVariant by remember { mutableStateOf("Natural Titanium") }
 
     // Selected phone model from dynamic catalog
-    val selectedPhone = remember(availableModels, brand, model) {
-        availableModels.find { it.brand.equals(brand, ignoreCase = true) && it.model.equals(model, ignoreCase = true) }
-            ?: availableModels.firstOrNull()
+    val selectedPhone = remember(availableModels, brand, model, catalogVersion) {
+        availableModels.find {
+            it.brand.equals(brand, ignoreCase = true) &&
+                (it.model.equals(model, ignoreCase = true) ||
+                 com.phonerental.app.data.local.DemoCatalog.normalizeKey(it.model) == com.phonerental.app.data.local.DemoCatalog.normalizeKey(model) ||
+                 com.phonerental.app.data.local.DemoCatalog.normalizeKey(it.model).contains(com.phonerental.app.data.local.DemoCatalog.normalizeKey(model)) ||
+                 com.phonerental.app.data.local.DemoCatalog.normalizeKey(model).contains(com.phonerental.app.data.local.DemoCatalog.normalizeKey(it.model)))
+        } ?: availableModels.firstOrNull()
     }
 
     // Dynamic Questions for RAM, Storage, and Color configured in Admin Panel
-    val currentRamOptions = remember(selectedPhone, brand, model) {
+    val currentRamOptions = remember(selectedPhone, brand, model, catalogVersion) {
         selectedPhone?.ramOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
             ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).ramOptions
     }
 
-    val currentStorageOptions = remember(selectedPhone, brand, model) {
+    val currentStorageOptions = remember(selectedPhone, brand, model, catalogVersion) {
         selectedPhone?.storageOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
             ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).storageOptions
     }
 
-    val currentColorOptions = remember(selectedPhone, brand, model) {
+    val currentColorOptions = remember(selectedPhone, brand, model, catalogVersion) {
         selectedPhone?.colorOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
             ?: com.phonerental.app.data.local.DemoCatalog.getPhoneSpecsForModel(brand, model).colorOptions
     }
@@ -336,50 +371,143 @@ fun CreateListingScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         if (!isManual) {
-                            Text("Select Phone Model (Name Only Displayed):", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                            Text("Filter by Brand:", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            val brandFilters = listOf("All", "Samsung", "Vivo", "POCO", "Xiaomi", "OnePlus", "Apple", "Nothing", "Oppo", "Realme", "Motorola", "iQOO", "Infinix", "Tecno", "Google", "Asus", "Lava")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                brandFilters.forEach { bf ->
+                                    val isBSelected = selectedBrandFilter.equals(bf, ignoreCase = true)
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isBSelected) NavyBlue else LightBg,
+                                        border = BorderStroke(1.dp, if (isBSelected) NavyBlue else BorderLight),
+                                        modifier = Modifier.clickable { selectedBrandFilter = bf }
+                                    ) {
+                                        Text(
+                                            text = bf,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isBSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isBSelected) SurfaceWhite else TextDark,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            OutlinedTextField(
+                                value = modelSearchQuery,
+                                onValueChange = { modelSearchQuery = it },
+                                placeholder = { Text("Search model (e.g. A27, 11Pro, S2, F6)...", fontSize = 11.5.sp, color = TextMuted) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp)) },
+                                trailingIcon = {
+                                    if (modelSearchQuery.isNotBlank()) {
+                                        IconButton(onClick = { modelSearchQuery = "" }, modifier = Modifier.size(20.dp)) {
+                                            Icon(Icons.Filled.Clear, contentDescription = "Clear", tint = TextMuted, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = NavyBlue,
+                                    unfocusedBorderColor = BorderLight
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text("Select Phone Model (${availableModels.size} available in live catalog):", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted)
                             Spacer(modifier = Modifier.height(6.dp))
 
                             // Model name text chips dynamically loaded from catalog
-                            val displayModels = remember(availableModels) {
-                                availableModels.take(8)
+                            val displayModels = remember(availableModels, selectedBrandFilter, modelSearchQuery) {
+                                var list = availableModels
+                                if (selectedBrandFilter != "All") {
+                                    val bf = selectedBrandFilter.trim().lowercase()
+                                    list = list.filter {
+                                        val b = it.brand.trim().lowercase()
+                                        b == bf || b.contains(bf) || bf.contains(b)
+                                    }
+                                }
+                                if (modelSearchQuery.isNotBlank()) {
+                                    val q = modelSearchQuery.trim().lowercase()
+                                    list = list.filter {
+                                        it.model.lowercase().contains(q) || it.brand.lowercase().contains(q)
+                                    }
+                                }
+                                list
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                displayModels.chunked(2).forEach { rowModels ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        rowModels.forEach { p ->
-                                            val isSelected = brand.equals(p.brand, ignoreCase = true) && model.equals(p.model, ignoreCase = true)
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (isSelected) NavyBlue else LightBg,
-                                                border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clickable {
-                                                        brand = p.brand
-                                                        model = p.model
-                                                        val pRent = p.baseMonthlyRent ?: ((p.basePricePerDay ?: 100.0) * 30.0)
-                                                        purchasePrice = (pRent * 15.0).toInt().toString()
-                                                    }
-                                            ) {
-                                                Text(
-                                                    text = "${p.brand} ${p.model}",
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) SurfaceWhite else TextDark,
-                                                    textAlign = TextAlign.Center,
-                                                    maxLines = 1,
+
+                            if (displayModels.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("No matching phone models found in catalog", fontSize = 12.sp, color = TextMuted)
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    displayModels.take(20).chunked(2).forEach { rowModels ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            rowModels.forEach { p ->
+                                                val isSelected = brand.equals(p.brand, ignoreCase = true) && model.equals(p.model, ignoreCase = true)
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = if (isSelected) NavyBlue else LightBg,
+                                                    border = BorderStroke(1.dp, if (isSelected) NavyBlue else BorderLight),
                                                     modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = 10.dp, horizontal = 4.dp)
-                                                )
+                                                        .weight(1f)
+                                                        .clickable {
+                                                            brand = p.brand
+                                                            model = p.model
+                                                            val pRent = p.baseMonthlyRent ?: ((p.basePricePerDay ?: 100.0) * 30.0)
+                                                            purchasePrice = (pRent * 15.0).toInt().toString()
+                                                        }
+                                                ) {
+                                                    val dispName = if (p.model.startsWith(p.brand, ignoreCase = true)) p.model else "${p.brand} ${p.model}"
+                                                    Text(
+                                                        text = dispName,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (isSelected) SurfaceWhite else TextDark,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(vertical = 10.dp, horizontal = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (rowModels.size == 1) {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
-                                        if (rowModels.size == 1) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
+                                    }
+                                    if (displayModels.size > 20) {
+                                        Text(
+                                            "+${displayModels.size - 20} more models available. Use search above to narrow down.",
+                                            fontSize = 10.5.sp,
+                                            color = TextMuted,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                                        )
                                     }
                                 }
                             }

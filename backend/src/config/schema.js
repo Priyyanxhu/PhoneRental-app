@@ -54,10 +54,10 @@ async function migrateDatabase(connectionString = process.env.DATABASE_URL) {
   try {
     await client.connect();
   } catch (err) {
-    if (process.env.NODE_ENV !== 'production' && isConnRefused(err)) {
-      return { skipped: true, reason: 'local_fallback' };
+    if (isConnRefused(err)) {
+      return { skipped: true, reason: 'connection_refused_fallback', error: err.message };
     }
-    throw err;
+    return { skipped: true, reason: 'database_unavailable', error: err.message };
   }
 
   const statements = loadSchemaStatements();

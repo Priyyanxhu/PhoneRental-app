@@ -595,8 +595,12 @@ async function listPhones(req, res) {
       });
       return res.json(enriched);
     }
-  } catch (_) {}
+    // DB returned no rows - fall through to fallback
+  } catch (dbErr) {
+    // Database error - fall through to fallback
+  }
 
+  // Fallback to catalogPhonesData.json when DB is empty or failed
   if (fallbackPhones.length > 0) {
     const enrichedFallback = fallbackPhones.map(p => ({
       ...p,

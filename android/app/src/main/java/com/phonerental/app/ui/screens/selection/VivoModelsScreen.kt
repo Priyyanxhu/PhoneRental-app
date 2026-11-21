@@ -36,15 +36,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.data.local.DemoCatalog
+import com.phonerental.app.data.local.DynamicBrandPhoneItem
 import com.phonerental.app.ui.theme.PhoneRentalTheme
 
-data class VivoModelCardItem(
-    val id: String,
-    val name: String,
-    val imageUrl: String = "",
-    val imageRes: Int = R.drawable.phone_vivo,
-    val listingId: String
-)
+typealias VivoModelCardItem = DynamicBrandPhoneItem
 
 private val VivoEmeraldPrimary = Color(0xFF006948)
 private val VivoEmeraldLight = Color(0x1A006948) // primary/10
@@ -57,13 +52,18 @@ fun VivoModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
 
-    // All 14 Vivo Models matching the exact HTML catalog specification
-    val vivoModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackVivoModels = remember {
         listOf(
             VivoModelCardItem(
                 id = "vt5",
+                brand = "Vivo",
                 name = "Vivo T5",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
                 imageRes = R.drawable.phone_vivo,
@@ -71,6 +71,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vs2fe",
+                brand = "Vivo",
                 name = "Vivo S2 FE",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
                 imageRes = R.drawable.phone_vivo,
@@ -78,6 +79,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vt5p",
+                brand = "Vivo",
                 name = "Vivo T5 Pro 5G",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
                 imageRes = R.drawable.phone_vivo,
@@ -85,6 +87,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vs2",
+                brand = "Vivo",
                 name = "Vivo S2",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
                 imageRes = R.drawable.phone_vivo,
@@ -92,6 +95,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vv70fe",
+                brand = "Vivo",
                 name = "Vivo V70 FE",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
                 imageRes = R.drawable.phone_vivo,
@@ -99,6 +103,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "v40p",
+                brand = "Vivo",
                 name = "Vivo V40 Pro",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
                 imageRes = R.drawable.phone_vivo,
@@ -106,6 +111,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vv70",
+                brand = "Vivo",
                 name = "Vivo V70",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
                 imageRes = R.drawable.phone_vivo,
@@ -113,6 +119,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vv80",
+                brand = "Vivo",
                 name = "Vivo V80",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
                 imageRes = R.drawable.phone_vivo,
@@ -120,6 +127,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vv70e",
+                brand = "Vivo",
                 name = "Vivo V70 Elite",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
                 imageRes = R.drawable.phone_vivo,
@@ -127,6 +135,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vx200",
+                brand = "Vivo",
                 name = "Vivo X200",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
                 imageRes = R.drawable.phone_vivo,
@@ -134,6 +143,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vx300fe",
+                brand = "Vivo",
                 name = "Vivo X300 FE",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
                 imageRes = R.drawable.phone_vivo,
@@ -141,6 +151,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vx200t",
+                brand = "Vivo",
                 name = "Vivo X200T",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
                 imageRes = R.drawable.phone_vivo,
@@ -148,6 +159,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vx200p",
+                brand = "Vivo",
                 name = "Vivo X200 Pro",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
                 imageRes = R.drawable.phone_vivo,
@@ -155,6 +167,7 @@ fun VivoModelsScreen(
             ),
             VivoModelCardItem(
                 id = "vx300u",
+                brand = "Vivo",
                 name = "Vivo X300 Ultra",
                 imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
                 imageRes = R.drawable.phone_vivo,
@@ -163,7 +176,11 @@ fun VivoModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery) {
+    val vivoModels = remember(catalogVersion) {
+        DemoCatalog.getBrandModels("Vivo", fallbackVivoModels)
+    }
+
+    val filteredModels = remember(searchQuery, vivoModels) {
         if (searchQuery.isBlank()) {
             vivoModels
         } else {
@@ -496,12 +513,26 @@ private fun VivoModelCard(
                     .padding(bottom = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val context = LocalContext.current
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Vivo", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("vivo", model.name)
+                    ?: model.imageUrl.takeIf { it.isNotBlank() && !it.contains("unsplash") }
+                val localRes = DemoCatalog.getLocalDrawableForModel(context, "vivo", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("vivo", model.name)
+                }
+
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("vivo", model.name) })
+                    model = ImageRequest.Builder(context)
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_vivo)
-                        .error(R.drawable.phone_vivo)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_vivo)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_vivo)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier.fillMaxSize(),
@@ -510,17 +541,77 @@ private fun VivoModelCard(
             }
 
             // font-headline-sm text-sm font-semibold text-slate-800 tracking-tight w-full truncate
+            val displayTitle = if (model.name.startsWith("Vivo", ignoreCase = true)) model.name else "Vivo ${model.name}"
             Text(
-                text = model.name,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                text = displayTitle,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
                 color = Color(0xFF1E293B),
                 textAlign = TextAlign.Center,
-                lineHeight = 18.sp,
+                lineHeight = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = VivoEmeraldPrimary
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.5.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.5.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

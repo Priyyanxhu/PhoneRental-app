@@ -35,7 +35,15 @@ export function LoginPage() {
       await login(email, password);
       nav('/dashboard');
     } catch (e: any) {
-      setErr(e?.response?.data?.error || e.message || 'Login failed. Check your admin credentials.');
+      const serverErr = e?.response?.data?.error;
+      const msg = e?.message;
+      if (serverErr) {
+        setErr(serverErr);
+      } else if (msg === 'Network Error' || e?.code === 'ERR_NETWORK') {
+        setErr('Unable to connect to backend server. If the service is waking up, please wait a moment and try again.');
+      } else {
+        setErr(msg || 'Login failed. Check your admin credentials.');
+      }
     } finally {
       setLoading(false);
     }

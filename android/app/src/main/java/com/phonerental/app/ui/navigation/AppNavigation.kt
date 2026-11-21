@@ -34,6 +34,7 @@ import com.phonerental.app.ui.screens.contract.MyContractsScreen
 import com.phonerental.app.ui.screens.contract.PhoneLendingContractScreen
 import com.phonerental.app.ui.screens.dashboard.LenderDashboardScreen
 import com.phonerental.app.ui.screens.dashboard.LenderPayoutsScreen
+import com.phonerental.app.ui.screens.delivery.DeliveryManagementScreen
 import com.phonerental.app.ui.screens.delivery.DeliverySetupScreen
 import com.phonerental.app.ui.screens.listing.BoxVerificationScreen
 import com.phonerental.app.ui.screens.listing.BrowseListingsScreen
@@ -84,6 +85,7 @@ object Routes {
     const val DISPUTE = "dispute/{contractId}"
     const val HANDOFF = "handoff/{contractId}/{mode}?token={token}"
     const val GROWTH = "growth"
+    const val DELIVERY_MANAGEMENT = "delivery_management"
     const val DELIVERY_TRACKING = "delivery_tracking?waybill={waybill}&model={model}&pincode={pincode}"
     const val DELIVERY_PROCESS =
         "delivery_process?brand={brand}&model={model}&ram={ram}&storage={storage}&color={color}&imei={imei}&months={months}&rent={rent}"
@@ -487,6 +489,14 @@ fun AppNavHost(
                 deliveryPincode = pincode,
                 customerUniqueId = customerUniqueId,
                 onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.DELIVERY_MANAGEMENT) {
+            DeliveryManagementScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToTracking = { waybill, model, pincode ->
+                    navigateSafe(Routes.deliveryTracking(waybill, model, pincode))
+                }
             )
         }
         composable(Routes.PHONE_SELECTION) {

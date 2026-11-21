@@ -233,6 +233,76 @@ fun ProfileScreen(
                 )
             }
 
+            // 1b. Delivery & Orders Action Card
+            item {
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigate(Routes.DELIVERY_MANAGEMENT) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFEFF6FF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.LocalShipping,
+                                    contentDescription = "Delivery & Orders",
+                                    tint = NavyBlue,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    "Delivery & Orders",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    "Update address • Cancel orders • Live tracking",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFF1F5F9),
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = NavyBlue,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 2. Account Settings & Legal Menu
             item {
                 AccountSettingsSection(
@@ -581,6 +651,18 @@ private fun AccountSettingsSection(
     onDeleteAccountClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SettingsGroupCard(
+            title = "Orders & Delivery",
+            subtitle = "Manage doorstep address, track deliveries, or cancel orders"
+        ) {
+            SettingMenuItem(
+                icon = Icons.Outlined.LocalShipping,
+                title = "Delivery & Orders",
+                subtitle = "Update doorstep address or cancel active orders",
+                onClick = { onNavigate(Routes.DELIVERY_MANAGEMENT) }
+            )
+        }
+
         SettingsGroupCard(
             title = "Rentals & Payments",
             subtitle = "Manage payouts and your lease agreement"

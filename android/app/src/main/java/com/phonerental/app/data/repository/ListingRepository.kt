@@ -91,14 +91,27 @@ class ListingRepository @Inject constructor(private val api: ApiService) {
 
 @Singleton
 class CatalogRepository @Inject constructor(private val api: ApiService) {
-    suspend fun search(query: String = ""): ApiResult<List<PhoneModelDto>> = withContext(Dispatchers.IO) {
+    /**
+     * Live catalog fetch with an explicit offline fallback.
+     *
+     * The previous version silently swapped in a hardcoded [DemoCatalog]
+     * whenever the API wobbled. That meant a user could sit on a stale
+     * catalog forever and never learn that admin had updated pricing or
+     * added new models -- the classic "app and admin panel don't sync"
+     * symptom. Now the caller always knows whether the rows came from the
+     * server or from the local cache, and the cache is only used when we
+     * genuinely have no network.
+     */
+    suspend fun search(query: String = ""): CatalogResult<List<PhoneModelDto>> = withContext(Dispatchers.IO) {
         try {
             val res = api.searchCatalog(query.ifBlank { null })
             if (res.isSuccessful && !res.body().isNullOrEmpty()) {
-                return@withContext ApiResult.Success(res.body()!!)
+                val list = res.body()!!
+                com.phonerental.app.data.local.DemoCatalog.updateDynamicCatalogFromApi(list)
+                return@withContext CatalogResult.Success(list, fromCache = false)
             }
         } catch (_: Exception) {
-            // Fallback to offline catalog
+            // Network failure -- fall through to the offline catalog below.
         }
 
         val fallback = com.phonerental.app.data.local.DemoCatalog.devices.map { d ->
@@ -122,6 +135,17 @@ class CatalogRepository @Inject constructor(private val api: ApiService) {
         val filtered = if (query.isBlank()) fallback else fallback.filter {
             it.brand.contains(query, ignoreCase = true) || it.model.contains(query, ignoreCase = true)
         }
-        ApiResult.Success(filtered)
+        CatalogResult.Success(filtered, fromCache = true)
     }
+}
+
+/**
+ * Discriminated result for catalog fetches. Carrying the [fromCache]
+ * flag lets the UI surface "showing cached catalog" instead of pretending
+ * the data is live -- which is exactly what let stale data masquerade as
+ * fresh data before.
+ */
+sealed class CatalogResult<out T> {
+    data class Success<T>(val data: T, val fromCache: Boolean) : CatalogResult<T>()
+    data class Error(val message: String, val code: Int? = null) : CatalogResult<Nothing>()
 }

@@ -162,6 +162,12 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Auto-refresh dynamic catalog whenever returning to the app
+        com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handlePaymentReturn(intent)

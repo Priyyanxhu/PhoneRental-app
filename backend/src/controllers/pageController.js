@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { v4: uuidv4 } = require('uuid');
+const { SYNC_EVENTS } = require('../services/realtimeService');
 
 function slugify(text) {
   return String(text || '')
@@ -9,6 +10,8 @@ function slugify(text) {
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+const PAGES_SYNC_EVENT = 'pages:updated';
 
 // Public: GET /api/pages or /api/v1/pages
 async function getPublicPages(req, res) {
@@ -104,6 +107,11 @@ async function adminCreatePage(req, res) {
       ]
     );
 
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(PAGES_SYNC_EVENT, { id: rows[0].id, slug: rows[0].slug });
+    }
+
     res.status(201).json(rows[0]);
   } catch (err) {
     console.error('adminCreatePage error:', err);
@@ -168,6 +176,11 @@ async function adminUpdatePage(req, res) {
       return res.status(404).json({ error: 'Page not found' });
     }
 
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(PAGES_SYNC_EVENT, { id: rows[0].id, slug: rows[0].slug });
+    }
+
     res.json(rows[0]);
   } catch (err) {
     console.error('adminUpdatePage error:', err);
@@ -179,10 +192,16 @@ async function adminUpdatePage(req, res) {
 async function adminDeletePage(req, res) {
   try {
     const { id } = req.params;
-    const { rows } = await pool.query(`DELETE FROM custom_pages WHERE id = $1 RETURNING id`, [id]);
+    const { rows } = await pool.query(`DELETE FROM custom_pages WHERE id = $1 RETURNING id, slug`, [id]);
     if (!rows.length) {
       return res.status(404).json({ error: 'Page not found' });
     }
+
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(PAGES_SYNC_EVENT, { id, slug: rows[0].slug, deleted: true });
+    }
+
     res.json({ success: true, id });
   } catch (err) {
     console.error('adminDeletePage error:', err);
@@ -197,4 +216,5 @@ module.exports = {
   adminCreatePage,
   adminUpdatePage,
   adminDeletePage,
+  PAGES_SYNC_EVENT,
 };

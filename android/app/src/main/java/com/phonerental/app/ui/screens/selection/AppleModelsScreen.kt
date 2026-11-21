@@ -34,17 +34,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Precision
+import coil.size.Size
 import com.phonerental.app.data.local.DemoCatalog
+import com.phonerental.app.data.local.DynamicBrandPhoneItem
 import com.phonerental.app.R
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ImageUrlResolver
 
-data class AppleModelCardItem(
-    val id: String,
-    val name: String,
-    val imageRes: Int = R.drawable.phone_placeholder,
-    val listingId: String
-)
+typealias AppleModelCardItem = DynamicBrandPhoneItem
 
 @Composable
 fun AppleModelsScreen(
@@ -54,49 +53,60 @@ fun AppleModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 7 Apple iPhone models matching the provided HTML specification
-    val appleModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackAppleModels = remember {
         listOf(
             AppleModelCardItem(
                 id = "ip16pm",
+                brand = "Apple",
                 name = "iPhone 16 Pro Max",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16pm"
             ),
             AppleModelCardItem(
                 id = "ip16p",
+                brand = "Apple",
                 name = "iPhone 16 Pro",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16p"
             ),
             AppleModelCardItem(
                 id = "ip16plus",
+                brand = "Apple",
                 name = "iPhone 16 Plus",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16plus"
             ),
             AppleModelCardItem(
                 id = "ip16",
+                brand = "Apple",
                 name = "iPhone 16",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-ip16"
             ),
             AppleModelCardItem(
                 id = "ip15p",
+                brand = "Apple",
                 name = "iPhone 15 Pro",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-15p"
             ),
             AppleModelCardItem(
                 id = "ip15",
+                brand = "Apple",
                 name = "iPhone 15",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-15"
             ),
             AppleModelCardItem(
                 id = "ipse4",
+                brand = "Apple",
                 name = "iPhone SE 4",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-apple-se4"
@@ -104,7 +114,11 @@ fun AppleModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery) {
+    val appleModels = remember(catalogVersion) {
+        DemoCatalog.getBrandModels("Apple", fallbackAppleModels)
+    }
+
+    val filteredModels = remember(searchQuery, appleModels) {
         if (searchQuery.isBlank()) {
             appleModels
         } else {
@@ -366,23 +380,44 @@ private fun AppleModelCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(118.dp)
+                    .height(156.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                    .background(Color(0xFFF8FAFC)),
+                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(8.dp))
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
+                val context = LocalContext.current
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Apple", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("apple", model.name)
+                val localRes = DemoCatalog.getLocalDrawableForModel(context, "apple", model.name)
+                val rawSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    dynamicUrl
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("apple", model.name)
+                }
+                val imageSource: Any = if (rawSource is String) {
+                    ImageUrlResolver.toHdUrl(rawSource)
+                } else {
+                    rawSource
+                }
+
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("apple", model.name))
+                    model = ImageRequest.Builder(context)
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_apple)
-                        .error(R.drawable.phone_apple)
+                        .size(Size.ORIGINAL)
+                        .precision(Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_apple)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_apple)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(4.dp),
+                        .padding(2.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -400,6 +435,65 @@ private fun AppleModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryNavy
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(3.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

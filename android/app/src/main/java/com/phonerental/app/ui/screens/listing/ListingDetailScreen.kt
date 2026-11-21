@@ -100,7 +100,8 @@ fun ListingDetailScreen(
     }
 
     // Dynamic Phone-Specific Spec Config (RAM, Storage, Colors matching exact phone model)
-    val modelSpecConfig = remember(deviceBrand, deviceModel) {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val modelSpecConfig = remember(deviceBrand, deviceModel, catalogVersion) {
         DemoCatalog.getPhoneSpecsForModel(deviceBrand, deviceModel)
     }
 
@@ -264,7 +265,9 @@ fun ListingDetailScreen(
     val baseRetailPrice = activeListing?.purchase_price ?: demoDevice.retailPrice.takeIf { it > 0 } ?: 0.0
     val hasRetailPrice = baseRetailPrice > 0.0
 
-    val baseTierRent = when {
+    val baseTierRent = if (modelSpecConfig.baseMonthlyRent > 0) {
+        modelSpecConfig.baseMonthlyRent
+    } else when {
         baseRetailPrice <= 0.0 -> 0.0
         baseRetailPrice in 30000.0..<40000.0 -> 1500.0
         baseRetailPrice in 40000.0..<50000.0 -> 2000.0

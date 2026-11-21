@@ -1,5 +1,8 @@
 package com.phonerental.app.data.local
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.phonerental.app.R
 import com.phonerental.app.data.remote.dto.PhoneModelDto
 import java.util.concurrent.ConcurrentHashMap
@@ -31,6 +34,9 @@ data class DemoDevice(
 )
 
 object DemoCatalog {
+    init {
+        loadCatalogInBackground()
+    }
     private fun makeDemoDevice(
         id: String,
         title: String,
@@ -2302,13 +2308,41 @@ object DemoCatalog {
         makeDemoDevice("demo-cmf-phone-1-lite", "CMF Phone 1 Lite • 128 GB", "Nothing", "CMF Phone 1 Lite", "Black • ₹12,999 Retail", "Essential Minimalist Smartphone", 649.0, 1300.0, 12999.0, "phone_nothing.png")
     )
 
-    val devices: List<DemoDevice> = baseDevices + batch1Devices + batch2Devices + tabletDevices + laptopDevices + brandCatalogDevices
+    @Volatile
+    var devices: List<DemoDevice> = baseDevices + batch1Devices + batch2Devices + tabletDevices + laptopDevices + brandCatalogDevices
 
     fun getDeviceById(id: String): DemoDevice {
-        return devices.find { it.id == id } ?: devices.first()
+        devices.find { it.id.equals(id, ignoreCase = true) }?.let { return it }
+        val cleanId = id.removePrefix("catalog-")
+        dynamicBrandPhones.find { it.id.equals(cleanId, ignoreCase = true) || it.listingId.equals(id, ignoreCase = true) }?.let { item ->
+            return DemoDevice(
+                id = if (item.id.isNotBlank()) item.id else id,
+                title = "${item.name} • ${item.storageOptions.firstOrNull() ?: "128 GB"}",
+                brand = item.brand,
+                model = item.name,
+                color = item.colorOptions.firstOrNull() ?: "Default Color",
+                condition = "Flagship Standard • Master Catalog",
+                lender = "Official Partner",
+                rating = "4.9",
+                rentalsCount = "10 rentals",
+                distance = "Available Online",
+                rent = item.monthlyRent,
+                originalRent = item.monthlyRent * 1.3,
+                discount = "30% Auto-Discount",
+                deposit = item.deposit,
+                audit = "AUDIT #${item.id.take(8).uppercase()}",
+                imageUrl = item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) },
+                galleryPhotos = listOf(item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) }),
+                launchYear = 2026
+            )
+        }
+        return devices.first()
     }
 
     fun getPhonePhoto(brand: String, model: String): String {
+        val dynamic = getDynamicImageUrl(brand, model)
+        if (!dynamic.isNullOrBlank()) return dynamic
+
         val b = brand.lowercase().trim()
         val m = model.lowercase().trim()
 
@@ -2480,7 +2514,8 @@ object DemoCatalog {
             s.contains("note 60") -> "phone_infinix_note_60_pro_5g.png"
 
             // Motorola 70 & Razr Fold
-            s.contains("signature") -> "phone_motorola_signature.png"
+            (s.contains("motorola") || s.contains("moto")) && s.contains("signature") -> "phone_motorola_signature.png"
+            s.contains("signature") && (s.contains("samsung") || s.contains("galaxy")) -> "phone_samsung.png"
             s.contains("edge 70 fusion") -> "phone_motorola_edge_70_fusion.png"
             s.contains("edge 70 pro+") || s.contains("edge 70 pro plus") -> "phone_motorola_edge_70_pro_plus.png"
             s.contains("edge 70 pro") -> "phone_motorola_edge_70_pro.png"
@@ -2661,6 +2696,10 @@ object DemoCatalog {
     }
 
     fun getServerImageUrl(brand: String, model: String = ""): String {
+        val dynamic = getDynamicImageUrl(brand, model)
+        if (!dynamic.isNullOrBlank()) {
+            return com.phonerental.app.util.ImageUrlResolver.resolve(dynamic)
+        }
         val fileName = getServerImageFileName(brand, model)
         return com.phonerental.app.util.ImageUrlResolver.resolve("/images/phones/$fileName")
     }
@@ -2669,6 +2708,7 @@ object DemoCatalog {
         val s = (brand + " " + model).lowercase()
         return when {
             // Samsung Specific Flagships & Foldables (including the 6 primary requested models)
+            s.contains("signature") && (s.contains("samsung") || s.contains("galaxy")) -> R.drawable.phone_samsung
             s.contains("s26 ultra") -> R.drawable.phone_samsung_s26_ultra
             s.contains("s26+") || s.contains("s26 plus") -> R.drawable.phone_samsung_s26_plus
             s.contains("s26 fe") -> R.drawable.phone_samsung_s26_fe
@@ -2722,28 +2762,619 @@ object DemoCatalog {
         }
     }
 
+    fun getLocalDrawableForModel(context: android.content.Context, brand: String, model: String = ""): Int {
+        val fileName = getServerImageFileName(brand, model).removeSuffix(".png")
+        val resId = context.resources.getIdentifier(fileName, "drawable", context.packageName)
+        if (resId != 0) return resId
+        return getLocalDrawableRes(brand, model)
+    }
+
+    fun getDrawableForPath(context: android.content.Context, pathOrUrl: String): Int {
+        val clean = pathOrUrl.substringAfterLast("/").substringBefore("?").removeSuffix(".png")
+        if (clean.isNotBlank()) {
+            val resId = context.resources.getIdentifier(clean, "drawable", context.packageName)
+            if (resId != 0) return resId
+        }
+        return R.drawable.phone_placeholder
+    }
+
+    fun normalizeKey(text: String): String {
+        return text.lowercase().replace(Regex("[^a-z0-9]"), "")
+    }
+
+    var catalogVersion by mutableIntStateOf(0)
+        internal set
+
+    private fun triggerCatalogVersionIncrement() {
+        try {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                catalogVersion++
+            }
+        } catch (_: Exception) {
+            catalogVersion++
+        }
+    }
+
+    private val dynamicImages = ConcurrentHashMap<String, String>()
     private val dynamicCatalogSpecs = ConcurrentHashMap<String, PhoneModelSpecConfig>()
+    private val dynamicPhoneModels = ConcurrentHashMap<String, PhoneModelDto>()
+    val dynamicBrandPhones = java.util.concurrent.CopyOnWriteArrayList<DynamicBrandPhoneItem>()
+    private var isCatalogFetching = false
+
+    private fun parseStringList(arr: org.json.JSONArray?, str: String?): List<String> {
+        val result = mutableListOf<String>()
+        if (arr != null && arr.length() > 0) {
+            for (i in 0 until arr.length()) {
+                val item = arr.optString(i, "").trim()
+                if (item.isNotBlank()) result.add(item)
+            }
+        }
+        if (result.isEmpty() && !str.isNullOrBlank()) {
+            val tokens = str.split(Regex("[,/|]+")).map { it.trim() }.filter { it.isNotBlank() }
+            result.addAll(tokens)
+        }
+        return result
+    }
+
+    fun registerDynamicImage(brand: String, model: String, displayName: String = "", id: String = "", imageUrl: String) {
+        if (imageUrl.isBlank()) return
+        val resolved = com.phonerental.app.util.ImageUrlResolver.resolve(imageUrl)
+        val b = brand.trim()
+        val m = model.trim()
+        val mNoBrand = m.replace(Regex("(?i)^${Regex.escape(b)}\\s*"), "").trim()
+        val mNoGen = mNoBrand.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim()
+
+        val keys = mutableSetOf<String>()
+        keys.add(normalizeKey("${b}_${m}"))
+        keys.add(normalizeKey(m))
+        keys.add(normalizeKey("$b $m"))
+        if (displayName.isNotBlank()) keys.add(normalizeKey(displayName))
+        if (mNoBrand.isNotBlank()) {
+            keys.add(normalizeKey(mNoBrand))
+            keys.add(normalizeKey("${b}_${mNoBrand}"))
+            keys.add(normalizeKey("$b $mNoBrand"))
+        }
+        if (mNoGen.isNotBlank()) {
+            keys.add(normalizeKey(mNoGen))
+            keys.add(normalizeKey("${b}_${mNoGen}"))
+            keys.add(normalizeKey("$b $mNoGen"))
+        }
+        if (!m.contains("5g", ignoreCase = true)) {
+            keys.add(normalizeKey("$m 5g"))
+            keys.add(normalizeKey("${b}_$m 5g"))
+            keys.add(normalizeKey("$b $m 5g"))
+            if (mNoBrand.isNotBlank()) {
+                keys.add(normalizeKey("$mNoBrand 5g"))
+                keys.add(normalizeKey("${b}_$mNoBrand 5g"))
+            }
+        }
+        if (id.isNotBlank()) {
+            keys.add(id.lowercase().trim())
+            keys.add(normalizeKey(id))
+        }
+
+        for (k in keys) {
+            if (k.isNotBlank()) dynamicImages[k] = resolved
+        }
+
+        // Also update matching items in `devices`
+        devices = devices.map { d ->
+            val dk1 = normalizeKey("${d.brand}_${d.model}")
+            val dk2 = normalizeKey(d.model)
+            val dClean = normalizeKey(d.model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
+            val dTitle = normalizeKey(d.title)
+            val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
+            if (dk1 in keys || dk2 in keys || (mClean.length >= 3 && (dClean.contains(mClean) || mClean.contains(dClean))) || (displayName.isNotBlank() && dTitle.contains(normalizeKey(displayName)))) {
+                d.copy(imageUrl = resolved, galleryPhotos = listOf(resolved))
+            } else {
+                d
+            }
+        }
+    }
+
+    private fun registerDynamicSpecs(
+        brand: String,
+        model: String,
+        displayName: String,
+        id: String,
+        specsConfig: PhoneModelSpecConfig
+    ) {
+        val b = brand.trim()
+        val m = model.trim()
+        val mNoBrand = m.replace(Regex("(?i)^${Regex.escape(b)}\\s*"), "").trim()
+        val mNoGen = mNoBrand.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim()
+
+        val keys = mutableSetOf<String>()
+        keys.add(normalizeKey("${b}_${m}"))
+        keys.add(normalizeKey(m))
+        keys.add(normalizeKey("$b $m"))
+        if (displayName.isNotBlank()) keys.add(normalizeKey(displayName))
+        if (mNoBrand.isNotBlank()) {
+            keys.add(normalizeKey(mNoBrand))
+            keys.add(normalizeKey("${b}_${mNoBrand}"))
+            keys.add(normalizeKey("$b $mNoBrand"))
+        }
+        if (mNoGen.isNotBlank()) {
+            keys.add(normalizeKey(mNoGen))
+            keys.add(normalizeKey("${b}_${mNoGen}"))
+            keys.add(normalizeKey("$b $mNoGen"))
+        }
+        if (!m.contains("5g", ignoreCase = true)) {
+            keys.add(normalizeKey("$m 5g"))
+            keys.add(normalizeKey("${b}_$m 5g"))
+            keys.add(normalizeKey("$b $m 5g"))
+            if (mNoBrand.isNotBlank()) {
+                keys.add(normalizeKey("$mNoBrand 5g"))
+                keys.add(normalizeKey("${b}_$mNoBrand 5g"))
+            }
+        }
+        if (id.isNotBlank()) {
+            keys.add(id.lowercase().trim())
+            keys.add(normalizeKey(id))
+        }
+
+        keys.add("${b.lowercase()}_${m.lowercase()}")
+        keys.add(m.lowercase())
+        if (mNoBrand.isNotBlank()) {
+            keys.add("${b.lowercase()}_${mNoBrand.lowercase()}")
+            keys.add(mNoBrand.lowercase())
+        }
+
+        for (k in keys) {
+            if (k.isNotBlank()) {
+                dynamicCatalogSpecs[k] = specsConfig
+            }
+        }
+    }
+
+    fun getDynamicImageUrl(brand: String, model: String = ""): String? {
+        val b = brand.trim()
+        val m = model.trim()
+        if (b.isBlank() && m.isBlank()) return null
+        val mNoBrand = m.replace(Regex("(?i)^${Regex.escape(b)}\\s*"), "").trim()
+        val mNoGen = mNoBrand.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim()
+
+        val candidates = listOf(
+            normalizeKey("${b}_${m}"),
+            normalizeKey(m),
+            normalizeKey("$b $m"),
+            normalizeKey(mNoBrand),
+            normalizeKey("${b}_${mNoBrand}"),
+            normalizeKey("$b $mNoBrand"),
+            normalizeKey(mNoGen),
+            normalizeKey("${b}_${mNoGen}"),
+            normalizeKey("$b $mNoGen")
+        )
+
+        for (k in candidates) {
+            dynamicImages[k]?.let { return it }
+        }
+
+        // Token match fallback
+        val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
+        for ((k, v) in dynamicImages) {
+            if (k.length >= 3 && (mClean == k || mClean.contains(k) || k.contains(mClean))) {
+                return v
+            }
+        }
+        return null
+    }
+
+    fun loadCatalogInBackground(force: Boolean = false) {
+        if (isCatalogFetching && !force) return
+        isCatalogFetching = true
+        Thread {
+            try {
+                val serverBase = com.phonerental.app.util.ImageUrlResolver.getServerBaseUrl().removeSuffix("/")
+                val endpoints = listOf(
+                    "$serverBase/api/v1/catalog/phones?limit=500",
+                    "https://phonerent-api.onrender.com/api/v1/catalog/phones?limit=500"
+                ).distinct()
+
+                var loaded = false
+                for (targetUrl in endpoints) {
+                    if (loaded) break
+                    try {
+                        val url = java.net.URL(targetUrl)
+                        val conn = url.openConnection() as java.net.HttpURLConnection
+                        conn.connectTimeout = 15000
+                        conn.readTimeout = 15000
+                        conn.requestMethod = "GET"
+                        conn.setRequestProperty("Accept", "application/json")
+                        conn.setRequestProperty("User-Agent", "PhoneRent-Android-App")
+                        if (conn.responseCode == 200) {
+                            val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
+                            if (jsonText.isNotBlank()) {
+                                parseAndApplyCatalogJson(jsonText)
+                                loaded = true
+                                android.util.Log.d("DemoCatalog", "Successfully loaded dynamic catalog from $targetUrl (models count: ${dynamicBrandPhones.size})")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("DemoCatalog", "Failed fetching catalog from $targetUrl: ${e.message}")
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("DemoCatalog", "Catalog background loader error: ${e.message}")
+            } finally {
+                isCatalogFetching = false
+            }
+        }.start()
+    }
+
+    fun parseAndApplyCatalogJson(jsonText: String) {
+        try {
+            val jsonArray = org.json.JSONArray(jsonText)
+            val newBrandPhones = mutableListOf<DynamicBrandPhoneItem>()
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                val id = obj.optString("id", "")
+                val brand = obj.optString("brand", "").trim()
+                val model = obj.optString("model", "").trim()
+                val displayName = obj.optString("display_name", "$brand $model").trim()
+
+                var rawImage = obj.optString("imageUrl", "").ifBlank {
+                    obj.optString("image_url", "")
+                }
+                if (rawImage.isBlank() && obj.has("images")) {
+                    val imgs = obj.optJSONArray("images")
+                    if (imgs != null && imgs.length() > 0) {
+                        rawImage = imgs.optString(0, "")
+                    }
+                }
+                val specsObj = obj.optJSONObject("specs")
+                if (rawImage.isBlank() && specsObj != null) {
+                    rawImage = specsObj.optString("imageUrl", "").ifBlank {
+                        specsObj.optString("image_url", "")
+                    }
+                }
+
+                if (rawImage.isNotBlank()) {
+                    registerDynamicImage(brand, model, displayName, id, rawImage)
+                }
+
+                // Specs: RAM, Storage, Color options
+                val ramList = parseStringList(
+                    obj.optJSONArray("ramOptions") ?: specsObj?.optJSONArray("ramOptions") ?: obj.optJSONArray("ram"),
+                    obj.optString("ramOptions").ifBlank { specsObj?.optString("ramOptions") ?: specsObj?.optString("ram") ?: obj.optString("ram") }
+                )
+                val storageList = parseStringList(
+                    obj.optJSONArray("storageOptions") ?: specsObj?.optJSONArray("storageOptions") ?: obj.optJSONArray("storage"),
+                    obj.optString("storageOptions").ifBlank { specsObj?.optString("storageOptions") ?: specsObj?.optString("storage") ?: obj.optString("storage") }
+                )
+                val colorList = parseStringList(
+                    obj.optJSONArray("colorOptions") ?: specsObj?.optJSONArray("colorOptions") ?: obj.optJSONArray("colors"),
+                    obj.optString("colorOptions").ifBlank { specsObj?.optString("colorOptions") ?: specsObj?.optString("colors") ?: obj.optString("colors") }
+                )
+
+                val dailyRent = (if (obj.has("basePricePerDay")) obj.optDouble("basePricePerDay") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("base_price_per_day")) obj.optDouble("base_price_per_day") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("dailyRent")) obj.optDouble("dailyRent") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("daily_rent")) obj.optDouble("daily_rent") else 0.0).takeIf { it > 0 }
+                    ?: specsObj?.optDouble("basePricePerDay", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("base_price_per_day", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("dailyRent", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("daily_rent", 0.0)?.takeIf { it > 0 }
+                    ?: 99.0
+
+                val monthlyRent = (if (obj.has("baseMonthlyRent")) obj.optDouble("baseMonthlyRent") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("base_monthly_rent")) obj.optDouble("base_monthly_rent") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("monthlyRent")) obj.optDouble("monthlyRent") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("monthly_rent")) obj.optDouble("monthly_rent") else 0.0).takeIf { it > 0 }
+                    ?: specsObj?.optDouble("baseMonthlyRent", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("base_monthly_rent", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("monthlyRent", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("monthly_rent", 0.0)?.takeIf { it > 0 }
+                    ?: (dailyRent * 30.0)
+
+                val securityDeposit = (if (obj.has("securityDeposit")) obj.optDouble("securityDeposit") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("security_deposit")) obj.optDouble("security_deposit") else 0.0).takeIf { it > 0 }
+                    ?: (if (obj.has("deposit")) obj.optDouble("deposit") else 0.0).takeIf { it > 0 }
+                    ?: specsObj?.optDouble("securityDeposit", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("security_deposit", 0.0)?.takeIf { it > 0 }
+                    ?: specsObj?.optDouble("deposit", 0.0)?.takeIf { it > 0 }
+                    ?: (dailyRent * 60.0)
+
+                val specsConfig = PhoneModelSpecConfig(
+                    ramOptions = if (ramList.isNotEmpty()) ramList else listOf("8 GB", "12 GB"),
+                    storageOptions = if (storageList.isNotEmpty()) storageList else listOf("128 GB", "256 GB"),
+                    colorOptions = if (colorList.isNotEmpty()) colorList else listOf("Default Color"),
+                    baseMonthlyRent = monthlyRent,
+                    baseDailyRent = dailyRent,
+                    securityDeposit = securityDeposit
+                )
+                registerDynamicSpecs(brand, model, displayName, id, specsConfig)
+
+                val resolvedImg = if (rawImage.isNotBlank()) com.phonerental.app.util.ImageUrlResolver.resolve(rawImage) else ""
+                val item = DynamicBrandPhoneItem(
+                    id = id,
+                    brand = brand,
+                    name = model,
+                    imageUrl = resolvedImg,
+                    imageRes = getLocalDrawableRes(brand, model),
+                    monthlyRent = monthlyRent,
+                    dailyRent = dailyRent,
+                    deposit = securityDeposit,
+                    ramOptions = specsConfig.ramOptions,
+                    storageOptions = specsConfig.storageOptions,
+                    colorOptions = specsConfig.colorOptions,
+                    listingId = if (id.isNotBlank()) "catalog-$id" else "demo-${normalizeKey(model)}"
+                )
+                newBrandPhones.add(item)
+
+                // Also update matching items in `devices`
+                val mClean = normalizeKey(model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
+                devices = devices.map { d ->
+                    val dk1 = normalizeKey("${d.brand}_${d.model}")
+                    val dk2 = normalizeKey(d.model)
+                    val dClean = normalizeKey(d.model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
+                    val isMatch = dk1 == normalizeKey("${brand}_${model}") ||
+                            dk2 == normalizeKey(model) ||
+                            (mClean.isNotBlank() && dClean == mClean) ||
+                            (mClean.length >= 3 && (dClean.contains(mClean) || mClean.contains(dClean))) ||
+                            (id.isNotBlank() && d.id.equals(id, ignoreCase = true))
+
+                    if (isMatch) {
+                        d.copy(
+                            imageUrl = if (resolvedImg.isNotBlank()) resolvedImg else d.imageUrl,
+                            galleryPhotos = if (resolvedImg.isNotBlank()) listOf(resolvedImg) else d.galleryPhotos,
+                            rent = if (monthlyRent > 0) monthlyRent else d.rent,
+                            deposit = if (securityDeposit > 0) securityDeposit else d.deposit,
+                            color = colorList.firstOrNull() ?: d.color
+                        )
+                    } else {
+                        d
+                    }
+                }
+            }
+            if (newBrandPhones.isNotEmpty()) {
+                dynamicBrandPhones.clear()
+                dynamicBrandPhones.addAll(newBrandPhones)
+
+                val existingDeviceKeys = devices.map { normalizeKey("${it.brand}_${it.model}") }.toSet()
+                val newDemoDevices = mutableListOf<DemoDevice>()
+                for (item in newBrandPhones) {
+                    val key = normalizeKey("${item.brand}_${item.name}")
+                    if (key !in existingDeviceKeys) {
+                        newDemoDevices.add(
+                            DemoDevice(
+                                id = if (item.id.isNotBlank()) item.id else "catalog-${normalizeKey(item.name)}",
+                                title = "${item.name} • ${item.storageOptions.firstOrNull() ?: "128 GB"}",
+                                brand = item.brand,
+                                model = item.name,
+                                color = item.colorOptions.firstOrNull() ?: "Default Color",
+                                condition = "Flagship Standard • Master Catalog",
+                                lender = "Official Partner",
+                                rating = "4.9",
+                                rentalsCount = "10 rentals",
+                                distance = "Available Online",
+                                rent = item.monthlyRent,
+                                originalRent = item.monthlyRent * 1.3,
+                                discount = "30% Auto-Discount",
+                                deposit = item.deposit,
+                                audit = "AUDIT #${item.id.take(8).uppercase()}",
+                                imageUrl = item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) },
+                                galleryPhotos = listOf(item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) }),
+                                launchYear = 2026
+                            )
+                        )
+                    }
+                }
+                if (newDemoDevices.isNotEmpty()) {
+                    devices = devices + newDemoDevices
+                }
+            }
+            triggerCatalogVersionIncrement()
+        } catch (_: Exception) {}
+    }
 
     fun updateDynamicCatalogFromApi(models: List<PhoneModelDto>) {
+        val newBrandPhones = mutableListOf<DynamicBrandPhoneItem>()
         models.forEach { dto ->
-            val key = "${dto.brand.trim().lowercase()}_${dto.model.trim().lowercase()}"
-            val monthlyRent = dto.baseMonthlyRent ?: (dto.basePricePerDay ?: 100.0) * 30.0
+            val brand = dto.brand.trim()
+            val model = dto.model.trim()
+            val displayName = dto.display_name?.trim() ?: "$brand $model"
+
+            val rawImage = dto.imageUrl ?: dto.image_url ?: dto.images?.firstOrNull() ?: ""
+            if (rawImage.isNotBlank()) {
+                registerDynamicImage(brand, model, displayName, dto.id, rawImage)
+            }
+
+            val dailyRent = dto.basePricePerDay ?: 99.0
+            val monthlyRent = dto.baseMonthlyRent ?: (dailyRent * 30.0)
+            val deposit = dto.securityDeposit ?: (dailyRent * 60.0)
+
             val specsConfig = PhoneModelSpecConfig(
-                ramOptions = dto.ramOptions ?: listOf("8 GB", "12 GB"),
-                storageOptions = dto.storageOptions ?: listOf("128 GB", "256 GB", "512 GB"),
-                colorOptions = dto.colorOptions ?: listOf("Black", "Silver", "Blue"),
-                baseMonthlyRent = monthlyRent
+                ramOptions = dto.ramOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("8 GB", "12 GB"),
+                storageOptions = dto.storageOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("128 GB", "256 GB"),
+                colorOptions = dto.colorOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("Default Color"),
+                baseMonthlyRent = monthlyRent,
+                baseDailyRent = dailyRent,
+                securityDeposit = deposit
             )
-            dynamicCatalogSpecs[key] = specsConfig
+            registerDynamicSpecs(brand, model, displayName, dto.id, specsConfig)
+            dynamicPhoneModels[normalizeKey("${brand}_${model}")] = dto
+            dynamicPhoneModels[normalizeKey(model)] = dto
+
+            val resolvedImg = if (rawImage.isNotBlank()) com.phonerental.app.util.ImageUrlResolver.resolve(rawImage) else ""
+            val item = DynamicBrandPhoneItem(
+                id = dto.id,
+                brand = brand,
+                name = model,
+                imageUrl = resolvedImg,
+                imageRes = getLocalDrawableRes(brand, model),
+                monthlyRent = monthlyRent,
+                dailyRent = dailyRent,
+                deposit = deposit,
+                ramOptions = specsConfig.ramOptions,
+                storageOptions = specsConfig.storageOptions,
+                colorOptions = specsConfig.colorOptions,
+                listingId = if (dto.id.isNotBlank()) "catalog-${dto.id}" else "demo-${normalizeKey(model)}"
+            )
+            newBrandPhones.add(item)
+
+            // Also update matching items in `devices`
+            val mClean = normalizeKey(model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
+            devices = devices.map { d ->
+                val dk1 = normalizeKey("${d.brand}_${d.model}")
+                val dk2 = normalizeKey(d.model)
+                val dClean = normalizeKey(d.model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
+                val isMatch = dk1 == normalizeKey("${brand}_${model}") ||
+                        dk2 == normalizeKey(model) ||
+                        (mClean.isNotBlank() && dClean == mClean) ||
+                        (mClean.length >= 3 && (dClean.contains(mClean) || mClean.contains(dClean))) ||
+                        (dto.id.isNotBlank() && d.id.equals(dto.id, ignoreCase = true))
+
+                if (isMatch) {
+                    d.copy(
+                        imageUrl = if (resolvedImg.isNotBlank()) resolvedImg else d.imageUrl,
+                        galleryPhotos = if (resolvedImg.isNotBlank()) listOf(resolvedImg) else d.galleryPhotos,
+                        rent = if (monthlyRent > 0) monthlyRent else d.rent,
+                        deposit = if (deposit > 0) deposit else d.deposit,
+                        color = dto.colorOptions?.firstOrNull() ?: d.color
+                    )
+                } else {
+                    d
+                }
+            }
+        }
+        if (newBrandPhones.isNotEmpty()) {
+            dynamicBrandPhones.clear()
+            dynamicBrandPhones.addAll(newBrandPhones)
+
+            val existingDeviceKeys = devices.map { normalizeKey("${it.brand}_${it.model}") }.toSet()
+            val newDemoDevices = mutableListOf<DemoDevice>()
+            for (item in newBrandPhones) {
+                val key = normalizeKey("${item.brand}_${item.name}")
+                if (key !in existingDeviceKeys) {
+                    newDemoDevices.add(
+                        DemoDevice(
+                            id = if (item.id.isNotBlank()) item.id else "catalog-${normalizeKey(item.name)}",
+                            title = "${item.name} • ${item.storageOptions.firstOrNull() ?: "128 GB"}",
+                            brand = item.brand,
+                            model = item.name,
+                            color = item.colorOptions.firstOrNull() ?: "Default Color",
+                            condition = "Flagship Standard • Master Catalog",
+                            lender = "Official Partner",
+                            rating = "4.9",
+                            rentalsCount = "10 rentals",
+                            distance = "Available Online",
+                            rent = item.monthlyRent,
+                            originalRent = item.monthlyRent * 1.3,
+                            discount = "30% Auto-Discount",
+                            deposit = item.deposit,
+                            audit = "AUDIT #${item.id.take(8).uppercase()}",
+                            imageUrl = item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) },
+                            galleryPhotos = listOf(item.imageUrl.ifBlank { getServerImageUrl(item.brand, item.name) }),
+                            launchYear = 2026
+                        )
+                    )
+                }
+            }
+            if (newDemoDevices.isNotEmpty()) {
+                devices = devices + newDemoDevices
+            }
+        }
+        triggerCatalogVersionIncrement()
+    }
+
+    fun getBrandModels(brandQuery: String, fallbackItems: List<DynamicBrandPhoneItem> = emptyList()): List<DynamicBrandPhoneItem> {
+        val bq = brandQuery.trim().lowercase()
+        val fromApi = dynamicBrandPhones.filter { item ->
+            val ib = item.brand.trim().lowercase()
+            val iname = item.name.trim().lowercase()
+            ib == bq ||
+            ib.contains(bq) ||
+            bq.contains(ib) ||
+            (bq == "google" && (ib.contains("pixel") || iname.contains("pixel"))) ||
+            (bq == "asus" && (ib.contains("rog") || iname.contains("rog"))) ||
+            (bq == "iqoo" && (ib.contains("iqoo") || iname.contains("iqoo"))) ||
+            (bq == "poco" && (ib.contains("poco") || iname.contains("poco"))) ||
+            (bq == "xiaomi" && (ib.contains("redmi") || iname.contains("redmi") || ib.contains("xiaomi") || iname.contains("xiaomi")))
+        }
+        if (fromApi.isNotEmpty()) {
+            return fromApi.map { item ->
+                val dynImg = getDynamicImageUrl(item.brand, item.name) ?: item.imageUrl
+                val specs = getPhoneSpecsForModel(item.brand, item.name)
+                item.copy(
+                    imageUrl = dynImg,
+                    monthlyRent = if (specs.baseMonthlyRent > 0) specs.baseMonthlyRent else item.monthlyRent,
+                    dailyRent = if (specs.baseDailyRent > 0) specs.baseDailyRent else item.dailyRent,
+                    deposit = if (specs.securityDeposit > 0) specs.securityDeposit else item.deposit,
+                    ramOptions = if (specs.ramOptions.isNotEmpty()) specs.ramOptions else item.ramOptions,
+                    storageOptions = if (specs.storageOptions.isNotEmpty()) specs.storageOptions else item.storageOptions,
+                    colorOptions = if (specs.colorOptions.isNotEmpty()) specs.colorOptions else item.colorOptions
+                )
+            }
+        }
+        return fallbackItems.map { item ->
+            val dynImg = getDynamicImageUrl(brandQuery, item.name) ?: item.imageUrl
+            val specs = getPhoneSpecsForModel(brandQuery, item.name)
+            item.copy(
+                imageUrl = dynImg,
+                monthlyRent = if (specs.baseMonthlyRent > 0) specs.baseMonthlyRent else item.monthlyRent,
+                dailyRent = if (specs.baseDailyRent > 0) specs.baseDailyRent else item.dailyRent,
+                deposit = if (specs.securityDeposit > 0) specs.securityDeposit else item.deposit,
+                ramOptions = if (specs.ramOptions.isNotEmpty()) specs.ramOptions else item.ramOptions,
+                storageOptions = if (specs.storageOptions.isNotEmpty()) specs.storageOptions else item.storageOptions,
+                colorOptions = if (specs.colorOptions.isNotEmpty()) specs.colorOptions else item.colorOptions
+            )
         }
     }
 
     fun getPhoneSpecsForModel(brand: String, model: String): PhoneModelSpecConfig {
-        val key = "${brand.trim().lowercase()}_${model.trim().lowercase()}"
-        dynamicCatalogSpecs[key]?.let { return it }
+        val b = brand.trim()
+        val m = model.trim()
+        val mNoBrand = m.replace(Regex("(?i)^${Regex.escape(b)}\\s*"), "").trim()
+        val mNoGen = mNoBrand.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim()
 
-        val b = brand.lowercase()
-        val m = model.lowercase()
+        val candidates = listOf(
+            normalizeKey("${b}_${m}"),
+            normalizeKey(m),
+            normalizeKey("$b $m"),
+            normalizeKey(mNoBrand),
+            normalizeKey("${b}_${mNoBrand}"),
+            normalizeKey("$b $mNoBrand"),
+            "${b.lowercase()}_${m.lowercase()}",
+            m.lowercase(),
+            "${b.lowercase()}_${mNoBrand.lowercase()}",
+            mNoBrand.lowercase(),
+            normalizeKey(mNoGen),
+            normalizeKey("${b}_${mNoGen}"),
+            normalizeKey("$b $mNoGen")
+        )
+
+        for (k in candidates) {
+            dynamicCatalogSpecs[k]?.let { return it }
+        }
+
+        // Token match fallback against dynamicCatalogSpecs
+        val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
+        for ((k, v) in dynamicCatalogSpecs) {
+            if (k.length >= 3) {
+                if (k == mClean || mClean == k || (mClean.length >= 3 && (k.contains(mClean) || mClean.contains(k)))) {
+                    return v
+                }
+            }
+        }
+
+        // Check dynamicPhoneModels
+        for ((k, dto) in dynamicPhoneModels) {
+            val dtoBrand = dto.brand.trim()
+            val dtoModel = dto.model.trim()
+            if (dtoBrand.equals(b, ignoreCase = true) &&
+                (dtoModel.equals(m, ignoreCase = true) || dtoModel.equals(mNoBrand, ignoreCase = true) || dtoModel.equals(mNoGen, ignoreCase = true) ||
+                 normalizeKey(dtoModel) == mClean)) {
+                return PhoneModelSpecConfig(
+                    ramOptions = dto.ramOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("8 GB", "12 GB"),
+                    storageOptions = dto.storageOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("128 GB", "256 GB"),
+                    colorOptions = dto.colorOptions?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: listOf("Default Color"),
+                    baseMonthlyRent = dto.baseMonthlyRent ?: ((dto.basePricePerDay ?: 99.0) * 30.0),
+                    baseDailyRent = dto.basePricePerDay ?: 99.0,
+                    securityDeposit = dto.securityDeposit ?: 3000.0
+                )
+            }
+        }
 
         return when {
             // Tablets
@@ -3590,5 +4221,22 @@ data class PhoneModelSpecConfig(
     val ramOptions: List<String>,
     val storageOptions: List<String>,
     val colorOptions: List<String>,
-    val baseMonthlyRent: Double = 0.0
+    val baseMonthlyRent: Double = 0.0,
+    val baseDailyRent: Double = 0.0,
+    val securityDeposit: Double = 0.0
+)
+
+data class DynamicBrandPhoneItem(
+    val id: String = "",
+    val brand: String = "",
+    val name: String = "",
+    val imageUrl: String = "",
+    val imageRes: Int = R.drawable.phone_placeholder,
+    val monthlyRent: Double = 1899.0,
+    val dailyRent: Double = 99.0,
+    val deposit: Double = 3799.0,
+    val ramOptions: List<String> = listOf("8 GB", "12 GB"),
+    val storageOptions: List<String> = listOf("128 GB", "256 GB"),
+    val colorOptions: List<String> = listOf("Default Color"),
+    val listingId: String = ""
 )

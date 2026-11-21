@@ -90,7 +90,7 @@ interface ApiService {
     suspend fun searchCatalog(
         @Query("q") query: String?,
         @Query("brand") brand: String? = null,
-        @Query("limit") limit: Int = 20,
+        @Query("limit") limit: Int = 500,
         @Query("offset") offset: Int = 0
     ): Response<List<PhoneModelDto>>
 
@@ -241,7 +241,7 @@ interface ApiService {
         @Body body: UpdateContractDeliveryRequest
     ): Response<ContractDto>
 
-    @DELETE("contracts/{id}/delivery")
+    @HTTP(method = "DELETE", path = "contracts/{id}/delivery", hasBody = true)
     suspend fun cancelContractDelivery(@Path("id") id: String, @Body body: CancelDeliveryRequest): Response<MessageResponse>
 
     // ---------- Referrals & payouts ----------

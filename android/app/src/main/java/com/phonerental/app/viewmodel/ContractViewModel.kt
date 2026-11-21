@@ -34,12 +34,25 @@ class ContractViewModel @Inject constructor(
     private val _state = MutableStateFlow(ContractUiState())
     val state: StateFlow<ContractUiState> = _state
 
-    fun loadContracts(role: String? = null) {
-        _state.value = _state.value.copy(loading = true, error = null)
+    fun loadContracts(role: String? = null, silent: Boolean = false) {
+        _state.value = _state.value.copy(
+            loading = !silent,
+            error = if (silent) null else _state.value.error
+        )
         viewModelScope.launch {
             when (val r = contractRepository.myContracts(role)) {
-                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, contracts = r.data)
-                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+                is ApiResult.Success -> _state.value = _state.value.copy(
+                    loading = false,
+                    contracts = r.data,
+                    error = null
+                )
+                is ApiResult.Error -> {
+                    // Silent refresh must never nuke a list we already have.
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        error = if (_state.value.contracts.isEmpty()) r.message else null
+                    )
+                }
             }
         }
     }
@@ -114,6 +127,48 @@ class ContractViewModel @Inject constructor(
             is ApiResult.Error -> {
                 _state.value = _state.value.copy(error = r.message)
                 null
+            }
+        }
+    }
+
+    fun updateDelivery(
+        contractId: String,
+        delivery: DeliveryAddressDto,
+        onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = contractRepository.updateDelivery(contractId, delivery)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(loading = false, message = "Delivery address updated")
+                    loadContracts(silent = true)
+                    onComplete(true, "Delivery address updated successfully")
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(loading = false, error = r.message)
+                    onComplete(false, r.message)
+                }
+            }
+        }
+    }
+
+    fun cancelDelivery(
+        contractId: String,
+        reason: String = "Cancelled by user",
+        onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val r = contractRepository.cancelDelivery(contractId, reason)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(loading = false, message = r.data.message ?: "Order cancelled")
+                    loadContracts(silent = true)
+                    onComplete(true, r.data.message ?: "Order cancelled successfully")
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(loading = false, error = r.message)
+                    onComplete(false, r.message)
+                }
             }
         }
     }

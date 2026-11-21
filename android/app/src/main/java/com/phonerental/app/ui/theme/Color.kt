@@ -14,6 +14,7 @@ val Danger = Color(0xFFDC2626)
 val Warning = Color(0xFFF59E0B)
 
 // Professional Light Mode UI Tokens (from Stitch designs)
+val PrimaryNavy = Color(0xFF0A2540)
 val NavyBlue = Color(0xFF0A2540)
 val NavyDark = Color(0xFF07182D)
 val LightBg = Color(0xFFF8FAFC)

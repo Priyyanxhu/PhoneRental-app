@@ -39,13 +39,7 @@ import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
-data class MotorolaModelCardItem(
-    val id: String,
-    val name: String,
-    val imageUrl: String = "",
-    val imageRes: Int = R.drawable.phone_placeholder,
-    val listingId: String
-)
+typealias MotorolaModelCardItem = com.phonerental.app.data.local.DynamicBrandPhoneItem
 
 @Composable
 fun MotorolaModelsScreen(
@@ -55,13 +49,18 @@ fun MotorolaModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 4 Motorola models matching the Stitch design
-    val motorolaModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackMotorolaModels = remember {
         listOf(
             MotorolaModelCardItem(
                 id = "motsig",
+                brand = "Motorola",
                 name = "Motorola Signature",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -69,6 +68,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "motedge70f",
+                brand = "Motorola",
                 name = "Motorola Edge 70 Fusion",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -76,6 +76,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "motedge70p",
+                brand = "Motorola",
                 name = "Motorola Edge 70 Pro",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -83,6 +84,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "motrzrfold",
+                brand = "Motorola",
                 name = "Motorola Razr Fold",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -90,6 +92,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "motedge70pp",
+                brand = "Motorola",
                 name = "Motorola Edge 70 Pro+",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -97,6 +100,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "motedge70max",
+                brand = "Motorola",
                 name = "Motorola Edge 70 Max",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -104,6 +108,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "razr50u",
+                brand = "Motorola",
                 name = "Motorola Razr 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -111,6 +116,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "razr50",
+                brand = "Motorola",
                 name = "Motorola Razr 50",
                 imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -118,6 +124,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "edge50u",
+                brand = "Motorola",
                 name = "Motorola Edge 50 Ultra",
                 imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -125,6 +132,7 @@ fun MotorolaModelsScreen(
             ),
             MotorolaModelCardItem(
                 id = "edge50p",
+                brand = "Motorola",
                 name = "Motorola Edge 50 Pro",
                 imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
                 imageRes = R.drawable.phone_placeholder,
@@ -133,7 +141,11 @@ fun MotorolaModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery) {
+    val motorolaModels = remember(catalogVersion) {
+        DemoCatalog.getBrandModels("Motorola", fallbackMotorolaModels)
+    }
+
+    val filteredModels = remember(searchQuery, motorolaModels) {
         if (searchQuery.isBlank()) {
             motorolaModels
         } else {
@@ -368,12 +380,28 @@ private fun MotorolaModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Motorola", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("motorola", model.name)
+                    ?: model.imageUrl.takeIf { it.isNotBlank() && !it.contains("unsplash") }
+                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "motorola", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("motorola", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("motorola", model.name) })
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_motorola)
-                        .error(R.drawable.phone_motorola)
+                        .size(coil.size.Size.ORIGINAL)
+                        .precision(coil.size.Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_motorola)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_motorola)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
@@ -395,6 +423,65 @@ private fun MotorolaModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF0284C7) // Motorola cyan/blue
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

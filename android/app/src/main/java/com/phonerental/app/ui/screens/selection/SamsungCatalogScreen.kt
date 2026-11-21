@@ -84,21 +84,26 @@ fun SamsungPhoneCard(device: DemoDevice, onClick: () -> Unit) {
                     .background(Color(0xFFE2E8F0)),
                 contentAlignment = Alignment.Center
             ) {
-                val localRes = DemoCatalog.getLocalDrawableRes(device.brand, device.model)
-                val imageSource: Any = if (localRes != R.drawable.phone_samsung && localRes != R.drawable.phone_placeholder) {
+                val context = LocalContext.current
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl(device.brand, device.model)
+                val localRes = DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
+                } else if (device.imageUrl.isNotBlank() && !device.imageUrl.contains("unsplash")) {
+                    com.phonerental.app.util.ImageUrlResolver.resolve(device.imageUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
                     localRes
-                } else if (device.imageUrl.isNotBlank()) {
-                    device.imageUrl
                 } else {
                     DemoCatalog.getServerImageUrl(device.brand, device.model)
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
+                    model = ImageRequest.Builder(context)
                         .data(imageSource)
                         .crossfade(true)
-                        .placeholder(localRes)
-                        .error(localRes)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_samsung)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_samsung)
                         .build(),
                     contentDescription = device.title,
                     modifier = Modifier.fillMaxSize().padding(8.dp),

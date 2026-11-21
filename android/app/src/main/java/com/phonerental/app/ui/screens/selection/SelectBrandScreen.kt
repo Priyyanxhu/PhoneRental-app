@@ -92,6 +92,10 @@ fun SelectBrandScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground()
+    }
+
     var selectedBrandForDialog by remember { mutableStateOf<SmartphoneBrand?>(null) }
 
     // Exactly 16 brands matching the Stitch design
@@ -356,10 +360,18 @@ fun SelectBrandScreen(
 
     // Brand Model Selection Dialog / Sheet
     selectedBrandForDialog?.let { brand ->
-        val matchingDevices = remember(brand) {
-            DemoCatalog.devices.filter {
+        val _version = DemoCatalog.catalogVersion
+        val matchingDevices = remember(brand, _version, DemoCatalog.devices) {
+            val list = DemoCatalog.devices.filter {
                 it.brand.contains(brand.queryKeyword, ignoreCase = true) ||
                 it.model.contains(brand.queryKeyword, ignoreCase = true)
+            }
+            if (list.isNotEmpty()) {
+                list
+            } else {
+                DemoCatalog.getBrandModels(brand.queryKeyword).map { item ->
+                    DemoCatalog.getDeviceById(item.id)
+                }
             }
         }
 
@@ -467,12 +479,26 @@ fun SelectBrandScreen(
                                         modifier = Modifier.padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        val context = LocalContext.current
+                                        val _version = DemoCatalog.catalogVersion
+                                        val dynamicUrl = DemoCatalog.getDynamicImageUrl(device.brand, device.model)
+                                        val localRes = DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
+                                        val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                                            com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
+                                        } else if (device.imageUrl.isNotBlank() && !device.imageUrl.contains("unsplash")) {
+                                            com.phonerental.app.util.ImageUrlResolver.resolve(device.imageUrl)
+                                        } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                                            localRes
+                                        } else {
+                                            DemoCatalog.getServerImageUrl(device.brand, device.model)
+                                        }
+
                                         AsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(device.imageUrl.ifBlank { DemoCatalog.getServerImageUrl(device.brand, device.model) })
+                                            model = ImageRequest.Builder(context)
+                                                .data(imageSource)
                                                 .crossfade(true)
-                                                .placeholder(R.drawable.phone_placeholder)
-                                                .error(R.drawable.phone_placeholder)
+                                                .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
+                                                .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
                                                 .build(),
                                             contentDescription = device.model,
                                             modifier = Modifier

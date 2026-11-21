@@ -47,7 +47,13 @@ data class OppoModelCardItem(
     val series: String = "all",
     val imageUrl: String = "",
     val imageRes: Int = R.drawable.phone_oppo,
-    val listingId: String
+    val listingId: String,
+    val monthlyRent: Double = 0.0,
+    val dailyRent: Double = 0.0,
+    val deposit: Double = 0.0,
+    val ramOptions: List<String> = emptyList(),
+    val storageOptions: List<String> = emptyList(),
+    val colorOptions: List<String> = emptyList()
 )
 
 private val OppoGreenPrimary = Color(0xFF006948)
@@ -64,11 +70,15 @@ fun OppoModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("all") }
 
-    // Exactly all 15 Oppo models matching the provided HTML specification
-    val oppoModels = remember {
+    // Exactly all 15 Oppo models matching the fallback specification
+    val fallbackOppoModels = remember {
         listOf(
             OppoModelCardItem(
                 id = "a6p",
@@ -193,7 +203,46 @@ fun OppoModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery, selectedSeries) {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val oppoModels = remember(catalogVersion) {
+        val mappedFallback = fallbackOppoModels.map { f ->
+            com.phonerental.app.data.local.DynamicBrandPhoneItem(
+                id = f.id,
+                brand = "Oppo",
+                name = f.name,
+                imageUrl = f.imageUrl,
+                imageRes = f.imageRes,
+                listingId = f.listingId
+            )
+        }
+        val liveItems = DemoCatalog.getBrandModels("Oppo", mappedFallback)
+        liveItems.map { item ->
+            val m = item.name.lowercase()
+            val ser = when {
+                m.contains("find") -> "find"
+                m.contains("reno") -> "reno"
+                m.contains(" f") || m.startsWith("f") -> "f"
+                m.contains(" a") || m.startsWith("a") -> "a"
+                else -> "find"
+            }
+            OppoModelCardItem(
+                id = item.id,
+                name = item.name,
+                series = ser,
+                imageUrl = item.imageUrl,
+                imageRes = item.imageRes,
+                listingId = item.listingId,
+                monthlyRent = item.monthlyRent,
+                dailyRent = item.dailyRent,
+                deposit = item.deposit,
+                ramOptions = item.ramOptions,
+                storageOptions = item.storageOptions,
+                colorOptions = item.colorOptions
+            )
+        }
+    }
+
+    val filteredModels = remember(searchQuery, selectedSeries, oppoModels) {
         val q = searchQuery.trim().lowercase()
         oppoModels.filter { model ->
             val matchesSeries = (selectedSeries == "all") || (model.series == selectedSeries)
@@ -622,12 +671,29 @@ private fun OppoModelCard(
                     .padding(bottom = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Oppo", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("oppo", model.name)
+                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "oppo", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else if (model.imageUrl.isNotBlank() && !model.imageUrl.contains("googleusercontent")) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(model.imageUrl)
+                } else {
+                    DemoCatalog.getServerImageUrl("oppo", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(model.imageUrl.ifBlank { DemoCatalog.getServerImageUrl("oppo", model.name) })
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_oppo)
-                        .error(R.drawable.phone_oppo)
+                        .size(coil.size.Size.ORIGINAL)
+                        .precision(coil.size.Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_oppo)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_oppo)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier.fillMaxSize(),
@@ -647,6 +713,65 @@ private fun OppoModelCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = OppoGreenPrimary
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.5.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.5.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

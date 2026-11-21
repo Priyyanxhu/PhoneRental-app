@@ -1,4 +1,5 @@
 import http from 'http';
+import https from 'https';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -7,6 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distDir = path.join(__dirname, 'dist');
 const port = Number(process.env.PORT) || 5173;
+const targetApiUrl = (process.env.VITE_API_URL || process.env.API_URL || process.env.BACKEND_URL || 'https://phonerent-api.onrender.com').replace(/\/+$/, '');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -26,9 +28,62 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
 };
 
+function proxyRequest(req, res, targetBase) {
+  try {
+    const targetUrl = new URL(req.url || '/', targetBase);
+    const client = targetUrl.protocol === 'https:' ? https : http;
+
+    const headers = { ...req.headers };
+    delete headers.host;
+    headers['x-forwarded-host'] = req.headers.host || '';
+    headers['x-forwarded-proto'] = 'https';
+
+    const proxyReq = client.request(
+      targetUrl,
+      {
+        method: req.method,
+        headers,
+        timeout: 45000,
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 500, proxyRes.headers);
+        proxyRes.pipe(res);
+      }
+    );
+
+    proxyReq.on('error', (err) => {
+      console.error(`Proxy error for ${req.url}:`, err.message);
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: `Backend API waking up or unavailable: ${err.message}` }));
+      }
+    });
+
+    proxyReq.on('timeout', () => {
+      proxyReq.destroy();
+      if (!res.headersSent) {
+        res.writeHead(504, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Backend API connection timed out. Service may be cold starting.' }));
+      }
+    });
+
+    req.pipe(proxyReq);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: `Proxy configuration error: ${err.message}` }));
+    }
+  }
+}
+
 const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   let cleanPath = decodeURIComponent(parsedUrl.pathname);
+
+  // Reverse proxy API and uploads directly to backend service
+  if (cleanPath.startsWith('/api') || cleanPath.startsWith('/uploads') || cleanPath === '/health') {
+    return proxyRequest(req, res, targetApiUrl);
+  }
 
   // Normalize path
   let filePath = path.join(distDir, cleanPath);
@@ -59,5 +114,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`PhoneRent Admin Web Server running on http://0.0.0.0:${port}`);
+  console.log(`PhoneRent Admin Web Server running on http://0.0.0.0:${port} (proxying API to ${targetApiUrl})`);
 });

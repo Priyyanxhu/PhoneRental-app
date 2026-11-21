@@ -47,6 +47,10 @@ fun PhoneSelectionFlowScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(Unit) {
+        com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground()
+    }
+
     // Handle Android system back button & gestures
     BackHandler(enabled = uiState !is RentalFlowUiState.PhoneCard) {
         viewModel.onIntent(RentalFlowIntent.NavigateBack)
@@ -557,9 +561,15 @@ private fun SeriesSelectionStep(
                             .background(LightBg),
                         contentAlignment = Alignment.Center
                     ) {
+                        val _version = com.phonerental.app.data.local.DemoCatalog.catalogVersion
+                        val dynamicSeriesUrl = com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(company.name, series.name)
+                            ?: com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(company.id, series.name)
+                            ?: series.imageUrl
+                        val resolvedSeriesUrl = com.phonerental.app.util.ImageUrlResolver.resolve(dynamicSeriesUrl)
+
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(series.imageUrl)
+                                .data(resolvedSeriesUrl)
                                 .crossfade(true)
                                 .placeholder(R.drawable.phone_placeholder)
                                 .error(R.drawable.phone_placeholder)
@@ -672,9 +682,15 @@ private fun VariantSelectionStep(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val _version = com.phonerental.app.data.local.DemoCatalog.catalogVersion
+                    val dynamicModelUrl = com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(state.company.name, state.model.name)
+                        ?: com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(state.company.id, state.model.name)
+                        ?: state.model.imageUrl
+                    val resolvedModelUrl = com.phonerental.app.util.ImageUrlResolver.resolve(dynamicModelUrl)
+
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
-                            .data(state.model.imageUrl)
+                            .data(resolvedModelUrl)
                             .crossfade(true)
                             .placeholder(R.drawable.phone_placeholder)
                             .error(R.drawable.phone_placeholder)

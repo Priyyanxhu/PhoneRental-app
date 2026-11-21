@@ -39,12 +39,7 @@ import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.PhoneRentBottomNav
 import com.phonerental.app.ui.theme.*
 
-data class RealmeModelCardItem(
-    val id: String,
-    val name: String,
-    val imageRes: Int = R.drawable.phone_placeholder,
-    val listingId: String
-)
+typealias RealmeModelCardItem = com.phonerental.app.data.local.DynamicBrandPhoneItem
 
 @Composable
 fun RealmeModelsScreen(
@@ -54,67 +49,81 @@ fun RealmeModelsScreen(
     onProfile: () -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
 
-    // Exactly 4 Realme models with authentic front-facing device photos
-    val realmeModels = remember {
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackRealmeModels = remember {
         listOf(
             RealmeModelCardItem(
                 id = "rm16pp",
+                brand = "Realme",
                 name = "Realme 16 Pro+ 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-16-pro-plus-5g"
             ),
             RealmeModelCardItem(
                 id = "rm16p",
+                brand = "Realme",
                 name = "Realme 16 Pro 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-16-pro-5g"
             ),
             RealmeModelCardItem(
                 id = "rm16",
+                brand = "Realme",
                 name = "Realme 16 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-16-5g"
             ),
             RealmeModelCardItem(
                 id = "rm16t",
+                brand = "Realme",
                 name = "Realme 16T 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-16t-5g"
             ),
             RealmeModelCardItem(
                 id = "rm16x",
+                brand = "Realme",
                 name = "Realme 16x 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-16x-5g"
             ),
             RealmeModelCardItem(
                 id = "rmp4s",
+                brand = "Realme",
                 name = "Realme P4s 5G",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-p4s-5g"
             ),
             RealmeModelCardItem(
                 id = "rmgt7p",
+                brand = "Realme",
                 name = "Realme GT 7 Pro",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-rmgt7p"
             ),
             RealmeModelCardItem(
                 id = "gt6",
+                brand = "Realme",
                 name = "Realme GT 6",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-2026-gt6"
             ),
             RealmeModelCardItem(
                 id = "gt6t",
+                brand = "Realme",
                 name = "Realme GT 6T",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-gt6t"
             ),
             RealmeModelCardItem(
                 id = "14proplus",
+                brand = "Realme",
                 name = "Realme 14 Pro+",
                 imageRes = R.drawable.phone_placeholder,
                 listingId = "demo-realme-14proplus"
@@ -122,7 +131,11 @@ fun RealmeModelsScreen(
         )
     }
 
-    val filteredModels = remember(searchQuery) {
+    val realmeModels = remember(catalogVersion) {
+        DemoCatalog.getBrandModels("Realme", fallbackRealmeModels)
+    }
+
+    val filteredModels = remember(searchQuery, realmeModels) {
         if (searchQuery.isBlank()) {
             realmeModels
         } else {
@@ -339,12 +352,27 @@ private fun RealmeModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
+                val _version = DemoCatalog.catalogVersion
+                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Realme", model.name)
+                    ?: DemoCatalog.getDynamicImageUrl("realme", model.name)
+                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "realme", model.name)
+                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
+                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
+                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                    localRes
+                } else {
+                    DemoCatalog.getServerImageUrl("realme", model.name)
+                }
+
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(DemoCatalog.getServerImageUrl("realme", model.name))
+                        .data(imageSource)
                         .crossfade(true)
-                        .placeholder(R.drawable.phone_realme)
-                        .error(R.drawable.phone_realme)
+                        .size(coil.size.Size.ORIGINAL)
+                        .precision(coil.size.Precision.EXACT)
+                        .allowHardware(true)
+                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_realme)
+                        .error(if (localRes != 0) localRes else R.drawable.phone_realme)
                         .build(),
                     contentDescription = model.name,
                     modifier = Modifier
@@ -366,6 +394,65 @@ private fun RealmeModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Dynamic Live Price Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${model.monthlyRent.toInt()}/mo",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFD97706) // Realme warm amber
+                )
+                Text(
+                    text = "Dep ₹${model.deposit.toInt()}",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // RAM & Storage Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
+                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = ram,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = storage,
+                        fontSize = 9.sp,
+                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     }
 }

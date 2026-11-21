@@ -21,11 +21,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.phonerental.app.R
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ImageUrlResolver
 import kotlinx.coroutines.launch
 
 @Composable
@@ -36,8 +43,13 @@ fun DeviceDetailsVariantScreen(
     onContinueToMcq: (ram: String, storage: String, color: String, rent: Double) -> Unit,
     onNotifications: () -> Unit = {}
 ) {
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground()
+    }
+
+    val catalogVersion = DemoCatalog.catalogVersion
     // Lookup specifications & variants from catalog
-    val specs = remember(brand, model) {
+    val specs = remember(brand, model, catalogVersion) {
         DemoCatalog.getPhoneSpecsForModel(brand, model)
     }
 
@@ -58,6 +70,22 @@ fun DeviceDetailsVariantScreen(
     var attemptedSubmit by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(ramOptions) {
+        if (selectedRam.isBlank() || selectedRam !in ramOptions) {
+            selectedRam = ramOptions.firstOrNull() ?: ""
+        }
+    }
+    LaunchedEffect(storageOptions) {
+        if (selectedStorage.isBlank() || selectedStorage !in storageOptions) {
+            selectedStorage = storageOptions.firstOrNull() ?: ""
+        }
+    }
+    LaunchedEffect(colorOptions) {
+        if (selectedColor.isBlank() || selectedColor !in colorOptions) {
+            selectedColor = colorOptions.firstOrNull() ?: ""
+        }
+    }
 
     // Dynamic rent calculation
     val baseRent = remember(specs, selectedStorage, selectedRam) {
@@ -197,6 +225,124 @@ fun DeviceDetailsVariantScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            // 0. DEVICE PREVIEW HEADER CARD (Sync with Admin Portal Master Device)
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val context = LocalContext.current
+                    val dynUrl = DemoCatalog.getDynamicImageUrl(brand, model)
+                    val localRes = DemoCatalog.getLocalDrawableForModel(context, brand, model)
+                    val rawSource: Any = if (!dynUrl.isNullOrBlank()) {
+                        dynUrl
+                    } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                        localRes
+                    } else {
+                        DemoCatalog.getServerImageUrl(brand, model)
+                    }
+                    val imageSource: Any = if (rawSource is String) {
+                        ImageUrlResolver.resolve(rawSource)
+                    } else {
+                        rawSource
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(76.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF8FAFC)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(imageSource)
+                                .crossfade(true)
+                                .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
+                                .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
+                                .build(),
+                            contentDescription = "$brand $model",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(4.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = brand.uppercase(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF00BFA5),
+                                letterSpacing = 0.5.sp
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFECFDF5))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Live Catalog",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF059669)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = if (model.startsWith(brand, ignoreCase = true)) model else "$brand $model",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "₹${specs.baseMonthlyRent.toInt()}/mo",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = "Daily: ₹${specs.baseDailyRent.toInt()}",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
+                            )
+                            Text(
+                                text = "• Deposit: ₹${specs.securityDeposit.toInt()}",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
+                    }
+                }
+            }
+
             // HEADING
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

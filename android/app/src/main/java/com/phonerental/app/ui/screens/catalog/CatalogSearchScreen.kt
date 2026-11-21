@@ -34,8 +34,44 @@ fun CatalogSearchScreen(
 ) {
     var query by remember { mutableStateOf("") }
     val catalog by viewModel.catalog.collectAsState()
+    val catalogVersion = DemoCatalog.catalogVersion
+
+    LaunchedEffect(Unit) {
+        DemoCatalog.loadCatalogInBackground(force = true)
+        viewModel.searchCatalog("")
+    }
 
     LaunchedEffect(query) { viewModel.searchCatalog(query) }
+
+    val effectiveCatalog = remember(catalog, catalogVersion, query) {
+        if (catalog.isNotEmpty()) {
+            catalog
+        } else if (DemoCatalog.dynamicBrandPhones.isNotEmpty()) {
+            val list = DemoCatalog.dynamicBrandPhones.map { p ->
+                val s = DemoCatalog.getPhoneSpecsForModel(p.brand, p.name)
+                PhoneModelDto(
+                    id = p.id,
+                    brand = p.brand,
+                    model = p.name,
+                    category = "Flagship",
+                    basePricePerDay = p.dailyRent,
+                    baseMonthlyRent = p.monthlyRent,
+                    securityDeposit = p.deposit,
+                    imageUrl = p.imageUrl,
+                    images = listOf(p.imageUrl),
+                    ramOptions = s.ramOptions,
+                    storageOptions = s.storageOptions,
+                    colorOptions = s.colorOptions,
+                    launch_year = 2026
+                )
+            }
+            if (query.isBlank()) list else list.filter {
+                it.brand.contains(query, ignoreCase = true) || it.model.contains(query, ignoreCase = true)
+            }
+        } else {
+            emptyList()
+        }
+    }
 
     Scaffold(topBar = { AppTopBar("Phone Database") }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
@@ -48,11 +84,11 @@ fun CatalogSearchScreen(
                 singleLine = true
             )
             Spacer(Modifier.height(16.dp))
-            if (catalog.isEmpty()) {
+            if (effectiveCatalog.isEmpty()) {
                 LoadingBox()
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(catalog) { model ->
+                    items(effectiveCatalog) { model ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable { onModelSelected(model) },
                             shape = RoundedCornerShape(12.dp)
@@ -61,12 +97,29 @@ fun CatalogSearchScreen(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val context = LocalContext.current
+                                val rawImage = model.imageUrl ?: model.image_url ?: DemoCatalog.getDynamicImageUrl(model.brand, model.model) ?: ""
+                                val localRes = if (rawImage.isNotBlank() && !rawImage.startsWith("http")) {
+                                    DemoCatalog.getDrawableForPath(context, rawImage)
+                                } else {
+                                    DemoCatalog.getLocalDrawableForModel(context, model.brand, model.model)
+                                }
+                                val imageSource: Any = if (rawImage.isNotBlank() && (rawImage.startsWith("http") || rawImage.startsWith("/images/"))) {
+                                    com.phonerental.app.util.ImageUrlResolver.resolve(rawImage)
+                                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+                                    localRes
+                                } else if (rawImage.isNotBlank()) {
+                                    com.phonerental.app.util.ImageUrlResolver.resolve(rawImage)
+                                } else {
+                                    DemoCatalog.getServerImageUrl(model.brand, model.model)
+                                }
+
                                 AsyncImage(
-                                    model = ImageRequest.Builder(LocalContext.current)
-                                        .data(model.image_url ?: DemoCatalog.getServerImageUrl(model.brand, model.model))
+                                    model = ImageRequest.Builder(context)
+                                        .data(imageSource)
                                         .crossfade(true)
-                                        .placeholder(R.drawable.phone_placeholder)
-                                        .error(R.drawable.phone_placeholder)
+                                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
+                                        .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
                                         .build(),
                                     contentDescription = "${model.brand} ${model.model}",
                                     contentScale = ContentScale.Fit,

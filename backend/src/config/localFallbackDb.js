@@ -434,8 +434,34 @@ function loadStore() {
         id: '00000000-0000-0000-0000-000000000001',
         email: 'admin@phonerent.app',
         phone: '9000000001',
-        password_hash: '$2a$10$KdXaWZe4d78nmvtdGvGnreEIU8pZNPDyrfYtVzLZ.sEcTTlJr/JrO',
+        password_hash: '$2a$10$u3yj8gaMdXOOdTkfgQs6XuhOexnV9m681Osr8WT6R7vznhiJy1o6y',
         full_name: 'Admin User',
+        city: 'Mumbai',
+        area: 'Bandra West',
+        role: 'both',
+        kyc_status: 'verified',
+        is_admin: true,
+        admin_role: 'super_admin',
+        admin_permissions: ['*'],
+        is_banned: false,
+        ban_reason: null,
+        mfa_enabled: false,
+        mfa_secret: null,
+        mfa_temp_secret: null,
+        kyc_document_no: null,
+        kyc_document_url: null,
+        kyc_selfie_url: null,
+        kyc_verified_at: new Date().toISOString(),
+        kyc_rejection_reason: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        email: 'anupkarmakar207@gmail.com',
+        phone: '9820123456',
+        password_hash: '$2a$10$u3yj8gaMdXOOdTkfgQs6XuhOexnV9m681Osr8WT6R7vznhiJy1o6y',
+        full_name: 'Anup Karmakar (Admin)',
         city: 'Mumbai',
         area: 'Bandra West',
         role: 'both',
@@ -499,19 +525,26 @@ function loadStore() {
     if (fs.existsSync(resolveStorePath())) {
       const parsed = JSON.parse(fs.readFileSync(resolveStorePath(), 'utf8'));
       const store = { ...defaultStore, ...parsed };
-      if (!store.users.some((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app')) {
-        store.users.unshift(defaultStore.users[0]);
-      } else {
-        const adminUser = store.users.find((u) => u.email && u.email.toLowerCase() === 'admin@phonerent.app');
-        adminUser.is_admin = true;
-        adminUser.admin_role = adminUser.admin_role || 'super_admin';
-        adminUser.admin_permissions = adminUser.admin_permissions || ['*'];
-        adminUser.is_banned = false;
-        adminUser.password_hash = defaultStore.users[0].password_hash;
+      const ensureAdminAccounts = [
+        { email: 'admin@phonerent.app', defaultUser: defaultStore.users[0] },
+        { email: 'anupkarmakar207@gmail.com', defaultUser: defaultStore.users[1] },
+      ];
+      for (const item of ensureAdminAccounts) {
+        let existingUser = store.users.find((u) => u.email && u.email.toLowerCase() === item.email);
+        if (!existingUser) {
+          store.users.unshift(item.defaultUser);
+        } else {
+          existingUser.is_admin = true;
+          existingUser.admin_role = 'super_admin';
+          existingUser.admin_permissions = ['*'];
+          existingUser.is_banned = false;
+          existingUser.password_hash = item.defaultUser.password_hash;
+        }
       }
       const demoLocations = {
         'demo@phonerent.app': { city: 'Mumbai', area: 'Andheri West' },
         'admin@phonerent.app': { city: 'Mumbai', area: 'Bandra West' },
+        'anupkarmakar207@gmail.com': { city: 'Mumbai', area: 'Bandra West' },
       };
       for (const user of store.users || []) {
         const geo = demoLocations[String(user.email || '').toLowerCase()];

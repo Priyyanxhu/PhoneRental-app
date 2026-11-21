@@ -99,6 +99,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isMinifyEnabled = false
+            // Local development default. The admin panel edits the
+            // localhost:4000 backend (see admin-web/.env), so a debug build
+            // must talk to the same backend/DB or every catalog edit looks
+            // like it never reached the app. Release keeps the live Render
+            // host; override with -PapiBaseUrl=... if you need a different one.
+            buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:4000/api/v1/\"")
+            buildConfigField("String", "TLS_PIN_HOST", "\"\"")
+            buildConfigField("String", "TLS_PIN_SHA256", "\"\"")
         }
         release {
             signingConfig = signingConfigs.getByName("release")

@@ -16,6 +16,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +44,21 @@ fun MyContractsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.loadContracts(null) }
+
+    // Re-read on resume so a contract that was accepted / sold / returned
+    // while the user was on another screen shows up here immediately.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val resumeTrigger = remember { mutableStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTrigger.value++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(resumeTrigger.value) {
+        viewModel.loadContracts(null)
+    }
 
     val activeCount = if (state.contracts.isNotEmpty()) {
         val count = state.contracts.count { it.status == "active" || it.status == "pending" }

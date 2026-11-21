@@ -252,7 +252,7 @@ private fun TabletCatalogCard(
     tablet: DemoDevice,
     onRentClick: () -> Unit
 ) {
-    val specs = remember(tablet.brand, tablet.model) {
+    val specs = remember(tablet.brand, tablet.model, DemoCatalog.catalogVersion) {
         DemoCatalog.getPhoneSpecsForModel(tablet.brand, tablet.model)
     }
 

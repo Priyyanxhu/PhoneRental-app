@@ -101,6 +101,36 @@ class ContractRepository @Inject constructor(private val api: ApiService) {
             ApiResult.Error(e.message ?: "Network error")
         }
     }
+
+    suspend fun getDelivery(id: String): ApiResult<ContractDeliveryDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.getContractDelivery(id)
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Failed to get delivery details", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun updateDelivery(id: String, delivery: DeliveryAddressDto): ApiResult<ContractDto> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.updateContractDelivery(id, UpdateContractDeliveryRequest(delivery))
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Failed to update address", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun cancelDelivery(id: String, reason: String = "Cancelled by user"): ApiResult<MessageResponse> = withContext(Dispatchers.IO) {
+        try {
+            val res = api.cancelContractDelivery(id, CancelDeliveryRequest(reason))
+            if (res.isSuccessful && res.body() != null) ApiResult.Success(res.body()!!)
+            else ApiResult.Error(res.errorBody()?.string() ?: "Failed to cancel delivery", res.code())
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
 }
 
 @Singleton
