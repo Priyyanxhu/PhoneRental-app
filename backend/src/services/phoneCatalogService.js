@@ -5,6 +5,16 @@ const fs = require('fs');
 const path = require('path');
 const { pool } = require('../config/db');
 
+function getBaseUrl() {
+  return process.env.BASE_URL || 'http://localhost:4000';
+}
+
+function getFullImageUrl(img) {
+  if (!img) return null;
+  if (img.startsWith('http')) return img;
+  return `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`;
+}
+
 function getFallbackPhones() {
   try {
     const catalogPath = path.join(__dirname, '..', 'config', 'catalogPhonesData.json');
@@ -51,15 +61,10 @@ async function searchPhones({ q, brand, limit = 250, offset = 0 }) {
       all = all.filter((p) => p.brand?.toLowerCase().includes(bLower));
     }
     const sliced = all.slice(offset, offset + limit);
-    const getBaseUrl = () => {
-      return process.env.BASE_URL || 'http://localhost:4000';
-    };
 
     return sliced.map(p => {
       const img = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.image_url || null;
-      const fullImg = img && !img.startsWith('http')
-        ? `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`
-        : img;
+      const fullImg = getFullImageUrl(img);
       return {
         ...p,
         imageUrl: img,
@@ -76,7 +81,7 @@ async function searchPhones({ q, brand, limit = 250, offset = 0 }) {
     }
     s = s || {};
     const img = p.image_url || (Array.isArray(s.images) && s.images[0]) || s.imageUrl || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || null;
-    const fullImg = img && !img.startsWith('http') ? `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}` : img;
+    const fullImg = getFullImageUrl(img);
     const daily = Number(s.basePricePerDay || p.basePricePerDay || 99);
     const monthly = Number(s.baseMonthlyRent || p.baseMonthlyRent || (daily * 30));
     const deposit = Number(s.securityDeposit || p.securityDeposit || (daily * 60));
@@ -105,7 +110,7 @@ async function getPhoneById(id) {
   }
   s = s || {};
   const img = p.image_url || (Array.isArray(s.images) && s.images[0]) || s.imageUrl || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || null;
-  const fullImg = img && !img.startsWith('http') ? `https://phonerent-api.onrender.com${img.startsWith('/') ? img : '/' + img}` : img;
+  const fullImg = getFullImageUrl(img);
   const daily = Number(s.basePricePerDay || p.basePricePerDay || 99);
   const monthly = Number(s.baseMonthlyRent || p.baseMonthlyRent || (daily * 30));
   const deposit = Number(s.securityDeposit || p.securityDeposit || (daily * 60));
@@ -124,7 +129,6 @@ async function getPhoneById(id) {
 }
 
 async function seedCatalog(models = []) {
-  // Idempotent seed helper (call once in migration/dev)
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
