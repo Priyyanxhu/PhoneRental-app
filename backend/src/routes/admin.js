@@ -86,8 +86,8 @@ router.put('/banners/:id', requireRole('super_admin', 'operations_admin'), async
 router.delete('/banners/:id', requireRole('super_admin', 'operations_admin'), asyncHandler(adminDeleteBanner));
 
 // Complaints & Grievances Management
-router.get('/complaints', asyncHandler(listComplaints));
-router.get('/complaints/overview/stats', asyncHandler(getComplaintStats));
+router.get('/complaints', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(listComplaints));
+router.get('/complaints/overview/stats', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(getComplaintStats));
 router.patch('/complaints/:id', requireRole('super_admin', 'support_admin', 'operations_admin'), asyncHandler(updateComplaint));
 
 // FAQs & Knowledge Base Management

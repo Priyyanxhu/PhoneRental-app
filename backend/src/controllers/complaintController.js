@@ -194,9 +194,21 @@ async function updateComplaint(req, res) {
   const { id } = req.params;
   const { status, admin_reply } = req.body || {};
 
-  const normStatus = String(status || '').toLowerCase();
-  if (status && !VALID_STATUSES.includes(normStatus)) {
+  const normStatus = String(status || '').toLowerCase().trim();
+  if (status !== undefined && status !== null && String(status).trim() !== '' && !VALID_STATUSES.includes(normStatus)) {
     return res.status(400).json({ error: `Status must be one of: ${VALID_STATUSES.join(', ')}` });
+  }
+
+  let cleanReply = null;
+  if (admin_reply !== undefined && admin_reply !== null) {
+    if (typeof admin_reply !== 'string') {
+      return res.status(400).json({ error: 'Admin reply must be a string' });
+    }
+    cleanReply = admin_reply.trim();
+    if (!cleanReply) {
+      return res.status(400).json({ error: 'Admin reply cannot be blank' });
+    }
+    cleanReply = cleanReply.slice(0, 4000);
   }
 
   const { rows } = await pool.query(
@@ -204,13 +216,13 @@ async function updateComplaint(req, res) {
      SET status = $1, admin_reply = $2, updated_at = NOW()
      WHERE id = $3
      RETURNING *`,
-    [normStatus || 'in_review', admin_reply != null ? admin_reply : null, id]
+    [normStatus || 'in_review', cleanReply, id]
   );
   if (!rows.length) return res.status(404).json({ error: 'Complaint not found' });
 
   const complaint = rows[0];
   if (complaint.user_id) {
-    const replyText = admin_reply ? `: "${String(admin_reply).slice(0, 80)}"` : '';
+    const replyText = cleanReply ? `: "${cleanReply.slice(0, 80)}"` : '';
     try {
       await pool.query(
         `INSERT INTO notifications (user_id, title, body, type)

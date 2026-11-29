@@ -39,18 +39,39 @@ function ensureSocket(): Socket {
   return socket;
 }
 
+const LOCAL_SYNC_PREFIX = 'phonerent:sync:';
+
 /**
- * Subscribe to backend-broadcast events. The callback receives the
- * envelope the server sent (entity id + changed fields + updated_at).
+ * Subscribe to backend-broadcast and same-tab local sync events.
+ * Returning the unsubscribe callback cleans up both socket and window listeners.
  */
 export function onSyncEvent(event: string, handler: EventHandler): () => void {
   const s = ensureSocket();
   s.on(event, handler);
   listeners.add(handler);
+  const windowHandler = (e: Event) => {
+    handler((e as CustomEvent).detail);
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener(`${LOCAL_SYNC_PREFIX}${event}`, windowHandler);
+  }
   return () => {
     s.off(event, handler);
     listeners.delete(handler);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(`${LOCAL_SYNC_PREFIX}${event}`, windowHandler);
+    }
   };
+}
+
+/**
+ * Notify Sidebar, TopBar, and tab counters in the current browser session
+ * right away (critical on serverless backends without persistent WebSockets).
+ */
+export function emitLocalSync(event: string, payload?: any): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(`${LOCAL_SYNC_PREFIX}${event}`, { detail: payload }));
+  }
 }
 
 /**
