@@ -249,7 +249,7 @@ export function ApprovalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Original Box & IMEI Verification Audit"
+        title="Device Verification"
         description="Mandatory P0 verification: inspect original phone box photos and verify IMEI before activating the listing."
         actions={(
           <div className="flex items-center gap-2">

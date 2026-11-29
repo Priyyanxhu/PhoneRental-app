@@ -24,7 +24,7 @@ type AdminMember = {
 
 const ALL_PERMISSIONS = [
   { id: 'dashboard', label: 'Dashboard & Analytics' },
-  { id: 'audits', label: 'Box Quality Audits' },
+  { id: 'audits', label: 'Device Verification' },
   { id: 'inventory', label: 'Device Inventory' },
   { id: 'catalog', label: 'Master Phone Catalog' },
   { id: 'pricing_matrix', label: 'Dynamic Rent Matrix' },

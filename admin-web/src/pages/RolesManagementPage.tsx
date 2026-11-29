@@ -33,7 +33,7 @@ export const FEATURE_MODULES = [
   },
   {
     id: 'audits',
-    label: 'Box Quality Audits',
+    label: 'Device Verification',
     category: 'Operations',
     description: 'Inspect lender packaging, review unboxing video proofs, verify IMEI scans, and approve warehouse intake.',
   },

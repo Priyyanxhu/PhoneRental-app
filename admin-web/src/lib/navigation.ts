@@ -42,9 +42,9 @@ export const navGroups: NavGroup[] = [
     label: 'Marketplace',
     items: [
       {
-        to: '/listings/approvals', label: 'Box Quality Audits', icon: ClipboardCheck, permission: 'audits',
+        to: '/listings/approvals', label: 'Device Verification', icon: ClipboardCheck, permission: 'audits',
         roles: ['super_admin', 'operations_admin'], badgeKey: 'pending_box_verification', badgeTone: 'amber',
-        title: 'Box Quality Audits', description: 'Inspect original-box IMEI evidence before devices go live.',
+        title: 'Device Verification', description: 'Inspect original-box IMEI evidence before devices go live.',
       },
       {
         to: '/listings', label: 'Device Inventory', icon: Smartphone, permission: 'inventory',

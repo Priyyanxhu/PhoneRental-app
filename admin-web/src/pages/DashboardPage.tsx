@@ -136,7 +136,7 @@ export function DashboardPage() {
 
   const queues = [
     {
-      key: 'pending_box_verification', title: 'Box quality audits', route: '/listings/approvals',
+      key: 'pending_box_verification', title: 'Device verification', route: '/listings/approvals',
       description: 'IMEI & original-box evidence waiting for inspection sign-off.',
       icon: ClipboardCheck, tone: 'amber' as const,
       count: Number(stats?.pending_box_verification || 0),

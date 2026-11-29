@@ -530,7 +530,7 @@ export function UsersPage() {
                       >
                         <option value="none">No Admin Access (Regular User)</option>
                         <option value="super_admin">Super Administrator (Full Master Control)</option>
-                        <option value="operations_admin">Operations Admin (Box Audits &amp; Inventory)</option>
+                        <option value="operations_admin">Operations Admin (Device Verification &amp; Inventory)</option>
                         <option value="finance_admin">Finance Admin (Payouts &amp; Transactions)</option>
                         <option value="support_admin">Support Admin (KYC &amp; Disputes)</option>
                       </select>
