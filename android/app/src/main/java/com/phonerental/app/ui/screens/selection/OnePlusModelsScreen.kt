@@ -63,57 +63,17 @@ fun OnePlusModelsScreen(
                 id = "opnord6",
                 brand = "OnePlus",
                 name = "OnePlus Nord 6 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
                 imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-oneplus-nord-6-5g"
+                listingId = "57c9ff0a-a7b1-450c-bcbe-9d99e8201a68"
             ),
             OnePlusModelCardItem(
                 id = "opnordce6",
                 brand = "OnePlus",
                 name = "OnePlus Nord CE 6 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
                 imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-oneplus-nord-ce-6-5g"
-            ),
-            OnePlusModelCardItem(
-                id = "opopen",
-                brand = "OnePlus",
-                name = "OnePlus Open",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-opopenapex"
-            ),
-            OnePlusModelCardItem(
-                id = "op12",
-                brand = "OnePlus",
-                name = "OnePlus 12",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-op13"
-            ),
-            OnePlusModelCardItem(
-                id = "op12r",
-                brand = "OnePlus",
-                name = "OnePlus 12R",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-oneplus-12r"
-            ),
-            OnePlusModelCardItem(
-                id = "op11r",
-                brand = "OnePlus",
-                name = "OnePlus 11R",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-op13r"
-            ),
-            OnePlusModelCardItem(
-                id = "opnord4",
-                brand = "OnePlus",
-                name = "OnePlus Nord 4",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-oneplus-nord4"
-            ),
-            OnePlusModelCardItem(
-                id = "opnordce4",
-                brand = "OnePlus",
-                name = "OnePlus Nord CE 4",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-oneplus-nordce4"
+                listingId = "66229d59-463a-46fb-afa1-9db9123d0ce5"
             )
         )
     }
@@ -398,25 +358,28 @@ private fun OnePlusModelCard(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl("OnePlus", model.name)
-                    ?: DemoCatalog.getDynamicImageUrl("oneplus", model.name)
-                val localRes = DemoCatalog.getLocalDrawableForModel(context, "oneplus", model.name)
-                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl("oneplus", model.name)
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(model.name) {
+                    DemoCatalog.getLocalDrawableForModel(context, "oneplus", model.name)
+                }
+                val imageSource = remember(model.name, model.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(context, "OnePlus", model.name, model.imageUrl)
+                }
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(420)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_oneplus)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_oneplus)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
@@ -437,65 +400,6 @@ private fun OnePlusModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Dynamic Live Price Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "₹${model.monthlyRent.toInt()}/mo",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryNavy
-                )
-                Text(
-                    text = "Dep ₹${model.deposit.toInt()}",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            // RAM & Storage Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
-                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = ram,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = storage,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }

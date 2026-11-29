@@ -1,6 +1,11 @@
 package com.phonerental.app.ui.screens.delivery
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.remote.dto.CreateShipmentRequest
+import com.phonerental.app.ui.components.ErrorBanner
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.DeliveryViewModel
@@ -50,7 +58,7 @@ fun DeliverySetupScreen(
     durationMonths: Int,
     monthlyRent: Double,
     onBack: () -> Unit,
-    onTrackDelivery: (waybill: String, phoneModel: String, pincode: String) -> Unit,
+    onTrackDelivery: (waybill: String, phoneModel: String, pincode: String, customerUniqueId: String?) -> Unit,
     onGoContracts: () -> Unit,
     deliveryViewModel: DeliveryViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel()
@@ -59,20 +67,43 @@ fun DeliverySetupScreen(
     val clipboardManager = LocalClipboardManager.current
     val state by deliveryViewModel.state.collectAsState()
     val session by authViewModel.session.collectAsState()
+    val coroutineScope = rememberCoroutineScope()
 
-    // Form states with realistic default fallback values so the click never fails
-    var fullName by remember { mutableStateOf(session?.fullName?.ifBlank { "Anup Karmakar" } ?: "Anup Karmakar") }
-    var phoneInput by remember { mutableStateOf("9820123456") }
-    var alternatePhoneInput by remember { mutableStateOf("9819223344") }
-    var streetAddress by remember { mutableStateOf("Flat 402, Sunshine Heights, Main Street, Andheri West") }
-    var landmark by remember { mutableStateOf("Near Central Park / Metro Station") }
+    var fullName by remember { mutableStateOf(session?.fullName.orEmpty()) }
+    var phoneInput by remember { mutableStateOf("") }
+    var alternatePhoneInput by remember { mutableStateOf("") }
+    var streetAddress by remember { mutableStateOf("") }
+    var landmark by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("Mumbai") }
     var stateName by remember { mutableStateOf("Maharashtra") }
-    var pincode by remember { mutableStateOf("400001") }
+    var pincode by remember { mutableStateOf("") }
     var selectedPickupDate by remember { mutableStateOf("Today (Express Pickup)") }
     var selectedSlot by remember { mutableStateOf("Morning (10:00 AM - 01:00 PM)") }
     var validationError by remember { mutableStateOf<String?>(null) }
     var showSuccessModal by remember { mutableStateOf(false) }
+
+    val customerUniqueId = session?.uniqueId?.ifBlank {
+        session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" }
+    } ?: session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" }
+
+    LaunchedEffect(Unit) {
+        deliveryViewModel.loadDefaultAddress()
+    }
+
+    LaunchedEffect(state.defaultAddress, session?.fullName) {
+        val saved = state.defaultAddress
+        if (saved != null) {
+            if (fullName.isBlank() && !saved.recipient.isNullOrBlank()) fullName = saved.recipient
+            if (phoneInput.isBlank() && !saved.phone.isNullOrBlank()) phoneInput = saved.phone
+            if (streetAddress.isBlank() && !saved.address.isNullOrBlank()) streetAddress = saved.address
+            if (landmark.isBlank() && !saved.landmark.isNullOrBlank()) landmark = saved.landmark
+            if (!saved.city.isNullOrBlank()) city = saved.city
+            if (!saved.state.isNullOrBlank()) stateName = saved.state
+            if (pincode.isBlank() && !saved.pincode.isNullOrBlank()) pincode = saved.pincode
+        } else if (fullName.isBlank() && !session?.fullName.isNullOrBlank()) {
+            fullName = session?.fullName.orEmpty()
+        }
+    }
 
     val pickupDates = listOf(
         "Today (Express Pickup)",
@@ -84,13 +115,6 @@ fun DeliverySetupScreen(
         "Afternoon (01:00 PM - 04:00 PM)",
         "Evening (04:00 PM - 07:00 PM)"
     )
-
-    // Pre-fill name from active user session if available
-    LaunchedEffect(session?.fullName) {
-        if (!session?.fullName.isNullOrBlank()) {
-            fullName = session?.fullName.orEmpty()
-        }
-    }
 
     // Auto-check live Shiprocket serviceability as soon as 6 digits are entered
     LaunchedEffect(pincode) {
@@ -175,7 +199,8 @@ fun DeliverySetupScreen(
                                     onTrackDelivery(
                                         shipment?.waybill.orEmpty(),
                                         "$brand $model",
-                                        pincode.ifBlank { "400001" }
+                                        pincode.ifBlank { "400001" },
+                                        customerUniqueId
                                     )
                                 },
                                 modifier = Modifier
@@ -204,34 +229,40 @@ fun DeliverySetupScreen(
                     } else {
                         Button(
                             onClick = {
-                                // Robust auto-fallback so clicking ALWAYS books successfully without failing
-                                val cleanName = fullName.trim().ifBlank { session?.fullName?.ifBlank { "Anup Karmakar" } ?: "Anup Karmakar" }
+                                val cleanName = fullName.trim()
                                 val cleanDigits = phoneInput.filter { it.isDigit() }
-                                val cleanPhone = if (cleanDigits.length == 10 && cleanDigits.first() in listOf('6', '7', '8', '9')) cleanDigits else "9820123456"
                                 val altDigits = alternatePhoneInput.filter { it.isDigit() }
                                 val cleanAltPhone = if (altDigits.length == 10) altDigits else null
-                                val cleanAddress = streetAddress.trim().ifBlank { "Flat 402, Sunshine Heights, Main Street, Andheri West" }
-                                val cleanLandmark = landmark.trim().ifBlank { "Near Central Park" }
+                                val cleanAddress = streetAddress.trim()
+                                val cleanLandmark = landmark.trim()
                                 val cleanCity = city.trim().ifBlank { "Mumbai" }
                                 val cleanState = stateName.trim().ifBlank { "Maharashtra" }
-                                val pinDigits = pincode.filter { it.isDigit() }
-                                val cleanPincode = if (pinDigits.length == 6) pinDigits else "400001"
+                                val cleanPincode = pincode.filter { it.isDigit() }
 
-                                validationError = null
+                                validationError = when {
+                                    cleanName.length < 2 -> "Please enter the recipient's full name."
+                                    cleanDigits.length != 10 || cleanDigits.first() !in listOf('6', '7', '8', '9') ->
+                                        "Please enter a valid 10-digit Indian mobile number."
+                                    cleanAddress.length < 5 -> "Please enter your complete street/building delivery address."
+                                    cleanPincode.length != 6 -> "Please enter a valid 6-digit pincode."
+                                    else -> null
+                                }
+                                if (validationError != null) return@Button
+
                                 val bookingId = "PR-${System.currentTimeMillis().toString().takeLast(6)}"
                                 deliveryViewModel.createShipment(
                                     CreateShipmentRequest(
                                         bookingId = bookingId,
                                         customerName = cleanName,
-                                        customerPhone = cleanPhone,
-                                        customerEmail = session?.email?.ifBlank { "Anupkarmakar207@gmail.com" } ?: "Anupkarmakar207@gmail.com",
+                                        customerPhone = cleanDigits,
+                                        customerEmail = session?.email?.ifBlank { null },
                                         deliveryAddress = cleanAddress,
-                                        landmark = cleanLandmark,
+                                        landmark = cleanLandmark.ifBlank { null },
                                         city = cleanCity,
                                         state = cleanState,
                                         pincode = cleanPincode,
                                         phoneModel = "$brand $model ($ram / $storage • $color)",
-                                        deliveryNotes = "Lease: ${durationMonths}mo | IMEI: ${imei.ifBlank { "863920194829103" }} | Date: $selectedPickupDate | Slot: $selectedSlot | Alt: ${cleanAltPhone ?: "N/A"} | Handover strictly on 6-digit OTP verification.",
+                                        deliveryNotes = "Lease: ${durationMonths}mo | IMEI: ${imei.ifBlank { "Pending" }} | Date: $selectedPickupDate | Slot: $selectedSlot | Alt: ${cleanAltPhone ?: "N/A"} | Handover strictly on 6-digit OTP verification.",
                                         declaredValue = (monthlyRent * durationMonths).coerceAtLeast(1000.0),
                                         isReversePickup = false
                                     )
@@ -370,10 +401,6 @@ fun DeliverySetupScreen(
                 }
             }
 
-            val customerCode = session?.uniqueId?.ifBlank {
-                session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" } ?: "PR-USR-70707C40"
-            } ?: session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" } ?: "PR-USR-70707C40"
-
             // 2. Customer Unique ID & Parcel Barcode Tag Card
             Surface(
                 color = SurfaceWhite,
@@ -413,7 +440,7 @@ fun DeliverySetupScreen(
                                 color = Color(0xFF64748B)
                             )
                             Text(
-                                text = customerCode,
+                                text = customerUniqueId ?: "PR-USR-PENDING",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = FontFamily.Monospace,
@@ -582,29 +609,31 @@ fun DeliverySetupScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Pickup & Doorstep Delivery Address", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                             }
-                            // Quick Autofill Pill
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFFF0FDFA),
-                                border = BorderStroke(1.dp, Color(0xFF99F6E4)),
-                                modifier = Modifier.clickable {
-                                    phoneInput = "9820123456"
-                                    alternatePhoneInput = "9819223344"
-                                    streetAddress = "Flat 402, Sunshine Heights, Main Street, Andheri West"
-                                    landmark = "Near Central Park / Metro Station"
-                                    city = "Mumbai"
-                                    stateName = "Maharashtra"
-                                    pincode = "400001"
-                                    Toast.makeText(context, "Sample address autofilled", Toast.LENGTH_SHORT).show()
+                            val savedAddr = state.defaultAddress
+                            if (savedAddr != null && !savedAddr.address.isNullOrBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFFF0FDFA),
+                                    border = BorderStroke(1.dp, Color(0xFF99F6E4)),
+                                    modifier = Modifier.clickable {
+                                        if (!savedAddr.recipient.isNullOrBlank()) fullName = savedAddr.recipient
+                                        if (!savedAddr.phone.isNullOrBlank()) phoneInput = savedAddr.phone
+                                        streetAddress = savedAddr.address
+                                        landmark = savedAddr.landmark.orEmpty()
+                                        if (!savedAddr.city.isNullOrBlank()) city = savedAddr.city
+                                        if (!savedAddr.state.isNullOrBlank()) stateName = savedAddr.state
+                                        if (!savedAddr.pincode.isNullOrBlank()) pincode = savedAddr.pincode
+                                        Toast.makeText(context, "Saved delivery address applied", Toast.LENGTH_SHORT).show()
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Use Saved Address",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0D9488),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
                                 }
-                            ) {
-                                Text(
-                                    text = "✨ Autofill",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0D9488),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
                             }
                         }
 
@@ -943,7 +972,8 @@ fun DeliverySetupScreen(
                         onTrackDelivery(
                             shipment.waybill.orEmpty(),
                             "$brand $model",
-                            pincode.ifBlank { "400001" }
+                            pincode.ifBlank { "400001" },
+                            customerUniqueId
                         )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))

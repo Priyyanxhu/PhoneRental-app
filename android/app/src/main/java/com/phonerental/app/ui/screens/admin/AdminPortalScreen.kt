@@ -39,7 +39,7 @@ import com.phonerental.app.ui.theme.*
 @Composable
 fun AdminPortalScreen(
     onBack: () -> Unit,
-    initialUrl: String = "http://10.0.2.2:4000/admin"
+    initialUrl: String = "https://project-01-phone.vercel.app"
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -168,9 +168,9 @@ fun AdminPortalScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val endpoints = listOf(
+                            "Vercel Live" to "https://project-01-phone.vercel.app",
                             "Emulator (:4000)" to "http://10.0.2.2:4000/admin",
-                            "Localhost (:4000)" to "http://localhost:4000/admin",
-                            "Vite Dev (:5173)" to "http://10.0.2.2:5173/admin"
+                            "Localhost (:4000)" to "http://localhost:4000/admin"
                         )
                         endpoints.forEach { (label, url) ->
                             val isSelected = currentUrl == url

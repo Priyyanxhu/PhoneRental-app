@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -57,6 +59,22 @@ class SessionManager @Inject constructor(
             isAdmin = p[keyAdmin] == "true",
             biometricLockEnabled = p[keyBiometric] == true
         )
+    }
+
+    /**
+     * In-memory flag that distinguishes a forced logout (expired/invalid token)
+     * from a user-initiated logout, so the UI can explain why the user is back
+     * at the login screen instead of silently dropping them there.
+     */
+    private val _sessionExpired = MutableStateFlow(false)
+    val sessionExpired: StateFlow<Boolean> = _sessionExpired
+
+    fun markExpired() {
+        _sessionExpired.value = true
+    }
+
+    fun consumeExpired() {
+        _sessionExpired.value = false
     }
 
     suspend fun current(): Session = session.first()

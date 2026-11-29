@@ -1,6 +1,11 @@
 package com.phonerental.app.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.local.DemoCatalog
 import com.phonerental.app.ui.components.LoadingBox
+import com.phonerental.app.ui.components.SessionExpiredDialog
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -53,6 +59,7 @@ import com.phonerental.app.ui.screens.legal.TermsOfServiceScreen
 import com.phonerental.app.ui.screens.notification.NotificationScreen
 import com.phonerental.app.ui.screens.delivery.DeliveryTrackingScreen
 import com.phonerental.app.viewmodel.AuthViewModel
+import com.phonerental.app.ui.theme.AppMotion
 
 object Routes {
     const val LOGIN = "login"
@@ -171,6 +178,7 @@ fun AppNavHost(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val session by authViewModel.session.collectAsState()
+    val sessionExpired by authViewModel.sessionExpired.collectAsState()
     if (session == null) {
         LoadingBox()
         return
@@ -208,7 +216,24 @@ fun AppNavHost(
         }
     }
 
-    NavHost(navController = navController, startDestination = start) {
+    NavHost(
+        navController = navController,
+        startDestination = start,
+        enterTransition = {
+            fadeIn(tween(AppMotion.Medium)) +
+                slideInHorizontally(tween(AppMotion.Medium)) { full -> full / 14 }
+        },
+        exitTransition = {
+            fadeOut(tween(AppMotion.Short))
+        },
+        popEnterTransition = {
+            fadeIn(tween(AppMotion.Medium))
+        },
+        popExitTransition = {
+            fadeOut(tween(AppMotion.Short)) +
+                slideOutHorizontally(tween(AppMotion.Medium)) { full -> full / 14 }
+        }
+    ) {
         composable(Routes.LOGIN) {
             LoginScreen(
                 onLoggedIn = {
@@ -857,7 +882,7 @@ fun AppNavHost(
                 durationMonths = months,
                 monthlyRent = rent,
                 onBack = { navController.popBackStack() },
-                onTrackDelivery = { waybill, phoneModel, pincode ->
+                onTrackDelivery = { waybill, phoneModel, pincode, customerUniqueId ->
                     navigateSafe(Routes.deliveryTracking(waybill, phoneModel, pincode))
                 },
                 onGoContracts = {
@@ -889,5 +914,16 @@ fun AppNavHost(
                 }
             )
         }
+    }
+
+    if (sessionExpired) {
+        SessionExpiredDialog(
+            onLoginClick = {
+                authViewModel.consumeSessionExpired()
+                navController.navigate(Routes.LOGIN) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        )
     }
 }

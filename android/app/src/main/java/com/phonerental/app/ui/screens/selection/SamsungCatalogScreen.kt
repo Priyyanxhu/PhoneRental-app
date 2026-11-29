@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,26 +86,33 @@ fun SamsungPhoneCard(device: DemoDevice, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl(device.brand, device.model)
-                val localRes = DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
-                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
-                } else if (device.imageUrl.isNotBlank() && !device.imageUrl.contains("unsplash")) {
-                    com.phonerental.app.util.ImageUrlResolver.resolve(device.imageUrl)
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl(device.brand, device.model)
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(device.brand, device.model) {
+                    DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
+                }
+                val imageSource = remember(device.brand, device.model, device.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(
+                        context,
+                        device.brand,
+                        device.model,
+                        device.imageUrl.takeIf { it.isNotBlank() && !it.contains("unsplash") }
+                    )
+                }
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(600)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_samsung)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_samsung)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = device.title,
                     modifier = Modifier.fillMaxSize().padding(8.dp),
                     contentScale = ContentScale.Fit

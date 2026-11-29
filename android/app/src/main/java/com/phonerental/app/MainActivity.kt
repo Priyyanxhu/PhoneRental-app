@@ -23,10 +23,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.navigation.compose.rememberNavController
 import com.phonerental.app.data.session.SessionManager
 import com.phonerental.app.security.BiometricAuthHelper
 import com.phonerental.app.security.DeviceIntegrityChecker
+import com.phonerental.app.ui.components.NetworkConnectivityBanner
 import com.phonerental.app.ui.navigation.AppNavHost
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.CashfreeHelper
@@ -133,6 +135,19 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     AppNavHost(navController = navController)
+                                    NetworkConnectivityBanner(
+                                        state = networkState,
+                                        onRetry = {
+                                            com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground(force = true)
+                                        },
+                                        onRefresh = {
+                                            com.phonerental.app.data.local.DemoCatalog.loadCatalogInBackground(force = true)
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .statusBarsPadding()
+                                            .zIndex(10f)
+                                    )
                                 }
                                 if (showRootWarning) {
                                     AlertDialog(

@@ -437,28 +437,29 @@ private fun InfinixModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Infinix", model.name)
-                    ?: DemoCatalog.getDynamicImageUrl("infinix", model.name)
-                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "infinix", model.name)
-                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl("infinix", model.name)
+                val context = LocalContext.current
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(model.name) {
+                    DemoCatalog.getLocalDrawableForModel(context, "infinix", model.name)
+                }
+                val imageSource = remember(model.name, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(context, "Infinix", model.name)
+                }
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_infinix
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(420)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .size(coil.size.Size.ORIGINAL)
-                        .precision(coil.size.Precision.EXACT)
-                        .allowHardware(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_infinix)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_infinix)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
@@ -479,65 +480,6 @@ private fun InfinixModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Dynamic Live Price Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "₹${model.monthlyRent.toInt()}/mo",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF10B981) // Infinix emerald green
-                )
-                Text(
-                    text = "Dep ₹${model.deposit.toInt()}",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // RAM & Storage Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
-                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = ram,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = storage,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }

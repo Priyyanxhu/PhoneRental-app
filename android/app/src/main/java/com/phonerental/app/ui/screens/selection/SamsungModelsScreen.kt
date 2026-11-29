@@ -58,143 +58,76 @@ fun SamsungModelsScreen(
     val fallbackSamsungModels = remember {
         listOf(
             SamsungModelCardItem(
-                id = "galaxy_sig",
+                id = "a55",
                 brand = "Samsung",
-                name = "Samsung Galaxy Signature",
-                imageRes = R.drawable.phone_samsung,
-                listingId = "demo-samsung-signature"
-            ),
-            SamsungModelCardItem(
-                id = "s26u",
-                name = "Samsung Galaxy S26 Ultra",
-                imageRes = R.drawable.phone_samsung_s26_ultra,
-                listingId = "demo-samsung-s26u"
-            ),
-            SamsungModelCardItem(
-                id = "s26p",
-                name = "Samsung Galaxy S26+",
-                imageRes = R.drawable.phone_samsung_s26_plus,
-                listingId = "demo-samsung-s26_plus"
-            ),
-            SamsungModelCardItem(
-                id = "s26",
-                name = "Samsung Galaxy S26",
-                imageRes = R.drawable.phone_samsung_s26,
-                listingId = "demo-samsung-s26"
-            ),
-            SamsungModelCardItem(
-                id = "s26fe",
-                name = "Samsung Galaxy S26 FE",
-                imageRes = R.drawable.phone_samsung_s26_fe,
-                listingId = "demo-samsung-s26-fe"
-            ),
-            SamsungModelCardItem(
-                id = "s25u",
-                name = "Samsung Galaxy S25 Ultra",
-                imageRes = R.drawable.phone_samsung_s25u,
-                listingId = "demo-2026-s25u"
-            ),
-            SamsungModelCardItem(
-                id = "s25p",
-                name = "Samsung Galaxy S25+",
-                imageRes = R.drawable.phone_samsung_s25plus,
-                listingId = "demo-2026-s25p"
-            ),
-            SamsungModelCardItem(
-                id = "s25",
-                name = "Samsung Galaxy S25",
-                imageRes = R.drawable.phone_samsung_s25,
-                listingId = "demo-2026-s25"
-            ),
-            SamsungModelCardItem(
-                id = "s24u",
-                name = "Samsung Galaxy S24 Ultra",
-                imageRes = R.drawable.phone_samsung_s24u,
-                listingId = "demo-samsung-s24u"
-            ),
-            SamsungModelCardItem(
-                id = "s24fe",
-                name = "Samsung Galaxy S24 FE",
-                imageRes = R.drawable.phone_samsung_s24fe,
-                listingId = "demo-2026-s24fe"
-            ),
-            SamsungModelCardItem(
-                id = "zfold8u",
-                name = "Samsung Galaxy Z Fold8 Ultra",
-                imageRes = R.drawable.phone_samsung_z_fold8_ultra,
-                listingId = "demo-samsung-zfold8u"
-            ),
-            SamsungModelCardItem(
-                id = "zfold8",
-                name = "Samsung Galaxy Z Fold8",
-                imageRes = R.drawable.phone_samsung_z_fold8,
-                listingId = "demo-samsung-zfold8"
-            ),
-            SamsungModelCardItem(
-                id = "zflip8",
-                name = "Samsung Galaxy Z Flip8",
-                imageRes = R.drawable.phone_samsung_z_flip8,
-                listingId = "demo-samsung-zflip8"
-            ),
-            SamsungModelCardItem(
-                id = "zfold7",
-                name = "Samsung Galaxy Z Fold 7",
-                imageRes = R.drawable.phone_samsung_z_fold7,
-                listingId = "demo-samsung-zfold7"
-            ),
-            SamsungModelCardItem(
-                id = "zflip7",
-                name = "Samsung Galaxy Z Flip 7 5G",
-                imageRes = R.drawable.phone_samsung_z_flip7,
-                listingId = "demo-samsung-zflip7"
-            ),
-            SamsungModelCardItem(
-                id = "zfold6",
-                name = "Samsung Galaxy Z Fold 6",
-                imageRes = R.drawable.phone_samsung_zfold6,
-                listingId = "demo-2026-zfold6"
-            ),
-            SamsungModelCardItem(
-                id = "zflip6",
-                name = "Samsung Galaxy Z Flip 6",
-                imageRes = R.drawable.phone_samsung_zflip6,
-                listingId = "demo-samsung-zflip6"
+                name = "Samsung Galaxy A55 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-a55-5g"
             ),
             SamsungModelCardItem(
                 id = "a57",
+                brand = "Samsung",
                 name = "Samsung Galaxy A57 5G",
-                imageRes = R.drawable.phone_samsung_a57_5g,
-                listingId = "demo-samsung-a57-5g"
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-a57-5g"
             ),
             SamsungModelCardItem(
-                id = "a37",
-                name = "Samsung Galaxy A37 5G",
-                imageRes = R.drawable.phone_samsung_a37_5g,
-                listingId = "demo-samsung-a37-5g"
+                id = "s26u",
+                brand = "Samsung",
+                name = "Samsung Galaxy S26 Ultra 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-s26-ultra-5g"
             ),
             SamsungModelCardItem(
-                id = "a27",
-                name = "Samsung Galaxy A27 5G",
-                imageRes = R.drawable.phone_samsung_a27_5g,
-                listingId = "demo-samsung-a27-5g"
+                id = "s26p",
+                brand = "Samsung",
+                name = "Samsung Galaxy S26+",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-s26-plus"
             ),
             SamsungModelCardItem(
-                id = "m47",
-                name = "Samsung Galaxy M47 5G",
-                imageRes = R.drawable.phone_samsung_m47_5g,
-                listingId = "demo-samsung-m47-5g"
+                id = "s26",
+                brand = "Samsung",
+                name = "Samsung Galaxy S26",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-s26"
             ),
             SamsungModelCardItem(
-                id = "f70p",
-                name = "Samsung Galaxy F70 Pro 5G",
-                imageRes = R.drawable.phone_samsung_f70_pro_5g,
-                listingId = "demo-samsung-f70-pro-5g"
+                id = "s26fe",
+                brand = "Samsung",
+                name = "Samsung Galaxy S26 FE",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-s26-fe"
             ),
             SamsungModelCardItem(
-                id = "a55",
-                name = "Samsung Galaxy A55 5G",
-                imageRes = R.drawable.phone_samsung_a55,
-                listingId = "demo-samsung-a55"
+                id = "zflip8",
+                brand = "Samsung",
+                name = "Samsung Galaxy Z Flip 8 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-z-flip-8-5g"
+            ),
+            SamsungModelCardItem(
+                id = "zfold8",
+                brand = "Samsung",
+                name = "Samsung Galaxy Z Fold 8 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-z-fold-8-5g"
+            ),
+            SamsungModelCardItem(
+                id = "zfold8u",
+                brand = "Samsung",
+                name = "Samsung Galaxy Z Fold 8 Ultra 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-samsung-galaxy-z-fold-8-ultra-5g"
             )
         )
     }
@@ -416,38 +349,32 @@ private fun SamsungModelCard(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Samsung", model.name)
-                    ?: DemoCatalog.getDynamicImageUrl("samsung", model.name)
-                    ?: model.imageUrl?.takeIf { it.isNotBlank() }
-                val localRes = if (model.imageRes != 0 && model.imageRes != R.drawable.phone_placeholder) {
-                    model.imageRes
-                } else {
-                    DemoCatalog.getLocalDrawableForModel(context, "samsung", model.name)
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(model.name, model.imageRes) {
+                    if (model.imageRes != 0 && model.imageRes != R.drawable.phone_placeholder) {
+                        model.imageRes
+                    } else {
+                        DemoCatalog.getLocalDrawableForModel(context, "samsung", model.name)
+                    }
                 }
-                val rawSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    dynamicUrl
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl("samsung", model.name)
+                val imageSource = remember(model.name, model.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(context, "Samsung", model.name, model.imageUrl)
                 }
-                val imageSource: Any = if (rawSource is String) {
-                    ImageUrlResolver.toHdUrl(rawSource)
-                } else {
-                    rawSource
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(420)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .size(Size.ORIGINAL)
-                        .precision(Precision.EXACT)
-                        .allowHardware(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_samsung)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_samsung)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
@@ -469,65 +396,6 @@ private fun SamsungModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Dynamic Live Price Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "₹${model.monthlyRent.toInt()}/mo",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryNavy
-                )
-                Text(
-                    text = "Dep ₹${model.deposit.toInt()}",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            // RAM & Storage Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
-                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = ram,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = storage,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }

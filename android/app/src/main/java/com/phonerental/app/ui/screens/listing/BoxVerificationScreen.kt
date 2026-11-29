@@ -30,6 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +58,7 @@ fun BoxVerificationScreen(
     var scanNote by remember { mutableStateOf<String?>(null) }
     var scanRunning by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
+    var showGuide by remember { mutableStateOf(false) }
 
     fun runScan(file: File) {
         scanRunning = true
@@ -326,7 +331,12 @@ fun BoxVerificationScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Guide
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { }) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { showGuide = true }
+                        .semantics { contentDescription = "Camera framing guide" }
+                ) {
                     Box(
                         modifier = Modifier
                             .size(44.dp)
@@ -347,7 +357,8 @@ fun BoxVerificationScreen(
                         .size(64.dp)
                         .clip(CircleShape)
                         .background(NavyBlue)
-                        .clickable { launchCameraSafe() },
+                        .clickable(role = Role.Button) { launchCameraSafe() }
+                        .semantics { contentDescription = "Capture box photo" },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -359,7 +370,12 @@ fun BoxVerificationScreen(
                 }
 
                 // Gallery
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { galleryLauncher.launch("image/*") }) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { galleryLauncher.launch("image/*") }
+                        .semantics { contentDescription = "Choose box photo from gallery" }
+                ) {
                     Box(
                         modifier = Modifier
                             .size(44.dp)
@@ -381,7 +397,9 @@ fun BoxVerificationScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { galleryLauncher.launch("image/*") },
+                    .clickable(role = Role.Button) { galleryLauncher.launch("image/*") }
+                    .semantics { contentDescription = "Choose existing box photo from gallery" }
+                    .heightIn(min = 44.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -642,6 +660,35 @@ fun BoxVerificationScreen(
                 },
                 loading = state.loading
             )
+
+            if (showGuide) {
+                AlertDialog(
+                    onDismissRequest = { showGuide = false },
+                    title = {
+                        Text(
+                            "How to capture the box label",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
+                    },
+                    text = {
+                        Text(
+                            "Lay the box on a flat surface and fill the frame with the IMEI/serial sticker and barcode. Avoid glare, shadows and motion blur. Make sure both IMEI lines and the model/storage label are fully readable.",
+                            fontSize = 13.sp,
+                            color = TextMuted,
+                            lineHeight = 18.sp
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showGuide = false }) {
+                            Text("Got it", color = NavyBlue, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    containerColor = SurfaceWhite,
+                    shape = RoundedCornerShape(16.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
         }

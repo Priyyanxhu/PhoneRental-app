@@ -720,3540 +720,6 @@
     "description": "Apple iPhone SE 4 featuring Apple A17 Pro (3nm), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
   },
   {
-    "id": "device-samsung-galaxy-signature",
-    "brand": "Samsung",
-    "model": "Galaxy Signature",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy Signature",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung.png",
-    "images": [
-      "/images/phones/phone_samsung.png"
-    ],
-    "imageFileName": "phone_samsung.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "sharp"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Signature featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium sharp ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s26-ultra",
-    "brand": "Samsung",
-    "model": "Galaxy S26 Ultra",
-    "category": "Ultra Flagship",
-    "display_name": "Samsung Galaxy S26 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_s26_ultra.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s26_ultra.png",
-    "images": [
-      "/images/phones/phone_samsung_s26_ultra.png"
-    ],
-    "imageFileName": "phone_samsung_s26_ultra.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "center_punch",
-      "formFactor": "sharp"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Samsung Galaxy S26 Ultra featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium sharp ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s26",
-    "brand": "Samsung",
-    "model": "Galaxy S26+",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy S26+",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_s26_plus.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s26_plus.png",
-    "images": [
-      "/images/phones/phone_samsung_s26_plus.png"
-    ],
-    "imageFileName": "phone_samsung_s26_plus.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Samsung Galaxy S26+ featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s26",
-    "brand": "Samsung",
-    "model": "Galaxy S26",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy S26",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_s26.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s26.png",
-    "images": [
-      "/images/phones/phone_samsung_s26.png"
-    ],
-    "imageFileName": "phone_samsung_s26.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Samsung Galaxy S26 featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s26-fe",
-    "brand": "Samsung",
-    "model": "Galaxy S26 FE",
-    "category": "Budget Performance",
-    "display_name": "Samsung Galaxy S26 FE",
-    "basePricePerDay": 49,
-    "baseMonthlyRent": 1299,
-    "securityDeposit": 2599,
-    "retailPrice": 24999,
-    "imageUrl": "/images/phones/phone_samsung_s26_fe.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s26_fe.png",
-    "images": [
-      "/images/phones/phone_samsung_s26_fe.png"
-    ],
-    "imageFileName": "phone_samsung_s26_fe.png",
-    "ramOptions": [
-      "6 GB",
-      "8 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "6 GB",
-        "8 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1299,
-      "securityDeposit": 2599,
-      "retailPrice": 24999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Samsung Galaxy S26 FE featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s25-ultra",
-    "brand": "Samsung",
-    "model": "Galaxy S25 Ultra",
-    "category": "Ultra Flagship",
-    "display_name": "Samsung Galaxy S25 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_s25u.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s25u.png",
-    "images": [
-      "/images/phones/phone_samsung_s25u.png"
-    ],
-    "imageFileName": "phone_samsung_s25u.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "center_punch",
-      "formFactor": "sharp"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy S25 Ultra featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium sharp ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s25",
-    "brand": "Samsung",
-    "model": "Galaxy S25+",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy S25+",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_s25plus.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s25plus.png",
-    "images": [
-      "/images/phones/phone_samsung_s25plus.png"
-    ],
-    "imageFileName": "phone_samsung_s25plus.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy S25+ featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s25",
-    "brand": "Samsung",
-    "model": "Galaxy S25",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy S25",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_s25.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s25.png",
-    "images": [
-      "/images/phones/phone_samsung_s25.png"
-    ],
-    "imageFileName": "phone_samsung_s25.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy S25 featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s24-ultra",
-    "brand": "Samsung",
-    "model": "Galaxy S24 Ultra",
-    "category": "Ultra Flagship",
-    "display_name": "Samsung Galaxy S24 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_s24u.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s24u.png",
-    "images": [
-      "/images/phones/phone_samsung_s24u.png"
-    ],
-    "imageFileName": "phone_samsung_s24u.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "center_punch",
-      "formFactor": "sharp"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy S24 Ultra featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium sharp ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-s24-fe",
-    "brand": "Samsung",
-    "model": "Galaxy S24 FE",
-    "category": "Budget Performance",
-    "display_name": "Samsung Galaxy S24 FE",
-    "basePricePerDay": 49,
-    "baseMonthlyRent": 1299,
-    "securityDeposit": 2599,
-    "retailPrice": 24999,
-    "imageUrl": "/images/phones/phone_samsung_s24fe.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_s24fe.png",
-    "images": [
-      "/images/phones/phone_samsung_s24fe.png"
-    ],
-    "imageFileName": "phone_samsung_s24fe.png",
-    "ramOptions": [
-      "6 GB",
-      "8 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Dimensity 7300 / Snapdragon 7s Gen 3",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "6 GB",
-        "8 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1299,
-      "securityDeposit": 2599,
-      "retailPrice": 24999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy S24 FE featuring Dimensity 7300 / Snapdragon 7s Gen 3, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-z-fold8-ultra",
-    "brand": "Samsung",
-    "model": "Galaxy Z Fold8 Ultra",
-    "category": "Foldable Flagship",
-    "display_name": "Samsung Galaxy Z Fold8 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_z_fold8_ultra.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_z_fold8_ultra.png",
-    "images": [
-      "/images/phones/phone_samsung_z_fold8_ultra.png"
-    ],
-    "imageFileName": "phone_samsung_z_fold8_ultra.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Z Fold8 Ultra featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-z-fold8",
-    "brand": "Samsung",
-    "model": "Galaxy Z Fold8",
-    "category": "Foldable Flagship",
-    "display_name": "Samsung Galaxy Z Fold8",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_z_fold8.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_z_fold8.png",
-    "images": [
-      "/images/phones/phone_samsung_z_fold8.png"
-    ],
-    "imageFileName": "phone_samsung_z_fold8.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Elite for Galaxy",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Z Fold8 featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-z-flip8",
-    "brand": "Samsung",
-    "model": "Galaxy Z Flip8",
-    "category": "Flip Flagship",
-    "display_name": "Samsung Galaxy Z Flip8",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_samsung_z_flip8.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_z_flip8.png",
-    "images": [
-      "/images/phones/phone_samsung_z_flip8.png"
-    ],
-    "imageFileName": "phone_samsung_z_flip8.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "flip"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Z Flip8 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium flip ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-z-fold-6",
-    "brand": "Samsung",
-    "model": "Galaxy Z Fold 6",
-    "category": "Foldable Flagship",
-    "display_name": "Samsung Galaxy Z Fold 6",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_samsung_zfold6.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_zfold6.png",
-    "images": [
-      "/images/phones/phone_samsung_zfold6.png"
-    ],
-    "imageFileName": "phone_samsung_zfold6.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Z Fold 6 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-z-flip-6",
-    "brand": "Samsung",
-    "model": "Galaxy Z Flip 6",
-    "category": "Flip Flagship",
-    "display_name": "Samsung Galaxy Z Flip 6",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_samsung_zflip6.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_zflip6.png",
-    "images": [
-      "/images/phones/phone_samsung_zflip6.png"
-    ],
-    "imageFileName": "phone_samsung_zflip6.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "flip"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy Z Flip 6 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium flip ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-a57-5g",
-    "brand": "Samsung",
-    "model": "Galaxy A57 5G",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy A57 5G",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_a57_5g.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_a57_5g.png",
-    "images": [
-      "/images/phones/phone_samsung_a57_5g.png"
-    ],
-    "imageFileName": "phone_samsung_a57_5g.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy A57 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-a37-5g",
-    "brand": "Samsung",
-    "model": "Galaxy A37 5G",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy A37 5G",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_a37_5g.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_a37_5g.png",
-    "images": [
-      "/images/phones/phone_samsung_a37_5g.png"
-    ],
-    "imageFileName": "phone_samsung_a37_5g.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy A37 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-a27-5g",
-    "brand": "Samsung",
-    "model": "Galaxy A27 5G",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy A27 5G",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10",
-    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10",
-    "images": [
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUdMed-immb_clYD34ra8wKlnicdx_VaLBiP_b8m37qQ&s=10"
-    ],
-    "imageFileName": "phone_samsung_a27_5g.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy A27 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-m47-5g",
-    "brand": "Samsung",
-    "model": "Galaxy M47 5G",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy M47 5G",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_m47_5g.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_m47_5g.png",
-    "images": [
-      "/images/phones/phone_samsung_m47_5g.png"
-    ],
-    "imageFileName": "phone_samsung_m47_5g.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy M47 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-f70-pro-5g",
-    "brand": "Samsung",
-    "model": "Galaxy F70 Pro 5G",
-    "category": "Premium Pro",
-    "display_name": "Samsung Galaxy F70 Pro 5G",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_samsung_f70_pro_5g.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_f70_pro_5g.png",
-    "images": [
-      "/images/phones/phone_samsung_f70_pro_5g.png"
-    ],
-    "imageFileName": "phone_samsung_f70_pro_5g.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy F70 Pro 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-samsung-galaxy-a55-5g",
-    "brand": "Samsung",
-    "model": "Galaxy A55 5G",
-    "category": "Flagship Standard",
-    "display_name": "Samsung Galaxy A55 5G",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_samsung_a55.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_samsung_a55.png",
-    "images": [
-      "/images/phones/phone_samsung_a55.png"
-    ],
-    "imageFileName": "phone_samsung_a55.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Gray",
-      "Titanium Black",
-      "Titanium Violet",
-      "Titanium Yellow"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Gray",
-        "Titanium Black",
-        "Titanium Violet",
-        "Titanium Yellow"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Samsung Galaxy A55 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-series",
-    "brand": "Google",
-    "model": "Pixel Series",
-    "category": "Flagship Standard",
-    "display_name": "Google Pixel Series",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_pixel.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel.png",
-    "images": [
-      "/images/phones/phone_pixel.png"
-    ],
-    "imageFileName": "phone_pixel.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel Series featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-11-pro-fold",
-    "brand": "Google",
-    "model": "Pixel 11 Pro Fold",
-    "category": "Foldable Flagship",
-    "display_name": "Google Pixel 11 Pro Fold",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_google_pixel_11_pro_fold.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_google_pixel_11_pro_fold.png",
-    "images": [
-      "/images/phones/phone_google_pixel_11_pro_fold.png"
-    ],
-    "imageFileName": "phone_google_pixel_11_pro_fold.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Google Pixel 11 Pro Fold featuring Google Tensor G4 (AI SoC), flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-11-pro-xl",
-    "brand": "Google",
-    "model": "Pixel 11 Pro XL",
-    "category": "Premium Pro",
-    "display_name": "Google Pixel 11 Pro XL",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_google_pixel_11_pro_xl.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_google_pixel_11_pro_xl.png",
-    "images": [
-      "/images/phones/phone_google_pixel_11_pro_xl.png"
-    ],
-    "imageFileName": "phone_google_pixel_11_pro_xl.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Google Pixel 11 Pro XL featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-11-pro",
-    "brand": "Google",
-    "model": "Pixel 11 Pro",
-    "category": "Premium Pro",
-    "display_name": "Google Pixel 11 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_google_pixel_11_pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_google_pixel_11_pro.png",
-    "images": [
-      "/images/phones/phone_google_pixel_11_pro.png"
-    ],
-    "imageFileName": "phone_google_pixel_11_pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Google Pixel 11 Pro featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-11",
-    "brand": "Google",
-    "model": "Pixel 11",
-    "category": "Flagship Standard",
-    "display_name": "Google Pixel 11",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_google_pixel_11.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_google_pixel_11.png",
-    "images": [
-      "/images/phones/phone_google_pixel_11.png"
-    ],
-    "imageFileName": "phone_google_pixel_11.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Google Pixel 11 featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-10a",
-    "brand": "Google",
-    "model": "Pixel 10a",
-    "category": "Flagship Standard",
-    "display_name": "Google Pixel 10a",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_google_pixel_10a.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_google_pixel_10a.png",
-    "images": [
-      "/images/phones/phone_google_pixel_10a.png"
-    ],
-    "imageFileName": "phone_google_pixel_10a.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 10a featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-9-pro-fold",
-    "brand": "Google",
-    "model": "Pixel 9 Pro Fold",
-    "category": "Foldable Flagship",
-    "display_name": "Google Pixel 9 Pro Fold",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_pixel_9pro_fold.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_9pro_fold.png",
-    "images": [
-      "/images/phones/phone_pixel_9pro_fold.png"
-    ],
-    "imageFileName": "phone_pixel_9pro_fold.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 9 Pro Fold featuring Google Tensor G4 (AI SoC), flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-9-pro-xl",
-    "brand": "Google",
-    "model": "Pixel 9 Pro XL",
-    "category": "Premium Pro",
-    "display_name": "Google Pixel 9 Pro XL",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_pixel_9pro_xl.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_9pro_xl.png",
-    "images": [
-      "/images/phones/phone_pixel_9pro_xl.png"
-    ],
-    "imageFileName": "phone_pixel_9pro_xl.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 9 Pro XL featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-9-pro",
-    "brand": "Google",
-    "model": "Pixel 9 Pro",
-    "category": "Premium Pro",
-    "display_name": "Google Pixel 9 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_pixel_9pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_9pro.png",
-    "images": [
-      "/images/phones/phone_pixel_9pro.png"
-    ],
-    "imageFileName": "phone_pixel_9pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 9 Pro featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-9",
-    "brand": "Google",
-    "model": "Pixel 9",
-    "category": "Flagship Standard",
-    "display_name": "Google Pixel 9",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_pixel_9.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_9.png",
-    "images": [
-      "/images/phones/phone_pixel_9.png"
-    ],
-    "imageFileName": "phone_pixel_9.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 9 featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-8-pro",
-    "brand": "Google",
-    "model": "Pixel 8 Pro",
-    "category": "Premium Pro",
-    "display_name": "Google Pixel 8 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_pixel_8pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_8pro.png",
-    "images": [
-      "/images/phones/phone_pixel_8pro.png"
-    ],
-    "imageFileName": "phone_pixel_8pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 8 Pro featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-google-pixel-8a",
-    "brand": "Google",
-    "model": "Pixel 8a",
-    "category": "Flagship Standard",
-    "display_name": "Google Pixel 8a",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_pixel_8a.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_pixel_8a.png",
-    "images": [
-      "/images/phones/phone_pixel_8a.png"
-    ],
-    "imageFileName": "phone_pixel_8a.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Obsidian",
-      "Porcelain",
-      "Hazel",
-      "Rose"
-    ],
-    "specs": {
-      "processor": "Google Tensor G4 (AI SoC)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Obsidian",
-        "Porcelain",
-        "Hazel",
-        "Rose"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Google Pixel 8a featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-signature",
-    "brand": "OnePlus",
-    "model": "OnePlus Signature",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus Signature",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus.png",
-    "images": [
-      "/images/phones/phone_oneplus.png"
-    ],
-    "imageFileName": "phone_oneplus.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus Signature featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-13",
-    "brand": "OnePlus",
-    "model": "OnePlus 13",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 13",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_13.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_13.png",
-    "images": [
-      "/images/phones/phone_oneplus_13.png"
-    ],
-    "imageFileName": "phone_oneplus_13.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Qualcomm Snapdragon 8 Elite (4.32GHz)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "OnePlus OnePlus 13 featuring Qualcomm Snapdragon 8 Elite (4.32GHz), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-13r",
-    "brand": "OnePlus",
-    "model": "OnePlus 13R",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 13R",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_13r.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_13r.png",
-    "images": [
-      "/images/phones/phone_oneplus_13r.png"
-    ],
-    "imageFileName": "phone_oneplus_13r.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Qualcomm Snapdragon 8 Elite (4.32GHz)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "OnePlus OnePlus 13R featuring Qualcomm Snapdragon 8 Elite (4.32GHz), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-13t",
-    "brand": "OnePlus",
-    "model": "OnePlus 13T",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 13T",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_13t.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_13t.png",
-    "images": [
-      "/images/phones/phone_oneplus_13t.png"
-    ],
-    "imageFileName": "phone_oneplus_13t.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Qualcomm Snapdragon 8 Elite (4.32GHz)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "OnePlus OnePlus 13T featuring Qualcomm Snapdragon 8 Elite (4.32GHz), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-13s",
-    "brand": "OnePlus",
-    "model": "OnePlus 13S",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 13S",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_13s.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_13s.png",
-    "images": [
-      "/images/phones/phone_oneplus_13s.png"
-    ],
-    "imageFileName": "phone_oneplus_13s.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Qualcomm Snapdragon 8 Elite (4.32GHz)",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "OnePlus OnePlus 13S featuring Qualcomm Snapdragon 8 Elite (4.32GHz), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-12",
-    "brand": "OnePlus",
-    "model": "OnePlus 12",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 12",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_12.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_12.png",
-    "images": [
-      "/images/phones/phone_oneplus_12.png"
-    ],
-    "imageFileName": "phone_oneplus_12.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus 12 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-12r",
-    "brand": "OnePlus",
-    "model": "OnePlus 12R",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus 12R",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_12r.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_12r.png",
-    "images": [
-      "/images/phones/phone_oneplus_12r.png"
-    ],
-    "imageFileName": "phone_oneplus_12r.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus 12R featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-open",
-    "brand": "OnePlus",
-    "model": "OnePlus Open",
-    "category": "Foldable Flagship",
-    "display_name": "OnePlus OnePlus Open",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_oneplus_open.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_open.png",
-    "images": [
-      "/images/phones/phone_oneplus_open.png"
-    ],
-    "imageFileName": "phone_oneplus_open.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus Open featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-nord-ce-5",
-    "brand": "OnePlus",
-    "model": "OnePlus Nord CE 5",
-    "category": "Budget Performance",
-    "display_name": "OnePlus OnePlus Nord CE 5",
-    "basePricePerDay": 49,
-    "baseMonthlyRent": 1299,
-    "securityDeposit": 2599,
-    "retailPrice": 24999,
-    "imageUrl": "/images/phones/phone_oneplus_nord_ce5.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_nord_ce5.png",
-    "images": [
-      "/images/phones/phone_oneplus_nord_ce5.png"
-    ],
-    "imageFileName": "phone_oneplus_nord_ce5.png",
-    "ramOptions": [
-      "6 GB",
-      "8 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Dimensity 7300 / Snapdragon 7s Gen 3",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "6 GB",
-        "8 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1299,
-      "securityDeposit": 2599,
-      "retailPrice": 24999,
-      "cameraCutout": "left_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus Nord CE 5 featuring Dimensity 7300 / Snapdragon 7s Gen 3, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-nord-4",
-    "brand": "OnePlus",
-    "model": "OnePlus Nord 4",
-    "category": "Flagship Standard",
-    "display_name": "OnePlus OnePlus Nord 4",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_oneplus_nord4.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_nord4.png",
-    "images": [
-      "/images/phones/phone_oneplus_nord4.png"
-    ],
-    "imageFileName": "phone_oneplus_nord4.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus Nord 4 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-oneplus-oneplus-nord-ce-4",
-    "brand": "OnePlus",
-    "model": "OnePlus Nord CE 4",
-    "category": "Budget Performance",
-    "display_name": "OnePlus OnePlus Nord CE 4",
-    "basePricePerDay": 49,
-    "baseMonthlyRent": 1299,
-    "securityDeposit": 2599,
-    "retailPrice": 24999,
-    "imageUrl": "/images/phones/phone_oneplus_nordce4.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_oneplus_nordce4.png",
-    "images": [
-      "/images/phones/phone_oneplus_nordce4.png"
-    ],
-    "imageFileName": "phone_oneplus_nordce4.png",
-    "ramOptions": [
-      "6 GB",
-      "8 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Ocean",
-      "Black Eclipse",
-      "Emerald Green"
-    ],
-    "specs": {
-      "processor": "Dimensity 7300 / Snapdragon 7s Gen 3",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "6 GB",
-        "8 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Ocean",
-        "Black Eclipse",
-        "Emerald Green"
-      ],
-      "baseMonthlyRent": 1299,
-      "securityDeposit": 2599,
-      "retailPrice": 24999,
-      "cameraCutout": "left_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "OnePlus OnePlus Nord CE 4 featuring Dimensity 7300 / Snapdragon 7s Gen 3, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-flagship",
-    "brand": "Xiaomi",
-    "model": "Xiaomi Flagship",
-    "category": "Flagship Standard",
-    "display_name": "Xiaomi Xiaomi Flagship",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_xiaomi.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi.png",
-    "images": [
-      "/images/phones/phone_xiaomi.png"
-    ],
-    "imageFileName": "phone_xiaomi.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi Flagship featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-15-ultra",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 15 Ultra",
-    "category": "Ultra Flagship",
-    "display_name": "Xiaomi Xiaomi 15 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_xiaomi_15_ultra.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_15_ultra.png",
-    "images": [
-      "/images/phones/phone_xiaomi_15_ultra.png"
-    ],
-    "imageFileName": "phone_xiaomi_15_ultra.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 15 Ultra featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-15-pro",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 15 Pro",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Xiaomi 15 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_xiaomi_15_pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_15_pro.png",
-    "images": [
-      "/images/phones/phone_xiaomi_15_pro.png"
-    ],
-    "imageFileName": "phone_xiaomi_15_pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 15 Pro featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-15",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 15",
-    "category": "Flagship Standard",
-    "display_name": "Xiaomi Xiaomi 15",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_xiaomi_15.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_15.png",
-    "images": [
-      "/images/phones/phone_xiaomi_15.png"
-    ],
-    "imageFileName": "phone_xiaomi_15.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 15 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-14-ultra",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 14 Ultra",
-    "category": "Ultra Flagship",
-    "display_name": "Xiaomi Xiaomi 14 Ultra",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_xiaomi_14_ultra.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_14_ultra.png",
-    "images": [
-      "/images/phones/phone_xiaomi_14_ultra.png"
-    ],
-    "imageFileName": "phone_xiaomi_14_ultra.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 14 Ultra featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-14-civi",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 14 Civi",
-    "category": "Flagship Standard",
-    "display_name": "Xiaomi Xiaomi 14 Civi",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_xiaomi_14_civi.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_14_civi.png",
-    "images": [
-      "/images/phones/phone_xiaomi_14_civi.png"
-    ],
-    "imageFileName": "phone_xiaomi_14_civi.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "dual_center_pill",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 14 Civi featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-14",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 14",
-    "category": "Flagship Standard",
-    "display_name": "Xiaomi Xiaomi 14",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_xiaomi_14.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_14.png",
-    "images": [
-      "/images/phones/phone_xiaomi_14.png"
-    ],
-    "imageFileName": "phone_xiaomi_14.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi 14 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-mix-fold-4",
-    "brand": "Xiaomi",
-    "model": "Xiaomi Mix Fold 4",
-    "category": "Foldable Flagship",
-    "display_name": "Xiaomi Xiaomi Mix Fold 4",
-    "basePricePerDay": 149,
-    "baseMonthlyRent": 3999,
-    "securityDeposit": 7999,
-    "retailPrice": 139999,
-    "imageUrl": "/images/phones/phone_xiaomi_mix_fold4.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_mix_fold4.png",
-    "images": [
-      "/images/phones/phone_xiaomi_mix_fold4.png"
-    ],
-    "imageFileName": "phone_xiaomi_mix_fold4.png",
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 3999,
-      "securityDeposit": 7999,
-      "retailPrice": 139999,
-      "cameraCutout": "under_display",
-      "formFactor": "foldable"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi Mix Fold 4 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-xiaomi-mix-flip",
-    "brand": "Xiaomi",
-    "model": "Xiaomi Mix Flip",
-    "category": "Flip Flagship",
-    "display_name": "Xiaomi Xiaomi Mix Flip",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_xiaomi_mix_flip.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_xiaomi_mix_flip.png",
-    "images": [
-      "/images/phones/phone_xiaomi_mix_flip.png"
-    ],
-    "imageFileName": "phone_xiaomi_mix_flip.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "flip"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Xiaomi Mix Flip featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium flip ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-note-14-pro",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 14 Pro+",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Redmi Note 14 Pro+",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_redmi_note14_proplus.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_note14_proplus.png",
-    "images": [
-      "/images/phones/phone_redmi_note14_proplus.png"
-    ],
-    "imageFileName": "phone_redmi_note14_proplus.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Redmi Note 14 Pro+ featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-note-14-pro",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 14 Pro",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Redmi Note 14 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_redmi_note14_pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_note14_pro.png",
-    "images": [
-      "/images/phones/phone_redmi_note14_pro.png"
-    ],
-    "imageFileName": "phone_redmi_note14_pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Redmi Note 14 Pro featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-note-13-pro",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 13 Pro+",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Redmi Note 13 Pro+",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_redmi_note13_proplus.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_note13_proplus.png",
-    "images": [
-      "/images/phones/phone_redmi_note13_proplus.png"
-    ],
-    "imageFileName": "phone_redmi_note13_proplus.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Xiaomi Redmi Note 13 Pro+ featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-note-13-pro",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 13 Pro",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Redmi Note 13 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_redmi_note13_pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_note13_pro.png",
-    "images": [
-      "/images/phones/phone_redmi_note13_pro.png"
-    ],
-    "imageFileName": "phone_redmi_note13_pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2026,
-    "launchYear": 2026,
-    "isActive": true,
-    "description": "Xiaomi Redmi Note 13 Pro featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-k80-pro",
-    "brand": "Xiaomi",
-    "model": "Redmi K80 Pro",
-    "category": "Premium Pro",
-    "display_name": "Xiaomi Redmi K80 Pro",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2699,
-    "securityDeposit": 5499,
-    "retailPrice": 79999,
-    "imageUrl": "/images/phones/phone_redmi_k80_pro.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_k80_pro.png",
-    "images": [
-      "/images/phones/phone_redmi_k80_pro.png"
-    ],
-    "imageFileName": "phone_redmi_k80_pro.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 2699,
-      "securityDeposit": 5499,
-      "retailPrice": 79999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Redmi K80 Pro featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
-    "id": "device-xiaomi-redmi-k80",
-    "brand": "Xiaomi",
-    "model": "Redmi K80",
-    "category": "Flagship Standard",
-    "display_name": "Xiaomi Redmi K80",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 1899,
-    "securityDeposit": 3799,
-    "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_redmi_k80.png",
-    "fullImageUrl": "https://phonerent-api.onrender.com/images/phones/phone_redmi_k80.png",
-    "images": [
-      "/images/phones/phone_redmi_k80.png"
-    ],
-    "imageFileName": "phone_redmi_k80.png",
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "Alpine Blue",
-      "White Ceramic"
-    ],
-    "specs": {
-      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
-      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
-      "battery": "5400 mAh (100W HyperCharge)",
-      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "Alpine Blue",
-        "White Ceramic"
-      ],
-      "baseMonthlyRent": 1899,
-      "securityDeposit": 3799,
-      "retailPrice": 44999,
-      "cameraCutout": "center_punch",
-      "formFactor": "rounded"
-    },
-    "launch_year": 2025,
-    "launchYear": 2025,
-    "isActive": true,
-    "description": "Xiaomi Redmi K80 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
-  },
-  {
     "id": "device-poco-poco-speed-hub",
     "brand": "POCO",
     "model": "POCO Speed Hub",
@@ -10790,21 +7256,151 @@
     "description": "Lava LAVA Yuva 5G featuring Dimensity 7300 / Snapdragon 7s Gen 3, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
   },
   {
-    "id": "samsung-galaxy-z-fold7",
+    "id": "device-samsung-galaxy-a55-5g",
     "brand": "Samsung",
-    "model": "Galaxy Z Fold 7",
-    "category": "flagship",
-    "display_name": "Samsung Galaxy Z Fold 7",
-    "basePricePerDay": 299,
-    "baseMonthlyRent": 4899,
-    "securityDeposit": 9999,
-    "retailPrice": 164999,
-    "imageUrl": "/images/phones/phone_samsung_z_fold7.png",
-    "fullImageUrl": "/images/phones/phone_samsung_z_fold7.png",
+    "model": "Galaxy A55 5G",
+    "category": "Flagship Standard",
+    "display_name": "Samsung Galaxy A55 5G",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
     "images": [
-      "/images/phones/phone_samsung_z_fold7.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10"
     ],
-    "imageFileName": "phone_samsung_z_fold7.png",
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10"
+      ]
+    },
+    "launch_year": 2024,
+    "launchYear": 2024,
+    "isActive": true,
+    "description": "Samsung Galaxy A55 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-a57-5g",
+    "brand": "Samsung",
+    "model": "Galaxy A57 5G",
+    "category": "Flagship Standard",
+    "display_name": "Samsung Galaxy A57 5G",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy A57 5G featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-s26-ultra-5g",
+    "brand": "Samsung",
+    "model": "Galaxy S26 Ultra 5G",
+    "category": "Ultra Flagship",
+    "display_name": "Samsung Galaxy S26 Ultra 5G",
+    "basePricePerDay": 149,
+    "baseMonthlyRent": 3999,
+    "securityDeposit": 7999,
+    "retailPrice": 139999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"
+    ],
     "ramOptions": [
       "12 GB",
       "16 GB"
@@ -10815,15 +7411,16 @@
       "1 TB"
     ],
     "colorOptions": [
-      "Crafted Black",
-      "Shadow Silver",
-      "Navy"
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
     ],
     "specs": {
-      "ram": "12 GB / 16 GB LPDDR5X",
-      "storage": "256 GB / 512 GB / 1 TB UFS 4.0",
-      "battery": "4400 mAh Dual Battery",
-      "display": "7.6\" Dynamic AMOLED 2X 120Hz Foldable",
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
       "ramOptions": [
         "12 GB",
         "16 GB"
@@ -10834,89 +7431,948 @@
         "1 TB"
       ],
       "colorOptions": [
-        "Crafted Black",
-        "Shadow Silver",
-        "Navy"
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
       ],
-      "baseMonthlyRent": 4899,
-      "securityDeposit": 9999
+      "baseMonthlyRent": 3999,
+      "securityDeposit": 7999,
+      "retailPrice": 139999,
+      "cameraCutout": "center_punch",
+      "formFactor": "sharp",
+      "basePricePerDay": 149,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"
+      ]
     },
-    "launch_year": 2025,
-    "launchYear": 2025,
+    "launch_year": 2026,
+    "launchYear": 2026,
     "isActive": true,
-    "description": "Next-generation ultra-slim foldable flagship with Snapdragon 8 Elite, titanium hinge and immersive 7.6\" display."
+    "description": "Samsung Galaxy S26 Ultra featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium sharp ergonomics. Available on flexible monthly rentals with zero deposit options."
   },
   {
-    "id": "samsung-galaxy-z-flip7",
+    "id": "device-samsung-galaxy-s26-plus",
     "brand": "Samsung",
-    "model": "Galaxy Z Flip 7 5G",
-    "category": "flagship",
-    "display_name": "Samsung Galaxy Z Flip 7 5G",
-    "basePricePerDay": 219,
-    "baseMonthlyRent": 3499,
-    "securityDeposit": 6999,
-    "retailPrice": 109999,
-    "imageUrl": "/images/phones/phone_samsung_z_flip7.png",
-    "fullImageUrl": "/images/phones/phone_samsung_z_flip7.png",
+    "model": "Galaxy S26+",
+    "category": "Flagship Standard",
+    "display_name": "Samsung Galaxy S26+",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
     "images": [
-      "/images/phones/phone_samsung_z_flip7.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10"
     ],
-    "imageFileName": "phone_samsung_z_flip7.png",
     "ramOptions": [
       "8 GB",
       "12 GB"
     ],
     "storageOptions": [
-      "256 GB",
-      "512 GB"
+      "128 GB",
+      "256 GB"
     ],
     "colorOptions": [
-      "Lavender Pink",
-      "Mint",
-      "Silver Shadow",
-      "Yellow"
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
     ],
     "specs": {
-      "ram": "8 GB / 12 GB",
-      "storage": "256 GB / 512 GB",
-      "battery": "4000 mAh",
-      "display": "6.7\" Dynamic AMOLED 2X + 3.4\" FlexWindow",
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
       "ramOptions": [
         "8 GB",
         "12 GB"
       ],
       "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy S26+ featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-s26",
+    "brand": "Samsung",
+    "model": "Galaxy S26",
+    "category": "Flagship Standard",
+    "display_name": "Samsung Galaxy S26",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy S26 featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-s26-fe",
+    "brand": "Samsung",
+    "model": "Galaxy S26 FE",
+    "category": "Budget Performance",
+    "display_name": "Samsung Galaxy S26 FE",
+    "basePricePerDay": 49,
+    "baseMonthlyRent": 1299,
+    "securityDeposit": 2599,
+    "retailPrice": 24999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s"
+    ],
+    "ramOptions": [
+      "6 GB",
+      "8 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "6 GB",
+        "8 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 1299,
+      "securityDeposit": 2599,
+      "retailPrice": 24999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 49,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy S26 FE featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-z-flip-8-5g",
+    "brand": "Samsung",
+    "model": "Galaxy Z Flip 8 5G",
+    "category": "Flip Flagship",
+    "display_name": "Samsung Galaxy Z Flip 8 5G",
+    "basePricePerDay": 99,
+    "baseMonthlyRent": 2699,
+    "securityDeposit": 5499,
+    "retailPrice": 79999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Gen 3 / Dimensity 9300+",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 2699,
+      "securityDeposit": 5499,
+      "retailPrice": 79999,
+      "cameraCutout": "center_punch",
+      "formFactor": "flip",
+      "basePricePerDay": 99,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy Z Flip8 featuring Snapdragon 8 Gen 3 / Dimensity 9300+, flagship camera array, and premium flip ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-z-fold-8-5g",
+    "brand": "Samsung",
+    "model": "Galaxy Z Fold 8 5G",
+    "category": "Foldable Flagship",
+    "display_name": "Samsung Galaxy Z Fold 8 5G",
+    "basePricePerDay": 149,
+    "baseMonthlyRent": 3999,
+    "securityDeposit": 7999,
+    "retailPrice": 139999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 3999,
+      "securityDeposit": 7999,
+      "retailPrice": 139999,
+      "cameraCutout": "under_display",
+      "formFactor": "foldable",
+      "basePricePerDay": 149,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy Z Fold8 featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-samsung-galaxy-z-fold-8-ultra-5g",
+    "brand": "Samsung",
+    "model": "Galaxy Z Fold 8 Ultra 5G",
+    "category": "Foldable Flagship",
+    "display_name": "Samsung Galaxy Z Fold 8 Ultra 5G",
+    "basePricePerDay": 149,
+    "baseMonthlyRent": 3999,
+    "securityDeposit": 7999,
+    "retailPrice": 139999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Titanium Gray",
+      "Titanium Black",
+      "Titanium Violet",
+      "Titanium Yellow"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Elite for Galaxy",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Titanium Gray",
+        "Titanium Black",
+        "Titanium Violet",
+        "Titanium Yellow"
+      ],
+      "baseMonthlyRent": 3999,
+      "securityDeposit": 7999,
+      "retailPrice": 139999,
+      "cameraCutout": "under_display",
+      "formFactor": "foldable",
+      "basePricePerDay": 149,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Samsung Galaxy Z Fold8 Ultra featuring Snapdragon 8 Elite for Galaxy, flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-google-pixel-10a-5g",
+    "brand": "Google",
+    "model": "Pixel 10a 5G",
+    "category": "Flagship Standard",
+    "display_name": "Google Pixel 10a 5G",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Obsidian",
+      "Porcelain",
+      "Hazel",
+      "Rose"
+    ],
+    "specs": {
+      "processor": "Google Tensor G4 (AI SoC)",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Obsidian",
+        "Porcelain",
+        "Hazel",
+        "Rose"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Google Pixel 10a featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-google-pixel-11-5g",
+    "brand": "Google",
+    "model": "Pixel 11 5G",
+    "category": "Flagship Standard",
+    "display_name": "Google Pixel 11 5G",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 1899,
+    "securityDeposit": 3799,
+    "retailPrice": 44999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Obsidian",
+      "Porcelain",
+      "Hazel",
+      "Rose"
+    ],
+    "specs": {
+      "processor": "Google Tensor G4 (AI SoC)",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Obsidian",
+        "Porcelain",
+        "Hazel",
+        "Rose"
+      ],
+      "baseMonthlyRent": 1899,
+      "securityDeposit": 3799,
+      "retailPrice": 44999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Google Pixel 11 featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-google-pixel-11-pro-5g",
+    "brand": "Google",
+    "model": "Pixel 11 Pro 5G",
+    "category": "Premium Pro",
+    "display_name": "Google Pixel 11 Pro 5G",
+    "basePricePerDay": 99,
+    "baseMonthlyRent": 2699,
+    "securityDeposit": 5499,
+    "retailPrice": 79999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Obsidian",
+      "Porcelain",
+      "Hazel",
+      "Rose"
+    ],
+    "specs": {
+      "processor": "Google Tensor G4 (AI SoC)",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
         "256 GB",
         "512 GB"
       ],
       "colorOptions": [
-        "Lavender Pink",
-        "Mint",
-        "Silver Shadow",
-        "Yellow"
+        "Obsidian",
+        "Porcelain",
+        "Hazel",
+        "Rose"
       ],
-      "baseMonthlyRent": 3499,
-      "securityDeposit": 6999
+      "baseMonthlyRent": 2699,
+      "securityDeposit": 5499,
+      "retailPrice": 79999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 99,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s"
+      ]
     },
-    "launch_year": 2025,
-    "launchYear": 2025,
+    "launch_year": 2026,
+    "launchYear": 2026,
     "isActive": true,
-    "description": "Pocket-sized iconic flip phone with large FlexWindow, flagship cameras, and zero-gap flex hinge."
+    "description": "Google Pixel 11 Pro featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-google-pixel-11-pro-xl-5g",
+    "brand": "Google",
+    "model": "Pixel 11 Pro XL 5G",
+    "category": "Premium Pro",
+    "display_name": "Google Pixel 11 Pro XL 5G",
+    "basePricePerDay": 99,
+    "baseMonthlyRent": 2699,
+    "securityDeposit": 5499,
+    "retailPrice": 79999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB",
+      "512 GB"
+    ],
+    "colorOptions": [
+      "Obsidian",
+      "Porcelain",
+      "Hazel",
+      "Rose"
+    ],
+    "specs": {
+      "processor": "Google Tensor G4 (AI SoC)",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB",
+        "512 GB"
+      ],
+      "colorOptions": [
+        "Obsidian",
+        "Porcelain",
+        "Hazel",
+        "Rose"
+      ],
+      "baseMonthlyRent": 2699,
+      "securityDeposit": 5499,
+      "retailPrice": 79999,
+      "cameraCutout": "center_punch",
+      "formFactor": "rounded",
+      "basePricePerDay": 99,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Google Pixel 11 Pro XL featuring Google Tensor G4 (AI SoC), flagship camera array, and premium rounded ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "device-google-pixel-11-pro-fold",
+    "brand": "Google",
+    "model": "Pixel 11 Pro Fold",
+    "category": "Foldable Flagship",
+    "display_name": "Google Pixel 11 Pro Fold",
+    "basePricePerDay": 149,
+    "baseMonthlyRent": 3999,
+    "securityDeposit": 7999,
+    "retailPrice": 139999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "256 GB",
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Obsidian",
+      "Porcelain",
+      "Hazel",
+      "Rose"
+    ],
+    "specs": {
+      "processor": "Google Tensor G4 (AI SoC)",
+      "display": "6.7\" 120Hz LTPO AMOLED 2K HDR10+",
+      "battery": "5400 mAh (100W HyperCharge)",
+      "camera": "50MP Sony LYT-900 OIS + 50MP Periscope",
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "256 GB",
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Obsidian",
+        "Porcelain",
+        "Hazel",
+        "Rose"
+      ],
+      "baseMonthlyRent": 3999,
+      "securityDeposit": 7999,
+      "retailPrice": 139999,
+      "cameraCutout": "under_display",
+      "formFactor": "foldable",
+      "basePricePerDay": 149,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Google Pixel 11 Pro Fold featuring Google Tensor G4 (AI SoC), flagship camera array, and premium foldable ergonomics. Available on flexible monthly rentals with zero deposit options."
+  },
+  {
+    "id": "57c9ff0a-a7b1-450c-bcbe-9d99e8201a68",
+    "brand": "OnePlus",
+    "model": "OnePlus Nord 6 5G",
+    "category": "Flagship Standard",
+    "display_name": "OnePlus Nord 6 5G",
+    "basePricePerDay": 79,
+    "baseMonthlyRent": 2370,
+    "securityDeposit": 4740,
+    "retailPrice": 32999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Mercurial Silver",
+      "Oasis Green",
+      "Black Eclipse"
+    ],
+    "specs": {
+      "processor": "Snapdragon 7+ Gen 3",
+      "display": "6.74\" 1.5K AMOLED 120Hz",
+      "camera": "50MP Sony LYT-600 OIS Dual",
+      "battery": "5500 mAh (100W SUPERVOOC)",
+      "retailPrice": 32999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Mercurial Silver",
+        "Oasis Green",
+        "Black Eclipse"
+      ],
+      "baseMonthlyRent": 2370,
+      "securityDeposit": 4740,
+      "basePricePerDay": 79,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "OnePlus Nord 6 5G with Snapdragon 7+ Gen 3 & 100W SUPERVOOC"
+  },
+  {
+    "id": "66229d59-463a-46fb-afa1-9db9123d0ce5",
+    "brand": "OnePlus",
+    "model": "OnePlus Nord CE 6 5G",
+    "category": "Flagship Standard",
+    "display_name": "OnePlus Nord CE 6 5G",
+    "basePricePerDay": 69,
+    "baseMonthlyRent": 2070,
+    "securityDeposit": 4140,
+    "retailPrice": 24999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s"
+    ],
+    "ramOptions": [
+      "8 GB",
+      "12 GB"
+    ],
+    "storageOptions": [
+      "128 GB",
+      "256 GB"
+    ],
+    "colorOptions": [
+      "Celadon Marble",
+      "Dark Chrome"
+    ],
+    "specs": {
+      "processor": "Snapdragon 7 Gen 3",
+      "display": "6.7\" FHD+ AMOLED 120Hz",
+      "camera": "50MP Sony LYT-600 OIS",
+      "battery": "5500 mAh (80W SUPERVOOC)",
+      "retailPrice": 24999,
+      "ramOptions": [
+        "8 GB",
+        "12 GB"
+      ],
+      "storageOptions": [
+        "128 GB",
+        "256 GB"
+      ],
+      "colorOptions": [
+        "Celadon Marble",
+        "Dark Chrome"
+      ],
+      "baseMonthlyRent": 2070,
+      "securityDeposit": 4140,
+      "basePricePerDay": 69,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "OnePlus Nord CE 6 5G with Snapdragon 7 Gen 3 & 80W SUPERVOOC"
+  },
+  {
+    "id": "10c851c4-fd8e-4c88-b8d1-ddfac67cba54",
+    "brand": "Xiaomi",
+    "model": "Xiaomi 17 Ultra 5G",
+    "category": "Flagship Standard",
+    "display_name": "Xiaomi 17 Ultra 5G",
+    "basePricePerDay": 169,
+    "baseMonthlyRent": 5070,
+    "securityDeposit": 10140,
+    "retailPrice": 99999,
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+    "images": [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10"
+    ],
+    "ramOptions": [
+      "12 GB",
+      "16 GB"
+    ],
+    "storageOptions": [
+      "512 GB",
+      "1 TB"
+    ],
+    "colorOptions": [
+      "Titanium Black",
+      "White",
+      "Olive Green"
+    ],
+    "specs": {
+      "processor": "Snapdragon 8 Elite",
+      "display": "6.73\" 2K LTPO AMOLED 120Hz",
+      "camera": "50MP 1-inch Sony LYT-900 Leica Quad OIS",
+      "battery": "5500 mAh (120W HyperCharge)",
+      "retailPrice": 99999,
+      "ramOptions": [
+        "12 GB",
+        "16 GB"
+      ],
+      "storageOptions": [
+        "512 GB",
+        "1 TB"
+      ],
+      "colorOptions": [
+        "Titanium Black",
+        "White",
+        "Olive Green"
+      ],
+      "baseMonthlyRent": 5070,
+      "securityDeposit": 10140,
+      "basePricePerDay": 169,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Xiaomi 17 Ultra with 1-inch LYT-900 Leica Quad OIS"
   },
   {
     "id": "abe980f7-762e-4b1b-b213-4ccac71b1ee7",
     "brand": "Xiaomi",
-    "model": "Xiaomi 17",
-    "displayName": "Xiaomi Xiaomi 17",
+    "model": "Xiaomi 17 AI 5G",
     "category": "Flagship Standard",
+    "display_name": "Xiaomi 17 AI 5G",
     "basePricePerDay": 129,
     "baseMonthlyRent": 3870,
     "securityDeposit": 7740,
     "retailPrice": 69999,
-    "imageUrl": "/images/phones/phone_xiaomi_17.png",
-    "image_url": "/images/phones/phone_xiaomi_17.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s",
     "images": [
-      "/images/phones/phone_xiaomi_17.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s"
     ],
     "ramOptions": [
       "8 GB",
@@ -10932,8 +8388,6 @@
       "White",
       "Jade Green"
     ],
-    "description": "Xiaomi 17 with Leica Optics & Snapdragon 8 Elite",
-    "isActive": true,
     "specs": {
       "processor": "Snapdragon 8 Elite",
       "display": "6.36\" 1.5K LTPO AMOLED 120Hz",
@@ -10955,76 +8409,33 @@
         "Jade Green"
       ],
       "baseMonthlyRent": 3870,
-      "securityDeposit": 7740
-    }
-  },
-  {
-    "id": "10c851c4-fd8e-4c88-b8d1-ddfac67cba54",
-    "brand": "Xiaomi",
-    "model": "Xiaomi 17 Ultra",
-    "displayName": "Xiaomi Xiaomi 17 Ultra",
-    "category": "Flagship Standard",
-    "basePricePerDay": 169,
-    "baseMonthlyRent": 5070,
-    "securityDeposit": 10140,
-    "retailPrice": 99999,
-    "imageUrl": "/images/phones/phone_xiaomi_17_ultra.png",
-    "image_url": "/images/phones/phone_xiaomi_17_ultra.png",
-    "images": [
-      "/images/phones/phone_xiaomi_17_ultra.png"
-    ],
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "512 GB",
-      "1 TB"
-    ],
-    "colorOptions": [
-      "Titanium Black",
-      "White",
-      "Olive Green"
-    ],
-    "description": "Xiaomi 17 Ultra with 1-inch LYT-900 Leica Quad OIS",
+      "securityDeposit": 7740,
+      "basePricePerDay": 129,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
     "isActive": true,
-    "specs": {
-      "processor": "Snapdragon 8 Elite",
-      "display": "6.73\" 2K LTPO AMOLED 120Hz",
-      "camera": "50MP 1-inch Sony LYT-900 Leica Quad OIS",
-      "battery": "5500 mAh (120W HyperCharge)",
-      "retailPrice": 99999,
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "512 GB",
-        "1 TB"
-      ],
-      "colorOptions": [
-        "Titanium Black",
-        "White",
-        "Olive Green"
-      ],
-      "baseMonthlyRent": 5070,
-      "securityDeposit": 10140
-    }
+    "description": "Xiaomi 17 with Leica Optics & Snapdragon 8 Elite"
   },
   {
     "id": "0c27388a-2913-4fc2-887c-3a69f7449287",
     "brand": "Xiaomi",
-    "model": "Xiaomi 17T",
-    "displayName": "Xiaomi Xiaomi 17T",
+    "model": "Xiaomi 17T 5G",
     "category": "Flagship Standard",
+    "display_name": "Xiaomi 17T 5G",
     "basePricePerDay": 99,
     "baseMonthlyRent": 2970,
     "securityDeposit": 5940,
     "retailPrice": 44999,
-    "imageUrl": "/images/phones/phone_xiaomi_17t.png",
-    "image_url": "/images/phones/phone_xiaomi_17t.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10",
     "images": [
-      "/images/phones/phone_xiaomi_17t.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10"
     ],
     "ramOptions": [
       "8 GB",
@@ -11039,8 +8450,6 @@
       "Meadow Green",
       "Blue"
     ],
-    "description": "Xiaomi 17T with 144Hz CrystalRes AMOLED & Dimensity 8400-Ultra",
-    "isActive": true,
     "specs": {
       "processor": "MediaTek Dimensity 8400-Ultra",
       "display": "6.67\" 1.5K CrystalRes AMOLED 144Hz",
@@ -11061,23 +8470,33 @@
         "Blue"
       ],
       "baseMonthlyRent": 2970,
-      "securityDeposit": 5940
-    }
+      "securityDeposit": 5940,
+      "basePricePerDay": 99,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Xiaomi 17T with 144Hz CrystalRes AMOLED & Dimensity 8400-Ultra"
   },
   {
     "id": "47eda19d-1b4a-4016-a7f4-8b0abca9a01c",
     "brand": "Xiaomi",
     "model": "Redmi Turbo 5",
-    "displayName": "Xiaomi Redmi Turbo 5",
     "category": "Flagship Standard",
+    "display_name": "Xiaomi Redmi Turbo 5",
     "basePricePerDay": 89,
     "baseMonthlyRent": 2670,
     "securityDeposit": 5340,
     "retailPrice": 34999,
-    "imageUrl": "/images/phones/phone_redmi_turbo_5.png",
-    "image_url": "/images/phones/phone_redmi_turbo_5.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
     "images": [
-      "/images/phones/phone_redmi_turbo_5.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10"
     ],
     "ramOptions": [
       "8 GB",
@@ -11092,8 +8511,6 @@
       "Green",
       "Titanium"
     ],
-    "description": "Redmi Turbo 5 with Snapdragon 8s Gen 3",
-    "isActive": true,
     "specs": {
       "processor": "Snapdragon 8s Gen 3",
       "display": "6.67\" 1.5K 120Hz AMOLED",
@@ -11114,23 +8531,33 @@
         "Titanium"
       ],
       "baseMonthlyRent": 2670,
-      "securityDeposit": 5340
-    }
+      "securityDeposit": 5340,
+      "basePricePerDay": 89,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
+    "isActive": true,
+    "description": "Redmi Turbo 5 with Snapdragon 8s Gen 3"
   },
   {
     "id": "f673cb6f-677b-495b-8c5b-7c6c15f1c510",
     "brand": "Xiaomi",
     "model": "Redmi Note 15 Pro+ 5G",
-    "displayName": "Xiaomi Redmi Note 15 Pro+ 5G",
     "category": "Flagship Standard",
+    "display_name": "Xiaomi Redmi Note 15 Pro+ 5G",
     "basePricePerDay": 89,
     "baseMonthlyRent": 2670,
     "securityDeposit": 5340,
     "retailPrice": 32999,
-    "imageUrl": "/images/phones/phone_redmi_note_15_pro_plus_5g.png",
-    "image_url": "/images/phones/phone_redmi_note_15_pro_plus_5g.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
     "images": [
-      "/images/phones/phone_redmi_note_15_pro_plus_5g.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s"
     ],
     "ramOptions": [
       "8 GB",
@@ -11145,8 +8572,6 @@
       "Mirror Porcelain",
       "Lilac Purple"
     ],
-    "description": "Redmi Note 15 Pro+ 5G with 200MP OIS & 120W HyperCharge",
-    "isActive": true,
     "specs": {
       "processor": "Snapdragon 7s Gen 3",
       "display": "6.67\" 1.5K Curved AMOLED 120Hz",
@@ -11167,129 +8592,33 @@
         "Lilac Purple"
       ],
       "baseMonthlyRent": 2670,
-      "securityDeposit": 5340
-    }
-  },
-  {
-    "id": "1b432c8e-01a8-47d4-825d-b886c3103669",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 15 Pro 5G",
-    "displayName": "Xiaomi Redmi Note 15 Pro 5G",
-    "category": "Flagship Standard",
-    "basePricePerDay": 79,
-    "baseMonthlyRent": 2370,
-    "securityDeposit": 4740,
-    "retailPrice": 27999,
-    "imageUrl": "/images/phones/phone_redmi_note_15_pro_5g.png",
-    "image_url": "/images/phones/phone_redmi_note_15_pro_5g.png",
-    "images": [
-      "/images/phones/phone_redmi_note_15_pro_5g.png"
-    ],
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Midnight Black",
-      "Ocean Blue",
-      "Titanium Gray"
-    ],
-    "description": "Redmi Note 15 Pro 5G with Dimensity 7300-Ultra",
+      "securityDeposit": 5340,
+      "basePricePerDay": 89,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
     "isActive": true,
-    "specs": {
-      "processor": "MediaTek Dimensity 7300-Ultra",
-      "display": "6.67\" 1.5K AMOLED 120Hz",
-      "camera": "50MP Sony LYT-600 OIS + 8MP Wide",
-      "battery": "5500 mAh (45W Turbo)",
-      "retailPrice": 27999,
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Midnight Black",
-        "Ocean Blue",
-        "Titanium Gray"
-      ],
-      "baseMonthlyRent": 2370,
-      "securityDeposit": 4740
-    }
-  },
-  {
-    "id": "f49ccfb3-66da-4bf0-ae3e-66a6836178a1",
-    "brand": "Xiaomi",
-    "model": "Redmi Note 17 Pro Max 5G",
-    "displayName": "Xiaomi Redmi Note 17 Pro Max 5G",
-    "category": "Flagship Standard",
-    "basePricePerDay": 99,
-    "baseMonthlyRent": 2970,
-    "securityDeposit": 5940,
-    "retailPrice": 38999,
-    "imageUrl": "/images/phones/phone_redmi_note_17_pro_max_5g.png",
-    "image_url": "/images/phones/phone_redmi_note_17_pro_max_5g.png",
-    "images": [
-      "/images/phones/phone_redmi_note_17_pro_max_5g.png"
-    ],
-    "ramOptions": [
-      "12 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "256 GB",
-      "512 GB"
-    ],
-    "colorOptions": [
-      "Obsidian Black",
-      "Glacier White",
-      "Emerald"
-    ],
-    "description": "Redmi Note 17 Pro Max 5G with Snapdragon 7+ Gen 3 & 200MP OIS",
-    "isActive": true,
-    "specs": {
-      "processor": "Snapdragon 7+ Gen 3",
-      "display": "6.78\" 1.5K 144Hz AMOLED",
-      "camera": "200MP OIS Periscope Triple",
-      "battery": "6000 mAh (100W HyperCharge)",
-      "retailPrice": 38999,
-      "ramOptions": [
-        "12 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "256 GB",
-        "512 GB"
-      ],
-      "colorOptions": [
-        "Obsidian Black",
-        "Glacier White",
-        "Emerald"
-      ],
-      "baseMonthlyRent": 2970,
-      "securityDeposit": 5940
-    }
+    "description": "Redmi Note 15 Pro+ 5G with 200MP OIS & 120W HyperCharge"
   },
   {
     "id": "a21b7509-30d5-477d-b0cd-e1c3de6433de",
     "brand": "Xiaomi",
     "model": "Redmi Note 17 Pro 5G",
-    "displayName": "Xiaomi Redmi Note 17 Pro 5G",
     "category": "Flagship Standard",
+    "display_name": "Xiaomi Redmi Note 17 Pro 5G",
     "basePricePerDay": 89,
     "baseMonthlyRent": 2670,
     "securityDeposit": 5340,
     "retailPrice": 31999,
-    "imageUrl": "/images/phones/phone_redmi_note_17_pro_5g.png",
-    "image_url": "/images/phones/phone_redmi_note_17_pro_5g.png",
+    "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
+    "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
+    "fullImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
     "images": [
-      "/images/phones/phone_redmi_note_17_pro_5g.png"
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10"
     ],
     "ramOptions": [
       "8 GB",
@@ -11304,8 +8633,6 @@
       "Aurora Green",
       "Silver"
     ],
-    "description": "Redmi Note 17 Pro 5G with 108MP OIS Dual",
-    "isActive": true,
     "specs": {
       "processor": "MediaTek Dimensity 8300-Ultra",
       "display": "6.67\" 1.5K 120Hz AMOLED",
@@ -11326,162 +8653,16 @@
         "Silver"
       ],
       "baseMonthlyRent": 2670,
-      "securityDeposit": 5340
-    }
-  },
-  {
-    "id": "57c9ff0a-a7b1-450c-bcbe-9d99e8201a68",
-    "brand": "OnePlus",
-    "model": "OnePlus Nord 6 5G",
-    "displayName": "OnePlus OnePlus Nord 6 5G",
-    "category": "Flagship Standard",
-    "basePricePerDay": 79,
-    "baseMonthlyRent": 2370,
-    "securityDeposit": 4740,
-    "retailPrice": 32999,
-    "imageUrl": "/images/phones/phone_oneplus_nord_6_5g.png",
-    "image_url": "/images/phones/phone_oneplus_nord_6_5g.png",
-    "images": [
-      "/images/phones/phone_oneplus_nord_6_5g.png"
-    ],
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Mercurial Silver",
-      "Oasis Green",
-      "Black Eclipse"
-    ],
-    "description": "OnePlus Nord 6 5G with Snapdragon 7+ Gen 3 & 100W SUPERVOOC",
+      "securityDeposit": 5340,
+      "basePricePerDay": 89,
+      "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
+      "images": [
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10"
+      ]
+    },
+    "launch_year": 2026,
+    "launchYear": 2026,
     "isActive": true,
-    "specs": {
-      "processor": "Snapdragon 7+ Gen 3",
-      "display": "6.74\" 1.5K AMOLED 120Hz",
-      "camera": "50MP Sony LYT-600 OIS Dual",
-      "battery": "5500 mAh (100W SUPERVOOC)",
-      "retailPrice": 32999,
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Mercurial Silver",
-        "Oasis Green",
-        "Black Eclipse"
-      ],
-      "baseMonthlyRent": 2370,
-      "securityDeposit": 4740
-    }
-  },
-  {
-    "id": "66229d59-463a-46fb-afa1-9db9123d0ce5",
-    "brand": "OnePlus",
-    "model": "OnePlus Nord CE 6 5G",
-    "displayName": "OnePlus OnePlus Nord CE 6 5G",
-    "category": "Flagship Standard",
-    "basePricePerDay": 69,
-    "baseMonthlyRent": 2070,
-    "securityDeposit": 4140,
-    "retailPrice": 24999,
-    "imageUrl": "/images/phones/phone_oneplus_nord_ce_6_5g.png",
-    "image_url": "/images/phones/phone_oneplus_nord_ce_6_5g.png",
-    "images": [
-      "/images/phones/phone_oneplus_nord_ce_6_5g.png"
-    ],
-    "ramOptions": [
-      "8 GB",
-      "12 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Celadon Marble",
-      "Dark Chrome"
-    ],
-    "description": "OnePlus Nord CE 6 5G with Snapdragon 7 Gen 3 & 80W SUPERVOOC",
-    "isActive": true,
-    "specs": {
-      "processor": "Snapdragon 7 Gen 3",
-      "display": "6.7\" FHD+ AMOLED 120Hz",
-      "camera": "50MP Sony LYT-600 OIS",
-      "battery": "5500 mAh (80W SUPERVOOC)",
-      "retailPrice": 24999,
-      "ramOptions": [
-        "8 GB",
-        "12 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Celadon Marble",
-        "Dark Chrome"
-      ],
-      "baseMonthlyRent": 2070,
-      "securityDeposit": 4140
-    }
-  },
-  {
-    "id": "091a9d20-3c46-44ee-bd53-f9701ce69788",
-    "brand": "OnePlus",
-    "model": "OnePlus 11R",
-    "displayName": "OnePlus OnePlus 11R",
-    "category": "Flagship Standard",
-    "basePricePerDay": 79,
-    "baseMonthlyRent": 2370,
-    "securityDeposit": 4740,
-    "retailPrice": 39999,
-    "imageUrl": "/images/phones/phone_oneplus_11r.png",
-    "image_url": "/images/phones/phone_oneplus_11r.png",
-    "images": [
-      "/images/phones/phone_oneplus_11r.png"
-    ],
-    "ramOptions": [
-      "8 GB",
-      "16 GB"
-    ],
-    "storageOptions": [
-      "128 GB",
-      "256 GB"
-    ],
-    "colorOptions": [
-      "Galactic Silver",
-      "Sonic Black"
-    ],
-    "description": "OnePlus 11R 5G with Snapdragon 8+ Gen 1 & 50MP IMX890 OIS",
-    "isActive": true,
-    "specs": {
-      "processor": "Snapdragon 8+ Gen 1",
-      "display": "6.74\" 1.5K Super Fluid AMOLED 120Hz",
-      "camera": "50MP Sony IMX890 OIS Triple",
-      "battery": "5000 mAh (100W SUPERVOOC)",
-      "retailPrice": 39999,
-      "ramOptions": [
-        "8 GB",
-        "16 GB"
-      ],
-      "storageOptions": [
-        "128 GB",
-        "256 GB"
-      ],
-      "colorOptions": [
-        "Galactic Silver",
-        "Sonic Black"
-      ],
-      "baseMonthlyRent": 2370,
-      "securityDeposit": 4740
-    }
+    "description": "Redmi Note 17 Pro 5G with 108MP OIS Dual"
   }
 ]

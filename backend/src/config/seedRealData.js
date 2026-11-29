@@ -66,10 +66,49 @@ async function seedRealData(options = {}) {
   };
 
   try {
-    // 1. Seed phone_models (98 flagship/popular phones)
+    // Track deleted catalog phone IDs in app_migrations so deletions persist across serverless cold starts
+    const deletedCatalogIds = new Set();
+    try {
+      await pool.query(
+        `CREATE TABLE IF NOT EXISTS app_migrations (
+           name TEXT PRIMARY KEY,
+           applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+         )`
+      );
+      const { rows: mig } = await pool.query(
+        `SELECT 1 FROM app_migrations WHERE name = 'catalog_4brands_reset_2026_11_29'`
+      );
+      if (!mig.length) {
+        await pool.query(
+          `UPDATE listings
+           SET phone_model_id = NULL
+           WHERE phone_model_id IN (
+             SELECT id FROM phone_models WHERE LOWER(brand) IN ('samsung', 'google', 'oneplus', 'xiaomi')
+           )`
+        );
+        await pool.query(
+          `DELETE FROM phone_models WHERE LOWER(brand) IN ('samsung', 'google', 'oneplus', 'xiaomi')`
+        );
+        await pool.query(
+          `INSERT INTO app_migrations (name) VALUES ('catalog_4brands_reset_2026_11_29') ON CONFLICT DO NOTHING`
+        );
+      }
+      const { rows: tombstones } = await pool.query(
+        `SELECT name FROM app_migrations WHERE name LIKE 'deleted_phone_%'`
+      );
+      for (const row of tombstones) {
+        deletedCatalogIds.add(String(row.name).replace(/^deleted_phone_/, ''));
+      }
+    } catch (_) {}
+
+    // 1. Seed phone_models
     if (Array.isArray(raw.phone_models) && raw.phone_models.length) {
       for (const m of raw.phone_models) {
-        const id = toValidUuid(m.id || `${m.brand}-${m.model}`);
+        const rawId = String(m.id || `${m.brand}-${m.model}`);
+        const id = toValidUuid(rawId);
+        if (deletedCatalogIds.has(id) || deletedCatalogIds.has(rawId)) {
+          continue;
+        }
         const displayName = `${m.brand} ${m.model}`;
         const specs = typeof m.specs === 'object' && m.specs ? m.specs : {
           ram: m.ramOptions?.[0] || '8 GB',
@@ -393,7 +432,7 @@ async function seedRealData(options = {}) {
         subtitle: 'Rent verified flagships with instant KYC & safe doorstep verification',
         badge: 'VERIFIED ESCROW',
         bg_color: 'green',
-        image_url: '/images/phones/phone_samsung_s25u.png',
+        image_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10',
         has_arrow: true,
         link_type: 'custom_page',
         link_target: 'zero-deposit-guarantee',
@@ -443,7 +482,7 @@ async function seedRealData(options = {}) {
         slug: 'zero-deposit-guarantee',
         title: 'Zero Deposit & Escrow Protection Program',
         subtitle: 'How PhoneRent protects both renters and device lenders with escrow technology.',
-        hero_image_url: '/images/phones/phone_samsung_s25u.png',
+        hero_image_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10',
         content: '# 100% Escrow & Zero Deposit\n\nRent without large upfront security deposits. Verified lenders and hardware warranty.',
         cta_text: 'Rent With Escrow Coverage',
         cta_link: 'selection',

@@ -5,6 +5,7 @@ import com.phonerental.app.BuildConfig
 import com.phonerental.app.data.remote.ApiService
 import com.phonerental.app.data.remote.AuthInterceptor
 import com.phonerental.app.data.remote.RefreshTokenApi
+import com.phonerental.app.data.remote.RetryInterceptor
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Module
@@ -112,6 +113,7 @@ object NetworkModule {
             .addInterceptor(authInterceptor)
             .addInterceptor(hostFailoverInterceptor)
             .addInterceptor(logging)
+            .addInterceptor(RetryInterceptor())
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(65, TimeUnit.SECONDS)
             .writeTimeout(65, TimeUnit.SECONDS)

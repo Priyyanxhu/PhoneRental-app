@@ -191,6 +191,14 @@ data class CancelDeliveryRequest(
 )
 
 @JsonClass(generateAdapter = true)
+data class UserDeliveryAddressResponse(
+    val success: Boolean = false,
+    val delivery_address: DeliveryAddressDto? = null,
+    val error: String? = null,
+    val message: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class CreateContractRequest(
     val listing_id: String,
     val start_date: String,
@@ -562,28 +570,6 @@ data class CreateComplaintRequest(
 
 // ---------- Auth ----------
 @JsonClass(generateAdapter = true)
-data class SendOtpRequest(
-    val phone: String,
-    val mode: String? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class SendOtpResponse(
-    val success: Boolean = false,
-    val message: String? = null,
-    val otp: String? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class VerifyOtpRequest(
-    val phone: String,
-    val otp: String,
-    val role: String? = "both",
-    val full_name: String? = null,
-    val mode: String? = null
-)
-
-@JsonClass(generateAdapter = true)
 data class RegisterRequest(
     val email: String,
     val phone: String,
@@ -655,6 +641,14 @@ data class MfaDisableRequest(val password: String, val code: String)
 data class RefreshRequest(val refreshToken: String)
 
 @JsonClass(generateAdapter = true)
+data class UpdateProfileRequest(
+    val full_name: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    val profile_photo_url: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class AuthResponse(
     val user: UserDto? = null,
     val token: String? = null,
@@ -685,7 +679,15 @@ data class UserDto(
     val account_holder_name: String? = null,
     val is_admin: Boolean = false,
     val mfa_enabled: Boolean = false,
-    val created_at: String? = null
+    val created_at: String? = null,
+    val profile_photo_url: String? = null,
+    val delivery_recipient: String? = null,
+    val delivery_phone: String? = null,
+    val delivery_address: String? = null,
+    val delivery_landmark: String? = null,
+    val delivery_city: String? = null,
+    val delivery_state: String? = null,
+    val delivery_pincode: String? = null
 ) {
     val formattedUserCode: String
         get() = user_code ?: unique_id ?: ("PR-USR-" + id.take(8).uppercase())

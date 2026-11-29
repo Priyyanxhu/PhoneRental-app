@@ -432,28 +432,29 @@ private fun AsusRogModelCard(
                     .background(Color(0xFFF8FAFC)),
                 contentAlignment = Alignment.Center
             ) {
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Asus ROG", model.name)
-                    ?: DemoCatalog.getDynamicImageUrl("asus", model.name)
-                val localRes = DemoCatalog.getLocalDrawableForModel(LocalContext.current, "asus", model.name)
-                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    com.phonerental.app.util.ImageUrlResolver.toHdUrl(dynamicUrl)
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl("asus", model.name)
+                val context = LocalContext.current
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(model.name) {
+                    DemoCatalog.getLocalDrawableForModel(context, "asus", model.name)
+                }
+                val imageSource = remember(model.name, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(context, "Asus ROG", model.name)
+                }
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_rog
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(420)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .size(coil.size.Size.ORIGINAL)
-                        .precision(coil.size.Precision.EXACT)
-                        .allowHardware(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_rog)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_rog)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
@@ -474,65 +475,6 @@ private fun AsusRogModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Dynamic Live Price Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "₹${model.monthlyRent.toInt()}/mo",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFFDC2626) // ROG Republic of Gamers red
-                )
-                Text(
-                    text = "Dep ₹${model.deposit.toInt()}",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // RAM & Storage Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val ram = model.ramOptions.firstOrNull() ?: "12 GB"
-                val storage = model.storageOptions.firstOrNull() ?: "256 GB"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = ram,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = storage,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }

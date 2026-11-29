@@ -77,10 +77,17 @@ const allAllowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...confi
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
-    if (allAllowedOrigins.includes(origin) || origin.endsWith('.onrender.com') || origin.endsWith('.vercel.app')) {
+    if (
+      allAllowedOrigins.includes(origin) ||
+      origin.endsWith('.onrender.com') ||
+      origin.endsWith('.vercel.app') ||
+      process.env.NODE_ENV !== 'production'
+    ) {
       return callback(null, true);
     }
-    return callback(null, true);
+    const corsErr = new Error('Not allowed by CORS');
+    corsErr.statusCode = 403;
+    return callback(corsErr);
   },
   credentials: true,
 }));
@@ -244,7 +251,12 @@ app.get('/api/faqs', asyncHandler(getPublicFaqs));
 app.get('/api/v1/faqs', asyncHandler(getPublicFaqs));
 
 app.get('/api/cron/daily', asyncHandler(async (req, res) => {
-  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+  const cronSecret = process.env.CRON_SECRET;
+  const isProdOrVercel = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (isProdOrVercel && !cronSecret) {
+    return res.status(401).json({ error: 'Unauthorized: CRON_SECRET is not configured' });
+  }
+  if (cronSecret && req.headers.authorization !== `Bearer ${cronSecret}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const {
@@ -274,6 +286,8 @@ app.get('*', (req, res, next) => {
   if (
     req.path.startsWith('/api') ||
     req.path.startsWith('/uploads') ||
+    req.path.startsWith('/images') ||
+    req.path.startsWith('/assets') ||
     req.path.startsWith('/download') ||
     req.path.startsWith('/health') ||
     req.path === '/privacy' ||
@@ -327,8 +341,16 @@ async function ensureDatabaseReady(maxAttempts = 3) {
 }
 
 async function ensureAdminUser() {
+  const seedPassword =
+    process.env.ADMIN_SEED_PASSWORD ||
+    process.env.ADMIN_PASSWORD ||
+    (process.env.NODE_ENV !== 'production' ? 'admin123' : '');
+  if (!seedPassword) {
+    logger.warn('ADMIN_SEED_PASSWORD not configured in production; skipping default admin password seed.');
+    return;
+  }
   try {
-    const hash = await bcrypt.hash('admin123', 10);
+    const hash = await bcrypt.hash(seedPassword, 10);
     await pool.query(
       `INSERT INTO users (id, email, phone, full_name, password_hash, role, is_admin, admin_role, kyc_status, kyc_verified_at)
        VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@phonerent.app', '9820123456', 'Platform Administrator', $1, 'both', TRUE, 'super_admin', 'verified', NOW())

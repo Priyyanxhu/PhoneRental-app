@@ -32,10 +32,6 @@ data class AuthUiState(
     val registered: Boolean = false,
     val justLoggedIn: Boolean = false,
     val mfaToken: String? = null,
-    val otpSent: Boolean = false,
-    val otpPhone: String = "",
-    val otpMessage: String? = null,
-    val demoOtpCode: String? = null,
     val forgotPasswordLoading: Boolean = false,
     val forgotPasswordOtpSent: Boolean = false,
     val forgotPasswordMessage: String? = null,
@@ -59,6 +55,10 @@ class AuthViewModel @Inject constructor(
             repo.session.collect { flow.value = it }
         }
     }
+
+    val sessionExpired: StateFlow<Boolean> = repo.sessionExpired
+
+    fun consumeSessionExpired() = repo.consumeSessionExpired()
 
     init {
         refreshProfile()
@@ -106,56 +106,6 @@ class AuthViewModel @Inject constructor(
                 is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
             }
         }
-    }
-
-    fun sendOtp(phone: String, mode: String? = null) {
-        val clean = phone.trim().replace(Regex("[^0-9]"), "")
-        if (clean.length < 10) {
-            _state.value = _state.value.copy(error = "Enter a valid 10-digit mobile number")
-            return
-        }
-        _state.value = _state.value.copy(loading = true, error = null)
-        viewModelScope.launch {
-            when (val r = repo.sendOtp(clean, mode = mode)) {
-                is ApiResult.Success -> {
-                    _state.value = _state.value.copy(
-                        loading = false,
-                        otpSent = true,
-                        otpPhone = clean,
-                        otpMessage = r.data.message ?: "OTP sent to +91 $clean",
-                        demoOtpCode = r.data.otp ?: "123456"
-                    )
-                }
-                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
-            }
-        }
-    }
-
-    fun verifyOtp(phone: String, otp: String, mode: String? = null) {
-        val cleanPhone = phone.trim().replace(Regex("[^0-9]"), "")
-        val cleanOtp = otp.trim()
-        if (cleanPhone.length < 10) {
-            _state.value = _state.value.copy(error = "Enter a valid 10-digit mobile number")
-            return
-        }
-        if (cleanOtp.length != 6) {
-            _state.value = _state.value.copy(error = "Enter the 6-digit OTP code")
-            return
-        }
-        _state.value = _state.value.copy(loading = true, error = null)
-        viewModelScope.launch {
-            when (val r = repo.verifyOtp(cleanPhone, cleanOtp, mode = mode)) {
-                is ApiResult.Success -> {
-                    _state.value = AuthUiState(loading = false, justLoggedIn = true)
-                    refreshProfile()
-                }
-                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
-            }
-        }
-    }
-
-    fun resetOtp() {
-        _state.value = _state.value.copy(otpSent = false, otpMessage = null, demoOtpCode = null, error = null)
     }
 
     fun requestPasswordReset(email: String) {
@@ -298,6 +248,7 @@ class AuthViewModel @Inject constructor(
                     is ApiResult.Success -> { /* session updated inside repo */ }
                     is ApiResult.Error -> {
                         if (r.code == 401) {
+                            repo.markSessionExpired()
                             repo.logout()
                         }
                     }
@@ -437,6 +388,25 @@ class ProfileViewModel @Inject constructor(
             }
         }
         loadMfaStatus()
+    }
+
+    fun updateProfile(
+        fullName: String?,
+        phone: String?,
+        email: String?,
+        profilePhotoUrl: String?,
+        onSuccess: (UserDto) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            when (val r = repo.updateProfile(fullName, phone, email, profilePhotoUrl)) {
+                is ApiResult.Success -> {
+                    _user.value = r.data
+                    onSuccess(r.data)
+                }
+                is ApiResult.Error -> onError(r.message)
+            }
+        }
     }
 
     fun loadMfaStatus() {

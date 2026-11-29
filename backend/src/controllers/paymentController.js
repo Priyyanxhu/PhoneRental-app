@@ -179,8 +179,8 @@ async function verifyPayment(req, res) {
     }
   }
 
-  // Non-production or simulated sandbox verification
-  if (!verified && (process.env.NODE_ENV !== 'production' || !cashfreeService.isConfigured())) {
+  // Dev/test simulation only outside production when Cashfree credentials are absent
+  if (!verified && process.env.NODE_ENV !== 'production' && !cashfreeService.isConfigured()) {
     verified = true;
   }
 
@@ -244,9 +244,11 @@ async function webhook(req, res) {
   const rawBody = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body);
 
   // 1. Check Cashfree Webhook
+  const allowSimulatedWebhook = process.env.ALLOW_SIMULATED_PAYMENTS === 'true' && process.env.NODE_ENV !== 'production';
   if (cfSignature || req.body?.data?.order || req.body?.type?.includes('PAYMENT')) {
-    const isValid = cashfreeService.verifyWebhook(cfSignature, cfTimestamp, rawBody) || !cashfreeService.isConfigured();
-    if (!isValid && process.env.NODE_ENV === 'production') {
+    const isValid = cashfreeService.verifyWebhook(cfSignature, cfTimestamp, rawBody) ||
+      (allowSimulatedWebhook && !cashfreeService.isConfigured());
+    if (!isValid && (process.env.NODE_ENV === 'production' || cashfreeService.isConfigured() || cfSignature)) {
       return res.status(400).json({ error: 'Invalid Cashfree webhook signature' });
     }
 
@@ -262,20 +264,57 @@ async function webhook(req, res) {
 
   // 2. Check Razorpay Webhook (backward-compatibility)
   const rzpSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (rzpSecret && req.headers['x-razorpay-signature']) {
+  if (req.headers['x-razorpay-signature']) {
+    if (!rzpSecret) {
+      return res.status(400).json({ error: 'Razorpay webhook secret not configured' });
+    }
     const shasum = crypto.createHmac('sha256', rzpSecret);
     shasum.update(rawBody);
-    if (shasum.digest('hex') === req.headers['x-razorpay-signature']) {
-      const { event, payload } = req.body;
-      if (event === 'payment.captured' || event === 'order.paid') {
-        const payment = payload.payment || payload.order;
-        await processCapturedPayment(payment);
-      }
-      return res.status(200).json({ status: 'ok', gateway: 'razorpay' });
+    if (shasum.digest('hex') !== req.headers['x-razorpay-signature']) {
+      return res.status(400).json({ error: 'Invalid Razorpay webhook signature' });
     }
+    const { event, payload } = req.body;
+    if (event === 'payment.captured' || event === 'order.paid') {
+      const payment = payload.payment || payload.order;
+      await processCapturedPayment(payment);
+    }
+    return res.status(200).json({ status: 'ok', gateway: 'razorpay' });
   }
 
   res.status(200).json({ status: 'received' });
+}
+
+/**
+ * Reconciles pending Cashfree orders initiated over 10 minutes ago during scheduled cron sweeps.
+ */
+async function retryFailedEvents() {
+  if (!cashfreeService.isConfigured()) {
+    return [];
+  }
+  const processed = [];
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, gateway_order_id FROM transactions
+       WHERE status IN ('pending', 'late')
+         AND gateway = 'cashfree'
+         AND gateway_order_id IS NOT NULL
+         AND updated_at < NOW() - INTERVAL '10 minutes'
+       ORDER BY updated_at ASC
+       LIMIT 20`
+    );
+    for (const row of rows) {
+      try {
+        const order = await cashfreeService.getOrder(row.gateway_order_id);
+        if (order && order.order_status === 'PAID') {
+          await processCapturedPayment({ order_id: row.gateway_order_id, id: `cf_cron_${Date.now()}` });
+          processed.push(row.gateway_order_id);
+        }
+      } catch (_) {}
+    }
+  } catch (err) {
+    logger.warn(`Webhook reconciliation scan note: ${err.message}`);
+  }
+  return processed;
 }
 
 async function processCapturedPayment(payment) {
@@ -348,4 +387,5 @@ module.exports = {
   myPayments,
   processCapturedPayment,
   verifyUpiVpa,
+  retryFailedEvents,
 };

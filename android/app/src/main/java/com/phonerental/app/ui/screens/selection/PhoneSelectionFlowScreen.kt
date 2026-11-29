@@ -355,12 +355,19 @@ private fun InitialPhoneCardStep(
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(BrandBlue.copy(alpha = 0.15f), Color.Transparent)))
                     )
+                    val flowContext = LocalContext.current
+                    val flowCatalogVersion = com.phonerental.app.data.local.DemoCatalog.catalogVersion
+                    val heroImageSource = remember(flowCatalogVersion) {
+                        com.phonerental.app.data.local.DemoCatalog.resolveCardImageSource(flowContext, "Apple", "iPhone 16 Pro")
+                    }
                     AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(com.phonerental.app.data.local.DemoCatalog.getServerImageUrl("apple", "iPhone"))
-                            .crossfade(true)
-                            .placeholder(R.drawable.phone_placeholder)
-                            .error(R.drawable.phone_placeholder)
+                        model = ImageRequest.Builder(flowContext)
+                            .data(heroImageSource)
+                            .size(540)
+                            .crossfade(100)
+                            .allowHardware(true)
+                            .placeholder(R.drawable.phone_apple)
+                            .error(R.drawable.phone_apple)
                             .build(),
                         contentDescription = "Smartphone",
                         modifier = Modifier.size(160.dp),
@@ -561,16 +568,24 @@ private fun SeriesSelectionStep(
                             .background(LightBg),
                         contentAlignment = Alignment.Center
                     ) {
+                        val flowCtx = LocalContext.current
                         val _version = com.phonerental.app.data.local.DemoCatalog.catalogVersion
-                        val dynamicSeriesUrl = com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(company.name, series.name)
-                            ?: com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(company.id, series.name)
-                            ?: series.imageUrl
-                        val resolvedSeriesUrl = com.phonerental.app.util.ImageUrlResolver.resolve(dynamicSeriesUrl)
+                        val resolvedSeriesSource = remember(company.id, company.name, series.name, series.imageUrl, _version) {
+                            com.phonerental.app.data.local.DemoCatalog.resolveCardImageSource(
+                                flowCtx,
+                                company.name,
+                                series.name,
+                                series.imageUrl
+                            )
+                        }
 
                         AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(resolvedSeriesUrl)
-                                .crossfade(true)
+                            model = ImageRequest.Builder(flowCtx)
+                                .data(resolvedSeriesSource)
+                                .size(240)
+                                .crossfade(100)
+                                .allowHardware(true)
+                                .allowRgb565(true)
                                 .placeholder(R.drawable.phone_placeholder)
                                 .error(R.drawable.phone_placeholder)
                                 .build(),
@@ -682,16 +697,24 @@ private fun VariantSelectionStep(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val detailContext = LocalContext.current
                     val _version = com.phonerental.app.data.local.DemoCatalog.catalogVersion
-                    val dynamicModelUrl = com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(state.company.name, state.model.name)
-                        ?: com.phonerental.app.data.local.DemoCatalog.getDynamicImageUrl(state.company.id, state.model.name)
-                        ?: state.model.imageUrl
-                    val resolvedModelUrl = com.phonerental.app.util.ImageUrlResolver.resolve(dynamicModelUrl)
+                    val resolvedModelSource = remember(state.company.id, state.company.name, state.model.name, state.model.imageUrl, _version) {
+                        com.phonerental.app.data.local.DemoCatalog.resolveCardImageSource(
+                            detailContext,
+                            state.company.name,
+                            state.model.name,
+                            state.model.imageUrl
+                        )
+                    }
 
                     AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(resolvedModelUrl)
-                            .crossfade(true)
+                        model = ImageRequest.Builder(detailContext)
+                            .data(resolvedModelSource)
+                            .size(540)
+                            .crossfade(100)
+                            .allowHardware(true)
+                            .allowRgb565(true)
                             .placeholder(R.drawable.phone_placeholder)
                             .error(R.drawable.phone_placeholder)
                             .build(),

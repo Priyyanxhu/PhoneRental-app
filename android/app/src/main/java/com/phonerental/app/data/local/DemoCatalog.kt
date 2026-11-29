@@ -1,12 +1,19 @@
 package com.phonerental.app.data.local
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.phonerental.app.R
 import com.phonerental.app.data.remote.dto.PhoneModelDto
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 
 data class DemoDevice(
@@ -34,8 +41,33 @@ data class DemoDevice(
 )
 
 object DemoCatalog {
-    init {
-        loadCatalogInBackground()
+    @Volatile
+    private var appContext: Context? = null
+    @Volatile
+    private var catalogHttpClient: OkHttpClient? = null
+    @Volatile
+    private var lastSuccessfulFetchMs: Long = 0L
+    private const val PREFS_NAME = "phonerent_catalog_cache"
+    private const val KEY_CATALOG_JSON = "catalog_phones_json_v2"
+    private val drawableIdCache = ConcurrentHashMap<String, Int>()
+    private val prefetchedUrls = ConcurrentHashMap.newKeySet<String>()
+    private val fetchingLock = AtomicBoolean(false)
+
+    fun init(context: Context, okHttpClient: OkHttpClient? = null) {
+        val app = context.applicationContext
+        appContext = app
+        if (okHttpClient != null) {
+            catalogHttpClient = okHttpClient
+        }
+        try {
+            val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val cachedJson = prefs.getString(KEY_CATALOG_JSON, null)
+            if (!cachedJson.isNullOrBlank()) {
+                parseAndApplyCatalogJson(cachedJson, persistCache = false)
+            }
+        } catch (_: Throwable) {}
+        prefetchCatalogImages(app)
+        loadCatalogInBackground(force = false)
     }
     private fun makeDemoDevice(
         id: String,
@@ -72,37 +104,42 @@ object DemoCatalog {
         camera = "Ultra-Clear Multi-Lens"
     )
 
-    private val baseDevices = listOf(
-        // 1. Samsung Galaxy S25 Ultra (2026 Flagship)
-        DemoDevice(
-            id = "demo-2026-s25u",
-            title = "Galaxy S25 Ultra • 512 GB",
-            brand = "Samsung",
-            model = "Galaxy S25 Ultra",
-            color = "Titanium Silverblue • ₹1,29,999 Retail",
-            condition = "2026 Flagship • Snapdragon 8 Elite",
-            lender = "Aarav S.",
-            rating = "5.0",
-            rentalsCount = "42 rentals",
-            distance = "Bandra (1.5 km)",
-            rent = 3450.0,
-            originalRent = 4900.0,
-            discount = "30% Auto-Discount",
-            deposit = 6900.0,
-            audit = "AUDIT #S25U",
-            imageUrl = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 129999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite for Galaxy",
-            camera = "200MP Quad Camera + 50MP 5x Periscope"
-        ),
+    private fun makeRemoteDemoDevice(
+        id: String,
+        title: String,
+        brand: String,
+        model: String,
+        color: String,
+        condition: String,
+        rent: Double,
+        deposit: Double,
+        retailPrice: Double,
+        imageUrl: String
+    ): DemoDevice = DemoDevice(
+        id = id,
+        title = title,
+        brand = brand,
+        model = model,
+        color = color,
+        condition = condition,
+        lender = "Official Partner",
+        rating = "4.9",
+        rentalsCount = "25 rentals",
+        distance = "Mumbai Central (2.0 km)",
+        rent = rent,
+        originalRent = rent * 1.4,
+        discount = "30% Auto-Discount",
+        deposit = deposit,
+        audit = "AUDIT #${id.uppercase()}",
+        imageUrl = imageUrl,
+        galleryPhotos = listOf(imageUrl),
+        retailPrice = retailPrice,
+        launchYear = 2026,
+        processor = "Flagship Octa-Core",
+        camera = "Ultra-Clear Multi-Lens"
+    )
 
+    private val baseDevices = listOf(
         // 2. Apple iPhone 16 Pro Max (2026 Flagship)
         DemoDevice(
             id = "demo-2026-ip16pm",
@@ -131,66 +168,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Apple A18 Pro (3nm)",
             camera = "48MP Fusion + 5x Telephoto + Camera Control"
-        ),
-
-        // 3. OnePlus 13 (2026 Flagship)
-        DemoDevice(
-            id = "demo-2026-op13",
-            title = "OnePlus 13 • 256 GB",
-            brand = "OnePlus",
-            model = "OnePlus 13",
-            color = "Midnight Ocean • ₹69,999 Retail",
-            condition = "2026 Flagship • Snapdragon 8 Elite",
-            lender = "Sneha P.",
-            rating = "4.9",
-            rentalsCount = "27 rentals",
-            distance = "Andheri (2.8 km)",
-            rent = 2350.0,
-            originalRent = 3350.0,
-            discount = "30% Auto-Discount",
-            deposit = 4700.0,
-            audit = "AUDIT #OP13",
-            imageUrl = "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 69999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite",
-            camera = "50MP Hasselblad Triple + 6000mAh Battery"
-        ),
-
-        // 4. Google Pixel 9 Pro XL (2026 Flagship)
-        DemoDevice(
-            id = "demo-2026-px9pxl",
-            title = "Pixel 9 Pro XL • 256 GB",
-            brand = "Google",
-            model = "Pixel 9 Pro XL",
-            color = "Porcelain White • ₹1,24,999 Retail",
-            condition = "2026 Flagship • Google Tensor G4",
-            lender = "Rohan K.",
-            rating = "4.8",
-            rentalsCount = "21 rentals",
-            distance = "Santacruz (3.4 km)",
-            rent = 3250.0,
-            originalRent = 4650.0,
-            discount = "30% Auto-Discount",
-            deposit = 6500.0,
-            audit = "AUDIT #PX9P",
-            imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 124999.0,
-            launchYear = 2026,
-            processor = "Google Tensor G4 + Gemini Nano",
-            camera = "50MP Pro Camera System + 30x Super Res Zoom"
         ),
 
         // 5. Apple iPhone 16 Pro (2026 Flagship)
@@ -249,123 +226,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Apple A18",
             camera = "48MP Fusion + Camera Control"
-        ),
-
-        // 7. Samsung Galaxy S25+ (2026 Flagship)
-        DemoDevice(
-            id = "demo-2026-s25p",
-            title = "Galaxy S25+ • 256 GB",
-            brand = "Samsung",
-            model = "Galaxy S25+",
-            color = "Navy Blue • ₹99,999 Retail",
-            condition = "2026 Flagship • Galaxy AI",
-            lender = "Priya N.",
-            rating = "4.8",
-            rentalsCount = "19 rentals",
-            distance = "Khar (3.0 km)",
-            rent = 2750.0,
-            originalRent = 3900.0,
-            discount = "30% Auto-Discount",
-            deposit = 5500.0,
-            audit = "AUDIT #S25P",
-            imageUrl = "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 99999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite",
-            camera = "50MP Triple OIS + 6.7\" QHD+ 120Hz"
-        ),
-
-        // 8. Samsung Galaxy S25 (2026 Compact Flagship)
-        DemoDevice(
-            id = "demo-2026-s25",
-            title = "Galaxy S25 • 128 GB",
-            brand = "Samsung",
-            model = "Galaxy S25",
-            color = "Sparkling Green • ₹79,999 Retail",
-            condition = "2026 Compact • Dynamic 120Hz",
-            lender = "Meera J.",
-            rating = "4.7",
-            rentalsCount = "24 rentals",
-            distance = "Versova (3.5 km)",
-            rent = 2250.0,
-            originalRent = 3200.0,
-            discount = "30% Auto-Discount",
-            deposit = 4500.0,
-            audit = "AUDIT #S25",
-            imageUrl = "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 79999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite",
-            camera = "50MP Main + 12MP Ultrawide + 10MP Tele"
-        ),
-
-        // 9. Samsung Galaxy Z Fold 6 (2026 Foldable Flagship)
-        DemoDevice(
-            id = "demo-2026-zfold6",
-            title = "Galaxy Z Fold 6 • 512 GB",
-            brand = "Samsung",
-            model = "Galaxy Z Fold 6",
-            color = "Crafted Black • ₹1,64,999 Retail",
-            condition = "2026 Flagship • Foldable Tested",
-            lender = "Neha R.",
-            rating = "5.0",
-            rentalsCount = "14 rentals",
-            distance = "Worli (4.2 km)",
-            rent = 4200.0,
-            originalRent = 6000.0,
-            discount = "30% Auto-Discount",
-            deposit = 8400.0,
-            audit = "AUDIT #ZFOLD6",
-            imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 164999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Gen 3 for Galaxy",
-            camera = "Dual 120Hz Dynamic AMOLED + S-Pen"
-        ),
-
-        // 10. Samsung Galaxy Z Flip 6 (2026 Flip Flagship)
-        DemoDevice(
-            id = "demo-2026-zflip6",
-            title = "Galaxy Z Flip 6 • 256 GB",
-            brand = "Samsung",
-            model = "Galaxy Z Flip 6",
-            color = "Mint Green • ₹1,09,999 Retail",
-            condition = "2026 Flagship • Compact Flip",
-            lender = "Aditi S.",
-            rating = "4.9",
-            rentalsCount = "20 rentals",
-            distance = "Goregaon (3.8 km)",
-            rent = 2850.0,
-            originalRent = 4100.0,
-            discount = "30% Auto-Discount",
-            deposit = 5700.0,
-            audit = "AUDIT #ZFLIP6",
-            imageUrl = "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 109999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Gen 3",
-            camera = "50MP Dual Camera + 3.4\" FlexWindow"
         ),
 
         // 11. Vivo X200 Pro (2026 Zeiss 200MP Flagship)
@@ -427,174 +287,6 @@ object DemoCatalog {
             camera = "50MP Triple Cam + 6150mAh + 120W FlashCharge"
         ),
 
-        // 13. OnePlus 13R (2026 Flagship Killer)
-        DemoDevice(
-            id = "demo-2026-op13r",
-            title = "OnePlus 13R • 256 GB",
-            brand = "OnePlus",
-            model = "OnePlus 13R",
-            color = "Astral Trail • ₹42,999 Retail",
-            condition = "2026 Launch • 6000mAh Monster",
-            lender = "Suresh B.",
-            rating = "4.7",
-            rentalsCount = "31 rentals",
-            distance = "Khar (2.6 km)",
-            rent = 1650.0,
-            originalRent = 2350.0,
-            discount = "30% Auto-Discount",
-            deposit = 3300.0,
-            audit = "AUDIT #13R",
-            imageUrl = "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 42999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Gen 3",
-            camera = "50MP Sony LYT-700 + 4K Dolby Vision"
-        ),
-
-        // OnePlus 12R (Astral Trail)
-        DemoDevice(
-            id = "demo-oneplus-12r",
-            title = "OnePlus 12R • 128 GB",
-            brand = "OnePlus",
-            model = "OnePlus 12R",
-            color = "Cool Blue • ₹39,999 Retail",
-            condition = "Snapdragon 8 Gen 2 • 5500mAh",
-            lender = "Ajay R.",
-            rating = "4.8",
-            rentalsCount = "38 rentals",
-            distance = "Santacruz (3.1 km)",
-            rent = 1450.0,
-            originalRent = 2100.0,
-            discount = "31% Auto-Discount",
-            deposit = 2900.0,
-            audit = "AUDIT #12R",
-            imageUrl = "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 39999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 8 Gen 2",
-            camera = "50MP Sony IMX890 OIS"
-        ),
-
-        // OnePlus Nord 4
-        DemoDevice(
-            id = "demo-oneplus-nord4",
-            title = "OnePlus Nord 4 • 256 GB",
-            brand = "OnePlus",
-            model = "OnePlus Nord 4",
-            color = "Mercurial Silver • ₹32,999 Retail",
-            condition = "All-Metal Unibody • Snapdragon 7+ Gen 3",
-            lender = "Manish K.",
-            rating = "4.9",
-            rentalsCount = "24 rentals",
-            distance = "Bandra (2.0 km)",
-            rent = 1250.0,
-            originalRent = 1800.0,
-            discount = "30% Auto-Discount",
-            deposit = 2500.0,
-            audit = "AUDIT #NORD4",
-            imageUrl = "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 32999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 7+ Gen 3 (4nm)",
-            camera = "50MP Sony LYT-600 OIS"
-        ),
-
-        // OnePlus Nord CE 4
-        DemoDevice(
-            id = "demo-oneplus-nordce4",
-            title = "OnePlus Nord CE 4 • 128 GB",
-            brand = "OnePlus",
-            model = "OnePlus Nord CE 4",
-            color = "Celadon Marble • ₹24,999 Retail",
-            condition = "100W SUPERVOOC • 5500mAh",
-            lender = "Priya N.",
-            rating = "4.7",
-            rentalsCount = "18 rentals",
-            distance = "Andheri (4.2 km)",
-            rent = 950.0,
-            originalRent = 1400.0,
-            discount = "32% Auto-Discount",
-            deposit = 1900.0,
-            audit = "AUDIT #CE4M",
-            imageUrl = "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 24999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 7 Gen 3",
-            camera = "50MP Sony LYT-600 with OIS"
-        ),
-
-        // 14. Google Pixel 9 Pro (2026 Compact Pro)
-        DemoDevice(
-            id = "demo-2026-px9p",
-            title = "Pixel 9 Pro • 128 GB",
-            brand = "Google",
-            model = "Pixel 9 Pro",
-            color = "Hazel • ₹1,09,999 Retail",
-            condition = "2026 Flagship • 16GB RAM",
-            lender = "Deepak S.",
-            rating = "4.8",
-            rentalsCount = "18 rentals",
-            distance = "Santacruz (3.1 km)",
-            rent = 2950.0,
-            originalRent = 4200.0,
-            discount = "30% Auto-Discount",
-            deposit = 5900.0,
-            audit = "AUDIT #PX9",
-            imageUrl = "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 109999.0,
-            launchYear = 2026,
-            processor = "Google Tensor G4",
-            camera = "50MP Triple Pro Cameras + 7 Years OS Updates"
-        ),
-
-        // 15. Google Pixel 9 (2026 AI Flagship)
-        DemoDevice(
-            id = "demo-2026-px9",
-            title = "Pixel 9 • 128 GB",
-            brand = "Google",
-            model = "Pixel 9",
-            color = "Peony Pink • ₹79,999 Retail",
-            condition = "2026 Launch • Magic Editor",
-            lender = "Ritu G.",
-            rating = "4.7",
-            rentalsCount = "25 rentals",
-            distance = "Juhu (2.7 km)",
-            rent = 2200.0,
-            originalRent = 3150.0,
-            discount = "30% Auto-Discount",
-            deposit = 4400.0,
-            audit = "AUDIT #P9",
-            imageUrl = "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 79999.0,
-            launchYear = 2026,
-            processor = "Google Tensor G4",
-            camera = "50MP Main + 48MP Ultrawide"
-        ),
-
         // 16. Realme GT 7 Pro (2026 Flagship)
         DemoDevice(
             id = "demo-2026-rmgt7p",
@@ -622,35 +314,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Snapdragon 8 Elite",
             camera = "Eco2 OLED Plus • 6500mAh Titan Battery"
-        ),
-
-        // 17. Xiaomi 15 (2026 Leica Flagship)
-        DemoDevice(
-            id = "demo-2026-xm15",
-            title = "Xiaomi 15 • 256 GB",
-            brand = "Xiaomi",
-            model = "Xiaomi 15",
-            color = "Obsidian Black • ₹69,999 Retail",
-            condition = "2026 Launch • Leica Summilux",
-            lender = "Rohit V.",
-            rating = "4.8",
-            rentalsCount = "19 rentals",
-            distance = "Powai (3.9 km)",
-            rent = 2150.0,
-            originalRent = 3100.0,
-            discount = "30% Auto-Discount",
-            deposit = 4300.0,
-            audit = "AUDIT #XM15",
-            imageUrl = "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 69999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite",
-            camera = "Leica Summilux Optical Lens • 5400mAh"
         ),
 
         // 18. Motorola Razr 50 Ultra (2026 Foldable Flip)
@@ -709,35 +372,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Snapdragon 8+ Gen 1",
             camera = "50MP Sony IMX890 Dual • Glyph LEDs"
-        ),
-
-        // 20. Samsung Galaxy S24 FE (2026 AI Fan Edition)
-        DemoDevice(
-            id = "demo-2026-s24fe",
-            title = "Galaxy S24 FE • 256 GB",
-            brand = "Samsung",
-            model = "Galaxy S24 FE",
-            color = "Blue • ₹59,999 Retail",
-            condition = "2026 Launch • Galaxy AI Flagship",
-            lender = "Devansh R.",
-            rating = "4.7",
-            rentalsCount = "28 rentals",
-            distance = "Khar (3.3 km)",
-            rent = 1750.0,
-            originalRent = 2500.0,
-            discount = "30% Auto-Discount",
-            deposit = 3500.0,
-            audit = "AUDIT #S24FE",
-            imageUrl = "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 59999.0,
-            launchYear = 2026,
-            processor = "Exynos 2400e (4nm)",
-            camera = "ProVisual Engine • 6.7\" Dynamic AMOLED 2X"
         ),
 
         // 21. Apple iPhone 16 Plus (2026 Flagship)
@@ -847,62 +481,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "Apple A18 • Apple Intelligence",
             camera = "48MP Single Fusion Camera"
-        ),
-
-        // 22. Google Pixel 9 Pro Fold (2026 Foldable Flagship)
-        DemoDevice(
-            id = "demo-2026-px9fold",
-            title = "Pixel 9 Pro Fold • 256 GB",
-            brand = "Google",
-            model = "Pixel 9 Pro Fold",
-            color = "Obsidian • ₹1,72,999 Retail",
-            condition = "2026 Launch • Tensor G4 Foldable",
-            lender = "Aditya K.",
-            rating = "5.0",
-            rentalsCount = "19 rentals",
-            distance = "Worli (3.1 km)",
-            rent = 4500.0,
-            originalRent = 6500.0,
-            discount = "30% Auto-Discount",
-            deposit = 9000.0,
-            audit = "AUDIT #P9PF",
-            imageUrl = "https://images.unsplash.com/photo-1533228876829-65c94e7b5025?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 172999.0,
-            launchYear = 2026,
-            processor = "Google Tensor G4 (4nm)",
-            camera = "8\" Super Actua Flex Inner + Triple Rear Camera"
-        ),
-
-        // 23. OnePlus Open Apex Edition (2026 Ultra Premium Foldable)
-        DemoDevice(
-            id = "demo-2026-opopenapex",
-            title = "OnePlus Open Apex • 1 TB",
-            brand = "OnePlus",
-            model = "OnePlus Open Apex",
-            color = "Crimson Shadow • ₹1,49,999 Retail",
-            condition = "2026 Collector • VIP Privacy Mode",
-            lender = "Harsh V.",
-            rating = "4.9",
-            rentalsCount = "24 rentals",
-            distance = "Powai (4.0 km)",
-            rent = 3950.0,
-            originalRent = 5600.0,
-            discount = "30% Auto-Discount",
-            deposit = 7900.0,
-            audit = "AUDIT #OPOPEN",
-            imageUrl = "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 149999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Gen 3 • 16GB RAM",
-            camera = "Hasselblad Fold Camera with 64MP 3x Periscope"
         ),
 
         // 24. Oppo Find X8 Pro (2026 Camera Flagship)
@@ -1066,141 +644,6 @@ object DemoCatalog {
             launchYear = 2026,
             processor = "MediaTek Dimensity 9400 (3nm)",
             camera = "50MP Sony LYT-818 Zeiss True Color"
-        ),
-
-        // 27. Xiaomi 15 Pro (2026 Leica Ultra Flagship)
-        DemoDevice(
-            id = "demo-2026-mi15p",
-            title = "Xiaomi 15 Pro • 512 GB",
-            brand = "Xiaomi",
-            model = "Xiaomi 15 Pro",
-            color = "Liquid Silver • ₹79,999 Retail",
-            condition = "2026 Flagship • Leica Summilux",
-            lender = "Simran T.",
-            rating = "4.9",
-            rentalsCount = "25 rentals",
-            distance = "Goregaon (4.1 km)",
-            rent = 2450.0,
-            originalRent = 3500.0,
-            discount = "30% Auto-Discount",
-            deposit = 4900.0,
-            audit = "AUDIT #MI15P",
-            imageUrl = "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 79999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite • 6100mAh Battery",
-            camera = "Leica Summilux Triple 50MP + 5x Periscope"
-        ),
-
-        // Xiaomi 14 Ultra (Leica Quad 50MP)
-        DemoDevice(
-            id = "demo-xiaomi-14u",
-            title = "Xiaomi 14 Ultra • 512 GB",
-            brand = "Xiaomi",
-            model = "Xiaomi 14 Ultra",
-            color = "White • ₹99,999 Retail",
-            condition = "Leica Quad 50MP 1-inch Sensor",
-            lender = "Kunal D.",
-            rating = "4.9",
-            rentalsCount = "33 rentals",
-            distance = "Bandra (2.4 km)",
-            rent = 2950.0,
-            originalRent = 4200.0,
-            discount = "30% Auto-Discount",
-            deposit = 5900.0,
-            audit = "AUDIT #14ULTRA",
-            imageUrl = "https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 99999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 8 Gen 3",
-            camera = "Leica Quad 50MP (1\" LYT-900) + Dual Periscope"
-        ),
-
-        // Xiaomi 14
-        DemoDevice(
-            id = "demo-xiaomi-14",
-            title = "Xiaomi 14 • 256 GB",
-            brand = "Xiaomi",
-            model = "Xiaomi 14",
-            color = "Jade Green • ₹59,999 Retail",
-            condition = "Compact Flagship • Leica Summilux",
-            lender = "Varun P.",
-            rating = "4.8",
-            rentalsCount = "29 rentals",
-            distance = "Andheri (3.0 km)",
-            rent = 1850.0,
-            originalRent = 2600.0,
-            discount = "29% Auto-Discount",
-            deposit = 3700.0,
-            audit = "AUDIT #MI14",
-            imageUrl = "https://images.unsplash.com/photo-1565630916779-e303be97b6f5?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 59999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 8 Gen 3",
-            camera = "Leica 50MP Triple Camera with 75mm Floating Telephoto"
-        ),
-
-        // Xiaomi 14 Civi
-        DemoDevice(
-            id = "demo-xiaomi-14civi",
-            title = "Xiaomi 14 Civi • 256 GB",
-            brand = "Xiaomi",
-            model = "Xiaomi 14 Civi",
-            color = "Cruise Blue • ₹42,999 Retail",
-            condition = "Dual 32MP Selfie • Leica Triple Rear",
-            lender = "Aarti M.",
-            rating = "4.7",
-            rentalsCount = "21 rentals",
-            distance = "Powai (4.5 km)",
-            rent = 1450.0,
-            originalRent = 2100.0,
-            discount = "31% Auto-Discount",
-            deposit = 2900.0,
-            audit = "AUDIT #14CIVI",
-            imageUrl = "https://images.unsplash.com/photo-1510519138161-58474ebf899a?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 42999.0,
-            launchYear = 2024,
-            processor = "Snapdragon 8s Gen 3",
-            camera = "Dual 32MP Front + 50MP Leica Main"
-        ),
-
-        // Redmi Note 14 Pro+
-        DemoDevice(
-            id = "demo-redmi-note14p",
-            title = "Redmi Note 14 Pro+ • 256 GB",
-            brand = "Xiaomi",
-            model = "Redmi Note 14 Pro+",
-            color = "Frost White • ₹29,999 Retail",
-            condition = "2026 Flagship Killer • 6200mAh Battery",
-            lender = "Rahul G.",
-            rating = "4.8",
-            rentalsCount = "37 rentals",
-            distance = "Malad (5.2 km)",
-            rent = 1150.0,
-            originalRent = 1700.0,
-            discount = "32% Auto-Discount",
-            deposit = 2300.0,
-            audit = "AUDIT #RN14P",
-            imageUrl = "https://images.unsplash.com/photo-1520333789090-1afc82db536a?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 29999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 7s Gen 3",
-            camera = "50MP Light Hunter 800 + 50MP Telephoto"
         ),
 
         // 28. iQOO Neo 10 Pro (2026 Flagship Killer)
@@ -1501,48 +944,35 @@ object DemoCatalog {
     )
 
     private val batch2Devices = listOf(
-        // Xiaomi / Redmi (8)
-        makeDemoDevice("demo-xiaomi-17", "Xiaomi 17 • 256 GB", "Xiaomi", "Xiaomi 17", "Black", "Leica Flagship • 2K 120Hz", 3750.0, 12500.0, 89999.0, "phone_xiaomi_17.png"),
-        makeDemoDevice("demo-xiaomi-17-ultra", "Xiaomi 17 Ultra • 512 GB", "Xiaomi", "Xiaomi 17 Ultra", "White", "Ultimate Leica Summilux • 1-inch Sensor", 5850.0, 19500.0, 139999.0, "phone_xiaomi_17_ultra.png"),
-        makeDemoDevice("demo-xiaomi-17t", "Xiaomi 17T • 256 GB", "Xiaomi", "Xiaomi 17T", "Violet", "144Hz CrystalRes • Leica Triple Camera", 2550.0, 8500.0, 59999.0, "phone_xiaomi_17t.png"),
-        makeDemoDevice("demo-redmi-turbo-5", "Redmi Turbo 5 • 256 GB", "Xiaomi", "Redmi Turbo 5", "Turbo White", "LiquidCool Flagship Killer", 1770.0, 5900.0, 41999.0, "phone_redmi_turbo_5.png"),
-        makeDemoDevice("demo-redmi-note15-pro-plus-5g", "Redmi Note 15 Pro+ 5G • 256 GB", "Xiaomi", "Redmi Note 15 Pro+ 5G", "Coffee Mocha", "200MP OIS • IP68 Gorilla Glass", 1680.0, 5600.0, 39999.0, "phone_redmi_note_15_pro_plus_5g.png"),
-        makeDemoDevice("demo-redmi-note15-pro-5g", "Redmi Note 15 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 15 Pro 5G", "Silver Ash", "AMOLED 120Hz • Turbo Charge", 1350.0, 4500.0, 31999.0, "phone_redmi_note_15_pro_5g.png"),
-        makeDemoDevice("demo-redmi-note17-pro-max-5g", "Redmi Note 17 Pro Max 5G • 256 GB", "Xiaomi", "Redmi Note 17 Pro Max 5G", "Matcha Green", "Flagship Max Series • Super Fast", 2100.0, 7000.0, 49998.0, "phone_redmi_note_17_pro_max_5g.png"),
-        makeDemoDevice("demo-redmi-note17-pro-5g", "Redmi Note 17 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 17 Pro 5G", "Cloud Blue", "5G Performance • Triple Camera", 1560.0, 5200.0, 36999.0, "phone_redmi_note_17_pro_5g.png"),
+        // Samsung (9)
+        makeRemoteDemoDevice("device-samsung-galaxy-a55-5g", "Galaxy A55 5G • 128 GB", "Samsung", "Galaxy A55 5G", "Awesome Iceblue", "Super AMOLED 120Hz • 50MP OIS", 1899.0, 3799.0, 44999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-a57-5g", "Galaxy A57 5G • 256 GB", "Samsung", "Galaxy A57 5G", "Awesome Navy", "Awesome AMOLED • IP68 Water Resistance", 2400.0, 4800.0, 56999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-s26-ultra-5g", "Galaxy S26 Ultra 5G • 512 GB", "Samsung", "Galaxy S26 Ultra 5G", "Cobalt Violet", "200MP Quad ProVisual • Built-in S-Pen", 3999.0, 7999.0, 139999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-s26-plus", "Galaxy S26+ • 256 GB", "Samsung", "Galaxy S26+", "Black", "QHD+ Dynamic AMOLED 2X 120Hz", 3570.0, 7140.0, 119999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-s26", "Galaxy S26 • 256 GB", "Samsung", "Galaxy S26", "Cobalt Violet", "Next-Gen Galaxy AI Flagship", 2970.0, 5940.0, 87999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-s26-fe", "Galaxy S26 FE • 256 GB", "Samsung", "Galaxy S26 FE", "Pistachio", "Fan Edition Flagship Power", 2670.0, 5340.0, 79999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s"),
+        makeRemoteDemoDevice("device-samsung-galaxy-z-flip-8-5g", "Galaxy Z Flip 8 5G • 256 GB", "Samsung", "Galaxy Z Flip 8 5G", "Pink", "Pocket Flip • Full FlexWindow", 4170.0, 8500.0, 124999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10"),
+        makeRemoteDemoDevice("device-samsung-galaxy-z-fold-8-5g", "Galaxy Z Fold 8 5G • 512 GB", "Samsung", "Galaxy Z Fold 8 5G", "Cream", "Immersive Multitasking Foldable", 5370.0, 11000.0, 179999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s"),
+        makeRemoteDemoDevice("device-samsung-galaxy-z-fold-8-ultra-5g", "Galaxy Z Fold 8 Ultra 5G • 512 GB", "Samsung", "Galaxy Z Fold 8 Ultra 5G", "Graphite", "Ultimate Foldable • Dual Titanium Hinge", 5970.0, 12000.0, 199999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10"),
 
-        // Realme (6)
-        makeDemoDevice("demo-realme-16-pro-plus-5g", "Realme 16 Pro+ 5G • 256 GB", "Realme", "Realme 16 Pro+ 5G", "Master Gold", "Periscope Telephoto • Luxury Vegan", 1950.0, 6500.0, 44999.0, "phone_realme_16_pro_plus_5g.png"),
-        makeDemoDevice("demo-realme-16-pro-5g", "Realme 16 Pro 5G • 128 GB", "Realme", "Realme 16 Pro 5G", "Pebble Grey", "120Hz Curved AMOLED • OIS Camera", 1800.0, 6000.0, 38999.0, "phone_realme_16_pro_5g.png"),
-        makeDemoDevice("demo-realme-16-5g", "Realme 16 5G • 128 GB", "Realme", "Realme 16 5G", "Air White", "Air Design • All-Day Battery", 1350.0, 4500.0, 26999.0, "phone_realme_16_5g.png"),
-        makeDemoDevice("demo-realme-16t-5g", "Realme 16T 5G • 128 GB", "Realme", "Realme 16T 5G", "Aurora Green", "Turbo Performance • Starlight Finish", 1140.0, 3800.0, 22999.0, "phone_realme_16t_5g.png"),
-        makeDemoDevice("demo-realme-16x-5g", "Realme 16x 5G • 128 GB", "Realme", "Realme 16x 5G", "Glory White", "Endurance Battery Champ", 900.0, 3000.0, 17999.0, "phone_realme_16x_5g.png"),
-        makeDemoDevice("demo-realme-p4s-5g", "Realme P4s 5G • 128 GB", "Realme", "Realme P4s 5G", "Electric Cyan", "Speed Powerhouse • 120Hz Display", 1260.0, 4200.0, 24999.0, "phone_realme_p4s_5g.png"),
-
-        // Samsung (12)
-        makeDemoDevice("demo-samsung-s26", "Galaxy S26 • 256 GB", "Samsung", "Galaxy S26", "Cobalt Violet", "Next-Gen Galaxy AI Flagship", 3660.0, 12200.0, 87999.0, "phone_samsung_s26.png"),
-        makeDemoDevice("demo-samsung-s26-plus", "Galaxy S26+ • 256 GB", "Samsung", "Galaxy S26+", "Black", "QHD+ Dynamic AMOLED 2X 120Hz", 5040.0, 16800.0, 119999.0, "phone_samsung_s26_plus.png"),
-        makeDemoDevice("demo-samsung-s26-ultra", "Galaxy S26 Ultra • 512 GB", "Samsung", "Galaxy S26 Ultra", "Cobalt Violet", "200MP Quad ProVisual • Built-in S-Pen", 5850.0, 19500.0, 139999.0, "phone_samsung_s26_ultra.png"),
-        makeDemoDevice("demo-samsung-s26-fe", "Galaxy S26 FE • 256 GB", "Samsung", "Galaxy S26 FE", "Pistachio", "Fan Edition Flagship Power", 3360.0, 11200.0, 79999.0, "phone_samsung_s26_fe.png"),
-        makeDemoDevice("demo-samsung-z-fold8-ultra", "Galaxy Z Fold8 Ultra • 512 GB", "Samsung", "Galaxy Z Fold8 Ultra", "Graphite", "Ultimate Foldable • Dual Titanium Hinge", 8370.0, 27900.0, 199999.0, "phone_samsung_z_fold8_ultra.png"),
-        makeDemoDevice("demo-samsung-z-fold8", "Galaxy Z Fold8 • 512 GB", "Samsung", "Galaxy Z Fold8", "Cream", "Immersive Multitasking Foldable", 7560.0, 25200.0, 179999.0, "phone_samsung_z_fold8.png"),
-        makeDemoDevice("demo-samsung-z-flip8", "Galaxy Z Flip8 • 256 GB", "Samsung", "Galaxy Z Flip8", "Pink", "Pocket Flip • Full FlexWindow", 5250.0, 17500.0, 124999.0, "phone_samsung_z_flip8.png"),
-        makeDemoDevice("demo-samsung-a57-5g", "Galaxy A57 5G • 256 GB", "Samsung", "Galaxy A57 5G", "Awesome Navy", "Awesome AMOLED • IP68 Water Resistance", 2400.0, 8000.0, 56999.0, "phone_samsung_a57_5g.png"),
-        makeDemoDevice("demo-samsung-a37-5g", "Galaxy A37 5G • 128 GB", "Samsung", "Galaxy A37 5G", "Awesome Lavender", "Awesome Display • 50MP OIS", 1770.0, 5900.0, 41999.0, "phone_samsung_a37_5g.png"),
-        makeDemoDevice("demo-samsung-a27-5g", "Galaxy A27 5G • 128 GB", "Samsung", "Galaxy A27 5G", "Light Green", "5G Speed • 5000 mAh Monster", 1350.0, 4500.0, 31999.0, "phone_samsung_a27_5g.png"),
-        makeDemoDevice("demo-samsung-m47-5g", "Galaxy M47 5G • 256 GB", "Samsung", "Galaxy M47 5G", "Blaze Blue", "6000 mAh Battery Champion", 1440.0, 4800.0, 33999.0, "phone_samsung_m47_5g.png"),
-        makeDemoDevice("demo-samsung-f70-pro-5g", "Galaxy F70 Pro 5G • 256 GB", "Samsung", "Galaxy F70 Pro 5G", "Alpha Black", "Pro Gaming & Nightography", 1470.0, 4900.0, 34999.0, "phone_samsung_f70_pro_5g.png"),
+        // Google (5)
+        makeRemoteDemoDevice("device-google-pixel-10a-5g", "Pixel 10a 5G • 256 GB", "Google", "Pixel 10a 5G", "Berry", "Tensor AI • Magic Camera", 2070.0, 4140.0, 49999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10"),
+        makeRemoteDemoDevice("device-google-pixel-11-5g", "Pixel 11 5G • 256 GB", "Google", "Pixel 11 5G", "Pistachio", "Google Tensor G5 Flagship", 2970.0, 5940.0, 89999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s"),
+        makeRemoteDemoDevice("device-google-pixel-11-pro-5g", "Pixel 11 Pro 5G • 256 GB", "Google", "Pixel 11 Pro 5G", "Canyon", "Pro Triple Telephoto • Super Actua", 3870.0, 7740.0, 119999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s"),
+        makeRemoteDemoDevice("device-google-pixel-11-pro-xl-5g", "Pixel 11 Pro XL 5G • 256 GB", "Google", "Pixel 11 Pro XL 5G", "Olive", "Ultimate Pro Screen • 30x Super Res Zoom", 4470.0, 9000.0, 134999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"),
+        makeRemoteDemoDevice("device-google-pixel-11-pro-fold", "Pixel 11 Pro Fold • 512 GB", "Google", "Pixel 11 Pro Fold", "Olive", "Thinnest Foldable • Google Gemini Nano", 5670.0, 12000.0, 186999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s"),
 
         // OnePlus (2)
-        makeDemoDevice("demo-oneplus-nord-6-5g", "OnePlus Nord 6 5G • 256 GB", "OnePlus", "OnePlus Nord 6 5G", "Fresh Mint", "Nord Power • 100W SUPERVOOC", 1650.0, 5500.0, 38999.0, "phone_oneplus_nord_6_5g.png"),
-        makeDemoDevice("demo-oneplus-nord-ce-6-5g", "OnePlus Nord CE 6 5G • 128 GB", "OnePlus", "OnePlus Nord CE 6 5G", "Lunar Pearl", "Core Edition • Smooth 120Hz", 1260.0, 4200.0, 29999.0, "phone_oneplus_nord_ce_6_5g.png"),
+        makeRemoteDemoDevice("57c9ff0a-a7b1-450c-bcbe-9d99e8201a68", "OnePlus Nord 6 5G • 256 GB", "OnePlus", "OnePlus Nord 6 5G", "Fresh Mint", "Nord Power • 100W SUPERVOOC", 2070.0, 4140.0, 38999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10"),
+        makeRemoteDemoDevice("66229d59-463a-46fb-afa1-9db9123d0ce5", "OnePlus Nord CE 6 5G • 128 GB", "OnePlus", "OnePlus Nord CE 6 5G", "Lunar Pearl", "Core Edition • Smooth 120Hz", 1770.0, 3540.0, 29999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s"),
 
-        // Google Pixel (5)
-        makeDemoDevice("demo-google-pixel-10a", "Google Pixel 10a • 256 GB", "Google", "Google Pixel 10a", "Berry", "Tensor G5 • Magic AI Camera", 2100.0, 7000.0, 49999.0, "phone_google_pixel_10a.png"),
-        makeDemoDevice("demo-google-pixel-11", "Google Pixel 11 • 256 GB", "Google", "Google Pixel 11", "Pistachio", "Google Tensor G5 Flagship", 3750.0, 12500.0, 89999.0, "phone_google_pixel_11.png"),
-        makeDemoDevice("demo-google-pixel-11-pro", "Google Pixel 11 Pro • 256 GB", "Google", "Google Pixel 11 Pro", "Canyon", "Pro Triple Telephoto • Super Actua", 5040.0, 16800.0, 119999.0, "phone_google_pixel_11_pro.png"),
-        makeDemoDevice("demo-google-pixel-11-pro-xl", "Google Pixel 11 Pro XL • 256 GB", "Google", "Google Pixel 11 Pro XL", "Olive", "Ultimate Pro Screen • 30x Super Res Zoom", 5670.0, 18900.0, 134999.0, "phone_google_pixel_11_pro_xl.png"),
-        makeDemoDevice("demo-google-pixel-11-pro-fold", "Google Pixel 11 Pro Fold • 512 GB", "Google", "Google Pixel 11 Pro Fold", "Olive", "Thinnest Foldable • Google Gemini Nano", 7860.0, 26200.0, 186999.0, "phone_google_pixel_11_pro_fold.png"),
+        // Xiaomi (6)
+        makeRemoteDemoDevice("10c851c4-fd8e-4c88-b8d1-ddfac67cba54", "Xiaomi 17 Ultra 5G • 512 GB", "Xiaomi", "Xiaomi 17 Ultra 5G", "White", "Ultimate Leica Summilux • 1-inch Sensor", 3870.0, 7740.0, 139999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10"),
+        makeRemoteDemoDevice("abe980f7-762e-4b1b-b213-4ccac71b1ee7", "Xiaomi 17 AI 5G • 256 GB", "Xiaomi", "Xiaomi 17 AI 5G", "Black", "Leica Flagship • 2K 120Hz", 2970.0, 5940.0, 89999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s"),
+        makeRemoteDemoDevice("0c27388a-2913-4fc2-887c-3a69f7449287", "Xiaomi 17T 5G • 256 GB", "Xiaomi", "Xiaomi 17T 5G", "Violet", "144Hz CrystalRes • Leica Triple Camera", 2550.0, 5100.0, 59999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10"),
+        makeRemoteDemoDevice("47eda19d-1b4a-4016-a7f4-8b0abca9a01c", "Redmi Turbo 5 • 256 GB", "Xiaomi", "Redmi Turbo 5", "Turbo White", "LiquidCool Flagship Killer", 1770.0, 3540.0, 41999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10"),
+        makeRemoteDemoDevice("f673cb6f-677b-495b-8c5b-7c6c15f1c510", "Redmi Note 15 Pro+ 5G • 256 GB", "Xiaomi", "Redmi Note 15 Pro+ 5G", "Coffee Mocha", "200MP OIS • IP68 Gorilla Glass", 1680.0, 3360.0, 39999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s"),
+        makeRemoteDemoDevice("a21b7509-30d5-477d-b0cd-e1c3de6433de", "Redmi Note 17 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 17 Pro 5G", "Cloud Blue", "5G Performance • Triple Camera", 1560.0, 3120.0, 36999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10"),
 
         // Nothing (3)
         makeDemoDevice("demo-nothing-4a", "Nothing Phone (4a) • 128 GB", "Nothing", "Nothing Phone (4a)", "Blue", "Transparent Aesthetic • Glyph Interface", 1350.0, 4500.0, 27999.0, "phone_nothing_4a.png"),
@@ -2356,28 +1786,6 @@ object DemoCatalog {
             m.contains("15") && (b.contains("apple") || m.contains("iphone")) -> "https://images.unsplash.com/photo-1556656793-08538906a9f8?w=800&auto=format&fit=crop"
             m.contains("se 4") || (m.contains("se") && b.contains("apple")) -> "https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=800&auto=format&fit=crop"
 
-            // Samsung Galaxy
-            m.contains("s25 ultra") -> "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop"
-            m.contains("s25+") || m.contains("s25 plus") -> "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            m.contains("s25") -> "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop"
-            m.contains("s24 fe") || m.contains("s24fe") -> "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop"
-            m.contains("z fold 6") || m.contains("z fold") -> "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
-            m.contains("z flip 6") || m.contains("z flip") -> "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
-
-            // Google Pixel
-            m.contains("pixel 9 pro xl") -> "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            m.contains("pixel 9 pro fold") -> "https://images.unsplash.com/photo-1533228876829-65c94e7b5025?w=800&auto=format&fit=crop"
-            m.contains("pixel 9 pro") -> "https://images.unsplash.com/photo-1613270834492-14492e3c8e4b?w=800&auto=format&fit=crop"
-            m.contains("pixel 9") -> "https://images.unsplash.com/photo-1605236453806-6ff36851218e?w=800&auto=format&fit=crop"
-
-            // OnePlus
-            m.contains("oneplus 13r") || m.contains("13r") -> "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop"
-            m.contains("oneplus 13") -> "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop"
-            m.contains("oneplus 12r") || m.contains("12r") -> "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=800&auto=format&fit=crop"
-            m.contains("nord ce 4") || m.contains("nord ce") -> "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
-            m.contains("nord 4") -> "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop"
-            m.contains("open apex") || (b.contains("oneplus") && m.contains("open")) -> "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop"
-
             // Vivo & iQOO
             m.contains("x200 pro") -> "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
             m.contains("x200") -> "https://images.unsplash.com/photo-1575695342320-d2d2d2f9b73f?w=800&auto=format&fit=crop"
@@ -2396,14 +1804,6 @@ object DemoCatalog {
             m.contains("gt 6t") -> "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop"
             m.contains("gt 6") -> "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop"
             m.contains("14 pro+") || m.contains("14 pro plus") -> "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&auto=format&fit=crop"
-
-            // Xiaomi
-            m.contains("xiaomi 15 pro") -> "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&auto=format&fit=crop"
-            m.contains("xiaomi 15") -> "https://images.unsplash.com/photo-1534531141161-e4ea27141d1c?w=800&auto=format&fit=crop"
-            m.contains("14 ultra") -> "https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=800&auto=format&fit=crop"
-            m.contains("14 civi") -> "https://images.unsplash.com/photo-1510519138161-58474ebf899a?w=800&auto=format&fit=crop"
-            m.contains("xiaomi 14") -> "https://images.unsplash.com/photo-1565630916779-e303be97b6f5?w=800&auto=format&fit=crop"
-            m.contains("note 14") -> "https://images.unsplash.com/photo-1520333789090-1afc82db536a?w=800&auto=format&fit=crop"
 
             // Motorola
             m.contains("razr 50 ultra") -> "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
@@ -2452,17 +1852,7 @@ object DemoCatalog {
     fun getServerImageFileName(brand: String, model: String = ""): String {
         val s = (brand + " " + model).lowercase()
         return when {
-            // --- 48 NEW SMARTPHONES FILENAME MAPPINGS ---
-            // Xiaomi / Redmi
-            s.contains("17 ultra") -> "phone_xiaomi_17_ultra.png"
-            s.contains("17t") -> "phone_xiaomi_17t.png"
-            s.contains("xiaomi 17") -> "phone_xiaomi_17.png"
-            s.contains("turbo 5") -> "phone_redmi_turbo_5.png"
-            s.contains("note 15 pro+") || s.contains("note 15 pro plus") -> "phone_redmi_note_15_pro_plus_5g.png"
-            s.contains("note 15 pro") -> "phone_redmi_note_15_pro_5g.png"
-            s.contains("note 17 pro max") -> "phone_redmi_note_17_pro_max_5g.png"
-            s.contains("note 17 pro") -> "phone_redmi_note_17_pro_5g.png"
-
+            // --- SMARTPHONES FILENAME MAPPINGS ---
             // Realme
             s.contains("16 pro+") || s.contains("16 pro plus") -> "phone_realme_16_pro_plus_5g.png"
             s.contains("16 pro") -> "phone_realme_16_pro_5g.png"
@@ -2470,33 +1860,6 @@ object DemoCatalog {
             s.contains("16x") -> "phone_realme_16x_5g.png"
             s.contains("realme 16") -> "phone_realme_16_5g.png"
             s.contains("p4s") -> "phone_realme_p4s_5g.png"
-
-            // Samsung Galaxy S26 & Fold8 & A/M/F Series
-            s.contains("s26 ultra") -> "phone_samsung_s26_ultra.png"
-            s.contains("s26+") || s.contains("s26 plus") -> "phone_samsung_s26_plus.png"
-            s.contains("s26 fe") -> "phone_samsung_s26_fe.png"
-            s.contains("s26") -> "phone_samsung_s26.png"
-            s.contains("z fold 7") || s.contains("fold 7") || s.contains("fold7") -> "phone_samsung_z_fold7.png"
-            s.contains("z flip 7") || s.contains("flip 7") || s.contains("flip7") -> "phone_samsung_z_flip7.png"
-            s.contains("fold8 ultra") -> "phone_samsung_z_fold8_ultra.png"
-            s.contains("fold8") || s.contains("fold 8") -> "phone_samsung_z_fold8.png"
-            s.contains("flip8") || s.contains("flip 8") -> "phone_samsung_z_flip8.png"
-            s.contains("a57") -> "phone_samsung_a57_5g.png"
-            s.contains("a37") -> "phone_samsung_a37_5g.png"
-            s.contains("a27") -> "phone_samsung_a27_5g.png"
-            s.contains("m47") -> "phone_samsung_m47_5g.png"
-            s.contains("f70") -> "phone_samsung_f70_pro_5g.png"
-
-            // OnePlus Nord 6
-            s.contains("nord ce 6") -> "phone_oneplus_nord_ce_6_5g.png"
-            s.contains("nord 6") -> "phone_oneplus_nord_6_5g.png"
-
-            // Google Pixel 10a & 11 Series
-            s.contains("pixel 10a") -> "phone_google_pixel_10a.png"
-            s.contains("11 pro fold") -> "phone_google_pixel_11_pro_fold.png"
-            s.contains("11 pro xl") -> "phone_google_pixel_11_pro_xl.png"
-            s.contains("11 pro") -> "phone_google_pixel_11_pro.png"
-            s.contains("pixel 11") -> "phone_google_pixel_11.png"
 
             // Nothing Phone
             s.contains("4a pro") -> "phone_nothing_4a_pro.png"
@@ -2515,7 +1878,6 @@ object DemoCatalog {
 
             // Motorola 70 & Razr Fold
             (s.contains("motorola") || s.contains("moto")) && s.contains("signature") -> "phone_motorola_signature.png"
-            s.contains("signature") && (s.contains("samsung") || s.contains("galaxy")) -> "phone_samsung.png"
             s.contains("edge 70 fusion") -> "phone_motorola_edge_70_fusion.png"
             s.contains("edge 70 pro+") || s.contains("edge 70 pro plus") -> "phone_motorola_edge_70_pro_plus.png"
             s.contains("edge 70 pro") -> "phone_motorola_edge_70_pro.png"
@@ -2533,45 +1895,9 @@ object DemoCatalog {
             s.contains("iphone") || s.contains("apple") -> "phone_apple.png"
 
             // Foldable & Flip form factors
-            s.contains("z fold") -> "phone_samsung_zfold6.png"
-            s.contains("z flip") -> "phone_samsung_zflip6.png"
             s.contains("fold") || s.contains("open") || s.contains("apex") -> "phone_foldable.png"
             s.contains("razr 50 ultra") -> "phone_moto_razr50u.png"
             s.contains("razr 50") || s.contains("razr") -> "phone_moto_razr50.png"
-            s.contains("flip") -> "phone_samsung_zflip6.png"
-
-            // Samsung Galaxy Series
-            s.contains("s25 ultra") -> "phone_samsung_s25u.png"
-            s.contains("s25+") || s.contains("s25 plus") -> "phone_samsung_s25plus.png"
-            s.contains("s25") -> "phone_samsung_s25.png"
-            s.contains("s24 ultra") -> "phone_samsung_s24u.png"
-            s.contains("s24 fe") || s.contains("s24fe") -> "phone_samsung_s24fe.png"
-            s.contains("a55") -> "phone_samsung_a55.png"
-            s.contains("samsung") || s.contains("galaxy") -> "phone_samsung_s25u.png"
-
-            // Google Pixel Series
-            s.contains("pixel 9 pro fold") -> "phone_pixel_9pro_fold.png"
-            s.contains("pixel 9 pro xl") || s.contains("pixel 9 pro") || s.contains("pixel 9") -> "phone_pixel_9pro_xl.png"
-            s.contains("pixel") || s.contains("google") -> "phone_pixel.png"
-
-            // OnePlus Lineup
-            (s.contains("oneplus") && s.contains("open")) || s.contains("open apex") -> "phone_oneplus_open.png"
-            s.contains("13r") -> "phone_oneplus13r.png"
-            s.contains("12r") -> "phone_oneplus_12r.png"
-            s.contains("11r") -> "phone_oneplus_11r.png"
-            s.contains("oneplus 12") || s.contains("oneplus 13") -> "phone_oneplus_12.png"
-            s.contains("nord 4") -> "phone_oneplus_nord4.png"
-            s.contains("nord ce") -> "phone_oneplus_nordce4.png"
-            s.contains("oneplus") || s.contains("nord") -> "phone_oneplus_12.png"
-
-            // Xiaomi & Redmi Lineup
-            s.contains("redmi") || s.contains("note") -> "phone_redmi_note.png"
-            s.contains("14 ultra") -> "phone_xiaomi14u.png"
-            s.contains("14 civi") -> "phone_xiaomi14civi.png"
-            s.contains("xiaomi 14") -> "phone_xiaomi14.png"
-            s.contains("xiaomi 15 pro") -> "phone_xiaomi15pro.png"
-            s.contains("xiaomi 15") -> "phone_xiaomi15.png"
-            s.contains("xiaomi") -> "phone_xiaomi15.png"
 
             // POCO Lineup
             s.contains("f6 pro") || s.contains("poco f6 pro") -> "phone_poco_f6pro.png"
@@ -2691,14 +2017,57 @@ object DemoCatalog {
             s.contains("yuva") -> "phone_lava_yuva_5g.png"
             s.contains("lava") -> "phone_lava.png"
 
-            else -> "phone_samsung_s25u.png"
+            else -> "phone_placeholder.png"
         }
+    }
+
+    private val directBrandUrlRules: List<Pair<(String) -> Boolean, String>> = listOf(
+        { s: String -> s.contains("z fold 8 ultra") || s.contains("z fold8 ultra") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10",
+        { s: String -> s.contains("z fold 8") || s.contains("z fold8") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s",
+        { s: String -> s.contains("z flip 8") || s.contains("z flip8") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10",
+        { s: String -> s.contains("s26 ultra") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+        { s: String -> s.contains("s26+") || s.contains("s26 plus") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10",
+        { s: String -> s.contains("s26 fe") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s",
+        { s: String -> s.contains("s26") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10",
+        { s: String -> s.contains("a57") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10",
+        { s: String -> s.contains("a55") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10",
+        { s: String -> s.contains("samsung") || s.contains("galaxy") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
+
+        { s: String -> s.contains("11 pro fold") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+        { s: String -> s.contains("11 pro xl") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+        { s: String -> s.contains("11 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+        { s: String -> s.contains("pixel 11") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+        { s: String -> s.contains("pixel 10a") || s.contains("10a") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+        { s: String -> s.contains("pixel") || s.contains("google") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+
+        { s: String -> s.contains("nord ce 6") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s",
+        { s: String -> s.contains("nord 6") || s.contains("oneplus") || s.contains("one plus") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
+
+        { s: String -> s.contains("17 ultra") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+        { s: String -> s.contains("17 ai") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFhLiauPZ84ioSzZM5Ayy1oHMhFNSlmSXL7D86eUU76g&s",
+        { s: String -> s.contains("17t") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiRaDF2tVeo4rNCVqHvpSMaJbl08sgygCzSvoEwyerow&s=10",
+        { s: String -> s.contains("turbo 5") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
+        { s: String -> s.contains("note 15 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
+        { s: String -> s.contains("note 17 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
+        { s: String -> s.contains("xiaomi") || s.contains("xiomi") || s.contains("redmi") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10"
+    )
+
+    private fun getDirectBrandUrl(brand: String, model: String): String? {
+        val s = "$brand $model".lowercase().trim()
+        for ((matcher, url) in directBrandUrlRules) {
+            if (matcher(s)) return url
+        }
+        return null
     }
 
     fun getServerImageUrl(brand: String, model: String = ""): String {
         val dynamic = getDynamicImageUrl(brand, model)
         if (!dynamic.isNullOrBlank()) {
             return com.phonerental.app.util.ImageUrlResolver.resolve(dynamic)
+        }
+        val direct = getDirectBrandUrl(brand, model)
+        if (!direct.isNullOrBlank()) {
+            return direct
         }
         val fileName = getServerImageFileName(brand, model)
         return com.phonerental.app.util.ImageUrlResolver.resolve("/images/phones/$fileName")
@@ -2707,31 +2076,6 @@ object DemoCatalog {
     fun getLocalDrawableRes(brand: String, model: String = ""): Int {
         val s = (brand + " " + model).lowercase()
         return when {
-            // Samsung Specific Flagships & Foldables (including the 6 primary requested models)
-            s.contains("signature") && (s.contains("samsung") || s.contains("galaxy")) -> R.drawable.phone_samsung
-            s.contains("s26 ultra") -> R.drawable.phone_samsung_s26_ultra
-            s.contains("s26+") || s.contains("s26 plus") -> R.drawable.phone_samsung_s26_plus
-            s.contains("s26 fe") -> R.drawable.phone_samsung_s26_fe
-            s.contains("s26") -> R.drawable.phone_samsung_s26
-            s.contains("z fold 7") || s.contains("fold 7") || s.contains("fold7") -> R.drawable.phone_samsung_z_fold7
-            s.contains("z flip 7") || s.contains("flip 7") || s.contains("flip7") -> R.drawable.phone_samsung_z_flip7
-            s.contains("s25 ultra") -> R.drawable.phone_samsung_s25u
-            s.contains("s25+") || s.contains("s25 plus") -> R.drawable.phone_samsung_s25plus
-            s.contains("s25") -> R.drawable.phone_samsung_s25
-            s.contains("z fold 8 ultra") || s.contains("fold8 ultra") -> R.drawable.phone_samsung_z_fold8_ultra
-            s.contains("z fold 8") || s.contains("fold8") -> R.drawable.phone_samsung_z_fold8
-            s.contains("z flip 8") || s.contains("flip8") -> R.drawable.phone_samsung_z_flip8
-            s.contains("z fold 6") || s.contains("fold6") || s.contains("fold 6") -> R.drawable.phone_samsung_zfold6
-            s.contains("z flip 6") || s.contains("flip6") || s.contains("flip 6") -> R.drawable.phone_samsung_zflip6
-            s.contains("s24 ultra") -> R.drawable.phone_samsung_s24u
-            s.contains("s24 fe") || s.contains("s24fe") -> R.drawable.phone_samsung_s24fe
-            s.contains("a57") -> R.drawable.phone_samsung_a57_5g
-            s.contains("a37") -> R.drawable.phone_samsung_a37_5g
-            s.contains("a27") -> R.drawable.phone_samsung_a27_5g
-            s.contains("m47") -> R.drawable.phone_samsung_m47_5g
-            s.contains("f70") -> R.drawable.phone_samsung_f70_pro_5g
-            s.contains("a55") -> R.drawable.phone_samsung_a55
-
             // Apple iPhones
             s.contains("16 pro max") -> R.drawable.phone_iphone16_promax
             s.contains("16 pro") -> R.drawable.phone_iphone16_pro
@@ -2743,10 +2087,6 @@ object DemoCatalog {
 
             // Other Brands
             s.contains("apple") || s.contains("iphone") -> R.drawable.phone_apple
-            s.contains("samsung") || s.contains("galaxy") -> R.drawable.phone_samsung
-            s.contains("pixel") || s.contains("google") -> R.drawable.phone_pixel
-            s.contains("oneplus") -> R.drawable.phone_oneplus
-            s.contains("xiaomi") || s.contains("redmi") -> R.drawable.phone_xiaomi
             s.contains("nothing") -> R.drawable.phone_nothing
             s.contains("vivo") -> R.drawable.phone_vivo
             s.contains("oppo") -> R.drawable.phone_oppo
@@ -2762,9 +2102,21 @@ object DemoCatalog {
         }
     }
 
+    private fun lookupDrawableId(context: android.content.Context, name: String): Int {
+        if (name.isBlank()) return 0
+        return drawableIdCache.getOrPut(name) {
+            try {
+                context.resources.getIdentifier(name, "drawable", context.packageName)
+            } catch (_: Throwable) {
+                0
+            }
+        }
+    }
+
     fun getLocalDrawableForModel(context: android.content.Context, brand: String, model: String = ""): Int {
+        if (getDirectBrandUrl(brand, model) != null) return R.drawable.phone_placeholder
         val fileName = getServerImageFileName(brand, model).removeSuffix(".png")
-        val resId = context.resources.getIdentifier(fileName, "drawable", context.packageName)
+        val resId = lookupDrawableId(context, fileName)
         if (resId != 0) return resId
         return getLocalDrawableRes(brand, model)
     }
@@ -2772,14 +2124,97 @@ object DemoCatalog {
     fun getDrawableForPath(context: android.content.Context, pathOrUrl: String): Int {
         val clean = pathOrUrl.substringAfterLast("/").substringBefore("?").removeSuffix(".png")
         if (clean.isNotBlank()) {
-            val resId = context.resources.getIdentifier(clean, "drawable", context.packageName)
+            val resId = lookupDrawableId(context, clean)
             if (resId != 0) return resId
         }
         return R.drawable.phone_placeholder
     }
 
+    /**
+     * Resolves the fastest crisp image source for a catalog card or selector:
+     * 1. Uses a custom/admin URL (e.g. encrypted-tbn, /uploads/, HTTPS CDN) cleanly sized for cards.
+     * 2. Uses the bundled APK drawable (0 ms) whenever the path refers to a bundled /images/phones/ PNG
+     *    that exists locally in res/drawable, avoiding slow or failing server PNG round-trips.
+     */
+    fun resolveCardImageSource(
+        context: android.content.Context,
+        brand: String,
+        modelName: String,
+        modelImageUrl: String? = null
+    ): Any {
+        val dynamicUrl = getDynamicImageUrl(brand, modelName)
+        val raw = dynamicUrl?.takeIf { it.isNotBlank() }
+            ?: modelImageUrl?.takeIf { it.isNotBlank() }
+
+        if (raw != null) {
+            val resolved = com.phonerental.app.util.ImageUrlResolver.resolve(raw)
+            if (resolved.contains("/images/phones/")) {
+                val bundledRes = getDrawableForPath(context, resolved)
+                if (bundledRes != 0 && bundledRes != R.drawable.phone_placeholder) {
+                    return bundledRes
+                }
+                val direct = getDirectBrandUrl(brand, modelName)
+                if (!direct.isNullOrBlank()) return direct
+            }
+            if (resolved.contains("unsplash.com")) {
+                return com.phonerental.app.util.ImageUrlResolver.toCardUrl(resolved)
+            }
+            if (!resolved.contains("googleusercontent") || resolved.contains("encrypted-tbn")) {
+                return resolved
+            }
+        }
+
+        val direct = getDirectBrandUrl(brand, modelName)
+        if (!direct.isNullOrBlank()) return direct
+
+        val localRes = getLocalDrawableForModel(context, brand, modelName)
+        if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
+            return localRes
+        }
+        return getServerImageUrl(brand, modelName)
+    }
+
+    fun prefetchCatalogImages(context: Context? = appContext) {
+        val ctx = context?.applicationContext ?: return
+        Thread {
+            try {
+                val loader = ctx.imageLoader
+                val urls = linkedSetOf<String>()
+                for ((_, u) in directBrandUrlRules) {
+                    if (u.startsWith("http")) urls.add(u)
+                }
+                for (item in dynamicBrandPhones) {
+                    val u = com.phonerental.app.util.ImageUrlResolver.toCardUrl(item.imageUrl)
+                    if (u.startsWith("http") && !u.contains("/images/phones/")) {
+                        urls.add(u)
+                        if (urls.size >= 60) break
+                    }
+                }
+                for (d in devices.take(30)) {
+                    val u = com.phonerental.app.util.ImageUrlResolver.toCardUrl(d.imageUrl)
+                    if (u.startsWith("http") && !u.contains("/images/phones/")) {
+                        urls.add(u)
+                        if (urls.size >= 75) break
+                    }
+                }
+                for (targetUrl in urls) {
+                    if (prefetchedUrls.add(targetUrl)) {
+                        val req = ImageRequest.Builder(ctx)
+                            .data(targetUrl)
+                            .size(420, 420)
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .allowRgb565(true)
+                            .build()
+                        loader.enqueue(req)
+                    }
+                }
+            } catch (_: Throwable) {}
+        }.start()
+    }
+
     fun normalizeKey(text: String): String {
-        return text.lowercase().replace(Regex("[^a-z0-9]"), "")
+        return text.replace("+", "plus").lowercase().replace(Regex("[^a-z0-9]"), "")
     }
 
     var catalogVersion by mutableIntStateOf(0)
@@ -2864,7 +2299,7 @@ object DemoCatalog {
             val dClean = normalizeKey(d.model.replace(Regex("(?i)\\b(5g|4g|lte)\\b"), "").trim())
             val dTitle = normalizeKey(d.title)
             val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
-            if (dk1 in keys || dk2 in keys || (mClean.length >= 3 && (dClean.contains(mClean) || mClean.contains(dClean))) || (displayName.isNotBlank() && dTitle.contains(normalizeKey(displayName)))) {
+            if (dk1 in keys || dk2 in keys || (mClean.isNotBlank() && dClean == mClean) || (id.isNotBlank() && d.id.equals(id, ignoreCase = true))) {
                 d.copy(imageUrl = resolved, galleryPhotos = listOf(resolved))
             } else {
                 d
@@ -2950,59 +2385,82 @@ object DemoCatalog {
             dynamicImages[k]?.let { return it }
         }
 
-        // Token match fallback
         val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
-        for ((k, v) in dynamicImages) {
-            if (k.length >= 3 && (mClean == k || mClean.contains(k) || k.contains(mClean))) {
-                return v
-            }
+        if (mClean.isNotBlank()) {
+            dynamicImages[mClean]?.let { return it }
         }
         return null
     }
 
     fun loadCatalogInBackground(force: Boolean = false) {
-        if (isCatalogFetching && !force) return
+        val now = System.currentTimeMillis()
+        val cooldownMs = if (force) 8_000L else 120_000L
+        if (lastSuccessfulFetchMs > 0L && (now - lastSuccessfulFetchMs) < cooldownMs) return
+        if (!fetchingLock.compareAndSet(false, true)) return
         isCatalogFetching = true
         Thread {
             try {
+                val client = catalogHttpClient ?: OkHttpClient.Builder()
+                    .connectTimeout(8, TimeUnit.SECONDS)
+                    .readTimeout(12, TimeUnit.SECONDS)
+                    .retryOnConnectionFailure(true)
+                    .build().also { catalogHttpClient = it }
+
                 val serverBase = com.phonerental.app.util.ImageUrlResolver.getServerBaseUrl().removeSuffix("/")
                 val endpoints = listOf(
                     "$serverBase/api/v1/catalog/phones?limit=500",
-                    "https://phonerent-api.onrender.com/api/v1/catalog/phones?limit=500"
+                    "https://project-01-phone.onrender.com/api/v1/catalog/phones?limit=500"
                 ).distinct()
 
                 var loaded = false
                 for (targetUrl in endpoints) {
                     if (loaded) break
                     try {
-                        val url = java.net.URL(targetUrl)
-                        val conn = url.openConnection() as java.net.HttpURLConnection
-                        conn.connectTimeout = 15000
-                        conn.readTimeout = 15000
-                        conn.requestMethod = "GET"
-                        conn.setRequestProperty("Accept", "application/json")
-                        conn.setRequestProperty("User-Agent", "PhoneRent-Android-App")
-                        if (conn.responseCode == 200) {
-                            val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
-                            if (jsonText.isNotBlank()) {
-                                parseAndApplyCatalogJson(jsonText)
-                                loaded = true
-                                android.util.Log.d("DemoCatalog", "Successfully loaded dynamic catalog from $targetUrl (models count: ${dynamicBrandPhones.size})")
+                        val req = Request.Builder()
+                            .url(targetUrl)
+                            .header("Accept", "application/json")
+                            .header("User-Agent", "PhoneRent-Android-App")
+                            .get()
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                val jsonText = resp.body?.string().orEmpty()
+                                if (jsonText.isNotBlank()) {
+                                    parseAndApplyCatalogJson(jsonText, persistCache = true)
+                                    lastSuccessfulFetchMs = System.currentTimeMillis()
+                                    loaded = true
+                                    try {
+                                        android.util.Log.d("DemoCatalog", "Loaded dynamic catalog from $targetUrl (models: ${dynamicBrandPhones.size})")
+                                    } catch (_: Throwable) {}
+                                }
                             }
                         }
                     } catch (e: Exception) {
-                        android.util.Log.w("DemoCatalog", "Failed fetching catalog from $targetUrl: ${e.message}")
+                        try {
+                            android.util.Log.w("DemoCatalog", "Failed fetching catalog from $targetUrl: ${e.message}")
+                        } catch (_: Throwable) {}
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("DemoCatalog", "Catalog background loader error: ${e.message}")
+                try {
+                    android.util.Log.e("DemoCatalog", "Catalog background loader error: ${e.message}")
+                } catch (_: Throwable) {}
             } finally {
                 isCatalogFetching = false
+                fetchingLock.set(false)
             }
         }.start()
     }
 
-    fun parseAndApplyCatalogJson(jsonText: String) {
+    fun parseAndApplyCatalogJson(jsonText: String, persistCache: Boolean = true) {
+        if (persistCache) {
+            try {
+                appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    ?.edit()
+                    ?.putString(KEY_CATALOG_JSON, jsonText)
+                    ?.apply()
+            } catch (_: Throwable) {}
+        }
         try {
             val jsonArray = org.json.JSONArray(jsonText)
             val newBrandPhones = mutableListOf<DynamicBrandPhoneItem>()
@@ -3111,7 +2569,7 @@ object DemoCatalog {
                     val isMatch = dk1 == normalizeKey("${brand}_${model}") ||
                             dk2 == normalizeKey(model) ||
                             (mClean.isNotBlank() && dClean == mClean) ||
-                            (mClean.length >= 3 && (dClean.contains(mClean) || mClean.contains(dClean))) ||
+
                             (id.isNotBlank() && d.id.equals(id, ignoreCase = true))
 
                     if (isMatch) {
@@ -3164,6 +2622,7 @@ object DemoCatalog {
                     devices = devices + newDemoDevices
                 }
             }
+            prefetchCatalogImages(appContext)
             triggerCatalogVersionIncrement()
         } catch (_: Exception) {}
     }
@@ -3275,6 +2734,7 @@ object DemoCatalog {
                 devices = devices + newDemoDevices
             }
         }
+        prefetchCatalogImages(appContext)
         triggerCatalogVersionIncrement()
     }
 
@@ -3352,7 +2812,7 @@ object DemoCatalog {
         val mClean = normalizeKey(mNoGen.ifBlank { mNoBrand })
         for ((k, v) in dynamicCatalogSpecs) {
             if (k.length >= 3) {
-                if (k == mClean || mClean == k || (mClean.length >= 3 && (k.contains(mClean) || mClean.contains(k)))) {
+                if (k == mClean) {
                     return v
                 }
             }
@@ -4094,7 +3554,7 @@ object DemoCatalog {
             subtitle = "Rent verified flagships with instant KYC & safe doorstep verification",
             badge = "VERIFIED ESCROW",
             bgColor = "green",
-            imageUrl = "/images/phones/phone_samsung_s25u.png",
+            imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
             hasArrow = true,
             linkType = "custom_page",
             linkTarget = "zero-deposit-guarantee",
@@ -4147,7 +3607,7 @@ object DemoCatalog {
             slug = "zero-deposit-guarantee",
             title = "Zero Deposit & Escrow Protection Program",
             subtitle = "How PhoneRent protects both renters and device lenders with escrow technology.",
-            heroImageUrl = "/images/phones/phone_samsung_s25u.png",
+            heroImageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
             content = """
                 # 100% Escrow & Zero Deposit Protection
                 

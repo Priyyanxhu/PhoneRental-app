@@ -101,10 +101,10 @@ fun SelectBrandScreen(
     // Exactly 16 brands matching the Stitch design
     val brandsList = remember {
         listOf(
-            SmartphoneBrand("samsung", "Samsung", "Galaxy S, Z & A Series", BrandLogoType.SAMSUNG, "Samsung"),
-            SmartphoneBrand("google", "Google Pixel", "Pixel 9, 8, Fold Series", BrandLogoType.GOOGLE_PIXEL, "Google"),
-            SmartphoneBrand("oneplus", "OnePlus", "Flagship & Nord Series", BrandLogoType.ONEPLUS, "OnePlus"),
-            SmartphoneBrand("xiaomi", "Xiaomi", "Xiaomi & Redmi Series", BrandLogoType.XIAOMI, "Xiaomi"),
+            SmartphoneBrand("samsung", "Samsung", "Galaxy S26, Z Fold/Flip 8 & A Series", BrandLogoType.SAMSUNG, "Samsung"),
+            SmartphoneBrand("google", "Google Pixel", "Pixel 10a, 11 & Pro Fold Series", BrandLogoType.GOOGLE_PIXEL, "Google"),
+            SmartphoneBrand("oneplus", "OnePlus", "OnePlus Nord 6 & CE 6 Series", BrandLogoType.ONEPLUS, "OnePlus"),
+            SmartphoneBrand("xiaomi", "Xiaomi", "Xiaomi 17 & Redmi Series", BrandLogoType.XIAOMI, "Xiaomi"),
             SmartphoneBrand("vivo", "Vivo", "X100 Pro & V Portrait", BrandLogoType.VIVO, "Vivo"),
             SmartphoneBrand("oppo", "Oppo", "Find X & Reno Series", BrandLogoType.OPPO, "Oppo"),
             SmartphoneBrand("realme", "Realme", "GT & Number Series", BrandLogoType.REALME, "Realme"),
@@ -191,7 +191,7 @@ fun SelectBrandScreen(
                 onNavigate = onNavigate
             )
         },
-        containerColor = LightBg
+        containerColor = Color.White
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -480,26 +480,33 @@ fun SelectBrandScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         val context = LocalContext.current
-                                        val _version = DemoCatalog.catalogVersion
-                                        val dynamicUrl = DemoCatalog.getDynamicImageUrl(device.brand, device.model)
-                                        val localRes = DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
-                                        val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                                            com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
-                                        } else if (device.imageUrl.isNotBlank() && !device.imageUrl.contains("unsplash")) {
-                                            com.phonerental.app.util.ImageUrlResolver.resolve(device.imageUrl)
-                                        } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                                            localRes
-                                        } else {
-                                            DemoCatalog.getServerImageUrl(device.brand, device.model)
+                                        val catalogVersion = DemoCatalog.catalogVersion
+                                        val localRes = remember(device.brand, device.model) {
+                                            DemoCatalog.getLocalDrawableForModel(context, device.brand, device.model)
+                                        }
+                                        val imageSource = remember(device.brand, device.model, device.imageUrl, catalogVersion) {
+                                            DemoCatalog.resolveCardImageSource(
+                                                context,
+                                                device.brand,
+                                                device.model,
+                                                device.imageUrl.takeIf { it.isNotBlank() && !it.contains("unsplash") }
+                                            )
+                                        }
+                                        val imageRequest = remember(imageSource, localRes) {
+                                            val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                                            ImageRequest.Builder(context)
+                                                .data(imageSource)
+                                                .size(180)
+                                                .crossfade(100)
+                                                .allowHardware(true)
+                                                .allowRgb565(true)
+                                                .placeholder(fallback)
+                                                .error(fallback)
+                                                .build()
                                         }
 
                                         AsyncImage(
-                                            model = ImageRequest.Builder(context)
-                                                .data(imageSource)
-                                                .crossfade(true)
-                                                .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
-                                                .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
-                                                .build(),
+                                            model = imageRequest,
                                             contentDescription = device.model,
                                             modifier = Modifier
                                                 .size(44.dp)
@@ -586,9 +593,9 @@ private fun BrandCard(
 
             Text(
                 text = brand.name,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF0F172A),
+                color = Color.Black,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

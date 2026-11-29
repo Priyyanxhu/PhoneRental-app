@@ -25,12 +25,6 @@ interface ApiService {
     @POST("users/login")
     suspend fun login(@Body body: LoginRequest): Response<AuthResponse>
 
-    @POST("users/otp/send")
-    suspend fun sendOtp(@Body body: SendOtpRequest): Response<SendOtpResponse>
-
-    @POST("users/otp/verify")
-    suspend fun verifyOtp(@Body body: VerifyOtpRequest): Response<AuthResponse>
-
     @POST("users/forgot-password")
     suspend fun forgotPassword(@Body body: ForgotPasswordRequest): Response<ForgotPasswordResponse>
 
@@ -60,6 +54,9 @@ interface ApiService {
 
     @GET("users/me")
     suspend fun me(): Response<UserDto>
+
+    @PUT("users/me")
+    suspend fun updateProfile(@Body body: UpdateProfileRequest): Response<UserDto>
 
     @Multipart
     @POST("users/kyc/upload")
@@ -271,6 +268,12 @@ interface ApiService {
     suspend fun bulkCreateListings(@Body body: BulkListingRequest): Response<MessageResponse>
 
     // ---------- Delivery ----------
+    @GET("users/delivery-address")
+    suspend fun getDefaultDeliveryAddress(): Response<DeliveryAddressDto>
+
+    @PUT("users/delivery-address")
+    suspend fun updateDefaultDeliveryAddress(@Body body: DeliveryAddressDto): Response<UserDeliveryAddressResponse>
+
     @POST("delivery/create-shipment")
     suspend fun createShipment(@Body body: CreateShipmentRequest): Response<CreateShipmentResponse>
 

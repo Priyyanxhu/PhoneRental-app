@@ -1,5 +1,8 @@
 package com.phonerental.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,8 +26,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,12 +52,19 @@ fun PhoneRentTopBar(
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onSupportClick: (() -> Unit)? = null,
-    showProfile: Boolean = false
+    showProfile: Boolean = false,
+    elevated: Boolean = false,
+    notificationCount: Int = 0
 ) {
     Surface(
-        color = SurfaceWhite,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, BorderLight)
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (elevated) 1f else 0.55f)
+        ),
+        shadowElevation = if (elevated) AppElevation.level2 else AppElevation.level0,
+        tonalElevation = AppElevation.level1
     ) {
         Row(
             modifier = Modifier
@@ -62,76 +78,52 @@ fun PhoneRentTopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(NavyBlue),
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0F172A)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.PhoneAndroid,
                         contentDescription = "Logo",
                         tint = SurfaceWhite,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     "PhoneRent",
                     fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
-                    color = NavyBlue
+                    fontSize = 19.sp,
+                    color = Color(0xFF0F172A)
                 )
-            }
-
-            // Location Selector Pill
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = LightBg,
-                border = BorderStroke(1.dp, BorderLight),
-                modifier = Modifier.clickable { onLocationClick() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Outlined.LocationOn,
-                        contentDescription = null,
-                        tint = BrandBlue,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        location,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextDark
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Icon(
-                        Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = TextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
             }
 
             // Right actions (Notification Bell only)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable { onNotificationClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.Notifications,
-                        contentDescription = "Notifications",
-                        tint = TextDark,
-                        modifier = Modifier.size(20.dp)
-                    )
+                AppBadge(count = notificationCount) {
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onNotificationClick)
+                            .semantics {
+                                contentDescription = if (notificationCount > 0) {
+                                    "Notifications, $notificationCount unread"
+                                } else {
+                                    "Notifications"
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -144,12 +136,19 @@ fun DetailTopBar(
     onBack: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onSupportClick: (() -> Unit)? = null
+    onSupportClick: (() -> Unit)? = null,
+    elevated: Boolean = false,
+    notificationCount: Int = 0
 ) {
     Surface(
-        color = SurfaceWhite,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, BorderLight)
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (elevated) 1f else 0.55f)
+        ),
+        shadowElevation = if (elevated) AppElevation.level2 else AppElevation.level0,
+        tonalElevation = AppElevation.level1
     ) {
         Row(
             modifier = Modifier
@@ -194,27 +193,29 @@ fun DetailTopBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable { onNotificationClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.Notifications,
-                        contentDescription = "Notifications",
-                        tint = TextDark,
-                        modifier = Modifier.size(20.dp)
-                    )
+                AppBadge(count = notificationCount) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .align(Alignment.TopEnd)
-                            .padding(end = 4.dp, top = 4.dp)
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(Danger)
-                    )
+                            .clickable(role = Role.Button, onClick = onNotificationClick)
+                            .semantics {
+                                contentDescription = if (notificationCount > 0) {
+                                    "Notifications, $notificationCount unread"
+                                } else {
+                                    "Notifications"
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -242,10 +243,10 @@ fun PhoneRentBottomNav(
     onNavigate: (String) -> Unit
 ) {
     Surface(
-        color = SurfaceWhite,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 8.dp
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = AppElevation.level3
     ) {
         Row(
             modifier = Modifier
@@ -296,56 +297,70 @@ private fun NavItem(
     inactiveColor: Color = Color(0xFF94A3B8),
     onClick: () -> Unit
 ) {
+    val iconScale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1f,
+        animationSpec = tween(AppMotion.Medium),
+        label = "navIconScale"
+    )
+    val tint by animateColorAsState(
+        targetValue = if (isSelected) activeColor else inactiveColor,
+        animationSpec = tween(AppMotion.Medium),
+        label = "navTint"
+    )
+    val pillAlpha by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = tween(AppMotion.Medium),
+        label = "navPill"
+    )
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Icon(
-                if (isSelected) selectedIcon else icon,
-                contentDescription = label,
-                tint = if (isSelected) activeColor else inactiveColor,
-                modifier = Modifier.size(24.dp)
-            )
-            if (badgeCount != null && badgeCount > 0) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF059669),
-                    modifier = Modifier
-                        .offset(x = 6.dp, y = (-3).dp)
-                        .size(15.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = badgeCount.toString(),
-                            color = SurfaceWhite,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+            .minimumInteractiveComponentSize()
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                selected = isSelected
+                contentDescription = label
             }
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            label,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) activeColor else inactiveColor
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        if (isSelected) {
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(activeColor)
+                    .width(46.dp)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(AppRadius.pill))
+                    .background(activeColor.copy(alpha = 0.12f * pillAlpha))
             )
-        } else {
-            Spacer(modifier = Modifier.size(4.dp))
+            AppBadge(count = badgeCount ?: 0) {
+                Icon(
+                    if (isSelected) selectedIcon else icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = tint
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .size(4.dp)
+                .clip(CircleShape)
+                .background(if (isSelected) activeColor else Color.Transparent)
+        )
     }
 }
 
@@ -359,58 +374,16 @@ fun PrimaryNavyButton(
     leadingIcon: ImageVector? = null,
     trailingArrow: Boolean = true
 ) {
-    Button(
+    AppButton(
+        text = text,
         onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = NavyBlue,
-            disabledContainerColor = NavyBlue.copy(alpha = 0.5f),
-            contentColor = SurfaceWhite
-        ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                color = SurfaceWhite,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(20.dp)
-            )
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (leadingIcon != null) {
-                    Icon(
-                        leadingIcon,
-                        contentDescription = null,
-                        tint = SurfaceWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(
-                    text,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SurfaceWhite
-                )
-                if (trailingArrow) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = SurfaceWhite,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
+        modifier = modifier,
+        variant = AppButtonVariant.Primary,
+        enabled = enabled,
+        loading = loading,
+        leadingIcon = leadingIcon,
+        trailingArrow = trailingArrow
+    )
 }
 
 @Composable
@@ -420,13 +393,37 @@ fun DevicePhotoCard(
     imageUrl: String,
     modifier: Modifier = Modifier
 ) {
-    val fallbackRes = DemoCatalog.getLocalDrawableRes(title, colorSpec)
-    val finalImageUrl: Any = if (fallbackRes != R.drawable.phone_placeholder && fallbackRes != R.drawable.phone_samsung) {
-        fallbackRes
-    } else if (imageUrl.isNotBlank()) {
-        imageUrl
-    } else {
-        DemoCatalog.getServerImageUrl(title, colorSpec)
+    val context = LocalContext.current
+    val catalogVersion = DemoCatalog.catalogVersion
+    val fallbackRes = remember(title, colorSpec) {
+        DemoCatalog.getLocalDrawableRes(title, colorSpec)
+    }
+    val finalImageUrl: Any = remember(title, colorSpec, imageUrl, catalogVersion) {
+        if (imageUrl.isNotBlank()) {
+            val resolved = com.phonerental.app.util.ImageUrlResolver.resolve(imageUrl)
+            if (resolved.contains("/images/phones/")) {
+                val bundled = DemoCatalog.getDrawableForPath(context, resolved)
+                if (bundled != 0 && bundled != R.drawable.phone_placeholder) bundled
+                else com.phonerental.app.util.ImageUrlResolver.toCardUrl(resolved)
+            } else {
+                com.phonerental.app.util.ImageUrlResolver.toCardUrl(resolved)
+            }
+        } else if (fallbackRes != R.drawable.phone_placeholder) {
+            fallbackRes
+        } else {
+            DemoCatalog.resolveCardImageSource(context, title, colorSpec)
+        }
+    }
+    val request = remember(finalImageUrl, fallbackRes) {
+        ImageRequest.Builder(context)
+            .data(finalImageUrl)
+            .size(600)
+            .crossfade(100)
+            .allowHardware(true)
+            .allowRgb565(true)
+            .placeholder(fallbackRes)
+            .error(fallbackRes)
+            .build()
     }
 
     Box(
@@ -437,12 +434,7 @@ fun DevicePhotoCard(
         contentAlignment = Alignment.Center
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(finalImageUrl)
-                .crossfade(true)
-                .placeholder(fallbackRes)
-                .error(fallbackRes)
-                .build(),
+            model = request,
             contentDescription = title,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -640,14 +632,67 @@ fun InfoBanner(message: String?, color: Color = BrandBlue) {
 }
 
 @Composable
-fun LoadingBox() {
-    Box(
+fun LoadingBox(message: String = "Loading PhoneRent Data...") {
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alpha"
+    )
+
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
+            .padding(16.dp)
     ) {
-        CircularProgressIndicator(color = NavyBlue, strokeWidth = 3.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(NavyBlue.copy(alpha = alpha)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.PhoneAndroid,
+                    contentDescription = null,
+                    tint = SurfaceWhite,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CircularProgressIndicator(
+                color = NavyBlue,
+                strokeWidth = 2.5.dp,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = message,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextDark,
+                modifier = Modifier.graphicsLayer { this.alpha = alpha }
+            )
+        }
     }
 }
 

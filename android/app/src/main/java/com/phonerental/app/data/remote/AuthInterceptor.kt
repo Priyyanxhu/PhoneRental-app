@@ -2,6 +2,7 @@ package com.phonerental.app.data.remote
 
 import com.phonerental.app.data.remote.dto.RefreshRequest
 import com.phonerental.app.data.session.SessionManager
+import com.phonerental.app.util.JsonLogger
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.runBlocking
@@ -27,19 +28,38 @@ class AuthInterceptor @Inject constructor(
 
     private val moshi: Moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     
+    private fun isPublicAuthPath(path: String): Boolean {
+        return path.endsWith("/users/login") ||
+            path.endsWith("/users/register") ||
+            path.endsWith("/users/refresh") ||
+            path.endsWith("/users/forgot-password") ||
+            path.endsWith("/users/reset-password") ||
+            path.endsWith("/users/mfa/verify-login")
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
-        val token = runBlocking { sessionManager.current().accessToken }
+        val original = chain.request()
+        val path = original.url.encodedPath
+        val skipAuth = isPublicAuthPath(path)
+
+        val token = if (skipAuth) null else runBlocking { sessionManager.current().accessToken }
         val request = if (!token.isNullOrBlank()) {
-            chain.request().newBuilder()
+            original.newBuilder()
                 .header("Authorization", "Bearer $token")
                 .build()
         } else {
-            chain.request()
+            original
         }
+
+        JsonLogger.d("AuthInterceptor", "Outgoing request", "method" to request.method, "url" to request.url.toString())
+
         val response = chain.proceed(request)
 
-        // If 401, authenticate
-        if (response.code == 401) {
+        JsonLogger.d("AuthInterceptor", "Response received", "code" to response.code, "url" to request.url.toString())
+
+        // Only attempt token refresh on 401 for protected endpoints when we had a session
+        if (response.code == 401 && !skipAuth) {
+            JsonLogger.w("AuthInterceptor", "Received 401, attempting token refresh")
             val authRequest = authenticate(null, response)
             if (authRequest != null) {
                 response.close()
@@ -51,14 +71,23 @@ class AuthInterceptor @Inject constructor(
     }
 
     override fun authenticate(route: okhttp3.Route?, response: Response): Request? {
+        if (isPublicAuthPath(response.request.url.encodedPath)) return null
+
         // Avoid infinite retry loop
-        if (responseCount(response) >= 3) return null
+        if (responseCount(response) >= 3) {
+            JsonLogger.w("AuthInterceptor", "Max retry attempts reached for token refresh")
+            return null
+        }
 
         val session = runBlocking { sessionManager.current() }
         val refreshToken = session.refreshToken
 
         if (refreshToken.isNullOrBlank()) {
-            runBlocking { sessionManager.clear() }
+            if (!session.accessToken.isNullOrBlank()) {
+                JsonLogger.w("AuthInterceptor", "No refresh token available, expiring session")
+                sessionManager.markExpired()
+                runBlocking { sessionManager.clear() }
+            }
             return null
         }
 
@@ -68,14 +97,14 @@ class AuthInterceptor @Inject constructor(
                 api.refresh(RefreshRequest(refreshToken))
             }
 
-            if (refreshResponse.isSuccessful && refreshResponse.body() != null) {
-                val data = refreshResponse.body()!!
+            val data = refreshResponse.body()
+            if (refreshResponse.isSuccessful && data != null && !data.token.isNullOrBlank()) {
                 val user = data.user
 
                 // Save new tokens
                 runBlocking {
                     sessionManager.save(
-                        accessToken = data.token ?: "",
+                        accessToken = data.token,
                         refreshToken = data.refresh ?: refreshToken,
                         userId = user?.id ?: (session.userId ?: ""),
                         email = user?.email ?: session.email,
@@ -87,15 +116,21 @@ class AuthInterceptor @Inject constructor(
                     )
                 }
 
+                JsonLogger.i("AuthInterceptor", "Token refresh successful")
+
                 // Return new request with refreshed token
                 response.request.newBuilder()
                     .header("Authorization", "Bearer ${data.token}")
                     .build()
             } else {
+                JsonLogger.w("AuthInterceptor", "Token refresh failed", "code" to refreshResponse.code())
+                sessionManager.markExpired()
                 runBlocking { sessionManager.clear() }
                 null
             }
         } catch (e: Exception) {
+            JsonLogger.e("AuthInterceptor", e, "Token refresh exception")
+            sessionManager.markExpired()
             runBlocking { sessionManager.clear() }
             null
         }

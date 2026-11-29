@@ -172,4 +172,12 @@ class ContractViewModel @Inject constructor(
             }
         }
     }
+
+    fun clearMessage() {
+        _state.value = _state.value.copy(message = null)
+    }
+
+    fun clearError() {
+        _state.value = _state.value.copy(error = null)
+    }
 }

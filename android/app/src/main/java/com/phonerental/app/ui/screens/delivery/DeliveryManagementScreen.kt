@@ -30,7 +30,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.remote.dto.ContractDto
 import com.phonerental.app.data.remote.dto.DeliveryAddressDto
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.ContractViewModel
+import com.phonerental.app.viewmodel.DeliveryViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,37 +40,73 @@ import kotlinx.coroutines.launch
 fun DeliveryManagementScreen(
     onBack: () -> Unit,
     onNavigateToTracking: (waybill: String, model: String, pincode: String) -> Unit = { _, _, _ -> },
-    contractViewModel: ContractViewModel = hiltViewModel()
+    contractViewModel: ContractViewModel = hiltViewModel(),
+    deliveryViewModel: DeliveryViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val contractState by contractViewModel.state.collectAsState()
+    val deliveryState by deliveryViewModel.state.collectAsState()
+    val session by authViewModel.session.collectAsState()
 
     var selectedTab by remember { mutableStateOf(1) } // Default to Active Deliveries
     val tabs = listOf("My Address", "Active Deliveries", "Past Deliveries")
 
-    // Saved default delivery address state
-    var recipientName by remember { mutableStateOf("Anup Karmakar") }
-    var phone by remember { mutableStateOf("9820123456") }
-    var addressLine by remember { mutableStateOf("Flat 402, Sunshine Heights, Main Street, Andheri West") }
-    var landmark by remember { mutableStateOf("Near Central Park Metro Station") }
+    // Saved default delivery address state hydrated from backend profile
+    var recipientName by remember { mutableStateOf(session?.fullName?.ifBlank { "" } ?: "") }
+    var phone by remember { mutableStateOf("") }
+    var addressLine by remember { mutableStateOf("") }
+    var landmark by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("Mumbai") }
     var state by remember { mutableStateOf("Maharashtra") }
-    var pincode by remember { mutableStateOf("400001") }
+    var pincode by remember { mutableStateOf("") }
 
     // Dialog States
     var showAddressEditDialog by remember { mutableStateOf(false) }
     var activeContractForAddressEdit by remember { mutableStateOf<String?>(null) }
+    var dialogInitialAddress by remember { mutableStateOf<DeliveryAddressDto?>(null) }
 
     var showCancelConfirmDialog by remember { mutableStateOf(false) }
     var contractToCancelId by remember { mutableStateOf<String?>(null) }
-    var contractToCancelModel by remember { mutableStateOf("Samsung Galaxy S23 Ultra") }
-
-    // Demo active order for immediate testing if no live contracts loaded
-    var demoOrderCancelled by remember { mutableStateOf(false) }
+    var contractToCancelModel by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         contractViewModel.loadContracts()
+        deliveryViewModel.loadDefaultAddress()
+    }
+
+    LaunchedEffect(deliveryState.defaultAddress, session?.fullName) {
+        val saved = deliveryState.defaultAddress
+        if (saved != null) {
+            if (!saved.recipient.isNullOrBlank()) recipientName = saved.recipient
+            if (!saved.phone.isNullOrBlank()) phone = saved.phone
+            if (!saved.address.isNullOrBlank()) addressLine = saved.address
+            if (!saved.landmark.isNullOrBlank()) landmark = saved.landmark
+            if (!saved.city.isNullOrBlank()) city = saved.city
+            if (!saved.state.isNullOrBlank()) state = saved.state
+            if (!saved.pincode.isNullOrBlank()) pincode = saved.pincode
+        } else if (recipientName.isBlank() && !session?.fullName.isNullOrBlank()) {
+            recipientName = session?.fullName.orEmpty()
+        }
+    }
+
+    LaunchedEffect(contractState.message) {
+        contractState.message?.let { msg ->
+            scope.launch {
+                snackbarHostState.showSnackbar(msg)
+                contractViewModel.clearMessage()
+            }
+        }
+    }
+
+    LaunchedEffect(contractState.error) {
+        contractState.error?.let { err ->
+            scope.launch {
+                snackbarHostState.showSnackbar(err)
+                contractViewModel.clearError()
+            }
+        }
     }
 
     Scaffold(
@@ -124,121 +162,148 @@ fun DeliveryManagementScreen(
                 0 -> {
                     // TAB 1: My Address
                     AddressManagementTabContent(
-                        recipientName = recipientName,
-                        phone = phone,
-                        addressLine = addressLine,
+                        recipientName = recipientName.ifBlank { "No recipient saved" },
+                        phone = phone.ifBlank { "Add 10-digit mobile" },
+                        addressLine = addressLine.ifBlank { "No doorstep address saved yet. Tap Edit to configure your default delivery address." },
                         landmark = landmark,
                         city = city,
                         state = state,
-                        pincode = pincode,
+                        pincode = pincode.ifBlank { "—" },
                         onEditClick = {
                             activeContractForAddressEdit = null
+                            dialogInitialAddress = DeliveryAddressDto(
+                                recipient = recipientName,
+                                phone = phone,
+                                address = addressLine,
+                                landmark = landmark,
+                                city = city,
+                                state = state,
+                                pincode = pincode
+                            )
                             showAddressEditDialog = true
                         }
                     )
                 }
                 1 -> {
                     // TAB 2: Active Deliveries & Orders
-                    val activeContracts = contractState.contracts.filter {
-                        it.status != "cancelled" && it.status != "completed" && it.status != "returned"
-                    }
-
-                    if (activeContracts.isNotEmpty()) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            items(activeContracts) { contract ->
-                                OrderDeliveryCard(
-                                    orderId = contract.id.take(8).uppercase(),
-                                    phoneTitle = "Lease #${contract.id.take(8)}",
-                                    status = contract.delivery_status ?: contract.status,
-                                    recipient = contract.delivery_recipient ?: recipientName,
-                                    address = contract.delivery_address ?: addressLine,
-                                    pincode = contract.delivery_pincode ?: pincode,
-                                    onUpdateAddress = {
-                                        activeContractForAddressEdit = contract.id
-                                        showAddressEditDialog = true
-                                    },
-                                    onCancelOrder = {
-                                        contractToCancelId = contract.id
-                                        contractToCancelModel = "Lease #${contract.id.take(8)}"
-                                        showCancelConfirmDialog = true
-                                    },
-                                    onTrack = {
-                                        contract.delivery_waybill?.let { wb ->
-                                            onNavigateToTracking(wb, "Lease #${contract.id.take(8)}", contract.delivery_pincode ?: pincode)
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    } else if (!demoOrderCancelled) {
-                        // Demo order for quick local interaction
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            OrderDeliveryCard(
-                                orderId = "PR-2026-LE5874",
-                                phoneTitle = "Samsung Galaxy S23 Ultra (Phantom Black • 12GB/256GB)",
-                                status = "Order Confirmed - Doorstep Courier",
-                                recipient = recipientName,
-                                address = "$addressLine\nLandmark: $landmark",
-                                pincode = "$pincode • $city, $state",
-                                onUpdateAddress = {
-                                    activeContractForAddressEdit = "PR-2026-LE5874"
-                                    showAddressEditDialog = true
-                                },
-                                onCancelOrder = {
-                                    contractToCancelId = "PR-2026-LE5874"
-                                    contractToCancelModel = "Samsung Galaxy S23 Ultra"
-                                    showCancelConfirmDialog = true
-                                },
-                                onTrack = {
-                                    onNavigateToTracking("SR-DEL-984210", "Samsung Galaxy S23 Ultra", pincode)
-                                }
-                            )
-                        }
-                    } else {
+                    if (contractState.loading) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    tint = SuccessGreen,
-                                    modifier = Modifier.size(54.dp)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    "No Active Deliveries",
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "Your order has been cancelled or fulfilled.",
-                                    fontSize = 13.sp,
-                                    color = TextMuted,
-                                    textAlign = TextAlign.Center
-                                )
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        val activeContracts = contractState.contracts.filter { c ->
+                            c.status !in listOf("cancelled", "completed", "returned", "terminated", "sold") &&
+                                c.delivery_status !in listOf("delivered", "cancelled")
+                        }
+
+                        if (activeContracts.isNotEmpty()) {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                items(activeContracts, key = { it.id }) { contract ->
+                                    val deviceTitle = listOfNotNull(contract.brand, contract.model)
+                                        .joinToString(" ")
+                                        .trim()
+                                        .ifBlank { "Lease #${contract.id.take(8).uppercase()}" }
+                                    val awb = contract.delivery_waybill?.ifBlank { null } ?: contract.waybill?.ifBlank { null }
+                                    OrderDeliveryCard(
+                                        orderId = contract.id.take(8).uppercase(),
+                                        phoneTitle = deviceTitle,
+                                        status = contract.delivery_status ?: contract.status,
+                                        waybill = awb,
+                                        recipient = contract.delivery_recipient ?: recipientName.ifBlank { "Recipient on file" },
+                                        address = contract.delivery_address ?: addressLine.ifBlank { "No address added yet" },
+                                        pincode = contract.delivery_pincode ?: pincode.ifBlank { "—" },
+                                        onUpdateAddress = {
+                                            activeContractForAddressEdit = contract.id
+                                            dialogInitialAddress = DeliveryAddressDto(
+                                                recipient = contract.delivery_recipient ?: recipientName,
+                                                phone = contract.delivery_phone ?: phone,
+                                                address = contract.delivery_address ?: addressLine,
+                                                landmark = contract.delivery_landmark ?: landmark,
+                                                city = contract.delivery_city ?: city,
+                                                state = contract.delivery_state ?: state,
+                                                pincode = contract.delivery_pincode ?: pincode
+                                            )
+                                            showAddressEditDialog = true
+                                        },
+                                        onCancelOrder = {
+                                            contractToCancelId = contract.id
+                                            contractToCancelModel = deviceTitle
+                                            showCancelConfirmDialog = true
+                                        },
+                                        onTrack = {
+                                            if (awb != null) {
+                                                onNavigateToTracking(awb, deviceTitle, contract.delivery_pincode ?: pincode)
+                                            } else {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Waybill will appear once courier AWB is assigned.")
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        Icons.Outlined.LocalShipping,
+                                        contentDescription = null,
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(54.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        "No Active Deliveries",
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextDark
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        "Ongoing smartphone rentals and doorstep pickups will appear here.",
+                                        fontSize = 13.sp,
+                                        color = TextMuted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
                 }
                 2 -> {
                     // TAB 3: Past Deliveries
-                    PastDeliveriesTabContent(demoOrderCancelled = demoOrderCancelled)
+                    val pastContracts = contractState.contracts.filter { c ->
+                        c.status in listOf("cancelled", "completed", "returned", "terminated", "sold") ||
+                            c.delivery_status in listOf("delivered", "cancelled")
+                    }
+                    PastDeliveriesTabContent(
+                        pastContracts = pastContracts,
+                        onTrack = { contract ->
+                            val awb = contract.delivery_waybill?.ifBlank { null } ?: contract.waybill?.ifBlank { null }
+                            val title = listOfNotNull(contract.brand, contract.model)
+                                .joinToString(" ")
+                                .trim()
+                                .ifBlank { "Lease #${contract.id.take(8).uppercase()}" }
+                            if (awb != null) {
+                                onNavigateToTracking(awb, title, contract.delivery_pincode ?: pincode)
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -246,45 +311,48 @@ fun DeliveryManagementScreen(
 
     // 1. UPDATE ADDRESS DIALOG
     if (showAddressEditDialog) {
+        val initAddr = dialogInitialAddress
         UpdateAddressDialog(
-            initialRecipient = recipientName,
-            initialPhone = phone,
-            initialAddress = addressLine,
-            initialLandmark = landmark,
-            initialCity = city,
-            initialState = state,
-            initialPincode = pincode,
+            initialRecipient = initAddr?.recipient ?: recipientName,
+            initialPhone = initAddr?.phone ?: phone,
+            initialAddress = initAddr?.address ?: addressLine,
+            initialLandmark = initAddr?.landmark ?: landmark,
+            initialCity = initAddr?.city ?: city,
+            initialState = initAddr?.state ?: state,
+            initialPincode = initAddr?.pincode ?: pincode,
             onDismiss = { showAddressEditDialog = false },
             onSave = { newRecipient, newPhone, newAddress, newLandmark, newCity, newState, newPincode ->
-                recipientName = newRecipient
-                phone = newPhone
-                addressLine = newAddress
-                landmark = newLandmark
-                city = newCity
-                state = newState
-                pincode = newPincode
-
+                val dto = DeliveryAddressDto(
+                    recipient = newRecipient,
+                    phone = newPhone,
+                    address = newAddress,
+                    landmark = newLandmark.ifBlank { null },
+                    city = newCity.ifBlank { null },
+                    state = newState.ifBlank { null },
+                    pincode = newPincode
+                )
                 val contractId = activeContractForAddressEdit
-                if (contractId != null && contractId != "PR-2026-LE5874") {
+                if (contractId != null) {
                     contractViewModel.updateDelivery(
                         contractId = contractId,
-                        delivery = DeliveryAddressDto(
-                            recipient = newRecipient,
-                            phone = newPhone,
-                            address = newAddress,
-                            landmark = newLandmark,
-                            city = newCity,
-                            state = newState,
-                            pincode = newPincode
-                        )
+                        delivery = dto
                     ) { success, msg ->
                         scope.launch {
                             snackbarHostState.showSnackbar(msg ?: if (success) "Address updated" else "Update failed")
                         }
                     }
                 } else {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Doorstep delivery address updated successfully!")
+                    recipientName = newRecipient
+                    phone = newPhone
+                    addressLine = newAddress
+                    landmark = newLandmark
+                    city = newCity
+                    state = newState
+                    pincode = newPincode
+                    deliveryViewModel.saveDefaultAddress(dto) { _, msg ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(msg ?: "Doorstep delivery address saved")
+                        }
                     }
                 }
                 showAddressEditDialog = false
@@ -299,16 +367,11 @@ fun DeliveryManagementScreen(
             onDismiss = { showCancelConfirmDialog = false },
             onConfirmCancel = { reason ->
                 val contractId = contractToCancelId
-                if (contractId != null && contractId != "PR-2026-LE5874") {
-                    contractViewModel.cancelDelivery(contractId, reason) { success, msg ->
+                if (contractId != null) {
+                    contractViewModel.cancelDelivery(contractId, reason) { _, msg ->
                         scope.launch {
                             snackbarHostState.showSnackbar(msg ?: "Order cancelled successfully")
                         }
-                    }
-                } else {
-                    demoOrderCancelled = true
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Order #PR-2026-LE5874 has been cancelled successfully.")
                     }
                 }
                 showCancelConfirmDialog = false
@@ -322,6 +385,7 @@ private fun OrderDeliveryCard(
     orderId: String,
     phoneTitle: String,
     status: String,
+    waybill: String? = null,
     recipient: String,
     address: String,
     pincode: String,
@@ -415,7 +479,41 @@ private fun OrderDeliveryCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            if (!waybill.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "AWB: $waybill",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF0F766E)
+                    )
+                    TextButton(
+                        onClick = onTrack,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.LocalShipping,
+                            contentDescription = null,
+                            tint = Color(0xFF0D9488),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Track Live",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0D9488)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Action Buttons: Update Address & Cancel Order
             Row(
@@ -596,18 +694,45 @@ private fun AddressManagementTabContent(
 }
 
 @Composable
-private fun PastDeliveriesTabContent(demoOrderCancelled: Boolean) {
-    Column(
+private fun PastDeliveriesTabContent(
+    pastContracts: List<ContractDto>,
+    onTrack: (ContractDto) -> Unit
+) {
+    if (pastContracts.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "No past rental fulfillments or cancelled orders yet.",
+                fontSize = 13.sp,
+                color = TextMuted,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+
+    LazyColumn(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (demoOrderCancelled) {
+        items(pastContracts, key = { it.id }) { contract ->
+            val badgeText = (contract.delivery_status ?: contract.status).replace("_", " ").uppercase()
+            val isCancelled = badgeText.contains("CANCEL") || contract.status == "terminated"
+            val title = listOfNotNull(contract.brand, contract.model)
+                .joinToString(" ")
+                .trim()
+                .ifBlank { "Lease #${contract.id.take(8).uppercase()}" }
+            val awb = contract.delivery_waybill?.ifBlank { null } ?: contract.waybill?.ifBlank { null }
             Surface(
                 color = SurfaceWhite,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                border = BorderStroke(1.dp, if (isCancelled) Color(0xFFFCA5A5) else BorderLight),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -616,39 +741,55 @@ private fun PastDeliveriesTabContent(demoOrderCancelled: Boolean) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Order #PR-2026-LE5874", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text(
+                            "Order #${contract.id.take(8).uppercase()}",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextDark
+                        )
                         Surface(
-                            color = Color(0xFFFEF2F2),
+                            color = if (isCancelled) Color(0xFFFEF2F2) else Color(0xFFECFDF5),
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
-                                "CANCELLED",
+                                badgeText,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFDC2626),
+                                color = if (isCancelled) Color(0xFFDC2626) else Color(0xFF047857),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Samsung Galaxy S23 Ultra", fontSize = 13.sp, color = TextMuted)
-                    Text("Cancelled by user • Any escrow deposit has been released", fontSize = 11.sp, color = Color(0xFF64748B))
+                    Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+                    if (!contract.delivery_cancel_reason.isNullOrBlank()) {
+                        Text(
+                            "Reason: ${contract.delivery_cancel_reason}",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    } else if (!contract.delivery_address.isNullOrBlank()) {
+                        Text(
+                            contract.delivery_address,
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                    if (awb != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("AWB: $awb", fontSize = 11.sp, color = TextMuted)
+                            TextButton(onClick = { onTrack(contract) }) {
+                                Text("View History", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+                            }
+                        }
+                    }
                 }
             }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "All previous rental fulfillments and returned devices appear here.",
-                fontSize = 12.sp,
-                color = TextMuted,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

@@ -74,30 +74,30 @@ object PhoneCatalogRepository {
             id = "samsung",
             name = "Samsung",
             origin = "Seoul, South Korea",
-            tagline = "Galaxy AI • 200MP • AMOLED 2X",
-            totalModelsAvailable = 14,
+            tagline = "Galaxy S26, Z Fold/Flip 8 & A Series",
+            totalModelsAvailable = 9,
             primaryColorHex = 0xFF1428A0,
-            iconUrl = DemoCatalog.getServerImageUrl("samsung", "Galaxy"),
+            iconUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10",
             iconDrawableRes = R.drawable.phone_placeholder
         ),
         PhoneCompany(
             id = "google",
             name = "Google Pixel",
             origin = "Mountain View, USA",
-            tagline = "Tensor G4 • Gemini Live AI",
-            totalModelsAvailable = 8,
+            tagline = "Tensor • Pixel 10a, 11 & Pro Fold",
+            totalModelsAvailable = 5,
             primaryColorHex = 0xFF4285F4,
-            iconUrl = DemoCatalog.getServerImageUrl("google", "Pixel"),
+            iconUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
             iconDrawableRes = R.drawable.phone_placeholder
         ),
         PhoneCompany(
             id = "oneplus",
             name = "OnePlus",
             origin = "Shenzhen",
-            tagline = "Hasselblad • 120W Flash Charge",
-            totalModelsAvailable = 9,
+            tagline = "Nord 6 & Nord CE 6 5G",
+            totalModelsAvailable = 2,
             primaryColorHex = 0xFFEB0028,
-            iconUrl = DemoCatalog.getServerImageUrl("oneplus", "OnePlus"),
+            iconUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10",
             iconDrawableRes = R.drawable.phone_placeholder
         )
     )
@@ -110,20 +110,18 @@ object PhoneCatalogRepository {
             PhoneSeries("apple_ipse", "apple", "iPhone SE Series", "Compact Power", 2024, 1499.0, null, DemoCatalog.getServerImageUrl("apple", "SE 4"))
         )
         "samsung" -> listOf(
-            PhoneSeries("samsung_s25", "samsung", "Galaxy S25 Series", "Snapdragon 8 Elite", 2025, 3899.0, "NEW", DemoCatalog.getServerImageUrl("samsung", "S25 Ultra")),
-            PhoneSeries("samsung_s24", "samsung", "Galaxy S24 Series", "Galaxy AI Flagship", 2024, 2999.0, "TOP RATED", DemoCatalog.getServerImageUrl("samsung", "S24 Ultra")),
-            PhoneSeries("samsung_zfold", "samsung", "Galaxy Z Fold Series", "Book-Style Foldable", 2025, 4999.0, "FOLDABLE", DemoCatalog.getServerImageUrl("samsung", "Z Fold")),
-            PhoneSeries("samsung_zflip", "samsung", "Galaxy Z Flip Series", "Compact Clamshell", 2025, 3299.0, "FLIP", DemoCatalog.getServerImageUrl("samsung", "Z Flip"))
+            PhoneSeries("samsung_s26", "samsung", "Galaxy S26 Series", "S26 Ultra, S26+, S26 & FE", 2026, 3360.0, "NEW", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"),
+            PhoneSeries("samsung_zfold", "samsung", "Galaxy Z Fold 8 Series", "Z Fold 8 & Z Fold 8 Ultra 5G", 2026, 7560.0, "FOLDABLE", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10"),
+            PhoneSeries("samsung_zflip", "samsung", "Galaxy Z Flip 8 5G", "Compact Clamshell", 2026, 5250.0, "FLIP", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10"),
+            PhoneSeries("samsung_a", "samsung", "Galaxy A Series", "Galaxy A57 5G & A55 5G", 2026, 1899.0, "POPULAR", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10")
         )
         "google" -> listOf(
-            PhoneSeries("google_px9", "google", "Pixel 9 Series", "Gemini AI Built-in", 2025, 3299.0, "AI HERO", DemoCatalog.getServerImageUrl("google", "Pixel 9 Pro XL")),
-            PhoneSeries("google_px8", "google", "Pixel 8 Series", "7 Years OS Updates", 2024, 2399.0, "VALUE", DemoCatalog.getServerImageUrl("google", "Pixel")),
-            PhoneSeries("google_pxfold", "google", "Pixel 9 Pro Fold", "Thinnest Foldable", 2025, 5299.0, "FOLD", DemoCatalog.getServerImageUrl("google", "Pixel 9 Pro Fold"))
+            PhoneSeries("google_px11", "google", "Pixel 11 Series", "Pixel 11, Pro & Pro XL 5G", 2026, 3750.0, "AI HERO", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"),
+            PhoneSeries("google_px10a", "google", "Pixel 10a 5G", "Everyday AI Value", 2026, 2100.0, "VALUE", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10"),
+            PhoneSeries("google_pxfold", "google", "Pixel 11 Pro Fold", "Thinnest Foldable", 2026, 7860.0, "FOLD", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s")
         )
         "oneplus" -> listOf(
-            PhoneSeries("oneplus_13", "oneplus", "OnePlus 13 Series", "Snapdragon 8 Elite", 2025, 2799.0, "FLAGSHIP KILLER", DemoCatalog.getServerImageUrl("oneplus", "OnePlus 13")),
-            PhoneSeries("oneplus_12", "oneplus", "OnePlus 12 Series", "Ultra Fast Smooth", 2024, 2199.0, "BEST SELLER", DemoCatalog.getServerImageUrl("oneplus", "OnePlus 12")),
-            PhoneSeries("oneplus_open", "oneplus", "OnePlus Open Series", "Apex Edition Foldable", 2025, 4699.0, "PREMIUM", DemoCatalog.getServerImageUrl("oneplus", "Open"))
+            PhoneSeries("oneplus_nord6", "oneplus", "OnePlus Nord 6 Series", "Nord 6 5G & Nord CE 6 5G", 2026, 1260.0, "BEST SELLER", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10")
         )
         else -> emptyList()
     }
@@ -145,23 +143,37 @@ object PhoneCatalogRepository {
         "apple_ipse" -> listOf(
             PhoneModelOption("m_ipse", seriesId, "apple", "iPhone SE (3rd Gen)", "Apple iPhone SE 5G Compact", "4.7\" Retina HD", "A15 Bionic", "12MP Wide Camera", 49.0, 1470.0, 5000.0, "Excellent Condition", DemoCatalog.getServerImageUrl("apple", "SE 4"))
         )
-        "samsung_s25" -> listOf(
-            PhoneModelOption("m_s25u", seriesId, "samsung", "Galaxy S25 Ultra", "Samsung Galaxy S25 Ultra", "6.8\" Dynamic AMOLED 2X Flat", "Snapdragon 8 Elite Galaxy", "200MP Quad Telephoto", 139.0, 4170.0, 14000.0, "Brand New Sealed", DemoCatalog.getServerImageUrl("samsung", "S25 Ultra")),
-            PhoneModelOption("m_s25p", seriesId, "samsung", "Galaxy S25+", "Samsung Galaxy S25+", "6.7\" Dynamic AMOLED 2X", "Snapdragon 8 Elite", "50MP Triple Camera", 109.0, 3270.0, 11000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("samsung", "S25+")),
-            PhoneModelOption("m_s25", seriesId, "samsung", "Galaxy S25", "Samsung Galaxy S25", "6.2\" Compact 120Hz", "Snapdragon 8 Elite", "50MP AI Camera", 89.0, 2670.0, 9000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("samsung", "S25"))
+        "samsung_s26" -> listOf(
+            PhoneModelOption("m_s26u", seriesId, "samsung", "Galaxy S26 Ultra 5G", "Samsung Galaxy S26 Ultra 5G", "6.8\" Dynamic AMOLED 2X Flat", "Snapdragon 8 Elite", "200MP Quad Telephoto", 149.0, 3999.0, 7999.0, "Brand New Sealed", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"),
+            PhoneModelOption("m_s26p", seriesId, "samsung", "Galaxy S26+", "Samsung Galaxy S26+", "6.7\" Dynamic AMOLED 2X", "Snapdragon 8 Elite", "50MP Triple Camera", 119.0, 3570.0, 7140.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9Vt9gxzF1X6mPCP5LyqkNZbDQjdmGyj7Ma5RXcaB8zA&s=10"),
+            PhoneModelOption("m_s26", seriesId, "samsung", "Galaxy S26", "Samsung Galaxy S26", "6.2\" Compact 120Hz", "Snapdragon 8 Elite", "50MP AI Camera", 99.0, 2970.0, 5940.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrJls9T5vjdLUQ3QYH5JLZfHNRQuluQ9_I7cPBm6020g&s=10"),
+            PhoneModelOption("m_s26fe", seriesId, "samsung", "Galaxy S26 FE", "Samsung Galaxy S26 FE", "6.7\" AMOLED 120Hz", "Exynos / Snapdragon Flagship", "50MP AI Camera", 89.0, 2670.0, 5340.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIfadiMHZEPpV5abDkltCyCLkC9BnFGjD4GNAJ5Wr25A&s")
         )
         "samsung_zfold" -> listOf(
-            PhoneModelOption("m_zfold6", seriesId, "samsung", "Galaxy Z Fold6", "Samsung Galaxy Z Fold6 5G", "7.6\" Foldable AMOLED + 6.3\" Cover", "Snapdragon 8 Gen 3", "50MP ProVisual Engine", 169.0, 5070.0, 18000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("samsung", "Z Fold")),
-            PhoneModelOption("m_zflip6", seriesId, "samsung", "Galaxy Z Flip6", "Samsung Galaxy Z Flip6 5G", "6.7\" AMOLED Flex + 3.4\" FlexWindow", "Snapdragon 8 Gen 3", "50MP Dual FlexCam", 109.0, 3270.0, 11000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("samsung", "Z Flip"))
+            PhoneModelOption("m_zfold8u", seriesId, "samsung", "Galaxy Z Fold 8 Ultra 5G", "Samsung Galaxy Z Fold 8 Ultra 5G", "8.0\" Foldable AMOLED", "Snapdragon 8 Elite", "200MP ProVisual Engine", 199.0, 5970.0, 12000.0, "Brand New Sealed", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ6iD6aiGK07o8HJcU05nC_QYEX7x1quRYzghK_cmYrA&s=10"),
+            PhoneModelOption("m_zfold8", seriesId, "samsung", "Galaxy Z Fold 8 5G", "Samsung Galaxy Z Fold 8 5G", "7.6\" Foldable AMOLED", "Snapdragon 8 Elite", "50MP ProVisual Engine", 179.0, 5370.0, 11000.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSskAZXMiwLx6p5-ODXPjhJEbMipBg9I_W6VqlYVv2o5g&s")
         )
-        "google_px9" -> listOf(
-            PhoneModelOption("m_px9pxl", seriesId, "google", "Pixel 9 Pro XL", "Google Pixel 9 Pro XL", "6.8\" Super Actua 120Hz", "Google Tensor G4", "50MP Triple Pro Camera", 129.0, 3870.0, 12000.0, "Brand New Sealed", DemoCatalog.getServerImageUrl("google", "Pixel 9 Pro XL")),
-            PhoneModelOption("m_px9p", seriesId, "google", "Pixel 9 Pro", "Google Pixel 9 Pro", "6.3\" Super Actua 120Hz", "Google Tensor G4", "50MP Triple Pro Camera", 119.0, 3570.0, 11000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("google", "Pixel 9 Pro XL")),
-            PhoneModelOption("m_px9", seriesId, "google", "Pixel 9", "Google Pixel 9", "6.3\" Actua Display", "Google Tensor G4", "50MP Dual Camera", 89.0, 2670.0, 8000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("google", "Pixel"))
+        "samsung_zflip" -> listOf(
+            PhoneModelOption("m_zflip8", seriesId, "samsung", "Galaxy Z Flip 8 5G", "Samsung Galaxy Z Flip 8 5G", "6.7\" AMOLED Flex + Cover", "Snapdragon 8 Elite", "50MP Dual FlexCam", 139.0, 4170.0, 8500.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnV1jlNFu20vOKrjT42J5gi2LflIX_UnYFwBycM5KuBA&s=10")
         )
-        "oneplus_13" -> listOf(
-            PhoneModelOption("m_op13", seriesId, "oneplus", "OnePlus 13", "OnePlus 13 5G", "6.82\" 2K Oriental Screen 120Hz", "Snapdragon 8 Elite", "50MP Triple Hasselblad", 95.0, 2850.0, 9000.0, "Brand New Sealed", DemoCatalog.getServerImageUrl("oneplus", "OnePlus 13")),
-            PhoneModelOption("m_op13r", seriesId, "oneplus", "OnePlus 13R", "OnePlus 13R 5G", "6.78\" 1.5K 120Hz AMOLED", "Snapdragon 8 Gen 3", "50MP Sony LYT-700", 69.0, 2070.0, 6000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("oneplus", "13r"))
+        "samsung_a" -> listOf(
+            PhoneModelOption("m_a57", seriesId, "samsung", "Galaxy A57 5G", "Samsung Galaxy A57 5G", "6.6\" Super AMOLED 120Hz", "Exynos 5G", "50MP OIS", 79.0, 2370.0, 4740.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUStk81uOXkeI0SsXwrjibfQ5bJoMtGqsHKjSW_j-Few&s=10"),
+            PhoneModelOption("m_a55", seriesId, "samsung", "Galaxy A55 5G", "Samsung Galaxy A55 5G", "6.6\" Super AMOLED 120Hz", "Exynos 1480", "50MP OIS", 69.0, 2070.0, 4140.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPd_8A2pKk1TQmureKV9YnN8OLOYkXS0cmZVeVI58GtA&s=10")
+        )
+        "google_px11" -> listOf(
+            PhoneModelOption("m_px11pxl", seriesId, "google", "Pixel 11 Pro XL 5G", "Google Pixel 11 Pro XL 5G", "6.8\" Super Actua 120Hz", "Google Tensor G5", "50MP Triple Pro Camera", 149.0, 4470.0, 9000.0, "Brand New Sealed", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"),
+            PhoneModelOption("m_px11p", seriesId, "google", "Pixel 11 Pro 5G", "Google Pixel 11 Pro 5G", "6.3\" Super Actua 120Hz", "Google Tensor G5", "50MP Triple Pro Camera", 129.0, 3870.0, 7740.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s"),
+            PhoneModelOption("m_px11", seriesId, "google", "Pixel 11 5G", "Google Pixel 11 5G", "6.3\" Actua Display", "Google Tensor G5", "50MP Dual Camera", 99.0, 2970.0, 5940.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s")
+        )
+        "google_px10a" -> listOf(
+            PhoneModelOption("m_px10a", seriesId, "google", "Pixel 10a 5G", "Google Pixel 10a 5G", "6.1\" Actua OLED", "Google Tensor", "64MP AI Camera", 69.0, 2070.0, 4140.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10")
+        )
+        "google_pxfold" -> listOf(
+            PhoneModelOption("m_px11fold", seriesId, "google", "Pixel 11 Pro Fold", "Google Pixel 11 Pro Fold", "8.0\" Foldable OLED", "Google Tensor G5", "Pro Triple Camera", 189.0, 5670.0, 12000.0, "Brand New Sealed", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s")
+        )
+        "oneplus_nord6" -> listOf(
+            PhoneModelOption("m_opnord6", seriesId, "oneplus", "OnePlus Nord 6 5G", "OnePlus Nord 6 5G", "6.74\" 120Hz AMOLED", "Snapdragon 7+ Gen", "50MP OIS Camera", 69.0, 2070.0, 4140.0, "Brand New Sealed", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10"),
+            PhoneModelOption("m_opnordce6", seriesId, "oneplus", "OnePlus Nord CE 6 5G", "OnePlus Nord CE 6 5G", "6.7\" 120Hz AMOLED", "Snapdragon 5G", "50MP Sony LYT", 59.0, 1770.0, 3540.0, "Like New (A+)", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s")
         )
         else -> listOf(
             PhoneModelOption("m_gen_${seriesId}", seriesId, "generic", "Flagship Edition", "Flagship Smartphone", "6.7\" 120Hz AMOLED", "Octa-Core Flagship", "50MP Triple OIS", 89.0, 2670.0, 8000.0, "Like New (A+)", DemoCatalog.getServerImageUrl("apple", "iPhone"))

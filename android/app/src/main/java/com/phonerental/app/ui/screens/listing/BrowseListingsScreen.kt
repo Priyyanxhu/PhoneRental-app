@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,9 @@ import com.phonerental.app.R
 import com.phonerental.app.data.remote.dto.BannerDto
 import com.phonerental.app.ui.components.OfflineTopBarPill
 import com.phonerental.app.ui.components.PhoneRentBottomNav
+import com.phonerental.app.ui.components.PhoneRentTopBar
+import com.phonerental.app.ui.components.SectionHeader
+import com.phonerental.app.ui.components.AppCard
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.ListingViewModel
 
@@ -79,6 +83,7 @@ fun BrowseListingsScreen(
     viewModel: ListingViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val listState = rememberLazyListState()
 
     // Load once per composition. Without this the feed would only ever be
     // fetched when the screen is first created.
@@ -160,67 +165,10 @@ fun BrowseListingsScreen(
 
     Scaffold(
         topBar = {
-            Surface(
-                color = Color.White,
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Left: Logo & Brand Name
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF0F172A)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.Smartphone,
-                                contentDescription = "PhoneRent Logo",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "PhoneRent",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
-                    }
-
-                    // Right: Notification Bell Icon with green unread dot
-                    IconButton(
-                        onClick = onNotifications,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            Icon(
-                                Icons.Outlined.Notifications,
-                                contentDescription = "Notifications",
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                                    .border(1.dp, Color.White, CircleShape)
-                            )
-                        }
-                    }
-                }
-            }
+            PhoneRentTopBar(
+                onNotificationClick = onNotifications,
+                elevated = listState.canScrollBackward
+            )
         },
         bottomBar = {
             PhoneRentBottomNav(
@@ -240,27 +188,19 @@ fun BrowseListingsScreen(
         containerColor = Color.White
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
-            item {
-                OfflineTopBarPill(
-                    visible = state.error != null,
-                    onRetryClick = { viewModel.loadListings() }
-                )
-            }
-
             // 1. SECTION HEADER ("Select Smartphone Brand")
             item {
-                Text(
-                    text = "Select Smartphone Brand",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
-                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
+                SectionHeader(
+                    title = "Select Smartphone Brand",
+                    subtitle = null,
+                    modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xs)
                 )
             }
 
@@ -314,11 +254,11 @@ private fun HomeBrandCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 20.dp),
+                .background(Color.White)
+                .padding(horizontal = 12.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Brand Logo directly placed on white card background
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -337,15 +277,15 @@ private fun HomeBrandCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Brand Label
             Text(
                 text = brand.name,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF0F172A),
+                color = Color.Black,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

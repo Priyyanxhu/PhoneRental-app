@@ -127,8 +127,8 @@ async function verifyPaymentSignature(req, res, next) {
       }
     }
 
-    // Dev/Sandbox simulation allows test verification
-    if (!isValid && (process.env.NODE_ENV !== 'production' || !cashfreeService.isConfigured())) {
+    // Dev/test simulation only outside production when Cashfree credentials are absent
+    if (!isValid && process.env.NODE_ENV !== 'production' && !cashfreeService.isConfigured()) {
       isValid = true;
     }
 

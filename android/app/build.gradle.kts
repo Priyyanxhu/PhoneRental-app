@@ -27,7 +27,7 @@ android {
         // connect out of the box without cleartext HTTP.
         // For local development override with -PapiBaseUrl=http://10.0.2.2:4000/api/v1/
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?)
-            ?: "https://phonerent-api.onrender.com/api/v1/"
+            ?: "https://project-01-phone.onrender.com/api/v1/"
         buildConfigField("String", "BASE_URL", "\"$apiBaseUrl\"")
 
         val detectedLanIp = NetworkInterface.getNetworkInterfaces()
@@ -99,12 +99,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isMinifyEnabled = false
-            // Local development default. The admin panel edits the
-            // localhost:4000 backend (see admin-web/.env), so a debug build
-            // must talk to the same backend/DB or every catalog edit looks
-            // like it never reached the app. Release keeps the live Render
-            // host; override with -PapiBaseUrl=... if you need a different one.
-            buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:4000/api/v1/\"")
+            // Inherits defaultConfig BASE_URL (https://project-01-phone.onrender.com/api/v1/)
+            // so debug builds stay synced with the live Vercel admin panel.
+            // Override locally with -PapiBaseUrl=http://10.0.2.2:4000/api/v1/ when needed.
             buildConfigField("String", "TLS_PIN_HOST", "\"\"")
             buildConfigField("String", "TLS_PIN_SHA256", "\"\"")
         }
@@ -205,4 +202,7 @@ dependencies {
 
     // Permissions
     implementation("com.google.accompanist:accompanist-permissions:0.32.0")
+
+    // Unit testing
+    testImplementation("junit:junit:4.13.2")
 }

@@ -56,94 +56,44 @@ fun GoogleModelsScreen(
     val fallbackGoogleModels = remember {
         listOf(
             GoogleModelCardItem(
-                id = "px9",
+                id = "px10a",
                 brand = "Google",
-                name = "Pixel 9",
-                listingId = "demo-2026-px9"
-            ),
-            GoogleModelCardItem(
-                id = "px9p",
-                brand = "Google",
-                name = "Pixel 9 Pro",
-                listingId = "demo-2026-px9p"
-            ),
-            GoogleModelCardItem(
-                id = "px9pxl",
-                brand = "Google",
-                name = "Pixel 9 Pro XL",
-                listingId = "demo-2026-px9pxl"
-            ),
-            GoogleModelCardItem(
-                id = "px9fold",
-                brand = "Google",
-                name = "Pixel 9 Pro Fold",
-                listingId = "demo-2026-px9fold"
-            ),
-            GoogleModelCardItem(
-                id = "px8p",
-                brand = "Google",
-                name = "Pixel 8 Pro",
-                listingId = "demo-2026-px8p"
-            ),
-            GoogleModelCardItem(
-                id = "px8a",
-                brand = "Google",
-                name = "Pixel 8a",
-                listingId = "demo-2026-px8a"
-            ),
-            GoogleModelCardItem(
-                id = "px7p",
-                brand = "Google",
-                name = "Pixel 7 Pro",
-                listingId = "demo-2026-px7p"
-            ),
-            GoogleModelCardItem(
-                id = "px10",
-                brand = "Google",
-                name = "Pixel 10",
-                listingId = "demo-google-pixel-10"
-            ),
-            GoogleModelCardItem(
-                id = "px10p",
-                brand = "Google",
-                name = "Pixel 10 Pro",
-                listingId = "demo-google-pixel-10-pro"
-            ),
-            GoogleModelCardItem(
-                id = "px10p_xl",
-                brand = "Google",
-                name = "Pixel 10 Pro XL",
-                listingId = "demo-google-pixel-10-pro-xl"
-            ),
-            GoogleModelCardItem(
-                id = "px10_fold",
-                brand = "Google",
-                name = "Pixel 10 Pro Fold",
-                listingId = "demo-google-pixel-10-pro-fold"
+                name = "Pixel 10a 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCfVaHLG0Ggi2RQXvjZDKtctnLCzCkZ5p5kAzbr3qumw&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-google-pixel-10a-5g"
             ),
             GoogleModelCardItem(
                 id = "px11",
                 brand = "Google",
-                name = "Pixel 11",
-                listingId = "demo-google-pixel-11"
+                name = "Pixel 11 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlcaaYqBPgwD8fzvI33exZjVq3fdkXg097WZ393SO9ig&s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-google-pixel-11-5g"
             ),
             GoogleModelCardItem(
                 id = "px11p",
                 brand = "Google",
-                name = "Pixel 11 Pro",
-                listingId = "demo-google-pixel-11-pro"
+                name = "Pixel 11 Pro 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS94ss5ZmNEBMUMEAEu4kjGI3z4l6V7ZjmdvCSpT257w&s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-google-pixel-11-pro-5g"
             ),
             GoogleModelCardItem(
                 id = "px11p_xl",
                 brand = "Google",
-                name = "Pixel 11 Pro XL",
-                listingId = "demo-google-pixel-11-pro-xl"
+                name = "Pixel 11 Pro XL 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-google-pixel-11-pro-xl-5g"
             ),
             GoogleModelCardItem(
                 id = "px11_fold",
                 brand = "Google",
                 name = "Pixel 11 Pro Fold",
-                listingId = "demo-google-pixel-11-pro-fold"
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s",
+                imageRes = R.drawable.phone_placeholder,
+                listingId = "device-google-pixel-11-pro-fold"
             )
         )
     }
@@ -364,25 +314,28 @@ private fun GoogleModelCard(
                 contentAlignment = Alignment.Center
             ) {
                 val context = LocalContext.current
-                val _version = DemoCatalog.catalogVersion
-                val dynamicUrl = DemoCatalog.getDynamicImageUrl("Google", model.name)
-                    ?: DemoCatalog.getDynamicImageUrl("google", model.name)
-                val localRes = DemoCatalog.getLocalDrawableForModel(context, "google", model.name)
-                val imageSource: Any = if (!dynamicUrl.isNullOrBlank()) {
-                    com.phonerental.app.util.ImageUrlResolver.resolve(dynamicUrl)
-                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                    localRes
-                } else {
-                    DemoCatalog.getServerImageUrl("google", model.name)
+                val catalogVersion = DemoCatalog.catalogVersion
+                val localRes = remember(model.name) {
+                    DemoCatalog.getLocalDrawableForModel(context, "google", model.name)
+                }
+                val imageSource = remember(model.name, model.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(context, "Google", model.name, model.imageUrl)
+                }
+                val imageRequest = remember(imageSource, localRes) {
+                    val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                    ImageRequest.Builder(context)
+                        .data(imageSource)
+                        .size(420)
+                        .crossfade(100)
+                        .allowHardware(true)
+                        .allowRgb565(true)
+                        .placeholder(fallback)
+                        .error(fallback)
+                        .build()
                 }
 
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageSource)
-                        .crossfade(true)
-                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_pixel)
-                        .error(if (localRes != 0) localRes else R.drawable.phone_pixel)
-                        .build(),
+                    model = imageRequest,
                     contentDescription = model.name,
                     modifier = Modifier
                         .fillMaxSize()
@@ -403,65 +356,6 @@ private fun GoogleModelCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Dynamic Live Price Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "₹${model.monthlyRent.toInt()}/mo",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryNavy
-                )
-                Text(
-                    text = "Dep ₹${model.deposit.toInt()}",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            // RAM & Storage Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val ram = model.ramOptions.firstOrNull() ?: "8 GB"
-                val storage = model.storageOptions.firstOrNull() ?: "128 GB"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = ram,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = storage,
-                        fontSize = 9.sp,
-                        color = Color(0xFF475569),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }

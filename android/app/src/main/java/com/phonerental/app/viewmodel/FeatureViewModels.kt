@@ -414,10 +414,10 @@ class SupportChatViewModel @Inject constructor(
                 "📜 **5-Month Phone Lending Contract:**\n\n• **5-Month Mandatory Lock-in**: Renters & Lenders commit to a 5-month term.\n• **Post-Lease Options**: At the end of 5 months, choose (a) Doorstep return, (b) Post-lease buyout, or (c) Renew contract.\n• Read full legal terms anytime in **Profile → Rental Contracts & Agreements**." to listOf("📜 Rental Contracts", "🙋 Talk to Human Support", "📱 Available Phones")
             }
 
-            // 9. KYC & Account Access / Password / OTP
+            // 9. KYC & Account Access / Password
             text.contains("kyc") || text.contains("document") || text.contains("aadhaar") || text.contains("pan") ||
-            text.contains("verify") || text.contains("otp") || text.contains("login") || text.contains("password") -> {
-                "📋 **KYC & Account Help:**\n\n1. Upload a clear Government ID (Aadhaar / PAN) and live selfie from **Profile → Edit Profile / KYC**.\n2. Verification completes in under **5 minutes**.\n3. OTP issues? Wait 60s and tap Resend OTP." to listOf("📋 KYC Verification", "🙋 Talk to Human Support", "📱 Available Phones")
+            text.contains("verify") || text.contains("login") || text.contains("password") -> {
+                "📋 **KYC & Account Help:**\n\n1. Upload a clear Government ID (Aadhaar / PAN) and live selfie from **Profile → Edit Profile / KYC**.\n2. Verification completes in under **5 minutes**.\n3. Trouble signing in? Sign in with your registered email and password, or tap **Forgot Password?** to reset via email." to listOf("📋 KYC Verification", "🙋 Talk to Human Support", "📱 Available Phones")
             }
 
             // 10. Greetings & Small Talk (English & Hinglish)
@@ -501,7 +501,9 @@ data class DeliveryUiState(
     val serviceabilityError: String? = null,
     val creating: Boolean = false,
     val createdShipment: CreateShipmentResponse? = null,
-    val createError: String? = null
+    val createError: String? = null,
+    val defaultAddress: DeliveryAddressDto? = null,
+    val savingAddress: Boolean = false
 )
 
 @HiltViewModel
@@ -512,24 +514,63 @@ class DeliveryViewModel @Inject constructor(
     private val _state = MutableStateFlow(DeliveryUiState())
     val state: StateFlow<DeliveryUiState> = _state
 
-    fun track(waybill: String) {
+    fun loadDefaultAddress() {
+        viewModelScope.launch {
+            when (val r = repo.getDefaultAddress()) {
+                is ApiResult.Success -> _state.value = _state.value.copy(defaultAddress = r.data)
+                is ApiResult.Error -> Unit
+            }
+        }
+    }
+
+    fun saveDefaultAddress(
+        address: DeliveryAddressDto,
+        onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        _state.value = _state.value.copy(savingAddress = true)
+        viewModelScope.launch {
+            when (val r = repo.saveDefaultAddress(address)) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(savingAddress = false, defaultAddress = r.data)
+                    onComplete(true, "Default doorstep address saved")
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(savingAddress = false)
+                    onComplete(false, r.message)
+                }
+            }
+        }
+    }
+
+    fun track(waybill: String, silent: Boolean = false) {
         if (waybill.isBlank()) {
             _state.value = DeliveryUiState(error = "No waybill has been issued for this shipment yet.")
             return
         }
-        _state.value = DeliveryUiState(loading = true)
+        if (!silent) {
+            _state.value = DeliveryUiState(loading = true)
+        }
         viewModelScope.launch {
             when (val r = repo.track(waybill)) {
                 is ApiResult.Success -> {
                     val data = r.data
                     val hasTrackingData = data.currentStatus != null || data.timeline.isNotEmpty()
                     _state.value = if (data.success || hasTrackingData) {
-                        DeliveryUiState(loading = false, track = data)
+                        _state.value.copy(loading = false, track = data, error = null)
+                    } else if (silent && _state.value.track != null) {
+                        // Background refresh failed but we still have a good snapshot.
+                        _state.value.copy(loading = false)
                     } else {
-                        DeliveryUiState(loading = false, error = data.message ?: data.error ?: "Tracking unavailable right now.")
+                        _state.value.copy(loading = false, error = data.message ?: data.error ?: "Tracking unavailable right now.")
                     }
                 }
-                is ApiResult.Error -> _state.value = DeliveryUiState(loading = false, error = r.message)
+                is ApiResult.Error -> {
+                    _state.value = if (silent && _state.value.track != null) {
+                        _state.value.copy(loading = false)
+                    } else {
+                        _state.value.copy(loading = false, error = r.message)
+                    }
+                }
             }
         }
     }

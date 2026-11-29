@@ -1,6 +1,8 @@
 package com.phonerental.app.ui.screens.profile
 
+import android.content.ContentResolver
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,8 +43,11 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.phonerental.app.ui.components.DetailTopBar
+import com.phonerental.app.ui.components.ErrorBanner
+import com.phonerental.app.ui.components.InfoBanner
 import com.phonerental.app.ui.components.PrimaryNavyButton
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ImageUrlResolver
 import com.phonerental.app.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,8 +67,11 @@ fun EditProfileScreen(
     var profileImageUri by remember { mutableStateOf<Uri?>(null) }
     var profileImageBase64 by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
-    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
+    var profilePhotoError by remember { mutableStateOf<String?>(null) }
 
+    // Validation constants
     LaunchedEffect(Unit) {
         viewModel.load()
     }
@@ -72,16 +80,33 @@ fun EditProfileScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            profileImageUri = uri
+            // Validate file before processing
+            val validationError = validateProfilePhoto(uri, context.contentResolver)
+            if (validationError != null) {
+                profilePhotoError = validationError
+                profileImageUri = null
+                profileImageBase64 = null
+                return@rememberLauncherForActivityResult
+            }
+
+            profilePhotoError = null
             try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                val bytes = inputStream?.readBytes()
-                inputStream?.close()
-                if (bytes != null) {
-                    val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    profileImageBase64 = "data:image/jpeg;base64,$base64"
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                if (bytes == null || bytes.isEmpty()) {
+                    profilePhotoError = "Unable to read the selected image."
+                    return@rememberLauncherForActivityResult
                 }
-            } catch (_: Exception) {}
+                if (bytes.size > MAX_FILE_SIZE) {
+                    profilePhotoError = "Image size must be less than 5MB"
+                    return@rememberLauncherForActivityResult
+                }
+                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+                val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                profileImageUri = uri
+                profileImageBase64 = "data:$mimeType;base64,$base64"
+            } catch (_: Exception) {
+                profilePhotoError = "Failed to process image. Please try again."
+            }
         }
     }
 
@@ -123,10 +148,12 @@ fun EditProfileScreen(
                     .clickable { photoPickerLauncher.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
-                if (profileImageUri != null) {
+                val photoUrlToDisplay: Any? = profileImageUri
+                    ?: user?.profile_photo_url?.takeIf { it.isNotBlank() }?.let { ImageUrlResolver.resolve(it) }
+                if (photoUrlToDisplay != null) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(profileImageUri)
+                            .data(photoUrlToDisplay)
                             .crossfade(true)
                             .build(),
                         contentDescription = "Profile Photo",
@@ -184,6 +211,17 @@ fun EditProfileScreen(
                 color = TextMuted,
                 textAlign = TextAlign.Center
             )
+
+            profilePhotoError?.let { error ->
+                Text(
+                    text = error,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.Red,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -251,35 +289,73 @@ fun EditProfileScreen(
                 }
             }
 
-            feedbackMessage?.let { msg ->
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SuccessBadgeBg,
-                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        msg,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkGreenText,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            }
+            ErrorBanner(errorMessage)
+            InfoBanner(successMessage)
 
             Spacer(modifier = Modifier.height(8.dp))
 
             PrimaryNavyButton(
                 text = "Save Profile Changes",
                 loading = isSaving,
+                enabled = profilePhotoError == null,
                 onClick = {
+                    if (profilePhotoError != null) return@PrimaryNavyButton
+                    errorMessage = null
+                    successMessage = null
+                    if (fullNameInput.trim().length < 2) {
+                        errorMessage = "Please enter your full name (at least 2 characters)."
+                        return@PrimaryNavyButton
+                    }
+                    val phoneDigits = phoneInput.trim().replace(Regex("\\D"), "")
+                    if (phoneDigits.length !in 10..15) {
+                        errorMessage = "Please enter a valid 10-digit mobile number."
+                        return@PrimaryNavyButton
+                    }
+                    if (!Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(emailInput.trim())) {
+                        errorMessage = "Please enter a valid email address."
+                        return@PrimaryNavyButton
+                    }
                     isSaving = true
-                    feedbackMessage = "Profile updated successfully!"
-                    isSaving = false
-                    onBack()
+                    viewModel.updateProfile(
+                        fullName = fullNameInput.trim(),
+                        phone = phoneInput.trim(),
+                        email = emailInput.trim(),
+                        profilePhotoUrl = profileImageBase64,
+                        onSuccess = { _ ->
+                            isSaving = false
+                            successMessage = "Profile updated successfully!"
+                            onBack()
+                        },
+                        onError = { err ->
+                            isSaving = false
+                            errorMessage = err
+                        }
+                    )
                 }
             )
         }
     }
+}
+
+private const val MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+private val ALLOWED_MIME_TYPES = setOf("image/jpeg", "image/png", "image/jpg", "image/webp")
+
+private fun validateProfilePhoto(uri: Uri, contentResolver: ContentResolver): String? {
+    // Check file size
+    val cursor = contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+    val size = cursor?.use {
+        if (it.moveToFirst()) it.getLong(0) else -1L
+    } ?: -1L
+
+    if (size > MAX_FILE_SIZE) {
+        return "Image size must be less than 5MB"
+    }
+
+    // Check MIME type when reported by provider
+    val mimeType = contentResolver.getType(uri)
+    if (mimeType != null && mimeType.lowercase() !in ALLOWED_MIME_TYPES) {
+        return "Only JPEG, PNG, and WebP images are allowed"
+    }
+
+    return null
 }

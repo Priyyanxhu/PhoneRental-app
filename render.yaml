@@ -35,9 +35,9 @@ services:
       - key: BREVO_SENDER_NAME
         value: "PhoneRent Support"
       - key: BASE_URL
-        value: "https://phonerent-api.onrender.com"
+        value: "https://project-01-phone.onrender.com"
       - key: CORS_ORIGIN
-        value: "https://phonerent-admin.onrender.com,http://localhost:5173"
+        value: "https://project-01-phone.vercel.app,https://phonerent-admin.onrender.com,http://localhost:5173"
 
   - type: web
     name: phonerent-admin
@@ -48,6 +48,6 @@ services:
     startCommand: node server.js
     envVars:
       - key: VITE_API_URL
-        value: https://phonerent-api.onrender.com
+        value: https://project-01-phone.onrender.com
 
 

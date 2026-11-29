@@ -21,6 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.phonerental.app.ui.components.AppCard
+import com.phonerental.app.ui.components.GradientHeroCard
+import com.phonerental.app.ui.components.SkeletonCard
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.DeliveryViewModel
 
@@ -39,6 +42,13 @@ fun DeliveryTrackingScreen(
 
     LaunchedEffect(waybill) {
         deliveryViewModel.track(waybill.orEmpty())
+        if (waybill != null) {
+            // Keep the timeline live while the user is watching this screen.
+            while (true) {
+                kotlinx.coroutines.delay(30_000)
+                deliveryViewModel.track(waybill, silent = true)
+            }
+        }
     }
 
     var checkPincodeText by remember { mutableStateOf(deliveryPincode.filter { it.isDigit() }.take(6)) }
@@ -59,6 +69,13 @@ fun DeliveryTrackingScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextDark)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { deliveryViewModel.track(waybill.orEmpty(), silent = state.track != null) }
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh tracking status", tint = TextDark)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite)
@@ -84,18 +101,38 @@ fun DeliveryTrackingScreen(
 
                 state.error != null -> EmptyShipmentCard(
                     title = "Tracking unavailable",
-                    body = state.error!!
+                    body = state.error!!,
+                    actionLabel = "Retry",
+                    onAction = { deliveryViewModel.track(waybill.orEmpty()) }
                 )
 
                 else -> {
                     val track = state.track
 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(SuccessGreen))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            "Live tracking • refreshes every 30s",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextMuted
+                        )
+                    }
+
+                    DeliveryRouteMapCard(
+                        waybill = waybill,
+                        status = track?.currentStatus,
+                        eta = track?.expectedDelivery,
+                        courier = track?.courier
+                    )
+
                     // 1. Current status card
                     Surface(
-                        color = SurfaceWhite,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, BorderLight),
-                        shadowElevation = 2.dp,
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(AppRadius.md),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = AppElevation.level1,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
@@ -180,13 +217,13 @@ fun DeliveryTrackingScreen(
 
                     // 2. Carrier timeline (only real scans)
                     Surface(
-                        color = SurfaceWhite,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, BorderLight),
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(AppRadius.md),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
-                            Text("Shipment Journey", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                            Text("Shipment Journey", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(modifier = Modifier.height(14.dp))
 
                             val steps = track?.timeline.orEmpty()
@@ -199,38 +236,57 @@ fun DeliveryTrackingScreen(
                                 )
                             } else {
                                 steps.forEachIndexed { index, step ->
+                                    val isCurrent = step.done && index == steps.indexOfLast { it.done }
                                     Row(modifier = Modifier.fillMaxWidth()) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(18.dp)
+                                                    .size(if (isCurrent) 24.dp else 20.dp)
                                                     .clip(CircleShape)
                                                     .background(if (step.done) SuccessGreen else BorderLight),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (step.done) {
-                                                    Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(11.dp))
+                                                    Icon(Icons.Default.Check, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(12.dp))
                                                 }
                                             }
                                             if (index < steps.size - 1) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .width(2.dp)
-                                                        .height(34.dp)
+                                                        .width(3.dp)
+                                                        .height(40.dp)
                                                         .background(if (step.done) SuccessGreen else BorderLight)
                                                 )
                                             }
                                         }
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.padding(bottom = if (index < steps.size - 1) 16.dp else 0.dp)) {
-                                            Text(
-                                                step.title,
-                                                fontSize = 13.sp,
-                                                fontWeight = if (step.done) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (step.done) TextDark else TextMuted
-                                            )
+                                        Spacer(modifier = Modifier.width(14.dp))
+                                        Column(modifier = Modifier.padding(bottom = if (index < steps.size - 1) 18.dp else 0.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    step.title,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = if (step.done) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (step.done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                if (isCurrent) {
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Surface(shape = RoundedCornerShape(AppRadius.pill), color = SuccessBadgeBg) {
+                                                        Text(
+                                                            "CURRENT",
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = DarkGreenText,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
                                             if (!step.time.isNullOrBlank()) {
-                                                Text(step.time, fontSize = 11.sp, color = TextMuted)
+                                                Text(
+                                                    step.time,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
                                             }
                                         }
                                     }
@@ -243,9 +299,9 @@ fun DeliveryTrackingScreen(
 
             // 3. Real pincode serviceability check
             Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, BorderLight),
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(AppRadius.md),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -317,22 +373,122 @@ fun DeliveryTrackingScreen(
 
 @Composable
 private fun ShipmentSkeleton() {
-    Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, BorderLight),
-        modifier = Modifier.fillMaxWidth()
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        SkeletonCard()
+        SkeletonCard()
+    }
+}
+
+@Composable
+private fun DeliveryRouteMapCard(
+    waybill: String?,
+    status: String?,
+    eta: String?,
+    courier: String?
+) {
+    GradientHeroCard(
+        gradient = HeroGradient,
+        contentPadding = PaddingValues(AppSpacing.lg)
     ) {
-        Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = NavyBlue, strokeWidth = 3.dp)
-            Spacer(modifier = Modifier.height(10.dp))
-            Text("Fetching carrier tracking…", fontSize = 12.sp, color = TextMuted)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column {
+                Text(
+                    "LIVE SHIPMENT",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SurfaceWhite.copy(alpha = 0.7f)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    waybill ?: "Awaiting waybill",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SurfaceWhite
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(AppRadius.pill),
+                color = SurfaceWhite.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    status?.ifBlank { "PROCESSING" } ?: "PROCESSING",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SurfaceWhite,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AppSpacing.xl))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(SuccessGradientEnd)
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(2.dp)
+                    .background(SurfaceWhite.copy(alpha = 0.35f))
+            )
+            Icon(
+                Icons.Default.LocalShipping,
+                contentDescription = null,
+                tint = SurfaceWhite,
+                modifier = Modifier.size(22.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(2.dp)
+                    .background(SurfaceWhite.copy(alpha = 0.35f))
+            )
+            Icon(
+                Icons.Default.LocationOn,
+                contentDescription = null,
+                tint = SuccessGradientEnd,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(AppSpacing.md))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                courier?.let { "Carrier: $it" } ?: "Carrier assigned at pickup",
+                style = MaterialTheme.typography.bodySmall,
+                color = SurfaceWhite.copy(alpha = 0.75f)
+            )
+            Text(
+                eta ?: "ETA pending",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = SurfaceWhite
+            )
         }
     }
 }
 
 @Composable
-private fun EmptyShipmentCard(title: String, body: String) {
+private fun EmptyShipmentCard(
+    title: String,
+    body: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
     Surface(
         color = SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
@@ -345,6 +501,17 @@ private fun EmptyShipmentCard(title: String, body: String) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
             Spacer(modifier = Modifier.height(6.dp))
             Text(body, fontSize = 12.sp, color = TextMuted, lineHeight = 17.sp)
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                    modifier = Modifier.heightIn(min = 44.dp)
+                ) {
+                    Text(actionLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

@@ -213,6 +213,10 @@ fun CreateListingScreen(
     var condUnlockedNoEmi by remember { mutableStateOf(false) }
     var conditionCheckError by remember { mutableStateOf<String?>(null) }
 
+    // All blocking issues collected at once so the user can fix everything
+    // in a single pass instead of resubmitting after each individual error.
+    var validationIssues by remember { mutableStateOf<List<String>>(emptyList()) }
+
     val phoneAgeMonths = remember(purchaseDate) {
         try {
             val parts = purchaseDate.trim().split("-")
@@ -334,6 +338,17 @@ fun CreateListingScreen(
                     color = TextMuted
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            StepProgressBar(
+                steps = listOf(
+                    "Device & Agreement",
+                    "Condition & Proof",
+                    "Box Audit"
+                ),
+                currentStep = currentStep
+            )
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -1297,6 +1312,12 @@ fun CreateListingScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                FormValidationSummary(issues = validationIssues)
+
+                if (validationIssues.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 ErrorBanner(state.error)
                 InfoBanner(state.message)
                 if (state.error != null || state.message != null) {
@@ -1306,50 +1327,56 @@ fun CreateListingScreen(
                 PrimaryNavyButton(
                     text = "Submit Phone on $rentalMonths-Month Lease & Proceed to Box Audit",
                     onClick = {
+                        val issues = mutableListOf<String>()
+                        val price = purchasePrice.toDoubleOrNull()
+
                         if (!isAgeEligible) {
                             accessoriesError = "Device is $phoneAgeMonths months old. PhoneRent accepts phones purchased within the last 6 months only."
-                            return@PrimaryNavyButton
+                            issues += "Phone must be purchased within the last 6 months."
                         }
                         if (!condScreenIntact || !condHardwareWorking || !condUnlockedNoEmi) {
                             conditionCheckError = "You must confirm all physical & hardware condition checkpoints."
-                            return@PrimaryNavyButton
+                            issues += "Confirm every physical & hardware condition checkpoint."
                         }
                         if (!hasOriginalBox || !hasOriginalCharger) {
                             accessoriesError = "Both original factory box and original fast charger are required."
-                            return@PrimaryNavyButton
+                            issues += "Original factory box and original fast charger are both required."
                         }
                         if (imei.trim().length != 15) {
                             accessoriesError = "Enter the valid 15-digit IMEI (dial *#06# to check)."
-                            return@PrimaryNavyButton
+                            issues += "Enter the 15-digit IMEI (dial *#06# to check)."
                         }
-                        val price = purchasePrice.toDoubleOrNull()
                         if (price == null || price <= 0) {
                             accessoriesError = "Enter the invoice price from your bill."
-                            return@PrimaryNavyButton
+                            issues += "Enter the purchase price from your invoice."
                         }
                         if (purchaseDate.trim().length != 10) {
                             accessoriesError = "Enter the purchase date as YYYY-MM-DD."
-                            return@PrimaryNavyButton
+                            issues += "Enter the purchase date as YYYY-MM-DD."
                         }
                         if (invoiceFile == null) {
                             accessoriesError = "Upload your purchase invoice to continue."
-                            return@PrimaryNavyButton
+                            issues += "Upload a photo of your purchase invoice."
                         }
                         if (agreedMonths != rentalMonths) {
                             accessoriesError = "Re-accept the $rentalMonths-month lease agreement above."
-                            return@PrimaryNavyButton
+                            issues += "Re-accept the $rentalMonths-month lease agreement."
                         }
+
+                        validationIssues = issues
+                        if (issues.isNotEmpty()) return@PrimaryNavyButton
+
                         viewModel.createListing(
                             CreateListingRequest(
                                 brand = brand,
                                 model = model,
                                 imei = imei.trim(),
                                 purchase_date = purchaseDate.trim(),
-                                purchase_price = price,
+                                purchase_price = price ?: 0.0,
                                 condition_grade = "excellent",
                                 base_monthly_rent = baseRentVal,
                                 rental_months = rentalMonths,
-                                buyout_price = price,
+                                buyout_price = price ?: 0.0,
                                 is_manual_entry = isManual,
                                 manual_brand = brand,
                                 manual_model = model

@@ -49,6 +49,7 @@ import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.navigation.Routes
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
+import com.phonerental.app.util.ImageUrlResolver
 import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.util.LegalUrls
 import com.phonerental.app.viewmodel.ContractViewModel
@@ -229,7 +230,8 @@ fun ProfileScreen(
                     profileData = profileData,
                     activeRentals = activeContracts.size,
                     navController = navController,
-                    onEditClick = { onNavigate(Routes.EDIT_PROFILE) }
+                    onEditClick = { onNavigate(Routes.EDIT_PROFILE) },
+                    profilePhotoUrl = user?.profile_photo_url
                 )
             }
 
@@ -518,7 +520,8 @@ private fun UserProfileHeaderCard(
     profileData: UserProfileData,
     activeRentals: Int,
     navController: androidx.navigation.NavHostController,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    profilePhotoUrl: String? = null
 ) {
     val initials = profileData.name
         .trim()
@@ -535,6 +538,7 @@ private fun UserProfileHeaderCard(
         profileData.kycStatus.isBlank() -> "KYC Pending"
         else -> "KYC ${profileData.kycStatus.replaceFirstChar { it.uppercase() }}"
     }
+    val hasProfilePhoto = !profilePhotoUrl.isNullOrBlank()
 
     Surface(
         color = Color.White,
@@ -551,26 +555,35 @@ private fun UserProfileHeaderCard(
                     .padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Centered, enlarged profile avatar (user initials)
+                // Centered, enlarged profile avatar
                 Box(modifier = Modifier.size(104.dp)) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFFDBEAFE), Color(0xFFE0F2FE))
-                                )
-                            )
+                            .background(Brush.linearGradient(
+                                listOf(Color(0xFFDBEAFE), Color(0xFFE0F2FE))
+                            ))
                             .border(3.dp, Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = initials,
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = NavyBlue
-                        )
+                        if (hasProfilePhoto) {
+                            AsyncImage(
+                                model = ImageUrlResolver.resolve(profilePhotoUrl),
+                                contentDescription = "Profile Photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            Text(
+                                text = initials,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = NavyBlue
+                            )
+                        }
                     }
                     if (isVerified) {
                         Box(
@@ -651,18 +664,6 @@ private fun AccountSettingsSection(
     onDeleteAccountClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SettingsGroupCard(
-            title = "Orders & Delivery",
-            subtitle = "Manage doorstep address, track deliveries, or cancel orders"
-        ) {
-            SettingMenuItem(
-                icon = Icons.Outlined.LocalShipping,
-                title = "Delivery & Orders",
-                subtitle = "Update doorstep address or cancel active orders",
-                onClick = { onNavigate(Routes.DELIVERY_MANAGEMENT) }
-            )
-        }
-
         SettingsGroupCard(
             title = "Rentals & Payments",
             subtitle = "Manage payouts and your lease agreement"

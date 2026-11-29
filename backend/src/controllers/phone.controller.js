@@ -5,19 +5,19 @@ const { getFullImageUrl } = require('../config/url');
 // Fallback 2026 Flagship Catalog (> ₹30,000 INR) for offline / standalone preview
 const DEMO_2026_PHONES = [
   {
-    id: "phone-s25u",
+    id: "device-samsung-galaxy-s26-ultra-5g",
     brand: "Samsung",
-    model: "Galaxy S25 Ultra",
+    model: "Galaxy S26 Ultra 5G",
     category: "Android Flagship",
-    pricePerDay: 139,
-    baseMonthlyRent: 4170,
-    securityDeposit: 12000,
+    pricePerDay: 149,
+    baseMonthlyRent: 3999,
+    securityDeposit: 7999,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTShtBBIRM_Go44vKv4jFREr-JkTCN22NlyI3jAQPF9qQ&s=10"],
     status: "active",
     variants: [
-      { id: "v-s25u-256", ramGb: 12, storageGb: 256, color: "Titanium Silver", pricePerDay: 139, securityDeposit: 12000, stockQuantity: 5 },
-      { id: "v-s25u-512", ramGb: 16, storageGb: 512, color: "Titanium Black", pricePerDay: 159, securityDeposit: 15000, stockQuantity: 3 }
+      { id: "v-s26u-256", ramGb: 12, storageGb: 256, color: "Titanium Silver", pricePerDay: 149, securityDeposit: 7999, stockQuantity: 5 },
+      { id: "v-s26u-512", ramGb: 16, storageGb: 512, color: "Titanium Black", pricePerDay: 169, securityDeposit: 9999, stockQuantity: 3 }
     ]
   },
   {
@@ -36,33 +36,33 @@ const DEMO_2026_PHONES = [
     ]
   },
   {
-    id: "phone-op13",
+    id: "57c9ff0a-a7b1-450c-bcbe-9d99e8201a68",
     brand: "OnePlus",
-    model: "OnePlus 13",
+    model: "OnePlus Nord 6 5G",
     category: "Android Flagship",
     pricePerDay: 85,
     baseMonthlyRent: 2550,
-    securityDeposit: 8000,
+    securityDeposit: 5100,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoHLIvafvtPJsAqEq2gxqCE3YVMFXUzuPYlUzt09IeoA&s=10"],
     status: "active",
     variants: [
-      { id: "v-op13-256", ramGb: 12, storageGb: 256, color: "Midnight Ocean", pricePerDay: 85, securityDeposit: 8000, stockQuantity: 8 }
+      { id: "v-nord6-256", ramGb: 12, storageGb: 256, color: "Obsidian Black", pricePerDay: 85, securityDeposit: 5100, stockQuantity: 8 }
     ]
   },
   {
-    id: "phone-px9pxl",
+    id: "device-google-pixel-11-pro-xl-5g",
     brand: "Google",
-    model: "Pixel 9 Pro XL",
+    model: "Pixel 11 Pro XL 5G",
     category: "Android Flagship",
     pricePerDay: 129,
     baseMonthlyRent: 3870,
-    securityDeposit: 11000,
+    securityDeposit: 7740,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoYGCBDGom68wr1X-LPf3lwoCFClLj1FDfklTEHfSEZw&s=10"],
     status: "active",
     variants: [
-      { id: "v-px9pxl-256", ramGb: 16, storageGb: 256, color: "Obsidian", pricePerDay: 129, securityDeposit: 11000, stockQuantity: 4 }
+      { id: "v-px11pxl-256", ramGb: 16, storageGb: 256, color: "Obsidian", pricePerDay: 129, securityDeposit: 7740, stockQuantity: 4 }
     ]
   },
   {
@@ -96,33 +96,33 @@ const DEMO_2026_PHONES = [
     ]
   },
   {
-    id: "phone-px9fold",
+    id: "device-google-pixel-11-pro-fold",
     brand: "Google",
-    model: "Pixel 9 Pro Fold",
+    model: "Pixel 11 Pro Fold",
     category: "Android Flagship",
     pricePerDay: 179,
     baseMonthlyRent: 5370,
     securityDeposit: 18000,
     conditionGrade: "Brand New Sealed",
-    images: ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0RrQvV_R_t1vKGLMqEgdD0-ppr72O-RXqXSGvO3bNwA&s"],
     status: "active",
     variants: [
-      { id: "v-px9f-256", ramGb: 16, storageGb: 256, color: "Obsidian", pricePerDay: 179, securityDeposit: 18000, stockQuantity: 2 }
+      { id: "v-px11f-256", ramGb: 16, storageGb: 256, color: "Obsidian", pricePerDay: 179, securityDeposit: 18000, stockQuantity: 2 }
     ]
   },
   {
-    id: "phone-opopenapex",
+    id: "66229d59-463a-46fb-afa1-9db9123d0ce5",
     brand: "OnePlus",
-    model: "OnePlus Open Apex",
-    category: "Android Flagship",
-    pricePerDay: 159,
-    baseMonthlyRent: 4770,
-    securityDeposit: 16000,
+    model: "OnePlus Nord CE 6 5G",
+    category: "Android Mid-Range",
+    pricePerDay: 69,
+    baseMonthlyRent: 2070,
+    securityDeposit: 4140,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoFHU_RXnnp1LSV4PcZDYesckpx0xCaehb1Tb2iXYM4Q&s"],
     status: "active",
     variants: [
-      { id: "v-opopen-1tb", ramGb: 16, storageGb: 1024, color: "Crimson Shadow", pricePerDay: 159, securityDeposit: 16000, stockQuantity: 3 }
+      { id: "v-nordce6-128", ramGb: 8, storageGb: 128, color: "Celadon", pricePerDay: 69, securityDeposit: 4140, stockQuantity: 5 }
     ]
   },
   {

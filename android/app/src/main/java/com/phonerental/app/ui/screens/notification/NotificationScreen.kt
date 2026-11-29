@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.data.remote.dto.NotificationDto
 import com.phonerental.app.ui.components.PhoneRentBottomNav
+import com.phonerental.app.ui.components.SkeletonList
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.DateUtils
 import com.phonerental.app.viewmodel.NotificationViewModel
@@ -162,9 +163,7 @@ fun NotificationScreen(
 
             if (state.loading && state.items.isEmpty()) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = NavyBlue, strokeWidth = 3.dp)
-                    }
+                    SkeletonList(count = 4, modifier = Modifier.padding(vertical = 8.dp))
                 }
             } else if (filtered.isEmpty()) {
                 item {
@@ -192,6 +191,25 @@ fun NotificationScreen(
                                 fontSize = 12.sp,
                                 color = TextMuted
                             )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            if (state.error != null) {
+                                Button(
+                                    onClick = { viewModel.load() },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = NavyBlue, contentColor = SurfaceWhite),
+                                    modifier = Modifier.heightIn(min = 44.dp)
+                                ) {
+                                    Text("Retry", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { onNavigate("browse") },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.heightIn(min = 44.dp)
+                                ) {
+                                    Text("Explore devices", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+                                }
+                            }
                         }
                     }
                 }

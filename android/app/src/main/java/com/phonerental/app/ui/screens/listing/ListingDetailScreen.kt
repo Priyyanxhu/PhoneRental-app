@@ -318,7 +318,7 @@ fun ListingDetailScreen(
                 onBack = onBack,
             )
         },
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -342,6 +342,13 @@ fun ListingDetailScreen(
             )
 
 
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            StepProgressBar(
+                steps = listOf("Device & Agreement", "Condition & Proof", "Invoice"),
+                currentStep = currentStep
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

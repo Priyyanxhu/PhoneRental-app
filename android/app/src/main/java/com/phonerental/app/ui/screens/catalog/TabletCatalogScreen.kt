@@ -283,13 +283,23 @@ private fun TabletCatalogCard(
                         .background(LightBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(tablet.imageUrl)
-                            .crossfade(true)
+                    val tabletContext = LocalContext.current
+                    val tabletImageUrl = remember(tablet.imageUrl) {
+                        com.phonerental.app.util.ImageUrlResolver.toCardUrl(tablet.imageUrl)
+                    }
+                    val tabletRequest = remember(tabletImageUrl) {
+                        ImageRequest.Builder(tabletContext)
+                            .data(tabletImageUrl)
+                            .size(320)
+                            .crossfade(100)
+                            .allowHardware(true)
+                            .allowRgb565(true)
                             .placeholder(R.drawable.category_tablet)
                             .error(R.drawable.category_tablet)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = tabletRequest,
                         contentDescription = tablet.title,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit

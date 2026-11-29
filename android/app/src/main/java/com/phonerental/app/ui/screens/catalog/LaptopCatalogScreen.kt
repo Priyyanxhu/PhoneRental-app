@@ -283,13 +283,23 @@ private fun LaptopCatalogCard(
                         .background(LightBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(laptop.imageUrl)
-                            .crossfade(true)
+                    val laptopContext = LocalContext.current
+                    val laptopImageUrl = remember(laptop.imageUrl) {
+                        com.phonerental.app.util.ImageUrlResolver.toCardUrl(laptop.imageUrl)
+                    }
+                    val laptopRequest = remember(laptopImageUrl) {
+                        ImageRequest.Builder(laptopContext)
+                            .data(laptopImageUrl)
+                            .size(320)
+                            .crossfade(100)
+                            .allowHardware(true)
+                            .allowRgb565(true)
                             .placeholder(R.drawable.category_laptop)
                             .error(R.drawable.category_laptop)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = laptopRequest,
                         contentDescription = laptop.title,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit

@@ -36,14 +36,17 @@ object ImageUrlResolver {
             return if (lan.isNotBlank() && !lan.contains("127.0.0.1") && !lan.contains("10.0.2.2")) {
                 lan
             } else {
-                "https://phonerent-api.onrender.com"
+                "https://project-01-phone.onrender.com"
             }
         }
-        return configured.ifBlank { "https://phonerent-api.onrender.com" }
+        return configured.ifBlank { "https://project-01-phone.onrender.com" }
     }
 
     fun resolve(pathOrUrl: String?): String {
         if (pathOrUrl.isNullOrBlank()) return ""
+        if (pathOrUrl.startsWith("data:") || pathOrUrl.startsWith("content:") || pathOrUrl.startsWith("file:")) {
+            return pathOrUrl
+        }
         val serverBase = getServerBaseUrl().removeSuffix("/")
         if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
             if (pathOrUrl.contains("10.0.2.2:4000") || pathOrUrl.contains("localhost:4000") || pathOrUrl.contains("127.0.0.1:4000")) {
@@ -63,12 +66,23 @@ object ImageUrlResolver {
         return "$serverBase/$cleanPath"
     }
 
+    fun toCardUrl(pathOrUrl: String?): String {
+        val resolved = resolve(pathOrUrl)
+        if (resolved.isBlank()) return ""
+        return if (resolved.contains("unsplash.com")) {
+            val withWidth = if (resolved.contains("w=")) resolved.replace(Regex("w=\\d+"), "w=480") else "$resolved&w=480"
+            if (withWidth.contains("q=")) withWidth.replace(Regex("q=\\d+"), "q=80") else "$withWidth&q=80"
+        } else {
+            resolved
+        }
+    }
+
     fun toHdUrl(pathOrUrl: String?): String {
         val resolved = resolve(pathOrUrl)
         if (resolved.isBlank()) return ""
         return if (resolved.contains("unsplash.com")) {
-            val withWidth = if (resolved.contains("w=")) resolved.replace(Regex("w=\\d+"), "w=1600") else "$resolved&w=1600"
-            if (withWidth.contains("q=")) withWidth.replace(Regex("q=\\d+"), "q=100") else "$withWidth&q=100"
+            val withWidth = if (resolved.contains("w=")) resolved.replace(Regex("w=\\d+"), "w=1080") else "$resolved&w=1080"
+            if (withWidth.contains("q=")) withWidth.replace(Regex("q=\\d+"), "q=85") else "$withWidth&q=85"
         } else {
             resolved
         }

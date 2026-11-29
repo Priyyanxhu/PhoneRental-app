@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.NetworkConnectivityState
 
 /**
  * 1. FLOATING OFFLINE BANNER PILL
@@ -38,51 +39,7 @@ fun OfflineTopBarPill(
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier
-    ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFFEF3C7),
-            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
-            shadowElevation = 4.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clickable { onRetryClick() }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFD97706))
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Offline Mode: Showing cached catalog. Tap to retry.",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF92400E)
-                    )
-                }
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = "Retry",
-                    tint = Color(0xFF92400E),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
+    // Disabled per user request
 }
 
 /**
@@ -747,17 +704,9 @@ fun NetworkConnectivityBanner(
     modifier: Modifier = Modifier
 ) {
     var showConnectedToast by remember { mutableStateOf(false) }
+    var previousState by remember { mutableStateOf<com.phonerental.app.util.NetworkConnectivityState?>(null) }
 
-    LaunchedEffect(state) {
-        if (state == com.phonerental.app.util.NetworkConnectivityState.CONNECTED) {
-            showConnectedToast = true
-            onRefresh()
-            kotlinx.coroutines.delay(3500)
-            showConnectedToast = false
-        }
-    }
-
-    val visible = state != com.phonerental.app.util.NetworkConnectivityState.CONNECTED || showConnectedToast
+    val visible = state != NetworkConnectivityState.CONNECTED
 
     AnimatedVisibility(
         visible = visible,
@@ -834,7 +783,7 @@ private data class Quintuple<A, B, C, D, E>(val first: A, val second: B, val thi
 
 /**
  * 11. AUTHENTICATION LIFECYCLE STATES
- * Comprehensive state handling for User Identity, Login, OTP, and Account Security.
+ * Comprehensive state handling for User Identity, Login, and Account Security.
  */
 enum class AppAuthState {
     LOGGED_IN,                     // User logged in
@@ -842,9 +791,6 @@ enum class AppAuthState {
     SESSION_EXPIRED,               // Token expired (401)
     LOGIN_LOADING,                 // Submitting credentials
     LOGIN_FAILED,                  // Invalid email/password
-    OTP_SENT,                      // OTP dispatched with countdown
-    OTP_VERIFICATION_PENDING,      // User entering 6-digit OTP
-    OTP_VERIFICATION_FAILED,       // Wrong OTP / expired
     ACCOUNT_BLOCKED,               // Suspended / blocked account
     ACCOUNT_VERIFICATION_PENDING   // Email/Phone verification pending
 }
@@ -1091,101 +1037,6 @@ fun AccountVerificationPendingCard(
                 Text("Resend", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
             }
         }
-    }
-}
-
-/**
- * OTP LIFECYCLE STATE BANNER (Sent, Pending, Failed)
- */
-@Composable
-fun OtpStateBanner(
-    state: AppAuthState,
-    phone: String,
-    remainingSeconds: Int,
-    errorMessage: String? = null,
-    onResendOtp: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    when (state) {
-        AppAuthState.OTP_SENT, AppAuthState.OTP_VERIFICATION_PENDING -> {
-            Surface(
-                color = SuccessBadgeBg,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
-                modifier = modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("OTP Dispatched to +91 $phone", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkGreenText)
-                            Text("Enter 6-digit code to log in securely", fontSize = 10.5.sp, color = DarkGreenText.copy(alpha = 0.8f))
-                        }
-                    }
-
-                    if (remainingSeconds > 0) {
-                        Text(
-                            text = "${remainingSeconds}s",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkGreenText
-                        )
-                    } else {
-                        Text(
-                            text = "Resend OTP",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandBlue,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(SoftBluePill)
-                                .clickable { onResendOtp() }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        AppAuthState.OTP_VERIFICATION_FAILED -> {
-            Surface(
-                color = Danger.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Danger.copy(alpha = 0.3f)),
-                modifier = modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Danger, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("Invalid or Expired OTP", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Danger)
-                            Text(errorMessage ?: "The code you entered does not match. Please try again.", fontSize = 10.5.sp, color = Danger.copy(alpha = 0.85f))
-                        }
-                    }
-                    Text(
-                        text = "Resend",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Danger,
-                        modifier = Modifier
-                            .clickable { onResendOtp() }
-                            .padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
-                }
-            }
-        }
-
-        else -> {}
     }
 }
 

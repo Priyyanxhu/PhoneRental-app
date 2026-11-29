@@ -98,29 +98,32 @@ fun CatalogSearchScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val context = LocalContext.current
-                                val rawImage = model.imageUrl ?: model.image_url ?: DemoCatalog.getDynamicImageUrl(model.brand, model.model) ?: ""
-                                val localRes = if (rawImage.isNotBlank() && !rawImage.startsWith("http")) {
-                                    DemoCatalog.getDrawableForPath(context, rawImage)
-                                } else {
-                                    DemoCatalog.getLocalDrawableForModel(context, model.brand, model.model)
+                                val rawImage = model.imageUrl ?: model.image_url ?: ""
+                                val localRes = remember(model.brand, model.model, rawImage) {
+                                    if (rawImage.isNotBlank() && !rawImage.startsWith("http")) {
+                                        DemoCatalog.getDrawableForPath(context, rawImage)
+                                    } else {
+                                        DemoCatalog.getLocalDrawableForModel(context, model.brand, model.model)
+                                    }
                                 }
-                                val imageSource: Any = if (rawImage.isNotBlank() && (rawImage.startsWith("http") || rawImage.startsWith("/images/"))) {
-                                    com.phonerental.app.util.ImageUrlResolver.resolve(rawImage)
-                                } else if (localRes != 0 && localRes != R.drawable.phone_placeholder) {
-                                    localRes
-                                } else if (rawImage.isNotBlank()) {
-                                    com.phonerental.app.util.ImageUrlResolver.resolve(rawImage)
-                                } else {
-                                    DemoCatalog.getServerImageUrl(model.brand, model.model)
+                                val imageSource = remember(model.brand, model.model, rawImage, catalogVersion) {
+                                    DemoCatalog.resolveCardImageSource(context, model.brand, model.model, rawImage)
+                                }
+                                val imageRequest = remember(imageSource, localRes) {
+                                    val fallback = if (localRes != 0) localRes else R.drawable.phone_placeholder
+                                    ImageRequest.Builder(context)
+                                        .data(imageSource)
+                                        .size(180)
+                                        .crossfade(100)
+                                        .allowHardware(true)
+                                        .allowRgb565(true)
+                                        .placeholder(fallback)
+                                        .error(fallback)
+                                        .build()
                                 }
 
                                 AsyncImage(
-                                    model = ImageRequest.Builder(context)
-                                        .data(imageSource)
-                                        .crossfade(true)
-                                        .placeholder(if (localRes != 0) localRes else R.drawable.phone_placeholder)
-                                        .error(if (localRes != 0) localRes else R.drawable.phone_placeholder)
-                                        .build(),
+                                    model = imageRequest,
                                     contentDescription = "${model.brand} ${model.model}",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier

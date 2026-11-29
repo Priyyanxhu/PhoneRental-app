@@ -724,6 +724,9 @@ async function createPhone(req, res) {
     ]
   );
   const row = rows[0];
+  try {
+    await pool.query(`DELETE FROM app_migrations WHERE name = $1`, [`deleted_phone_${row.id}`]);
+  } catch (_) {}
   let sp = row.specs;
   if (typeof sp === 'string') { try { sp = JSON.parse(sp); } catch (_) { sp = {}; } }
 
@@ -971,6 +974,15 @@ async function deletePhone(req, res) {
     await prisma.phone.delete({ where: { id } }).catch(() => {});
   }
   await pool.query('DELETE FROM phone_models WHERE id = $1', [id]);
+  try {
+    await pool.query(
+      `CREATE TABLE IF NOT EXISTS app_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
+    );
+    await pool.query(
+      `INSERT INTO app_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING`,
+      [`deleted_phone_${id}`]
+    );
+  } catch (_) {}
 
   // Remove from catalogPhonesData.json too -- otherwise the next backend
   // restart re-seeds the deleted phone from this file and it silently

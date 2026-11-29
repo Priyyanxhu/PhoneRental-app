@@ -4,6 +4,7 @@ import com.phonerental.app.data.remote.ApiService
 import com.phonerental.app.data.remote.dto.*
 import com.phonerental.app.data.session.SessionManager
 import com.phonerental.app.util.FileMime
+import com.phonerental.app.util.JsonLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -22,21 +23,32 @@ class AuthRepository @Inject constructor(
 ) {
     val session: Flow<com.phonerental.app.data.session.Session> = sessionManager.session
 
+    val sessionExpired: kotlinx.coroutines.flow.StateFlow<Boolean> = sessionManager.sessionExpired
+
+    fun markSessionExpired() = sessionManager.markExpired()
+
+    fun consumeSessionExpired() = sessionManager.consumeExpired()
+
     suspend fun currentSession() = sessionManager.current()
 
     suspend fun register(body: RegisterRequest): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
+            JsonLogger.d("AuthRepository", "Attempting registration", "email" to body.email)
             val res = api.register(body)
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
                 if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
                     persist(data)
                 }
+                JsonLogger.i("AuthRepository", "Registration successful")
                 ApiResult.Success(data)
             } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Registration failed", res.code())
+                val error = parseError(res.errorBody()?.string()) ?: "Registration failed"
+                JsonLogger.w("AuthRepository", "Registration failed", "code" to res.code(), "error" to error)
+                ApiResult.Error(error, res.code())
             }
         } catch (e: Exception) {
+            JsonLogger.e("AuthRepository", e, "Registration exception")
             ApiResult.Error(networkErrorMessage(e))
         }
     }
@@ -50,34 +62,44 @@ class AuthRepository @Inject constructor(
         profilePhoto: MultipartBody.Part?
     ): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
+            JsonLogger.d("AuthRepository", "Attempting registration with photo", "email" to email)
             val res = api.registerMultipart(email, phone, password, role, fullName, profilePhoto)
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
                 if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
                     persist(data)
                 }
+                JsonLogger.i("AuthRepository", "Registration with photo successful")
                 ApiResult.Success(data)
             } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Registration failed", res.code())
+                val error = parseError(res.errorBody()?.string()) ?: "Registration failed"
+                JsonLogger.w("AuthRepository", "Registration with photo failed", "code" to res.code(), "error" to error)
+                ApiResult.Error(error, res.code())
             }
         } catch (e: Exception) {
+            JsonLogger.e("AuthRepository", e, "Registration with photo exception")
             ApiResult.Error(networkErrorMessage(e))
         }
     }
 
     suspend fun login(email: String, password: String): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
         try {
+            JsonLogger.d("AuthRepository", "Attempting login", "email" to email.trim().lowercase())
             val res = api.login(LoginRequest(email.trim().lowercase(), password))
             if (res.isSuccessful && res.body() != null) {
                 val data = res.body()!!
                 if (!data.mfa_required && !data.token.isNullOrBlank() && data.user != null) {
                     persist(data)
                 }
+                JsonLogger.i("AuthRepository", "Login successful")
                 ApiResult.Success(data)
             } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Login failed", res.code())
+                val error = parseError(res.errorBody()?.string()) ?: "Login failed"
+                JsonLogger.w("AuthRepository", "Login failed", "code" to res.code(), "error" to error)
+                ApiResult.Error(error, res.code())
             }
         } catch (e: Exception) {
+            JsonLogger.e("AuthRepository", e, "Login exception")
             ApiResult.Error(networkErrorMessage(e))
         }
     }
@@ -175,6 +197,48 @@ class AuthRepository @Inject constructor(
         sessionManager.setBiometricLock(enabled)
     }
 
+    suspend fun updateProfile(
+        fullName: String?,
+        phone: String?,
+        email: String?,
+        profilePhotoUrl: String?
+    ): ApiResult<UserDto> = withContext(Dispatchers.IO) {
+        try {
+            val req = UpdateProfileRequest(
+                full_name = fullName?.ifBlank { null },
+                phone = phone?.ifBlank { null },
+                email = email?.ifBlank { null },
+                profile_photo_url = profilePhotoUrl?.ifBlank { null }
+            )
+            JsonLogger.d("AuthRepository", "Updating profile", "hasPhoto" to profilePhotoUrl.isNullOrBlank().not())
+            val res = api.updateProfile(req)
+            if (res.isSuccessful && res.body() != null) {
+                val user = res.body()!!
+                val s = sessionManager.current()
+                sessionManager.save(
+                    accessToken = s.accessToken ?: "",
+                    refreshToken = s.refreshToken,
+                    userId = user.id,
+                    email = user.email ?: s.email,
+                    fullName = user.full_name ?: s.fullName,
+                    role = user.role ?: s.role,
+                    uniqueId = user.formattedUserCode,
+                    kycStatus = user.kyc_status ?: s.kycStatus,
+                    isAdmin = user.is_admin
+                )
+                JsonLogger.i("AuthRepository", "Profile updated successfully")
+                ApiResult.Success(user)
+            } else {
+                val error = parseError(res.errorBody()?.string()) ?: "Failed to update profile"
+                JsonLogger.w("AuthRepository", "Profile update failed", "code" to res.code(), "error" to error)
+                ApiResult.Error(error, res.code())
+            }
+        } catch (e: Exception) {
+            JsonLogger.e("AuthRepository", e, "Profile update exception")
+            ApiResult.Error(networkErrorMessage(e))
+        }
+    }
+
     suspend fun me(): ApiResult<UserDto> = withContext(Dispatchers.IO) {
         try {
             val res = api.me()
@@ -205,15 +269,20 @@ class AuthRepository @Inject constructor(
 
     suspend fun kycStatus(): ApiResult<KycStatusDto> = withContext(Dispatchers.IO) {
         try {
+            JsonLogger.d("AuthRepository", "Fetching KYC status")
             val res = api.kycStatus()
             if (res.isSuccessful && res.body() != null) {
                 val status = res.body()!!
                 sessionManager.updateKyc(status.kyc_status)
+                JsonLogger.i("AuthRepository", "KYC status fetched", "status" to status.kyc_status)
                 ApiResult.Success(status)
             } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "KYC status unavailable", res.code())
+                val error = parseError(res.errorBody()?.string()) ?: "KYC status unavailable"
+                JsonLogger.w("AuthRepository", "KYC status fetch failed", "code" to res.code(), "error" to error)
+                ApiResult.Error(error, res.code())
             }
         } catch (e: Exception) {
+            JsonLogger.e("AuthRepository", e, "KYC status exception")
             ApiResult.Error(e.message ?: "Network error")
         }
     }
@@ -275,36 +344,6 @@ class AuthRepository @Inject constructor(
                 ApiResult.Error(networkErrorMessage(e))
             }
         }
-
-    suspend fun sendOtp(phone: String, mode: String? = null): ApiResult<SendOtpResponse> = withContext(Dispatchers.IO) {
-        try {
-            val res = api.sendOtp(SendOtpRequest(phone.trim(), mode = mode))
-            if (res.isSuccessful && res.body() != null) {
-                ApiResult.Success(res.body()!!)
-            } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "Failed to send OTP", res.code())
-            }
-        } catch (e: Exception) {
-            ApiResult.Error(networkErrorMessage(e))
-        }
-    }
-
-    suspend fun verifyOtp(phone: String, otp: String, role: String? = "both", fullName: String? = null, mode: String? = null): ApiResult<AuthResponse> = withContext(Dispatchers.IO) {
-        try {
-            val res = api.verifyOtp(VerifyOtpRequest(phone.trim(), otp.trim(), role, fullName, mode = mode))
-            if (res.isSuccessful && res.body() != null) {
-                val data = res.body()!!
-                if (!data.token.isNullOrBlank() && data.user != null) {
-                    persist(data)
-                }
-                ApiResult.Success(data)
-            } else {
-                ApiResult.Error(parseError(res.errorBody()?.string()) ?: "OTP verification failed", res.code())
-            }
-        } catch (e: Exception) {
-            ApiResult.Error(networkErrorMessage(e))
-        }
-    }
 
     suspend fun logout() {
         try {
