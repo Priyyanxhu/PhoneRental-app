@@ -119,7 +119,11 @@ export function Sidebar({ mobileOpen = false, onClose }: SidebarProps) {
                 </div>
               )}
               {group.items.map((item) => {
-                const badge = item.badgeKey ? Number(stats?.[item.badgeKey] || 0) : 0;
+                const badge = item.badgeKey === 'open_support_total'
+                  ? Number(stats?.open_support_tickets || 0) + Number(stats?.open_complaints || 0)
+                  : item.badgeKey
+                    ? Number(stats?.[item.badgeKey] || 0)
+                    : 0;
                 const isCriticalOverdue = item.to === '/lender-rents' && Number(stats?.overdue_lender_rents || 0) > 0;
 
                 return (

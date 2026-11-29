@@ -17,9 +17,9 @@ interface TopBarProps {
 const quickActions = [
   { key: 'pending_box_verification', label: 'Box audits waiting', route: '/listings/approvals', tone: 'bg-amber-50/50 text-amber-800 border border-amber-200' },
   { key: 'pending_kyc', label: 'KYC submissions', route: '/users', tone: 'bg-blue-50/50 text-blue-800 border border-blue-200' },
-  { key: 'open_complaints', label: 'Open complaints', route: '/complaints', tone: 'bg-rose-50/50 text-rose-800 border border-rose-200' },
+  { key: 'open_complaints', label: 'Open complaints', route: '/support?tab=complaints', tone: 'bg-rose-50/50 text-rose-800 border border-rose-200' },
   { key: 'open_disputes', label: 'Open disputes', route: '/disputes', tone: 'bg-orange-50/50 text-orange-800 border border-orange-200' },
-  { key: 'open_support_tickets', label: 'Support tickets', route: '/support', tone: 'bg-emerald-50/50 text-emerald-800 border border-emerald-200' },
+  { key: 'open_support_tickets', label: 'Support tickets', route: '/support?tab=chat', tone: 'bg-emerald-50/50 text-emerald-800 border border-emerald-200' },
 ];
 
 export function TopBar({ title, groupLabel, onToggleMenu }: TopBarProps) {

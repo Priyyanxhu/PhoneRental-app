@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
-  FileText, Truck, Users, MessageSquareWarning, Star,
+  FileText, Truck, Users, Star,
   Wallet, TrendingUp, Scale, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, Headset, type LucideIcon,
 } from 'lucide-react';
@@ -92,14 +92,9 @@ export const navGroups: NavGroup[] = [
         title: 'FAQ & Knowledge Base Manager', description: 'Create and publish instant answers for renting, KYC, delivery and payouts.',
       },
       {
-        to: '/complaints', label: 'Complaints Desk', icon: MessageSquareWarning, permission: 'support',
-        roles: ['super_admin', 'support_admin', 'operations_admin'], badgeKey: 'open_complaints', badgeTone: 'red',
-        title: 'Complaints & Grievances', description: 'Investigate, respond to and close customer grievances with a full audit trail.',
-      },
-      {
-        to: '/support', label: 'Support Desk', icon: Headset, permission: 'support',
-        roles: ['super_admin', 'support_admin', 'operations_admin'], badgeKey: 'open_support_tickets', badgeTone: 'blue',
-        title: 'Support Desk & AI Escalations', description: 'Respond to live customer conversations, escalations and ticket queues.',
+        to: '/support', label: 'Support & Complaints', icon: Headset, permission: 'support',
+        roles: ['super_admin', 'support_admin', 'operations_admin'], badgeKey: 'open_support_total', badgeTone: 'blue',
+        title: 'Support & Complaints', description: 'Handle live AI support conversations, customer complaints, and escalations in one desk.',
       },
       {
         to: '/reviews', label: 'Reviews & Ratings', icon: Star, permission: 'support',

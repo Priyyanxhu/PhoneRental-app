@@ -66,7 +66,7 @@ const priorityVariant = (priority: string): 'success' | 'warning' | 'danger' | '
 const fmt = (value?: string | null) =>
   value ? new Date(value).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
-export function ComplaintsPage() {
+export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [stats, setStats] = useState<ComplaintStats | null>(null);
@@ -162,21 +162,32 @@ export function ComplaintsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Customer care"
-        title="Complaints & Grievances"
-        description="Investigate customer issues across delivery, billing, device quality and fraud. Every response is tracked for compliance."
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => load(true)} disabled={refreshing} className="gap-1.5">
-              <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Refresh
-            </Button>
-            <Button size="sm" onClick={() => setTab('submitted')} className="gap-1.5">
-              <ShieldAlert className="h-3.5 w-3.5" /> New submissions
-            </Button>
-          </>
-        }
-      />
+      {!embedded ? (
+        <PageHeader
+          eyebrow="Customer care"
+          title="Complaints & Grievances"
+          description="Investigate customer issues across delivery, billing, device quality and fraud. Every response is tracked for compliance."
+          actions={
+            <>
+              <Button variant="outline" size="sm" onClick={() => load(true)} disabled={refreshing} className="gap-1.5">
+                <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Refresh
+              </Button>
+              <Button size="sm" onClick={() => setTab('submitted')} className="gap-1.5">
+                <ShieldAlert className="h-3.5 w-3.5" /> New submissions
+              </Button>
+            </>
+          }
+        />
+      ) : (
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => load(true)} disabled={refreshing} className="gap-1.5">
+            <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Refresh
+          </Button>
+          <Button size="sm" onClick={() => setTab('submitted')} className="gap-1.5">
+            <ShieldAlert className="h-3.5 w-3.5" /> New submissions
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total complaints" value={stats?.total_complaints ?? complaints.length} icon={Inbox} tone="slate" hint="All-time grievance volume" />

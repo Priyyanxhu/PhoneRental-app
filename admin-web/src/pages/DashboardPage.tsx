@@ -148,7 +148,7 @@ export function DashboardPage() {
       count: Number(stats?.pending_kyc || 0),
     },
     {
-      key: 'open_complaints', title: 'Customer complaints', route: '/complaints',
+      key: 'open_complaints', title: 'Customer complaints', route: '/support?tab=complaints',
       description: 'Open grievances from delivery, billing, device or app issues.',
       icon: Bell, tone: 'rose' as const,
       count: Number(stats?.open_complaints ?? complaints?.submitted ?? 0),
@@ -160,7 +160,7 @@ export function DashboardPage() {
       count: Number(stats?.open_disputes || 0),
     },
     {
-      key: 'open_support_tickets', title: 'Live support tickets', route: '/support',
+      key: 'open_support_tickets', title: 'Live support tickets', route: '/support?tab=chat',
       description: 'AI escalations and customer conversations awaiting an agent.',
       icon: Headset, tone: 'emerald' as const,
       count: Number(stats?.open_support_tickets || support?.open_tickets || 0),

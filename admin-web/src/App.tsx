@@ -19,12 +19,11 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { RolesManagementPage } from '@/pages/RolesManagementPage';
 import { ReportsPage } from '@/pages/ReportsPage';
-import { ComplaintsPage } from '@/pages/ComplaintsPage';
 import { ReviewsPage } from '@/pages/ReviewsPage';
 import { GrowthPage } from '@/pages/GrowthPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
-import { SupportPage } from '@/pages/SupportPage';
+import { SupportCenterPage } from '@/pages/SupportCenterPage';
 import { AlertCircle } from 'lucide-react';
 
 function Guard({ children }: { children: React.ReactNode }) {
@@ -115,8 +114,8 @@ export default function App() {
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
             <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
             <Route path="faqs" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin', 'finance_admin']}><FaqsPage /></PermRoute>} />
-            <Route path="complaints" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ComplaintsPage /></PermRoute>} />
-            <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><SupportPage /></PermRoute>} />
+            <Route path="complaints" element={<Navigate to="/support?tab=complaints" replace />} />
+            <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><SupportCenterPage /></PermRoute>} />
             <Route path="reviews" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ReviewsPage /></PermRoute>} />
             <Route path="growth" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin', 'operations_admin']}><GrowthPage /></PermRoute>} />
             <Route path="notifications" element={<PermRoute permission="support" roles={['super_admin', 'operations_admin', 'support_admin']}><NotificationsPage /></PermRoute>} />

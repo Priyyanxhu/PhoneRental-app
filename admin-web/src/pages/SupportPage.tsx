@@ -57,7 +57,7 @@ const TEMPLATES = [
   "We have escalated this to our regional logistics coordinator and will update you in 30 minutes."
 ];
 
-export function SupportPage() {
+export function SupportPage({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast();
   const [searchParams] = useSearchParams();
   const filterUserParam = searchParams.get('user');
@@ -218,16 +218,24 @@ export function SupportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Customer experience"
-        title="Support Desk & AI Escalations"
-        description="Respond to live user conversations, assign priorities, and close escalated tickets."
-        actions={
+      {!embedded ? (
+        <PageHeader
+          eyebrow="Customer experience"
+          title="Support Desk & AI Escalations"
+          description="Respond to live user conversations, assign priorities, and close escalated tickets."
+          actions={
+            <Button size="sm" variant="outline" onClick={() => loadData(true)} disabled={refreshing} className="gap-1.5">
+              <RefreshCw className={refreshing ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'} /> Refresh
+            </Button>
+          }
+        />
+      ) : (
+        <div className="flex justify-end">
           <Button size="sm" variant="outline" onClick={() => loadData(true)} disabled={refreshing} className="gap-1.5">
             <RefreshCw className={refreshing ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'} /> Refresh
           </Button>
-        }
-      />
+        </div>
+      )}
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>
