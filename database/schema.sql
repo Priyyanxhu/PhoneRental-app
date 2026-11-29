@@ -431,6 +431,15 @@ ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_booked_at TIMESTAMPTZ;
 ALTER TABLE contracts ADD COLUMN IF NOT EXISTS delivery_updated_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_contracts_delivery_status ON contracts(delivery_status);
 
+-- Default user doorstep delivery profile
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_recipient VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_phone VARCHAR(30);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_address TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_landmark VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_city VARCHAR(120);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_state VARCHAR(120);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delivery_pincode VARCHAR(10);
+
 -- ------------------------------------------------------------
 -- TABLE: shipments (Shiprocket shipment + tracking persistence)
 -- Replaces the previous in-memory shipment store so AWB/tracking data
@@ -542,6 +551,7 @@ CREATE TABLE IF NOT EXISTS complaints (
 
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);

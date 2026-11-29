@@ -1,15 +1,6 @@
 const prisma = require('../config/prisma');
 const { pool } = require('../config/db');
-
-function getBaseUrl() {
-  return process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://phonerent-api.onrender.com' : 'http://localhost:4000');
-}
-
-function getFullImageUrl(img) {
-  if (!img) return null;
-  if (img.startsWith('http')) return img;
-  return `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`;
-}
+const { getFullImageUrl } = require('../config/url');
 
 // Fallback 2026 Flagship Catalog (> ₹30,000 INR) for offline / standalone preview
 const DEMO_2026_PHONES = [

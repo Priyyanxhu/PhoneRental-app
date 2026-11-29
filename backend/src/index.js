@@ -42,6 +42,7 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+app.set('broadcast', () => {});
 
 app.set('trust proxy', 1);
 app.use(helmet({
@@ -62,6 +63,7 @@ const strictCsp = helmet.contentSecurityPolicy({
 });
 app.use(['/admin', '/admin/*', '/admin.html', '/delete-account', '/delete-account.html', '/privacy', '/terms', '/rental-contracts', '/api'], strictCsp);
 const defaultAllowedOrigins = [
+  'https://project-01-phone.vercel.app',
   'https://phonerent-admin.onrender.com',
   'http://localhost:5173',
   'http://localhost:3000',
@@ -75,7 +77,7 @@ const allAllowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...confi
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
-    if (allAllowedOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
+    if (allAllowedOrigins.includes(origin) || origin.endsWith('.onrender.com') || origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
     return callback(null, true);
@@ -97,7 +99,9 @@ const possibleAdminPaths = [
   path.join(__dirname, '..', 'admin-dist'),
   path.join(__dirname, '..', 'public', 'admin-dist')
 ];
-const adminDistPath = possibleAdminPaths.find(p => fs.existsSync(path.join(p, 'index.html')));
+const adminDistPath = process.env.VERCEL
+  ? null
+  : possibleAdminPaths.find(p => fs.existsSync(path.join(p, 'index.html')));
 if (adminDistPath) {
   // Static assets for Web Admin Panel
   app.use('/admin', express.static(adminDistPath));
@@ -239,6 +243,32 @@ const { getPublicFaqs } = require('./controllers/faqController');
 app.get('/api/faqs', asyncHandler(getPublicFaqs));
 app.get('/api/v1/faqs', asyncHandler(getPublicFaqs));
 
+app.get('/api/cron/daily', asyncHandler(async (req, res) => {
+  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const {
+    collectDueRents,
+    generateMonthlyRentDues,
+    sendReminders,
+    sendContractExpiryAlerts,
+    applyLateFees,
+    releaseEscrow,
+    retryWebhooks,
+  } = require('./services/paymentScheduler');
+  const results = await Promise.allSettled([
+    collectDueRents(),
+    generateMonthlyRentDues(),
+    sendReminders(),
+    sendContractExpiryAlerts(),
+    applyLateFees(),
+    releaseEscrow(),
+    retryWebhooks(),
+  ]);
+  const failed = results.filter((r) => r.status === 'rejected').length;
+  res.json({ ok: failed === 0, tasks: results.length, failed, ranAt: new Date().toISOString() });
+}));
+
 // Fallback to Web Admin SPA for all non-API web routes
 app.get('*', (req, res, next) => {
   if (
@@ -317,6 +347,41 @@ async function ensureAdminUser() {
   }
 }
 
+let initPromise = null;
+
+async function ensureReady() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      try {
+        await ensureDatabaseReady(process.env.VERCEL ? 1 : 3);
+      } catch (err) {
+        logger.warn(`ensureDatabaseReady warning: ${err.message}`);
+      }
+
+      try {
+        await ensureAdminUser();
+      } catch (err) {
+        logger.warn(`ensureAdminUser warning: ${err.message}`);
+      }
+
+      try {
+        await seedRealData();
+      } catch (err) {
+        logger.warn(`seedRealData warning: ${err.message}`);
+      }
+
+      try {
+        await ensureLegalPages();
+      } catch (err) {
+        logger.warn(`ensureLegalPages warning: ${err.message}`);
+      }
+    })().catch((err) => {
+      logger.warn(`Background bootstrap warning: ${err.message}`);
+    });
+  }
+  return initPromise;
+}
+
 async function startServer() {
   // Attach socket.io so writes on any client are broadcast to every
   // other client in near-real-time.
@@ -329,36 +394,12 @@ async function startServer() {
   });
 
   // Run initialization routines asynchronously so server startup is instantaneous
-  (async () => {
-    try {
-      await ensureDatabaseReady();
-    } catch (err) {
-      logger.warn(`ensureDatabaseReady warning: ${err.message}`);
-    }
-
-    try {
-      await ensureAdminUser();
-    } catch (err) {
-      logger.warn(`ensureAdminUser warning: ${err.message}`);
-    }
-
-    try {
-      await seedRealData();
-    } catch (err) {
-      logger.warn(`seedRealData warning: ${err.message}`);
-    }
-
-    try {
-      await ensureLegalPages();
-    } catch (err) {
-      logger.warn(`ensureLegalPages warning: ${err.message}`);
-    }
-  })().catch((err) => {
-    logger.warn(`Background bootstrap warning: ${err.message}`);
-  });
+  void ensureReady();
 
   return server;
 }
+
+app.ensureReady = ensureReady;
 
 if (require.main === module) {
   startServer().catch((err) => {

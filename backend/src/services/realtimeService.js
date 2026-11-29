@@ -41,10 +41,20 @@ const SYNC_EVENTS = Object.freeze({
  */
 function attachRealtime(app, opts = {}) {
   const httpServer = createServer(app);
+  const configuredOrigins = opts.corsOrigin
+    ? String(opts.corsOrigin).split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
   const io = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        if (!origin || origin.endsWith('.onrender.com') || origin.includes('localhost')) {
+        if (
+          !origin ||
+          origin === 'https://project-01-phone.vercel.app' ||
+          configuredOrigins.includes(origin) ||
+          origin.endsWith('.vercel.app') ||
+          origin.endsWith('.onrender.com') ||
+          origin.includes('localhost')
+        ) {
           return callback(null, true);
         }
         callback(null, true);

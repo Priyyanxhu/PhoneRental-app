@@ -1,10 +1,23 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-// Supports UPLOAD_DIR for persistent cloud volumes (e.g. /data/uploads on Railway).
-const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads'));
-fs.mkdirSync(uploadDir, { recursive: true });
+// Supports UPLOAD_DIR for persistent volumes, and falls back to os.tmpdir() on read-only serverless FS.
+let uploadDir = path.resolve(
+  process.env.UPLOAD_DIR ||
+    (process.env.VERCEL
+      ? path.join(os.tmpdir(), 'phonerent-uploads')
+      : path.join(__dirname, '..', '..', 'uploads'))
+);
+try {
+  fs.mkdirSync(uploadDir, { recursive: true });
+} catch (_) {
+  uploadDir = path.join(os.tmpdir(), 'phonerent-uploads');
+  try {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  } catch (_) {}
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),

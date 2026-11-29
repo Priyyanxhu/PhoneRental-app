@@ -246,6 +246,19 @@ async function postTicketMessage(req, res) {
       );
     } catch (_) {}
 
+    if (isAdmin && ticket.user_id) {
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, body, type)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          ticket.user_id,
+          'Support Desk Agent Replied 💬',
+          `Support Team replied to your ticket: "${message.trim().slice(0, 80)}"`,
+          'support'
+        ]
+      ).catch(() => {});
+    }
+
     return res.status(201).json(inserted[0] || {
       id: msgId,
       ticket_id: id,

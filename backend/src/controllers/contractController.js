@@ -16,6 +16,14 @@ const {
   markContractShipmentCancelled
 } = require('../services/shipmentStore');
 const { classifyCancellationOutcome } = require('../services/deliveryTracking');
+const { SYNC_EVENTS } = require('../services/realtimeService');
+
+function emitContractSync(req, payload = {}) {
+  const broadcast = req?.app?.get?.('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.contractUpdated, payload);
+  }
+}
 
 const contractValidation = [
   body('listing_id').isUUID(),
@@ -431,6 +439,7 @@ async function acceptContract(req, res) {
   }
 
   await notifyFromTemplate(rows[0].renter_id, 'contractAccepted', rows[0].brand, rows[0].model);
+  emitContractSync(req, { id: contractId, status: 'active', renter_id: rows[0].renter_id, lender_id: rows[0].lender_id });
   res.json(updated[0]);
 }
 
@@ -577,11 +586,14 @@ async function returnPhone(req, res) {
   const { createShipmentOrder } = require('../services/delivery.service');
   const { notify } = require('../services/notificationService');
 
+  const pickupPhone = c.lender_phone || '9999999999';
+  const pickupCity = c.city || 'Mumbai';
   const returnShipment = await createShipmentOrder({
     bookingId: `RET-${contractId.slice(0, 8)}`,
     customerName: c.lender_name || 'Lender',
-    customerPhone: c.lender_phone || '9999999999',
+    customerPhone: pickupPhone,
     deliveryAddress: c.city || 'Lender Address',
+    city: pickupCity,
     pincode: '400001',
     phoneModel: `${c.brand} ${c.model}`,
     isReversePickup: true
@@ -591,11 +603,43 @@ async function returnPhone(req, res) {
   try {
     await client.query('BEGIN');
     await client.query(
-      'UPDATE contracts SET status = $1, end_date = CURRENT_DATE, waybill = $2, updated_at = NOW() WHERE id = $3',
-      ['returned', returnShipment.waybill || null, contractId]
+      `UPDATE contracts
+       SET status = $1, end_date = CURRENT_DATE, waybill = $2,
+           delivery_waybill = $2, delivery_order_id = $3, delivery_direction = 'reverse_pickup',
+           delivery_status = $4, delivery_booked_at = CASE WHEN $5 THEN NOW() ELSE delivery_booked_at END,
+           updated_at = NOW()
+       WHERE id = $6`,
+      [
+        'returned',
+        returnShipment.waybill || null,
+        returnShipment.shiprocketOrderId ? String(returnShipment.shiprocketOrderId) : null,
+        returnShipment.success ? 'booked' : 'pending',
+        returnShipment.success === true,
+        contractId
+      ]
     );
     await client.query('UPDATE listings SET status = $1 WHERE id = (SELECT listing_id FROM contracts WHERE id = $2)', ['returned', contractId]);
     await client.query('COMMIT');
+
+    await upsertContractShipment(contractId, {
+      direction: 'reverse_pickup',
+      waybill: returnShipment.waybill || null,
+      awb_code: returnShipment.awbCode || null,
+      shipment_id: returnShipment.shipmentId || null,
+      shiprocket_order_id: returnShipment.shiprocketOrderId || null,
+      booking_id: `RET-${contractId.slice(0, 8).toUpperCase()}`,
+      parcel_tag: 'PR-RET-' + Date.now().toString(36).slice(-6).toUpperCase(),
+      customer_name: c.lender_name || 'Lender',
+      customer_phone: pickupPhone,
+      pincode: '400001',
+      phone_model: `${c.brand} ${c.model}`,
+      courier: returnShipment.carrier || 'Shiprocket Express Logistics',
+      status: returnShipment.success ? (returnShipment.status || 'REVERSE_PICKUP_INITIATED') : 'BOOKING_PENDING',
+      pickup_scheduled_date: returnShipment.pickupScheduledDate || null,
+      delivery_address: c.city || 'Lender Address',
+      city: pickupCity,
+      state: 'Maharashtra'
+    }).catch((err) => logger.warn(`Could not save return shipment record: ${err.message}`));
 
     const broadcast = req.app.get('broadcast');
     if (typeof broadcast === 'function') {
@@ -656,7 +700,10 @@ async function extendContract(req, res) {
 async function earlyReturn(req, res) {
   const contractId = req.params.id;
   const { rows } = await pool.query(
-    `SELECT c.renter_id, c.lender_id, c.status, c.end_date, l.brand, l.model
+    `SELECT c.listing_id, c.renter_id, c.lender_id, c.status, c.end_date,
+            c.delivery_recipient, c.delivery_phone, c.delivery_address, c.delivery_landmark,
+            c.delivery_city, c.delivery_state, c.delivery_pincode,
+            l.brand, l.model, l.purchase_price
      FROM contracts c JOIN listings l ON l.id = c.listing_id WHERE c.id = $1`,
     [contractId]
   );
@@ -665,14 +712,83 @@ async function earlyReturn(req, res) {
   if (c.renter_id !== req.user.id) return res.status(403).json({ error: 'Only the renter can request an early return' });
   if (c.status !== 'active') return res.status(409).json({ error: 'Contract not active' });
 
+  let returnShipment = null;
+  if (c.delivery_address && /^\d{6}$/.test(String(c.delivery_pincode || ''))) {
+    try {
+      returnShipment = await createShipmentOrder({
+        bookingId: `ERET-${contractId.slice(0, 8).toUpperCase()}`,
+        customerName: c.delivery_recipient || 'PhoneRent Renter',
+        customerPhone: c.delivery_phone || '9999999999',
+        deliveryAddress: c.delivery_address,
+        address2: c.delivery_landmark || '',
+        city: c.delivery_city || 'Mumbai',
+        state: c.delivery_state || 'Maharashtra',
+        pincode: c.delivery_pincode,
+        phoneModel: `${c.brand} ${c.model}`,
+        declaredValue: Number(c.purchase_price) || 1000,
+        isReversePickup: true
+      });
+    } catch (err) {
+      logger.warn(`Early return reverse pickup failed: ${err.message}`);
+    }
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('UPDATE contracts SET status = $1, end_date = CURRENT_DATE, updated_at = NOW() WHERE id = $2', ['returned', contractId]);
+    await client.query(
+      `UPDATE contracts
+       SET status = $1, end_date = CURRENT_DATE,
+           waybill = COALESCE($2, waybill),
+           delivery_waybill = COALESCE($2, delivery_waybill),
+           delivery_order_id = COALESCE($3, delivery_order_id),
+           delivery_direction = 'reverse_pickup',
+           delivery_status = CASE WHEN $4 IS NOT NULL THEN $4 ELSE delivery_status END,
+           updated_at = NOW()
+       WHERE id = $5`,
+      [
+        'returned',
+        returnShipment?.waybill || null,
+        returnShipment?.shiprocketOrderId ? String(returnShipment.shiprocketOrderId) : null,
+        returnShipment ? (returnShipment.success ? 'booked' : 'pending') : null,
+        contractId
+      ]
+    );
     await client.query('UPDATE listings SET status = $1 WHERE id = (SELECT listing_id FROM contracts WHERE id = $2)', ['returned', contractId]);
     await client.query('COMMIT');
+
+    if (returnShipment) {
+      await upsertContractShipment(contractId, {
+        direction: 'reverse_pickup',
+        waybill: returnShipment.waybill || null,
+        awb_code: returnShipment.awbCode || null,
+        shipment_id: returnShipment.shipmentId || null,
+        shiprocket_order_id: returnShipment.shiprocketOrderId || null,
+        booking_id: `ERET-${contractId.slice(0, 8).toUpperCase()}`,
+        parcel_tag: 'PR-ERET-' + Date.now().toString(36).slice(-6).toUpperCase(),
+        customer_name: c.delivery_recipient || 'PhoneRent Renter',
+        customer_phone: c.delivery_phone || '9999999999',
+        pincode: c.delivery_pincode,
+        phone_model: `${c.brand} ${c.model}`,
+        courier: returnShipment.carrier || 'Shiprocket Express Logistics',
+        status: returnShipment.success ? (returnShipment.status || 'REVERSE_PICKUP_INITIATED') : 'BOOKING_PENDING',
+        delivery_address: c.delivery_address,
+        city: c.delivery_city || 'Mumbai',
+        state: c.delivery_state || 'Maharashtra'
+      }).catch(() => {});
+    }
+
+    const broadcast = req?.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.contractUpdated, { id: contractId, status: 'returned', waybill: returnShipment?.waybill || null });
+      broadcast(SYNC_EVENTS.listingUpdated, { id: c.listing_id, status: 'returned' });
+    }
     await notifyFromTemplate(c.lender_id, 'checkinComplete', c.brand, c.model);
-    res.json({ message: 'Early return requested', contract_id: contractId });
+    res.json({
+      message: 'Early return requested',
+      contract_id: contractId,
+      waybill: returnShipment?.waybill || null
+    });
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -705,6 +821,7 @@ async function handoffCheckout(req, res) {
     [contractId]
   );
   await notify(rows[0].lender_id, 'Device checked out', `The ${c.brand} ${c.model} was checked out.`, 'rental');
+  emitContractSync(req, { id: contractId, checked_out: true });
   res.json(updated[0]);
 }
 
@@ -730,6 +847,7 @@ async function handoffCheckin(req, res) {
     `UPDATE contracts SET checked_in_at = NOW(), updated_at = NOW() WHERE id = $1 RETURNING *`,
     [contractId]
   );
+  emitContractSync(req, { id: contractId, checked_in: true });
   res.json(updated[0]);
 }
 
@@ -751,6 +869,7 @@ async function returnInspection(req, res) {
      WHERE id = $3 RETURNING *`,
     [condition_grade || null, notes || null, contractId]
   );
+  emitContractSync(req, { id: contractId, inspection_saved: true });
   res.json(updated[0]);
 }
 
@@ -856,6 +975,7 @@ async function updateContractDelivery(req, res) {
 
   const booking = await bookContractDelivery(contract, listing, delivery);
   const fresh = await refetchContract();
+  emitContractSync(req, { id: contract.id, delivery_status: booking.status, waybill: booking.waybill });
   return res.json({
     ...fresh,
     delivery_tracking_url: booking.tracking_url,
@@ -928,6 +1048,7 @@ async function cancelContractDelivery(req, res) {
     }
   }
 
+  emitContractSync(req, { id: contract.id, delivery_status: 'cancelled', status: contractStatus });
   res.json({
     contract_id: contract.id,
     delivery_status: 'cancelled',

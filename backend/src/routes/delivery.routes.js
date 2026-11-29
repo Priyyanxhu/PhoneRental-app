@@ -37,18 +37,18 @@ router.put('/shipments/:waybill/consignee', authenticate, requireAdmin, asyncHan
 router.post('/create-shipment', authenticate, asyncHandler(createShipment));
 
 // Pickup Location Management (Lender / Warehouse addresses)
-router.get('/pickup-locations', authenticate, asyncHandler(getPickups));
-router.post('/pickup-locations', authenticate, asyncHandler(addPickup));
+router.get('/pickup-locations', authenticate, requireAdmin, asyncHandler(getPickups));
+router.post('/pickup-locations', authenticate, requireAdmin, asyncHandler(addPickup));
 
 // Courier Dispatch Pipeline (Assign AWB, Schedule Pickup, Cancel)
-router.post('/assign-awb', authenticate, asyncHandler(assignShipmentAwb));
-router.post('/schedule-pickup', authenticate, asyncHandler(requestShipmentPickup));
-router.post('/cancel', authenticate, asyncHandler(cancelShipments));
+router.post('/assign-awb', authenticate, requireAdmin, asyncHandler(assignShipmentAwb));
+router.post('/schedule-pickup', authenticate, requireAdmin, asyncHandler(requestShipmentPickup));
+router.post('/cancel', authenticate, requireAdmin, asyncHandler(cancelShipments));
 
 // Shipping Documents (Label PDF, Manifest PDF, Tax Invoice PDF)
-router.post('/documents/label', authenticate, asyncHandler(getShippingLabel));
-router.post('/documents/manifest', authenticate, asyncHandler(getShipmentManifest));
-router.post('/documents/invoice', authenticate, asyncHandler(getShipmentInvoice));
+router.post('/documents/label', authenticate, requireAdmin, asyncHandler(getShippingLabel));
+router.post('/documents/manifest', authenticate, requireAdmin, asyncHandler(getShipmentManifest));
+router.post('/documents/invoice', authenticate, requireAdmin, asyncHandler(getShipmentInvoice));
 
 // GET /api/delivery/track/:waybill
 router.get('/track/:waybill', authenticate, asyncHandler(getTrackingInfo));

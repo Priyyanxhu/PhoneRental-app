@@ -1,4 +1,5 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 
@@ -6,7 +7,9 @@ const DEFAULT_STORE_PATH = path.resolve(__dirname, '..', '..', '.local_dev_db.js
 
 function resolveStorePath() {
   const override = String(process.env.LOCAL_DB_PATH || '').trim();
-  return override ? path.resolve(override) : DEFAULT_STORE_PATH;
+  if (override) return path.resolve(override);
+  if (process.env.VERCEL) return path.join(os.tmpdir(), 'phonerent_local_dev_db.json');
+  return DEFAULT_STORE_PATH;
 }
 
 const DEFAULT_PHONE_MODELS = [
@@ -538,7 +541,9 @@ function loadStore() {
           existingUser.admin_role = 'super_admin';
           existingUser.admin_permissions = ['*'];
           existingUser.is_banned = false;
-          existingUser.password_hash = item.defaultUser.password_hash;
+          if (!existingUser.password_hash) {
+            existingUser.password_hash = item.defaultUser.password_hash;
+          }
         }
       }
       const demoLocations = {
@@ -662,17 +667,32 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [publicUser], rowCount: 1 };
   }
 
+  if (upper.startsWith('SELECT ID FROM USERS WHERE LOWER(EMAIL) = $1 AND ID <> $2')) {
+    const email = String(params[0] || '').toLowerCase();
+    const excludeId = params[1];
+    const rows = store.users.filter((u) => u.email.toLowerCase() === email && u.id !== excludeId);
+    return { rows: rows.map((u) => ({ id: u.id })), rowCount: rows.length };
+  }
+
+  if (upper.startsWith('SELECT ID FROM USERS WHERE PHONE = $1 AND ID <> $2')) {
+    const phone = String(params[0] || '').trim();
+    const excludeId = params[1];
+    const rows = store.users.filter((u) => String(u.phone || '').trim() === phone && u.id !== excludeId);
+    return { rows: rows.map((u) => ({ id: u.id })), rowCount: rows.length };
+  }
+
   if (upper.startsWith('SELECT * FROM USERS WHERE EMAIL = $1') || (upper.startsWith('SELECT ') && upper.includes('FROM USERS WHERE LOWER(EMAIL) = $1'))) {
     const email = String(params[0] || '').toLowerCase();
     const rows = store.users.filter((u) => u.email.toLowerCase() === email);
     return { rows, rowCount: rows.length };
   }
 
-  if (upper.startsWith('UPDATE USERS SET PASSWORD_HASH = $1 WHERE ID = $2')) {
+  if (upper.startsWith('UPDATE USERS SET PASSWORD_HASH = $1') && upper.includes('WHERE ID = $2')) {
     const [newHash, userId] = params;
     const u = store.users.find((x) => x.id === userId);
     if (u) {
       u.password_hash = newHash;
+      u.updated_at = new Date().toISOString();
       saveStore(store);
       return { rows: [u], rowCount: 1 };
     }
@@ -832,7 +852,10 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('UPDATE USERS SET UPI_ID = COALESCE')) {
-    const [upiId, bankName, bankNo, ifsc, holderName, userId] = params;
+    const hasBankName = upper.includes('BANK_NAME = COALESCE');
+    const [upiId, bankName, bankNo, ifsc, holderName, userId] = hasBankName
+      ? params
+      : [params[0], null, params[1], params[2], params[3], params[4]];
     const u = store.users.find((x) => x.id === userId);
     if (u) {
       if (upiId) u.upi_id = upiId;
@@ -840,6 +863,39 @@ function executeLocalQuery(rawSql, params = []) {
       if (bankNo) u.bank_account_no = bankNo;
       if (ifsc) u.ifsc_code = ifsc;
       if (holderName) u.account_holder_name = holderName;
+      u.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [u], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET DELIVERY_RECIPIENT') || (upper.includes('UPDATE USERS SET') && upper.includes('DELIVERY_ADDRESS ='))) {
+    const [recipient, address, landmark, city, state, pincode, phone, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (u) {
+      if (recipient !== undefined) u.delivery_recipient = recipient || null;
+      if (address !== undefined) u.delivery_address = address || null;
+      if (landmark !== undefined) u.delivery_landmark = landmark || null;
+      if (city !== undefined) u.delivery_city = city || null;
+      if (state !== undefined) u.delivery_state = state || null;
+      if (pincode !== undefined) u.delivery_pincode = pincode || null;
+      if (phone !== undefined) u.delivery_phone = phone || null;
+      u.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [u], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('UPDATE USERS SET FULL_NAME = COALESCE') || (upper.includes('UPDATE USERS SET') && upper.includes('FULL_NAME ='))) {
+    const [fullName, phone, email, photoUrl, userId] = params;
+    const u = store.users.find((x) => x.id === userId);
+    if (u) {
+      if (fullName) u.full_name = String(fullName).trim();
+      if (phone) u.phone = String(phone).trim();
+      if (email) u.email = String(email).trim().toLowerCase();
+      if (photoUrl) u.profile_photo_url = photoUrl;
       u.updated_at = new Date().toISOString();
       saveStore(store);
       return { rows: [u], rowCount: 1 };
@@ -1172,6 +1228,9 @@ function executeLocalQuery(rawSql, params = []) {
     if (upper.includes('WHERE C.LENDER_ID = $1 OR C.RENTER_ID = $1') || upper.includes('WHERE (C.LENDER_ID = $1 OR C.RENTER_ID = $1)')) {
       const uid = params[0];
       contractsList = contractsList.filter((c) => c.lender_id === uid || c.renter_id === uid);
+      if (upper.includes('C.STATUS = $2') && params[1]) {
+        contractsList = contractsList.filter((c) => c.status === params[1]);
+      }
     } else if (upper.includes('WHERE C.LENDER_ID = $1')) {
       const uid = params[0];
       contractsList = contractsList.filter((c) => c.lender_id === uid);
@@ -1196,9 +1255,17 @@ function executeLocalQuery(rawSql, params = []) {
       const start = new Date(c.start_date || c.created_at);
       const end = c.end_date ? new Date(c.end_date) : new Date();
       const months_given = Math.max(1, (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1);
+      const shipment = (store.shipments || []).find(
+        (s) => s.contract_id === c.id || (c.delivery_waybill && (s.waybill === c.delivery_waybill || s.awb_code === c.delivery_waybill))
+      ) || null;
 
       return {
         ...c,
+        contract_id: c.id,
+        waybill: c.delivery_waybill || c.waybill || shipment?.waybill || null,
+        shipment_status: shipment?.status || null,
+        courier: shipment?.courier || null,
+        assigned_at: shipment?.pickup_scheduled_date || c.delivery_booked_at || null,
         monthly_rent: Number(c.monthly_rent || 0),
         total_paid: Number(c.total_paid || 0),
         buyout_price: c.buyout_price ? Number(c.buyout_price) : null,
@@ -1898,6 +1965,16 @@ function executeLocalQuery(rawSql, params = []) {
           const n = Number((expression.match(/\$(\d+)/) || [])[1]);
           if (params[n - 1] === true || params[n - 1] === 't' || params[n - 1] === 1) {
             contract[key] = new Date().toISOString();
+          }
+        } else if (/^case\s+when\s+\$\d+\s+is\s+not\s+null\s+then\s+\$\d+\s+else\s+[a-z_]+\s+end$/i.test(expression)) {
+          const n = Number((expression.match(/\$(\d+)/) || [])[1]);
+          if (params[n - 1] !== null && params[n - 1] !== undefined) {
+            contract[key] = params[n - 1];
+          }
+        } else if (/^coalesce\(\s*\$\d+\s*,\s*[a-z_]+\s*\)$/i.test(expression)) {
+          const n = Number((expression.match(/\$(\d+)/) || [])[1]);
+          if (params[n - 1] !== null && params[n - 1] !== undefined) {
+            contract[key] = params[n - 1];
           }
         } else if (/^\$\d+$/.test(expression)) {
           contract[key] = params[Number(expression.slice(1)) - 1];

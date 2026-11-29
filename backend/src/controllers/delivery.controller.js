@@ -16,11 +16,21 @@ const {
 const logger = require('../config/logger');
 const { pool } = require('../config/db');
 const shipmentStore = require('../services/shipmentStore');
+const { notify } = require('../services/notificationService');
+const { SYNC_EVENTS } = require('../services/realtimeService');
 const {
   normalizeWebhookPayload,
   mapCarrierStatusToDeliveryStatus,
   classifyCancellationOutcome
 } = require('../services/deliveryTracking');
+
+function emitDeliverySync(req, payload = {}) {
+  const broadcast = req?.app?.get?.('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.contractUpdated, { entity: 'shipment', ...payload });
+    broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'shipment', ...payload });
+  }
+}
 
 // Static demo records used to populate an otherwise empty shipment list in
 // development. Real shipments are persisted in the `shipments` table.
@@ -286,6 +296,8 @@ async function updateShipmentConsignee(req, res, next) {
       });
     }
 
+    emitDeliverySync(req, { waybill: updated.waybill, contract_id: updated.contract_id || null });
+
     res.json({
       success: true,
       message: 'Consignee delivery details updated successfully for Shiprocket handover',
@@ -301,6 +313,7 @@ async function createShipment(req, res, next) {
   try {
     const {
       bookingId,
+      contractId,
       customerName,
       customerPhone,
       customerEmail,
@@ -327,6 +340,21 @@ async function createShipment(req, res, next) {
       });
     }
 
+    let linkedContractId = null;
+    if (contractId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(contractId))) {
+      const { rows: contractRows } = await pool.query(
+        'SELECT id, renter_id, lender_id FROM contracts WHERE id = $1',
+        [contractId]
+      );
+      const foundContract = contractRows[0];
+      if (
+        foundContract &&
+        (isAdminUser(req.user) || foundContract.renter_id === req.user?.id || foundContract.lender_id === req.user?.id)
+      ) {
+        linkedContractId = foundContract.id;
+      }
+    }
+
     // Call underlying Shiprocket service (supports both Forward & Reverse Pickup + Auto AWB/Pickup)
     const result = await createShipmentOrder({
       bookingId: bookingId || 'BK-' + Date.now().toString(36),
@@ -346,10 +374,8 @@ async function createShipment(req, res, next) {
     });
 
     const primaryName = (customerName || 'Valued Customer').trim();
-    let primaryPhone = String(customerPhone || '9820123456').replace(/\D/g, '').slice(-10);
-    if (!/^[6-9]\d{9}$/.test(primaryPhone) || /^(\d)\1{9}$/.test(primaryPhone) || primaryPhone === '9999999998') {
-      primaryPhone = '9820123456';
-    }
+    const rawDigits = String(customerPhone || '').replace(/\D/g, '').slice(-10);
+    const primaryPhone = /^[6-9]\d{9}$/.test(rawDigits) ? rawDigits : '9999999999';
     const primaryAddress = deliveryAddress.trim();
 
     // Prepare rich recipient names
@@ -404,8 +430,10 @@ async function createShipment(req, res, next) {
       });
     }
 
+    const localRefWaybill = 'PR-' + Date.now().toString(36).slice(-8).toUpperCase();
     const newShipment = {
-      waybill: result.waybill || 'SRK' + Date.now().toString().slice(-9),
+      contract_id: linkedContractId,
+      waybill: result.waybill || localRefWaybill,
       created_by: req.user?.id || null,
       awb_code: result.awbCode || null,
       shipment_id: result.shipmentId || null,
@@ -417,8 +445,8 @@ async function createShipment(req, res, next) {
       pincode: pincode,
       phone_model: phoneModel || 'Flagship Smartphone',
       direction: isReversePickup ? 'reverse_pickup' : 'outbound',
-      courier: result.carrier || 'Shiprocket Express Logistics',
-      status: result.status || 'MANIFESTED',
+      courier: result.carrier || (result.success ? 'Shiprocket Express Logistics' : 'Shiprocket (Queued / Offline)'),
+      status: result.success ? (result.status || 'PICKUP_SCHEDULED') : 'BOOKING_PENDING',
       pickup_scheduled_date: result.pickupScheduledDate || null,
       created_at: new Date().toISOString(),
       delivery_address: primaryAddress,
@@ -434,60 +462,44 @@ async function createShipment(req, res, next) {
 
     const savedShipment = await shipmentStore.createShipment(newShipment);
 
-    // Sync to contracts store so it appears in My Contracts immediately
-    try {
-      const contractId = 'CTR-' + (bookingId || Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
-      const rentAmount = declaredValue && declaredValue > 0 ? Math.round(declaredValue / 5) : 2050;
-      const brandName = (phoneModel || 'Xiaomi').split(' ')[0] || 'Xiaomi';
-      const cleanModel = (phoneModel || 'Xiaomi 17').replace(/\([^)]*\)/g, '').trim();
-      await pool.query(
-        `INSERT INTO contracts (
-          id, listing_id, renter_id, lender_id,
-          brand, model, storage, monthly_rent,
-          status, duration_months,
-          delivery_waybill, delivery_status,
-          delivery_recipient, delivery_phone,
-          delivery_address, delivery_city, delivery_state, delivery_pincode,
-          start_date, end_date
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
-        ON CONFLICT (id) DO UPDATE SET
-          delivery_waybill = EXCLUDED.delivery_waybill,
-          delivery_status = EXCLUDED.delivery_status,
-          updated_at = CURRENT_TIMESTAMP`,
-        [
-          contractId,
-          'LST-' + contractId.slice(-6),
-          req.user?.id || 'usr-demo-renter',
-          req.user?.id || 'usr-demo-lender',
-          brandName,
-          cleanModel,
-          '512 GB',
-          rentAmount,
-          'pickup_scheduled',
-          5,
-          savedShipment.waybill,
-          'PICKUP_SCHEDULED',
-          primaryName,
-          primaryPhone,
-          primaryAddress,
-          city || 'Mumbai',
-          state || 'Maharashtra',
-          pincode,
-          new Date().toISOString(),
-          new Date(Date.now() + 5 * 30 * 24 * 3600 * 1000).toISOString()
-        ]
-      );
-    } catch (contractErr) {
-      logger.warn(`Could not sync contract for shipment: ${contractErr.message}`);
+    if (linkedContractId) {
+      try {
+        await pool.query(
+          `UPDATE contracts
+           SET delivery_waybill = $1,
+               delivery_order_id = $2,
+               delivery_status = $3,
+               delivery_direction = $4,
+               delivery_booked_at = CASE WHEN $5 THEN NOW() ELSE delivery_booked_at END,
+               delivery_updated_at = NOW()
+           WHERE id = $6`,
+          [
+            savedShipment.waybill,
+            result.shiprocketOrderId ? String(result.shiprocketOrderId) : null,
+            result.success ? 'booked' : 'pending',
+            isReversePickup ? 'reverse_pickup' : 'forward',
+            result.success === true,
+            linkedContractId
+          ]
+        );
+      } catch (contractErr) {
+        logger.warn(`Could not sync linked contract ${linkedContractId}: ${contractErr.message}`);
+      }
     }
 
-    const isSuccess = Boolean(result.success) || Boolean(savedShipment.waybill);
+    emitDeliverySync(req, {
+      waybill: savedShipment.waybill,
+      contract_id: linkedContractId
+    });
+
     res.status(201).json({
       ...result,
-      success: isSuccess,
+      success: true,
+      carrier_booked: Boolean(result.success),
+      carrier_status: result.success ? 'carrier_booked' : (result.error || 'carrier_unavailable'),
       waybill: savedShipment.waybill,
-      carrier: result.carrier || savedShipment.courier || 'Shiprocket Express Logistics',
-      status: result.status && result.status !== 'NOT_MANIFESTED' ? result.status : 'PICKUP_SCHEDULED',
+      carrier: savedShipment.courier,
+      status: savedShipment.status,
       shipment: savedShipment
     });
   } catch (err) {
@@ -598,8 +610,10 @@ async function assignShipmentAwb(req, res, next) {
         await shipmentStore.updateShipment(matched.id, {
           awb_code: result.awbCode,
           waybill: result.awbCode,
+          status: 'AWB_ASSIGNED',
           ...(result.courierName ? { courier: result.courierName } : {})
         });
+        emitDeliverySync(req, { waybill: result.awbCode, contract_id: matched.contract_id || null });
       }
     }
     res.json(result);
@@ -616,6 +630,18 @@ async function requestShipmentPickup(req, res, next) {
       return res.status(400).json({ success: false, error: 'shipmentId or shipmentIds is required' });
     }
     const result = await schedulePickup(ids);
+    if (result.success) {
+      for (const sid of ids) {
+        const matched = await shipmentStore.getShipmentByRefs({ shipmentId: sid });
+        if (matched) {
+          await shipmentStore.updateShipment(matched.id, {
+            status: 'PICKUP_SCHEDULED',
+            ...(result.pickupScheduledDate ? { pickup_scheduled_date: result.pickupScheduledDate } : {})
+          });
+        }
+      }
+      emitDeliverySync(req, { shipment_ids: ids });
+    }
     res.json(result);
   } catch (err) {
     next(err);
@@ -670,20 +696,37 @@ async function getShipmentInvoice(req, res, next) {
 
 async function cancelShipments(req, res, next) {
   try {
-    const { orderIds, orderId } = req.body;
+    const { orderIds, orderId, reason } = req.body;
     const ids = orderIds || (orderId ? [orderId] : null);
     if (!ids || ids.length === 0) {
       return res.status(400).json({ success: false, error: 'orderId or orderIds is required' });
     }
+    const cancelReason = reason ? String(reason).slice(0, 300) : 'Cancelled by PhoneRent admin';
     const result = await cancelShipmentOrders(ids);
     if (result.success) {
-      await shipmentStore.markShipmentsCancelledByOrderIds(ids);
+      const cancelledList = await shipmentStore.markShipmentsCancelledByOrderIds(ids, cancelReason);
+      for (const item of cancelledList) {
+        await shipmentStore.updateContractDeliveryByRef({
+          waybill: item.waybill,
+          orderId: item.shiprocket_order_id ? String(item.shiprocket_order_id) : item.booking_id,
+          status: 'cancelled'
+        });
+      }
+      emitDeliverySync(req, { cancelled_order_ids: ids });
       return res.json(result);
     }
 
     const { outcome, message } = classifyCancellationOutcome(result);
     if (outcome === 'already_cancelled') {
-      await shipmentStore.markShipmentsCancelledByOrderIds(ids);
+      const cancelledList = await shipmentStore.markShipmentsCancelledByOrderIds(ids, cancelReason);
+      for (const item of cancelledList) {
+        await shipmentStore.updateContractDeliveryByRef({
+          waybill: item.waybill,
+          orderId: item.shiprocket_order_id ? String(item.shiprocket_order_id) : item.booking_id,
+          status: 'cancelled'
+        });
+      }
+      emitDeliverySync(req, { cancelled_order_ids: ids });
       return res.json({
         ...result,
         success: true,
@@ -762,13 +805,36 @@ async function handleParcelWebhook(req, res) {
       // Mirror the carrier milestone onto the linked contract so delivered /
       // failed / cancelled states surface automatically in the app and admin.
       const contractDeliveryStatus = mapCarrierStatusToDeliveryStatus(event.status || event.podStatus);
+      let updatedContract = null;
       if (contractDeliveryStatus) {
-        await shipmentStore.updateContractDeliveryByRef({
+        updatedContract = await shipmentStore.updateContractDeliveryByRef({
           waybill: event.awb,
           orderId: srOrderId || event.orderId,
           status: contractDeliveryStatus
         });
       }
+
+      if (updatedContract && ['out_for_delivery', 'delivered', 'failed', 'rto'].includes(contractDeliveryStatus)) {
+        const milestoneLabels = {
+          out_for_delivery: 'Phone Out for Delivery',
+          delivered: 'Phone Delivered',
+          failed: 'Delivery Attempt Failed',
+          rto: 'Shipment Returning to Hub'
+        };
+        const title = milestoneLabels[contractDeliveryStatus] || 'Shipment Update';
+        const bodyText = `Tracking AWB ${event.awb || updatedContract.delivery_waybill || ''}: status is now ${event.status || contractDeliveryStatus}.`;
+        for (const uid of [updatedContract.renter_id, updatedContract.lender_id].filter(Boolean)) {
+          try {
+            await notify(uid, title, bodyText, 'delivery');
+          } catch (_) {}
+        }
+      }
+
+      emitDeliverySync(req, {
+        waybill: event.awb || null,
+        contract_id: updatedContract?.id || null,
+        delivery_status: contractDeliveryStatus || carrierStatus || null
+      });
 
       logger.info(`Parcel tracking webhook synced: AWB=${event.awb || 'N/A'} status=${event.status || 'N/A'}`);
     }

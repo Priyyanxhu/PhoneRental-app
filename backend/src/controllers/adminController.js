@@ -7,16 +7,7 @@ const { validationResult } = require('express-validator');
 const cashfreeService = require('../services/cashfree.service');
 const { notify } = require('../services/notificationService');
 const { SYNC_EVENTS } = require('../services/realtimeService');
-
-function getBaseUrl() {
-  return process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://phonerent-api.onrender.com' : 'http://localhost:4000');
-}
-
-function getFullImageUrl(img) {
-  if (!img) return null;
-  if (img.startsWith('http')) return img;
-  return `${getBaseUrl()}${img.startsWith('/') ? img : '/' + img}`;
-}
+const { getBaseUrl, getFullImageUrl } = require('../config/url');
 
 async function stats(req, res) {
   const { rows: users } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
@@ -93,6 +84,20 @@ async function reviewKyc(req, res) {
     [status, reason || null, req.params.userId]
   );
   if (!rows.length) return res.status(404).json({ error: 'User not found' });
+  try {
+    await notify(
+      rows[0].id,
+      status === 'verified' ? 'KYC Verification Approved' : 'KYC Verification Update',
+      status === 'verified'
+        ? 'Your identity KYC has been verified. You can now list and rent smartphones.'
+        : ('Your KYC submission needs attention.' + (reason ? ' Reason: ' + reason : '')),
+      'kyc'
+    );
+  } catch (_) {}
+  const broadcast = req.app.get('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'user_kyc', user_id: rows[0].id, kyc_status: status });
+  }
   res.json(rows[0]);
 }
 
@@ -102,6 +107,9 @@ async function reviewBox(req, res) {
 
   const { status, note } = req.body;
   const listingId = req.params.id;
+  if (!['approved', 'rejected', 'needs_reupload'].includes(status)) {
+    return res.status(400).json({ error: "Invalid review status. Must be 'approved', 'rejected', or 'needs_reupload'." });
+  }
 
   const { rows: listingRows } = await pool.query(
     `SELECT l.*, u.full_name AS lender_name, u.phone AS lender_phone, u.upi_id, u.bank_account_no
@@ -112,8 +120,9 @@ async function reviewBox(req, res) {
   const listing = listingRows[0];
 
   const isApproved = status === 'approved';
-  const newBoxStatus = isApproved ? 'approved' : 'rejected';
-  const newListingStatus = isApproved ? 'active' : 'rejected';
+  const isReupload = status === 'needs_reupload';
+  const newBoxStatus = isApproved ? 'approved' : isReupload ? 'unsubmitted' : 'rejected';
+  const newListingStatus = isApproved ? 'active' : isReupload ? 'pending_box_verification' : 'rejected';
   const verifiedAt = isApproved ? 'NOW()' : 'NULL';
 
   const { notify } = require('../services/notificationService');
@@ -146,6 +155,13 @@ async function reviewBox(req, res) {
         'Phone Inspection Approved! 🎉',
         `Your ${listing.brand} ${listing.model} passed quality inspection! 1st month rent payout of ₹${rentAmount} has been paid to your linked account.`,
         'payout'
+      );
+    } else if (isReupload) {
+      await notify(
+        listing.lender_id,
+        'Box Verification Re-upload Requested',
+        `Please re-upload a clear original box photo showing the IMEI label for your ${listing.brand} ${listing.model}.${note ? ` Reason: ${note}` : ''}`,
+        'listing'
       );
     } else {
       // Admin found the phone faulty: ship it back to the user as a COD
@@ -235,13 +251,27 @@ async function reviewBox(req, res) {
     }
 
     await client.query('COMMIT');
+    const broadcast = req.app.get('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.listingUpdated, {
+        id: listingId,
+        status: newListingStatus,
+        box_verification_status: newBoxStatus,
+        updated_at: updated[0]?.updated_at
+      });
+      if (isApproved) {
+        broadcast(SYNC_EVENTS.paymentUpdated, { entity: 'payout', lender_id: listing.lender_id });
+      }
+    }
     res.json({
       listing: updated[0],
       payout_initiated: isApproved ? payout : null,
-      return_shipment: !isApproved ? returnInfo : null,
+      return_shipment: !isApproved && !isReupload ? returnInfo : null,
       message: isApproved
         ? `Phone approved! 1st month rent of ₹${listing.base_monthly_rent} paid to user.`
-        : (returnInfo?.message || 'Phone rejected! Return shipment initiated to send device back to user.')
+        : isReupload
+          ? 'Re-upload requested. Lender has been notified to submit a clear box & IMEI photo.'
+          : (returnInfo?.message || 'Phone rejected! Return shipment initiated to send device back to user.')
     });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -276,6 +306,14 @@ async function collectReturnCod(req, res) {
     );
   } catch (err) {
     logger.warn(`COD collection notification failed: ${err.message}`);
+  }
+  const broadcast = req.app.get('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.listingUpdated, {
+      id: listing.id,
+      return_cod_status: 'collected',
+      updated_at: listing.updated_at
+    });
   }
   res.json({
     listing,
@@ -556,7 +594,7 @@ async function listPhones(req, res) {
     } catch (_) {}
   }
 
-  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  const baseUrl = getBaseUrl(req);
 
   try {
     const { rows } = await pool.query('SELECT * FROM phone_models ORDER BY brand ASC, model ASC');
@@ -1223,39 +1261,46 @@ let rentMatrixSettings = {
 };
 
 async function updatePayoutAccount(req, res) {
-  return require('bcryptjs').compare(req.body.currentPassword, req.user.password_hash)
-    .then(async (isMatch) => {
-      if (!isMatch) {
-        return res.status(401).json({ error: 'Current password is incorrect' });
-      }
+  const { currentPassword, upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name } = req.body || {};
+  if (!currentPassword || typeof currentPassword !== 'string') {
+    return res.status(400).json({ error: 'Current password is required to update payout settings' });
+  }
+  if (!upi_id && (!bank_account_no || !ifsc_code)) {
+    return res.status(400).json({ error: 'Provide either a valid UPI ID (VPA) or Bank Account Number with IFSC Code' });
+  }
 
-      const { upi_id, bank_account_no, ifsc_code, account_holder_name } = req.body;
-      if (!upi_id && (!bank_account_no || !ifsc_code)) {
-        return res.status(400).json({ error: 'Provide either a valid UPI ID (VPA) or Bank Account Number with IFSC Code' });
-      }
+  const { rows: userRows } = await pool.query('SELECT id, password_hash FROM users WHERE id = $1', [req.user.id]);
+  if (!userRows.length || !userRows[0].password_hash) {
+    return res.status(404).json({ error: 'Administrator account not found' });
+  }
 
-      const { rows } = await pool.query(
-        `UPDATE users
-         SET upi_id = COALESCE($1, upi_id),
-             bank_account_no = COALESCE($2, bank_account_no),
-             ifsc_code = COALESCE($3, ifsc_code),
-             account_holder_name = COALESCE($4, account_holder_name),
-             updated_at = NOW()
-         WHERE id = $5 RETURNING id, full_name, email, upi_id, bank_account_no, ifsc_code, account_holder_name`,
-        [upi_id || null, bank_account_no || null, ifsc_code || null, account_holder_name || null, req.user.id]
-      );
-      return res.json({
-        success: true,
-        message: upi_id ? `Instant UPI ID ${upi_id} linked successfully` : 'Bank account linked successfully',
-        user: rows[0] || { upi_id, bank_account_no, ifsc_code }
-      });
-    });
+  const isMatch = await require('bcryptjs').compare(currentPassword, userRows[0].password_hash);
+  if (!isMatch) {
+    return res.status(401).json({ error: 'Current password is incorrect' });
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE users
+     SET upi_id = COALESCE($1, upi_id),
+         bank_name = COALESCE($2, bank_name),
+         bank_account_no = COALESCE($3, bank_account_no),
+         ifsc_code = COALESCE($4, ifsc_code),
+         account_holder_name = COALESCE($5, account_holder_name),
+         updated_at = NOW()
+     WHERE id = $6 RETURNING id, full_name, email, upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name`,
+    [upi_id || null, bank_name || null, bank_account_no || null, ifsc_code || null, account_holder_name || null, req.user.id]
+  );
+  return res.json({
+    success: true,
+    message: upi_id ? `Instant UPI ID ${upi_id} linked successfully` : 'Bank account linked successfully',
+    user: rows[0] || { upi_id, bank_name, bank_account_no, ifsc_code }
+  });
 }
 
 async function updateAdminPassword(req, res) {
-  const { currentPassword, newPassword } = req.body;
+  const { currentPassword, newPassword } = req.body || {};
 
-  if (!currentPassword || !newPassword) {
+  if (!currentPassword || typeof currentPassword !== 'string' || !newPassword || typeof newPassword !== 'string') {
     return res.status(400).json({ error: 'Current password and new password are required' });
   }
 
@@ -1264,13 +1309,18 @@ async function updateAdminPassword(req, res) {
   }
 
   try {
-    const isMatch = await require('bcryptjs').compare(currentPassword, req.user.password_hash);
+    const { rows: userRows } = await pool.query('SELECT id, password_hash FROM users WHERE id = $1', [req.user.id]);
+    if (!userRows.length || !userRows[0].password_hash) {
+      return res.status(404).json({ error: 'Administrator account not found' });
+    }
+
+    const isMatch = await require('bcryptjs').compare(currentPassword, userRows[0].password_hash);
     if (!isMatch) {
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
     const passwordHash = await require('bcryptjs').hash(newPassword, 10);
-    const { rows } = await pool.query(
+    await pool.query(
       `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING id`,
       [passwordHash, req.user.id]
     );

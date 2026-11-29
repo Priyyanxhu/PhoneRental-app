@@ -18,6 +18,7 @@ const {
   kycUpload,
   kycStatus,
   me,
+  updateProfile,
   refresh,
   deleteAccount,
   updatePayoutAccount,
@@ -26,6 +27,7 @@ const {
 
 const {
   getUserDeliveries,
+  getDeliveryAddress,
   updateDeliveryAddress,
   cancelDeliveryOrder
 } = require('../controllers/deliveryController');
@@ -48,11 +50,14 @@ router.post('/mfa/enable', authenticate, mfaLimiter, asyncHandler(mfaEnable));
 router.post('/mfa/disable', authenticate, mfaLimiter, asyncHandler(mfaDisable));
 
 router.get('/me', authenticate, asyncHandler(me));
+router.put('/me', authenticate, asyncHandler(updateProfile));
+router.put('/profile', authenticate, asyncHandler(updateProfile));
 router.put('/payout-account', authenticate, asyncHandler(updatePayoutAccount));
 router.delete('/me', authenticate, asyncHandler(deleteAccount));
 
 // Delivery Management endpoints
 router.get('/deliveries', authenticate, asyncHandler(getUserDeliveries));
+router.get('/delivery-address', authenticate, asyncHandler(getDeliveryAddress));
 router.put('/delivery-address', authenticate, asyncHandler(updateDeliveryAddress));
 router.delete('/contracts/:contractId/cancel', authenticate, asyncHandler(cancelDeliveryOrder));
 

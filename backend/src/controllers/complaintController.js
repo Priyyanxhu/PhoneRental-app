@@ -129,7 +129,25 @@ async function updateComplaint(req, res) {
     [normStatus || 'in_review', admin_reply != null ? admin_reply : null, id]
   );
   if (!rows.length) return res.status(404).json({ error: 'Complaint not found' });
-  return res.json(rows[0]);
+
+  const complaint = rows[0];
+  if (complaint.user_id) {
+    const replyText = admin_reply ? `: "${String(admin_reply).slice(0, 80)}"` : '';
+    try {
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, body, type)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          complaint.user_id,
+          'Grievance Redressal Update 📝',
+          `Admin updated your complaint status to ${complaint.status.toUpperCase()}${replyText}`,
+          'support'
+        ]
+      );
+    } catch (_) {}
+  }
+
+  return res.json(complaint);
 }
 
 // GET /api/complaints/overview/stats — admin stats

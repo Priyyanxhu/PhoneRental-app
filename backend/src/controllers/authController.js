@@ -36,6 +36,13 @@ function toPublicUser(user) {
     ban_reason: user.ban_reason || null,
     mfa_enabled: user.mfa_enabled === true,
     profile_photo_url: user.profile_photo_url || null,
+    delivery_recipient: user.delivery_recipient || null,
+    delivery_phone: user.delivery_phone || null,
+    delivery_address: user.delivery_address || null,
+    delivery_landmark: user.delivery_landmark || null,
+    delivery_city: user.delivery_city || null,
+    delivery_state: user.delivery_state || null,
+    delivery_pincode: user.delivery_pincode || null,
     created_at: user.created_at || null,
   };
 }
@@ -241,7 +248,9 @@ async function me(req, res) {
     `SELECT id, email, phone, full_name, role, kyc_status, kyc_rejection_reason,
             kyc_document_no, kyc_document_url, kyc_selfie_url, kyc_verified_at,
             upi_id, bank_name, bank_account_no, ifsc_code, account_holder_name,
-            is_admin, mfa_enabled, profile_photo_url, created_at
+            is_admin, mfa_enabled, profile_photo_url,
+            delivery_recipient, delivery_phone, delivery_address, delivery_landmark,
+            delivery_city, delivery_state, delivery_pincode, created_at
      FROM users WHERE id = $1`,
     [req.user.id]
   );
@@ -276,7 +285,7 @@ async function refresh(req, res) {
   }
 
   const { rows } = await pool.query(
-    'SELECT id, email, phone, full_name, role, kyc_status, is_admin, mfa_enabled, created_at FROM users WHERE id = $1',
+    'SELECT id, email, phone, full_name, role, kyc_status, is_admin, mfa_enabled, profile_photo_url, created_at FROM users WHERE id = $1',
     [decoded.id]
   );
   if (!rows.length || (rows[0].email && rows[0].email.endsWith('@deleted.local'))) {
@@ -821,6 +830,83 @@ async function resetPassword(req, res) {
   });
 }
 
+async function updateProfile(req, res) {
+  const userId = req.user ? req.user.id : null;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const body = req.body || {};
+  const fullName = body.full_name != null ? String(body.full_name).trim() : null;
+  const phone = body.phone != null ? String(body.phone).trim() : null;
+  const email = body.email != null ? normalizeEmail(body.email) : null;
+  const photoUrl = body.profile_photo_url != null ? String(body.profile_photo_url).trim() : null;
+
+  if (fullName !== null && (fullName.length < 2 || fullName.length > 120)) {
+    return res.status(400).json({ error: 'Full name must be between 2 and 120 characters' });
+  }
+  if (email !== null && email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please provide a valid email address' });
+  }
+  if (phone !== null && phone !== '') {
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 15) {
+      return res.status(400).json({ error: 'Please provide a valid 10-digit phone number' });
+    }
+  }
+  if (photoUrl !== null && photoUrl !== '') {
+    const isAllowedUrl =
+      photoUrl.startsWith('/uploads/') ||
+      /^https?:\/\/.+/i.test(photoUrl) ||
+      /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(photoUrl);
+    if (!isAllowedUrl) {
+      return res.status(400).json({ error: 'Invalid profile photo format' });
+    }
+    if (photoUrl.length > 7_500_000) {
+      return res.status(400).json({ error: 'Profile photo exceeds 5MB limit' });
+    }
+  }
+
+  try {
+    if (email) {
+      const existingEmail = await pool.query(
+        'SELECT id FROM users WHERE LOWER(email) = $1 AND id <> $2',
+        [email, userId]
+      );
+      if (existingEmail.rows.length) {
+        return res.status(409).json({ error: 'Email is already registered to another account' });
+      }
+    }
+    if (phone) {
+      const existingPhone = await pool.query(
+        'SELECT id FROM users WHERE phone = $1 AND id <> $2',
+        [phone, userId]
+      );
+      if (existingPhone.rows.length) {
+        return res.status(409).json({ error: 'Phone number is already registered to another account' });
+      }
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET full_name = COALESCE(NULLIF($1, ''), full_name),
+           phone = COALESCE(NULLIF($2, ''), phone),
+           email = COALESCE(NULLIF($3, ''), email),
+           profile_photo_url = COALESCE(NULLIF($4, ''), profile_photo_url),
+           updated_at = NOW()
+       WHERE id = $5
+       RETURNING *`,
+      [fullName || null, phone || null, email || null, photoUrl || null, userId]
+    );
+
+    if (!rows.length) return res.status(404).json({ error: 'User not found' });
+    return res.json(toPublicUser(rows[0]));
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Email or phone number is already in use' });
+    }
+    return res.status(500).json({ error: 'Failed to update profile', details: err.message });
+  }
+}
+
 module.exports = {
   register,
   login,
@@ -837,6 +923,7 @@ module.exports = {
   kycUpload,
   kycStatus,
   me,
+  updateProfile,
   refresh,
   deleteAccount,
   updatePayoutAccount,
