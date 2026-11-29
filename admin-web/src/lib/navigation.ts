@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
-  FileText, Truck, Users, Star,
-  Wallet, TrendingUp, Scale, BellRing, ScrollText, ShieldCheck, Settings,
+  FileText, Truck, Users,
+  Wallet, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, Headset, type LucideIcon,
 } from 'lucide-react';
 
@@ -30,16 +30,16 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         to: '/dashboard', label: 'Command Center', icon: LayoutDashboard, permission: 'dashboard', roles: allAdmins,
-        title: 'Platform Command Center', description: 'Real-time pulse of rentals, escrow, compliance queues and platform health.',
+        title: 'Platform Command Center', description: 'Real-time view of received devices, verification audits, pickups and lender payouts.',
       },
       {
         to: '/reports', label: 'Reports & Insights', icon: BarChart3, permission: 'dashboard', roles: allAdmins,
-        title: 'Reports & Business Insights', description: 'Revenue, portfolio composition and operational performance at a glance.',
+        title: 'Reports & Insights', description: 'Intake volume, brand composition, support resolution and lender payout performance.',
       },
     ],
   },
   {
-    label: 'Marketplace',
+    label: 'Device Intake',
     items: [
       {
         to: '/listings/approvals', label: 'Device Verification', icon: ClipboardCheck, permission: 'audits',
@@ -49,17 +49,17 @@ export const navGroups: NavGroup[] = [
       {
         to: '/listings', label: 'Device Inventory', icon: Smartphone, permission: 'inventory',
         roles: ['super_admin', 'operations_admin'],
-        title: 'Device Inventory', description: 'Every listed smartphone, its audit state and live rental linkage.',
+        title: 'Device Inventory', description: 'Submitted smartphone units, IMEI records, verification state and condition.',
       },
       {
         to: '/catalog', label: 'Master Catalog', icon: Layers, permission: 'catalog',
         roles: ['super_admin', 'operations_admin'],
-        title: 'Master Device Catalog', description: 'Manage the canonical phone models, variants, pricing and imagery.',
+        title: 'Master Device Catalog', description: 'Canonical phone models, variants, images and monthly rent payout quotes.',
       },
     ],
   },
   {
-    label: 'Rentals',
+    label: 'Acquisition & Payouts',
     items: [
       {
         to: '/lender-rents', label: 'Phone Lenders (Rent Pe Diye)', icon: Coins, permission: 'contracts',
@@ -67,14 +67,14 @@ export const navGroups: NavGroup[] = [
         title: 'Phone Lenders (Jinhone Phone Rent Pe Diya)', description: 'Un sabhi users ki details jinhone phone rent pe diya, unki UPI ID, tenure aur monthly rent payouts.',
       },
       {
-        to: '/contracts', label: 'Rental Contracts', icon: FileText, permission: 'contracts',
+        to: '/contracts', label: 'Lending Agreements', icon: FileText, permission: 'contracts',
         roles: ['super_admin', 'operations_admin', 'finance_admin'], badgeKey: 'active_contracts', badgeTone: 'emerald',
-        title: 'Rental Contracts & Lifecycle', description: 'Handovers, OTP checkouts, returns, extensions and inspections.',
+        title: 'Lending Agreements & Pickups', description: '5-month lock-in terms, courier pickup orders, hub handovers and owner returns.',
       },
       {
         to: '/logistics', label: 'Logistics & Tracking', icon: Truck, permission: 'logistics',
         roles: ['super_admin', 'operations_admin'],
-        title: 'Logistics & Tracking', description: 'Shiprocket shipments, AWB assignment, pickups, labels and live tracking.',
+        title: 'Logistics & Tracking', description: 'Doorstep device pickups from lenders, return AWBs and live Shiprocket tracking.',
       },
     ],
   },
@@ -89,17 +89,12 @@ export const navGroups: NavGroup[] = [
       {
         to: '/faqs', label: 'FAQ Manager', icon: HelpCircle, permission: 'support',
         roles: allAdmins,
-        title: 'FAQ & Knowledge Base Manager', description: 'Create and publish instant answers for renting, KYC, delivery and payouts.',
+        title: 'FAQ & Knowledge Base Manager', description: 'Create and publish instant answers for device submission, KYC, pickup and payouts.',
       },
       {
         to: '/support', label: 'Support & Complaints', icon: Headset, permission: 'support',
         roles: ['super_admin', 'support_admin', 'operations_admin'], badgeKey: 'open_support_total', badgeTone: 'blue',
         title: 'Support & Complaints', description: 'Handle live AI support conversations, customer complaints, and escalations in one desk.',
-      },
-      {
-        to: '/reviews', label: 'Reviews & Ratings', icon: Star, permission: 'support',
-        roles: ['super_admin', 'support_admin', 'operations_admin'],
-        title: 'Reviews & Ratings', description: 'Monitor two-sided rental feedback and remove abusive content.',
       },
     ],
   },
@@ -107,19 +102,9 @@ export const navGroups: NavGroup[] = [
     label: 'Finance',
     items: [
       {
-        to: '/finance', label: 'Finance & Payouts', icon: Wallet, permission: 'finance',
+        to: '/finance', label: 'Payouts & Ledger', icon: Wallet, permission: 'finance',
         roles: ['super_admin', 'finance_admin'],
-        title: 'Finance, Escrow & Payouts', description: 'Collections, payout approvals, escrow balances and revenue analytics.',
-      },
-      {
-        to: '/growth', label: 'Growth & Protection', icon: TrendingUp, permission: 'finance',
-        roles: ['super_admin', 'finance_admin', 'operations_admin'], badgeKey: 'pending_referrals', badgeTone: 'violet',
-        title: 'Growth, Referrals & Protection', description: 'Referral rewards and device protection policies across active rentals.',
-      },
-      {
-        to: '/disputes', label: 'Disputes & Claims', icon: Scale, permission: 'disputes',
-        roles: ['super_admin', 'support_admin'], badgeKey: 'open_disputes', badgeTone: 'red',
-        title: 'Disputes & Claims Desk', description: 'Arbitrate damage, delivery and deposit claims with evidence review.',
+        title: 'Lender Payouts & Disbursement Ledger', description: 'Manage lender payout requests, bank/UPI settlements and monthly disbursement totals.',
       },
     ],
   },

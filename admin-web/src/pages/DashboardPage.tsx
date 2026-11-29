@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity, AlertOctagon, ArrowRight, Bell, CheckCircle2, ClipboardCheck,
-  DollarSign, Headset, Package, RefreshCw, Scale, ShieldCheck, Smartphone,
-  Star, TrendingUp, Users, Wallet,
+  Coins, Headset, Package, RefreshCw, ShieldCheck, Smartphone,
+  TrendingUp, Users, Wallet,
 } from 'lucide-react';
 import {
   Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
@@ -32,14 +32,22 @@ const PIE_COLORS = ['#059669', '#2563eb', '#7c3aed', '#d97706', '#ea580c', '#089
 type DashData = {
   stats: any;
   overview: any;
-  revenue: any;
+  lenderRents: { lenders: any[]; stats: any };
+  payouts: any[];
   complaints: any;
   support: any;
 };
 
 export function DashboardPage() {
   const nav = useNavigate();
-  const [data, setData] = useState<DashData>({ stats: null, overview: null, revenue: null, complaints: null, support: null });
+  const [data, setData] = useState<DashData>({
+    stats: null,
+    overview: null,
+    lenderRents: { lenders: [], stats: null },
+    payouts: [],
+    complaints: null,
+    support: null,
+  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
@@ -47,14 +55,25 @@ export function DashboardPage() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     else setRefreshing(true);
-    const [stats, overview, revenue, complaints, support] = await Promise.all([
+    const [stats, overview, lenderRents, payouts, complaints, support] = await Promise.all([
       api.get('/api/v1/admin/stats').then((r) => r.data).catch(() => null),
       api.get('/api/v1/admin/overview').then((r) => r.data).catch(() => null),
-      api.get('/api/v1/admin/revenue-analytics').then((r) => r.data).catch(() => null),
+      api.get('/api/v1/admin/lender-rents').then((r) => r.data).catch(() => ({ lenders: [], stats: null })),
+      api.get('/api/v1/admin/payouts').then((r) => (Array.isArray(r.data) ? r.data : [])).catch(() => []),
       api.get('/api/v1/complaints/overview/stats').then((r) => r.data).catch(() => null),
       api.get('/api/v1/support/overview').then((r) => r.data).catch(() => null),
     ]);
-    setData({ stats, overview, revenue, complaints, support });
+    setData({
+      stats,
+      overview,
+      lenderRents: {
+        lenders: Array.isArray(lenderRents?.lenders) ? lenderRents.lenders : [],
+        stats: lenderRents?.stats || null,
+      },
+      payouts: Array.isArray(payouts) ? payouts : [],
+      complaints,
+      support,
+    });
     setLastUpdated(new Date());
     setLoading(false);
     setRefreshing(false);
@@ -74,65 +93,114 @@ export function DashboardPage() {
     return () => { offs.forEach((off) => off()); };
   }, [load]);
 
-  const { stats, overview, revenue, complaints, support } = data;
+  const { stats, overview, lenderRents, payouts, complaints, support } = data;
+  const lenderStats = lenderRents.stats;
 
-  const stats_ = useMemo(() => {
-    const payments: any[] = overview?.payments || [];
-    const collected = payments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + Number(p.amount || 0), 0);
-    const due = payments.filter((p) => ['pending', 'late', 'failed'].includes(p.status)).reduce((sum, p) => sum + Number(p.amount || 0) + Number(p.late_fee || 0), 0);
-    const paidCount = payments.filter((p) => p.status === 'paid').length;
-    return { collected, due, paidCount };
-  }, [overview]);
+  const payoutMetrics = useMemo(() => {
+    const approvedTotal = payouts
+      .filter((p) => p.status === 'approved' || p.status === 'completed')
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const pendingCount = payouts.filter((p) => p.status === 'pending').length;
+    const totalDisbursed = Math.max(approvedTotal, Number(lenderStats?.total_paid_all_time || 0));
+    return { totalDisbursed, pendingCount };
+  }, [payouts, lenderStats]);
 
-  const revenueSeries = useMemo(() => {
-    const payments: any[] = overview?.payments || [];
+  const payoutSeries = useMemo(() => {
     const days = 21;
-    const buckets: { key: string; label: string; collected: number; due: number }[] = [];
+    const buckets: { key: string; label: string; disbursed: number; scheduled: number }[] = [];
     const today = new Date();
     for (let i = days - 1; i >= 0; i -= 1) {
       const date = new Date(today);
       date.setDate(today.getDate() - i);
       const key = date.toISOString().slice(0, 10);
-      buckets.push({ key, label: date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), collected: 0, due: 0 });
+      buckets.push({ key, label: date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), disbursed: 0, scheduled: 0 });
     }
     const index = new Map(buckets.map((bucket) => [bucket.key, bucket]));
-    payments.forEach((payment) => {
-      const raw = String(payment.paid_at || payment.due_date || '').slice(0, 10);
+
+    payouts.forEach((p) => {
+      const raw = String(p.created_at || '').slice(0, 10);
       const bucket = index.get(raw);
       if (!bucket) return;
-      const value = Number(payment.amount || 0) + Number(payment.late_fee || 0);
-      if (payment.status === 'paid') bucket.collected += value;
-      else if (['pending', 'late', 'failed'].includes(payment.status)) bucket.due += value;
+      const value = Number(p.amount || 0);
+      if (p.status === 'approved' || p.status === 'completed') bucket.disbursed += value;
+      else if (p.status === 'pending') bucket.scheduled += value;
     });
-    const hasData = buckets.some((bucket) => bucket.collected > 0 || bucket.due > 0);
+
+    lenderRents.lenders.forEach((item) => {
+      if (!item.is_completed) {
+        const dueKey = String(item.next_due_date || '').slice(0, 10);
+        const bucket = index.get(dueKey);
+        if (bucket) bucket.scheduled += Number(item.monthly_rent || 0);
+      }
+    });
+
+    const hasData = buckets.some((bucket) => bucket.disbursed > 0 || bucket.scheduled > 0);
     return hasData ? buckets : [];
-  }, [overview]);
+  }, [payouts, lenderRents.lenders]);
 
   const brandData = useMemo(() => {
     const map: Record<string, number> = {};
-    (overview?.rentals || []).forEach((rental: any) => {
-      if (rental.brand) map[rental.brand] = (map[rental.brand] || 0) + 1;
+    const source = lenderRents.lenders.length > 0
+      ? lenderRents.lenders.map((l) => l.device)
+      : (overview?.rentals || []);
+    source.forEach((item: any) => {
+      if (item?.brand) map[item.brand] = (map[item.brand] || 0) + 1;
     });
     return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [overview]);
+  }, [lenderRents.lenders, overview]);
 
-  const contractStatus = useMemo(() => {
+  const scheduleHealth = useMemo(() => {
     const map: Record<string, number> = {};
-    (overview?.rentals || []).forEach((rental: any) => {
-      const status = rental.status || 'unknown';
-      map[status] = (map[status] || 0) + 1;
+    lenderRents.lenders.forEach((l) => {
+      const key = l.is_completed
+        ? 'completed'
+        : l.is_overdue || l.is_due_today
+          ? 'due_or_overdue'
+          : l.is_due_soon
+            ? 'due_soon'
+            : 'upcoming';
+      map[key] = (map[key] || 0) + 1;
     });
     return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [overview]);
+  }, [lenderRents.lenders]);
 
   const topLenders = useMemo(() => {
     return [...(overview?.users || [])]
-      .filter((user: any) => Number(user.listings_count) > 0)
+      .filter((user: any) => !user.is_admin && Number(user.listings_count) > 0)
       .sort((a: any, b: any) => Number(b.listings_count) - Number(a.listings_count))
       .slice(0, 5);
   }, [overview]);
 
-  const recentContracts = useMemo(() => (overview?.rentals || []).slice(0, 6), [overview]);
+  const recentIntake = useMemo((): Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    monthlyRent: number | string;
+    termLabel: string;
+    badge: string;
+    tone: 'info' | 'danger' | 'success' | 'warning';
+  }> => {
+    if (lenderRents.lenders.length > 0) {
+      return lenderRents.lenders.slice(0, 6).map((item) => ({
+        id: item.id,
+        title: `${item.device.brand} ${item.device.model}`,
+        subtitle: `${item.lender.name} · ${item.device.device_code}`,
+        monthlyRent: item.monthly_rent,
+        termLabel: `${item.paid_installments}/${item.contract_months} mo paid`,
+        badge: item.is_completed ? 'completed' : item.is_overdue || item.is_due_today ? 'due now' : 'active',
+        tone: item.is_completed ? 'info' : item.is_overdue || item.is_due_today ? 'danger' : 'success',
+      }));
+    }
+    return (overview?.rentals || []).slice(0, 6).map((c: any) => ({
+      id: c.id,
+      title: `${c.brand || 'Device'} ${c.model || ''}`,
+      subtitle: `${c.lender_name || 'Phone Owner'} · ${c.parcel_tag || c.id.slice(0, 8)}`,
+      monthlyRent: c.monthly_rent,
+      termLabel: `${c.months_given || 5} mo term`,
+      badge: String(c.status || 'active').replace(/_/g, ' '),
+      tone: c.status === 'active' ? 'success' : c.status === 'completed' ? 'info' : 'warning',
+    }));
+  }, [lenderRents.lenders, overview]);
 
   const queues = [
     {
@@ -142,34 +210,28 @@ export function DashboardPage() {
       count: Number(stats?.pending_box_verification || 0),
     },
     {
+      key: 'overdue_lender_rents', title: 'Due lender payouts', route: '/lender-rents',
+      description: 'Monthly lender rent installments due today or overdue.',
+      icon: Coins, tone: 'rose' as const,
+      count: Number(stats?.overdue_lender_rents ?? lenderStats?.overdue_count ?? 0),
+    },
+    {
       key: 'pending_kyc', title: 'Pending KYC', route: '/users',
-      description: 'Government ID verification submissions needing compliance review.',
+      description: 'Government ID & payout account verification needing review.',
       icon: ShieldCheck, tone: 'blue' as const,
       count: Number(stats?.pending_kyc || 0),
     },
     {
       key: 'open_complaints', title: 'Customer complaints', route: '/support?tab=complaints',
-      description: 'Open grievances from delivery, billing, device or app issues.',
+      description: 'Open grievances from pickup, payout, device or app issues.',
       icon: Bell, tone: 'rose' as const,
       count: Number(stats?.open_complaints ?? complaints?.submitted ?? 0),
-    },
-    {
-      key: 'open_disputes', title: 'Damage disputes', route: '/disputes',
-      description: 'Escrow claims awaiting evidence review and arbitration.',
-      icon: Scale, tone: 'amber' as const,
-      count: Number(stats?.open_disputes || 0),
     },
     {
       key: 'open_support_tickets', title: 'Live support tickets', route: '/support?tab=chat',
       description: 'AI escalations and customer conversations awaiting an agent.',
       icon: Headset, tone: 'emerald' as const,
       count: Number(stats?.open_support_tickets || support?.open_tickets || 0),
-    },
-    {
-      key: 'pending_referrals', title: 'Referral rewards', route: '/growth',
-      description: 'Pending rewards ready to be approved and disbursed.',
-      icon: TrendingUp, tone: 'violet' as const,
-      count: Number(stats?.pending_referrals || 0),
     },
   ];
 
@@ -180,29 +242,29 @@ export function DashboardPage() {
 
   const activityFeed = useMemo(() => {
     const feed: { id: string; title: string; detail: string; time: string; type: string }[] = [];
-    (overview?.rentals || []).slice(0, 6).forEach((rental: any) => {
+    payouts.slice(0, 6).forEach((p) => {
       feed.push({
-        id: `rental-${rental.id}`,
-        title: `${rental.brand || 'Device'} ${rental.model || ''} rental ${rental.status}`,
-        detail: `${rental.renter_name || 'Renter'} ↔ ${rental.lender_name || 'Lender'} · ${inr(rental.monthly_rent)}/mo`,
-        time: rental.start_date || rental.created_at || '',
-        type: 'rental',
+        id: `payout-${p.id}`,
+        title: `Payout ${p.status === 'approved' ? 'disbursed' : p.status} · ${inr(p.amount)}`,
+        detail: `${p.lender_name || 'Lender'} · ${p.upi_id || p.gateway_ref || 'Bank/UPI'}`,
+        time: p.created_at || '',
+        type: 'payment',
       });
     });
-    (overview?.payments || []).slice(0, 6).forEach((payment: any) => {
+    lenderRents.lenders.slice(0, 6).forEach((l) => {
       feed.push({
-        id: `payment-${payment.id}`,
-        title: `Rent ${payment.status === 'paid' ? 'collected' : 'due'} · ${inr(payment.amount)}`,
-        detail: `${payment.brand || 'Device'} ${payment.model || ''} · ${payment.renter_name || 'Renter'}`,
-        time: payment.paid_at || payment.due_date || '',
-        type: 'payment',
+        id: `lender-${l.id}`,
+        title: `${l.device.brand} ${l.device.model} (${l.paid_installments}/${l.contract_months} paid)`,
+        detail: `${l.lender.name} · ${inr(l.monthly_rent)}/mo`,
+        time: l.start_date || '',
+        type: 'device',
       });
     });
     return feed
       .filter((item) => item.time)
       .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
       .slice(0, 6);
-  }, [overview]);
+  }, [payouts, lenderRents.lenders]);
 
   if (loading) {
     return (
@@ -227,7 +289,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Live operations"
         title="Platform Command Center"
-        description="A real-time view of smartphone rentals, escrow collections, compliance queues and customer experience."
+        description="Real-time view of user phone submissions, verification audits, pickups, and monthly lender rent payouts."
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => load(true)} disabled={refreshing} className="gap-1.5">
@@ -251,12 +313,12 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Gross merchandise value"
-          value={compactInr(Number(stats?.gmv || 0))}
-          icon={DollarSign}
+          label="Monthly payout liability"
+          value={compactInr(Number(lenderStats?.total_monthly_liability || 0))}
+          icon={Wallet}
           tone="emerald"
-          hint={`${inr(stats_?.collected)} collected in transaction ledger`}
-          onClick={() => nav('/finance')}
+          hint={`${Number(lenderStats?.active_lenders || 0)} active phone lender schedules`}
+          onClick={() => nav('/lender-rents')}
         />
         <StatCard
           label="Registered users"
@@ -267,19 +329,19 @@ export function DashboardPage() {
           onClick={() => nav('/users')}
         />
         <StatCard
-          label="Active rentals"
-          value={Number(stats?.active_contracts || 0).toLocaleString('en-IN')}
+          label="Submitted devices"
+          value={Number(stats?.listings || 0).toLocaleString('en-IN')}
           icon={Smartphone}
           tone="violet"
-          hint={`${Number(stats?.active_listings || 0)} devices available today`}
-          onClick={() => nav('/contracts')}
+          hint={`${Number(stats?.active_listings || 0)} approved · ${Number(stats?.pending_box_verification || 0)} awaiting audit`}
+          onClick={() => nav('/listings')}
         />
         <StatCard
-          label="Outstanding dues"
-          value={compactInr(Number(stats?.outstanding_dues || 0))}
+          label="Disbursed to lenders"
+          value={compactInr(payoutMetrics.totalDisbursed)}
           icon={AlertOctagon}
           tone="rose"
-          hint="Across pending, late and failed installments"
+          hint={`${Number(stats?.overdue_lender_rents ?? lenderStats?.overdue_count ?? 0)} due today/overdue · ${payoutMetrics.pendingCount} pending`}
           onClick={() => nav('/finance')}
         />
       </div>
@@ -288,24 +350,24 @@ export function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-start justify-between border-b border-slate-100 pb-4">
             <div>
-              <CardTitle className="text-base">Collections & dues trend</CardTitle>
-              <p className="mt-0.5 text-xs text-slate-500">Rent collected versus outstanding, last 21 days</p>
+              <CardTitle className="text-base">Lender payout trend</CardTitle>
+              <p className="mt-0.5 text-xs text-slate-500">Disbursed payouts versus upcoming due dates, last 21 days</p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Collected</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" /> Due</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Disbursed</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" /> Scheduled / Pending</span>
             </div>
           </CardHeader>
           <CardContent className="h-72 pt-5">
-            {revenueSeries.length > 0 ? (
+            {payoutSeries.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueSeries} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
+                <AreaChart data={payoutSeries} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="collectedFill" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="disbursedFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#059669" stopOpacity={0.28} />
                       <stop offset="100%" stopColor="#059669" stopOpacity={0.02} />
                     </linearGradient>
-                    <linearGradient id="dueFill" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="scheduledFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.24} />
                       <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.02} />
                     </linearGradient>
@@ -314,23 +376,23 @@ export function DashboardPage() {
                   <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} interval="preserveStartEnd" />
                   <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(value) => compactInr(Number(value))} />
                   <Tooltip
-                    formatter={(value: any, name: any) => [inr(value), name === 'collected' ? 'Collected' : 'Due']}
+                    formatter={(value: any, name: any) => [inr(value), name === 'disbursed' ? 'Disbursed' : 'Scheduled / Pending']}
                     contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="collected" stroke="#059669" strokeWidth={2.5} fill="url(#collectedFill)" />
-                  <Area type="monotone" dataKey="due" stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 4" fill="url(#dueFill)" />
+                  <Area type="monotone" dataKey="disbursed" stroke="#059669" strokeWidth={2.5} fill="url(#disbursedFill)" />
+                  <Area type="monotone" dataKey="scheduled" stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 4" fill="url(#scheduledFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <EmptyState title="No transaction history yet" message="Collections and dues will chart here as rentals go live and payments are recorded." icon={Wallet} />
+              <EmptyState title="No payout activity yet" message="Monthly disbursements and upcoming dues will chart here as phone lenders are verified." icon={Wallet} />
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="border-b border-slate-100 pb-4">
-            <CardTitle className="text-base">Portfolio by brand</CardTitle>
-            <p className="mt-0.5 text-xs text-slate-500">Active rental contracts by device brand</p>
+            <CardTitle className="text-base">Submitted fleet by brand</CardTitle>
+            <p className="mt-0.5 text-xs text-slate-500">Customer-lent devices by manufacturer</p>
           </CardHeader>
           <CardContent className="pt-4">
             {brandData.length > 0 ? (
@@ -348,7 +410,7 @@ export function DashboardPage() {
                   </ResponsiveContainer>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                     <div className="text-xl font-bold text-slate-900">{brandData.reduce((sum, item) => sum + item.value, 0)}</div>
-                    <div className="text-[10px] uppercase tracking-wider text-slate-500">Active</div>
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500">Units</div>
                   </div>
                 </div>
                 <div className="mt-2 space-y-2">
@@ -371,7 +433,7 @@ export function DashboardPage() {
                 </div>
               </>
             ) : (
-              <EmptyState title="No active rentals" message="Brand distribution appears once rentals start." icon={Package} />
+              <EmptyState title="No lender devices yet" message="Brand distribution appears once verified lender devices are active." icon={Package} />
             )}
           </CardContent>
         </Card>
@@ -414,37 +476,33 @@ export function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <CardTitle className="text-base">Latest rental activity</CardTitle>
-              <p className="mt-0.5 text-xs text-slate-500">Recent contracts and payment events</p>
+              <CardTitle className="text-base">Latest phone lender schedules</CardTitle>
+              <p className="mt-0.5 text-xs text-slate-500">Verified devices submitted by users and their monthly payout status</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => nav('/contracts')} className="text-xs">View all</Button>
+            <Button variant="ghost" size="sm" onClick={() => nav('/lender-rents')} className="text-xs">View all</Button>
           </CardHeader>
           <CardContent className="p-0">
-            {recentContracts.length === 0 ? (
-              <EmptyState title="No rental contracts yet" message="New rental agreements will appear here in real time." icon={Smartphone} />
+            {recentIntake.length === 0 ? (
+              <EmptyState title="No lender schedules yet" message="Approved user-submitted devices will appear here in real time." icon={Smartphone} />
             ) : (
               <div className="divide-y divide-slate-100">
-                {recentContracts.map((rental: any) => (
-                  <div key={rental.id} className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/70">
+                {recentIntake.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/70">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[10px] font-bold text-emerald-700">
-                        {(rental.brand || 'PR').slice(0, 2).toUpperCase()}
+                        {item.title.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-900">{rental.brand} {rental.model}</div>
-                        <div className="truncate text-[11px] text-slate-500">
-                          {rental.renter_name || 'Renter'} · from {rental.lender_name || 'Lender'}
-                        </div>
+                        <div className="truncate text-xs font-semibold text-slate-900">{item.title}</div>
+                        <div className="truncate text-[11px] text-slate-500">{item.subtitle}</div>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <div className="text-right">
-                        <div className="text-xs font-bold text-slate-900">{inr(rental.monthly_rent)}/mo</div>
-                        <div className="text-[10px] text-slate-500">{rental.months_given || 1} month term</div>
+                        <div className="text-xs font-bold text-slate-900">{inr(item.monthlyRent)}/mo</div>
+                        <div className="text-[10px] text-slate-500">{item.termLabel}</div>
                       </div>
-                      <Badge variant={rental.status === 'active' ? 'success' : rental.status === 'completed' ? 'info' : 'warning'}>
-                        {String(rental.status || 'unknown').replace(/_/g, ' ')}
-                      </Badge>
+                      <Badge variant={item.tone}>{item.badge}</Badge>
                     </div>
                   </div>
                 ))}
@@ -498,11 +556,11 @@ export function DashboardPage() {
 
           <Card>
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-base">Recent activity</CardTitle>
+              <CardTitle className="text-base">Recent payout &amp; intake log</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {activityFeed.length === 0 ? (
-                <EmptyState title="Quiet for now" message="Contract and payment events will stream in here." icon={Activity} />
+                <EmptyState title="Quiet for now" message="Disbursements and new submissions will stream in here." icon={Activity} />
               ) : (
                 <div className="divide-y divide-slate-100">
                   {activityFeed.map((event) => (
@@ -529,11 +587,11 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="border-b border-slate-100 pb-4">
-            <CardTitle className="text-base">Top lenders</CardTitle>
+            <CardTitle className="text-base">Top phone lenders</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {topLenders.length === 0 ? (
-              <EmptyState title="No lenders yet" message="Users who list devices will rank here." icon={Users} />
+              <EmptyState title="No lenders yet" message="Users who submit phones will rank here." icon={Users} />
             ) : (
               <div className="divide-y divide-slate-100">
                 {topLenders.map((lender: any, index: number) => (
@@ -558,16 +616,16 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader className="border-b border-slate-100 pb-4">
-            <CardTitle className="text-base">Contract health</CardTitle>
+            <CardTitle className="text-base">Payout schedule health</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
-            {contractStatus.length === 0 ? (
-              <EmptyState title="No contracts yet" message="Lifecycle distribution appears after the first rental." icon={Package} />
+            {scheduleHealth.length === 0 ? (
+              <EmptyState title="No schedules yet" message="Schedule distribution appears after verifying a lender device." icon={Package} />
             ) : (
-              contractStatus.map((status) => {
-                const total = contractStatus.reduce((sum, item) => sum + item.value, 0);
+              scheduleHealth.map((status) => {
+                const total = scheduleHealth.reduce((sum, item) => sum + item.value, 0);
                 const percent = total ? Math.round((status.value / total) * 100) : 0;
-                const tone = status.name === 'active' ? 'emerald' : status.name === 'completed' ? 'blue' : 'amber';
+                const tone = status.name === 'upcoming' || status.name === 'completed' ? 'emerald' : 'amber';
                 return (
                   <div key={status.name}>
                     <div className="mb-1 flex items-center justify-between text-[11px]">
@@ -582,13 +640,13 @@ export function DashboardPage() {
             <div className="rounded-xl bg-slate-900 p-4 text-white">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Monthly recurring rent</div>
-                  <div className="mt-1 text-lg font-bold">{compactInr(Number(revenue?.mrr || 0))}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Monthly payout commit</div>
+                  <div className="mt-1 text-lg font-bold">{compactInr(Number(lenderStats?.total_monthly_liability || 0))}</div>
                 </div>
                 <TrendingUp className="h-5 w-5 text-emerald-400" />
               </div>
               <div className="mt-2 text-[10px] text-slate-400">
-                Escrow held: {compactInr(Number(revenue?.securityDepositsEscrow || 0))}
+                Total disbursed to date: {compactInr(payoutMetrics.totalDisbursed)}
               </div>
             </div>
           </CardContent>
@@ -600,12 +658,12 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2 pt-4">
             {[
-              { label: 'Review audits', icon: ClipboardCheck, route: '/listings/approvals', tone: 'bg-amber-50 text-amber-700' },
+              { label: 'Device verification', icon: ClipboardCheck, route: '/listings/approvals', tone: 'bg-amber-50 text-amber-700' },
+              { label: 'Phone lenders', icon: Coins, route: '/lender-rents', tone: 'bg-rose-50 text-rose-700' },
               { label: 'Verify KYC', icon: ShieldCheck, route: '/users', tone: 'bg-blue-50 text-blue-700' },
               { label: 'Process payouts', icon: Wallet, route: '/finance', tone: 'bg-emerald-50 text-emerald-700' },
               { label: 'Broadcast update', icon: Bell, route: '/notifications', tone: 'bg-violet-50 text-violet-700' },
               { label: 'Audit trail', icon: Activity, route: '/audit-logs', tone: 'bg-slate-100 text-slate-700' },
-              { label: 'Reviews desk', icon: Star, route: '/reviews', tone: 'bg-rose-50 text-rose-700' },
             ].map((action) => (
               <button
                 key={action.label}

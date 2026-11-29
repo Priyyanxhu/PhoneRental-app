@@ -62,9 +62,9 @@ function csvEscape(val: unknown) {
 function statusBadge(status: string) {
   switch (status) {
     case 'active':
-      return <Badge variant="success">Active</Badge>;
+      return <Badge variant="success">Approved</Badge>;
     case 'rented':
-      return <Badge variant="default" className="bg-blue-100 text-blue-700">Rented</Badge>;
+      return <Badge variant="default" className="bg-blue-100 text-blue-700">In Custody</Badge>;
     case 'pending_box_verification':
       return <Badge variant="warning">Audit Pending</Badge>;
     case 'draft':
@@ -72,7 +72,7 @@ function statusBadge(status: string) {
     case 'returned':
       return <Badge variant="default" className="bg-purple-100 text-purple-700">Returned</Badge>;
     case 'sold':
-      return <Badge variant="default" className="bg-emerald-100 text-emerald-800">Sold / Buyout</Badge>;
+      return <Badge variant="outline" className="text-slate-600">Closed</Badge>;
     case 'rejected':
       return <Badge variant="danger">Rejected</Badge>;
     case 'inactive':
@@ -213,8 +213,8 @@ export function ListingsPage() {
   function exportStockCsv() {
     const header = [
       'Parcel Tag', 'Brand', 'Model', 'Storage (GB)', 'City', 'IMEI', 'Serial Number',
-      'Battery Health (%)', 'Condition', 'Status', 'Monthly Rent (INR)', 'Buyout Price (INR)',
-      'Box Audit', 'Lender Name', 'Lender Code', 'Lender Phone', 'Active Renter', 'Listed At'
+      'Battery Health (%)', 'Condition', 'Status', 'Monthly Rent (INR)',
+      'Box Verification', 'Lender Name', 'Lender Code', 'Lender Phone', 'Submitted At'
     ];
     const rows = filteredListings.map((l) => [
       csvEscape(l.parcel_tag || ''),
@@ -228,12 +228,10 @@ export function ListingsPage() {
       csvEscape(l.condition_grade || ''),
       csvEscape(l.status || ''),
       Number(l.base_monthly_rent || 0),
-      l.buyout_price != null ? Number(l.buyout_price) : '',
       csvEscape(l.box_verification_status || 'unsubmitted'),
       csvEscape(l.lender_name || ''),
       csvEscape(l.lender_user_code || ''),
       csvEscape(l.lender_phone || ''),
-      csvEscape(l.active_renter_name || ''),
       csvEscape(l.created_at || '')
     ]);
 
@@ -249,7 +247,10 @@ export function ListingsPage() {
 
   const totalUnits = listings.length;
   const activeUnits = useMemo(() => listings.filter((l) => l.status === 'active').length, [listings]);
-  const rentedUnits = useMemo(() => listings.filter((l) => l.status === 'rented').length, [listings]);
+  const verifiedUnits = useMemo(
+    () => listings.filter((l) => l.box_verification_status === 'approved').length,
+    [listings]
+  );
   const pendingAuditUnits = useMemo(
     () => listings.filter((l) => l.status === 'pending_box_verification').length,
     [listings]
@@ -264,11 +265,11 @@ export function ListingsPage() {
             <Smartphone className="w-6 h-6 text-emerald-600" />
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Device Inventory</h1>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {totalUnits} Physical Units • {activeUnits} Live
+              {totalUnits} Physical Units • {activeUnits} Approved
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Physical smartphone units uploaded by lenders, IMEI records, box audit status, and rental activity.
+            Smartphone units submitted by phone owners, IMEI records, box verification state, and monthly rent value.
             {lastSyncedAt && (
               <span className="ml-2 text-slate-400">
                 • Synced {lastSyncedAt.toLocaleTimeString('en-IN')}
@@ -319,9 +320,9 @@ export function ListingsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Live / Active Stock</div>
+              <div className="text-xs text-slate-500 font-medium">Approved Devices</div>
               <div className="text-2xl font-bold text-emerald-600 mt-0.5">{activeUnits}</div>
-              <div className="text-[11px] text-emerald-700 font-semibold mt-1">Available for Rent</div>
+              <div className="text-[11px] text-emerald-700 font-semibold mt-1">Verified Intake</div>
             </div>
             <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600">
               <ShieldCheck className="w-5 h-5" />
@@ -332,9 +333,9 @@ export function ListingsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Currently Rented</div>
-              <div className="text-2xl font-bold text-blue-600 mt-0.5">{rentedUnits}</div>
-              <div className="text-[11px] text-blue-700 font-medium mt-1">Active Customer Orders</div>
+              <div className="text-xs text-slate-500 font-medium">Box &amp; IMEI Verified</div>
+              <div className="text-2xl font-bold text-blue-600 mt-0.5">{verifiedUnits}</div>
+              <div className="text-[11px] text-blue-700 font-medium mt-1">Original Box Cleared</div>
             </div>
             <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
               <CheckCircle2 className="w-5 h-5" />
@@ -345,9 +346,9 @@ export function ListingsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Pending Box Audit</div>
+              <div className="text-xs text-slate-500 font-medium">Pending Verification</div>
               <div className="text-2xl font-bold text-amber-600 mt-0.5">{pendingAuditUnits}</div>
-              <div className="text-[11px] text-amber-700 font-medium mt-1">Awaiting Verification</div>
+              <div className="text-[11px] text-amber-700 font-medium mt-1">Awaiting Box Audit</div>
             </div>
             <div className="p-2.5 bg-amber-50 rounded-xl text-amber-600">
               <Clock className="w-5 h-5" />
@@ -391,12 +392,10 @@ export function ListingsPage() {
                 className="h-10 border border-slate-300 rounded-md px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="rented">Rented</option>
-                <option value="pending_box_verification">Pending Audit</option>
+                <option value="active">Approved</option>
+                <option value="pending_box_verification">Pending Verification</option>
                 <option value="draft">Draft</option>
                 <option value="returned">Returned</option>
-                <option value="sold">Sold</option>
                 <option value="rejected">Rejected</option>
                 <option value="inactive">Inactive</option>
               </select>
@@ -433,7 +432,7 @@ export function ListingsPage() {
           <div className="p-4 border-b flex items-center justify-between bg-slate-50/50">
             <div>
               <h2 className="font-semibold text-slate-900">
-                Lender Physical Stock &amp; Quality Audits ({filteredListings.length})
+                Submitted Smartphone Units &amp; IMEIs ({filteredListings.length})
               </h2>
               <p className="text-xs text-slate-500">
                 User-submitted smartphone units with unique IMEIs, box photos, and moderation status.
@@ -504,11 +503,6 @@ export function ListingsPage() {
                         <Td>{conditionBadge(l.condition_grade)}</Td>
                         <Td>
                           <div>{statusBadge(l.status)}</div>
-                          {l.status === 'rented' && l.active_renter_name && (
-                            <div className="text-[11px] text-slate-500 mt-1">
-                              Renter: {l.active_renter_name}
-                            </div>
-                          )}
                         </Td>
                         <Td className="text-right">
                           <Button size="sm" variant="outline" onClick={() => setSelectedListing(l)} className="gap-1.5">

@@ -275,9 +275,11 @@ export function ContractsPage() {
   const stats = useMemo(() => {
     const total = contracts.length;
     const active = contracts.filter((c) => c.status === 'active').length;
-    const completed = contracts.filter((c) => c.status === 'completed' || c.status === 'sold').length;
-    const totalCollected = contracts.reduce((s, c) => s + Number(c.amount_paid || c.total_paid || 0), 0);
-    return { total, active, completed, totalCollected };
+    const completed = contracts.filter((c) => c.status === 'completed' || c.status === 'returned').length;
+    const monthlyCommitment = contracts
+      .filter((c) => c.status === 'active' || c.status === 'pending')
+      .reduce((s, c) => s + Number(c.monthly_rent || 0), 0);
+    return { total, active, completed, monthlyCommitment };
   }, [contracts]);
 
   // Handover Checkout OTP verification
@@ -287,7 +289,7 @@ export function ContractsPage() {
     setActionSuccess('');
     try {
       await api.post(`/api/v1/contracts/${selected.id}/checkout`, { token: checkoutOtp });
-      setActionSuccess('Doorstep Handover OTP verified! Device custody transferred to renter.');
+      setActionSuccess('Doorstep Pickup OTP verified! Device received into PhoneRent custody.');
       toast.success('Handover OTP verified');
       setCheckoutOtp('');
       void load(true);
@@ -358,7 +360,7 @@ export function ContractsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">All Contracts</div>
+              <div className="text-xs text-slate-500 font-medium">All Agreements</div>
               <div className="text-2xl font-bold text-slate-900 mt-0.5">{stats.total}</div>
             </div>
             <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
@@ -369,7 +371,7 @@ export function ContractsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Active Rentals</div>
+              <div className="text-xs text-slate-500 font-medium">Active Agreements</div>
               <div className="text-2xl font-bold text-emerald-600 mt-0.5">{stats.active}</div>
             </div>
             <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600">
@@ -380,7 +382,7 @@ export function ContractsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Completed / Sold</div>
+              <div className="text-xs text-slate-500 font-medium">Completed / Returned</div>
               <div className="text-2xl font-bold text-blue-600 mt-0.5">{stats.completed}</div>
             </div>
             <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
@@ -391,8 +393,8 @@ export function ContractsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Rent Collected</div>
-              <div className="text-2xl font-bold text-purple-600 mt-0.5">{inr(stats.totalCollected)}</div>
+              <div className="text-xs text-slate-500 font-medium">Monthly Payout Commit</div>
+              <div className="text-2xl font-bold text-purple-600 mt-0.5">{inr(stats.monthlyCommitment)}</div>
             </div>
             <div className="p-2.5 bg-purple-50 rounded-xl text-purple-600">
               <DollarSign className="w-5 h-5" />
@@ -408,7 +410,7 @@ export function ContractsPage() {
             <div className="relative flex-1 w-full">
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
-                placeholder="Search by device, contract ID, parcel tag, renter, lender..."
+                placeholder="Search by device, agreement ID, IMEI, parcel tag, or phone owner..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="pl-9"
@@ -422,9 +424,9 @@ export function ContractsPage() {
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active Only</option>
-                <option value="pending">Pending Handover</option>
+                <option value="pending">Pending Pickup</option>
                 <option value="completed">Completed</option>
-                <option value="sold">Sold / Buyout</option>
+                <option value="returned">Returned</option>
                 <option value="terminated">Terminated</option>
               </select>
             </div>
@@ -432,29 +434,27 @@ export function ContractsPage() {
         </CardContent>
       </Card>
 
-      {/* Contracts Table */}
+      {/* Agreements Table */}
       <Card>
         <CardContent className="p-0">
           <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Rental Contracts ({filtered.length})</h2>
+            <h2 className="font-semibold text-slate-900">Lending Agreements &amp; Pickups ({filtered.length})</h2>
             {error && <span className="text-xs text-red-600">{error}</span>}
           </div>
           {loading ? (
-            <div className="p-8 text-center text-slate-500 text-sm">Loading rental contracts...</div>
+            <div className="p-8 text-center text-slate-500 text-sm">Loading lending agreements...</div>
           ) : !filtered.length ? (
-            <div className="p-8 text-center text-slate-500 text-sm">No contracts found</div>
+            <div className="p-8 text-center text-slate-500 text-sm">No lending agreements found</div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Contract ID</Th>
+                    <Th>Agreement ID</Th>
                     <Th>Device &amp; Parcel</Th>
-                    <Th>Renter</Th>
-                    <Th>Lender</Th>
+                    <Th>Phone Owner (Lender)</Th>
                     <Th>5-Mo Lock-in Status</Th>
-                    <Th>Monthly Rent</Th>
-                    <Th>Paid / Due</Th>
+                    <Th>Monthly Payout</Th>
                     <Th>Doorstep Pickup</Th>
                     <Th>Status</Th>
                     <Th className="text-right">Action</Th>
@@ -471,10 +471,6 @@ export function ContractsPage() {
                         <Td>
                           <div className="font-medium text-slate-900">{c.brand} {c.model}</div>
                           <div className="text-xs text-slate-500 font-mono">{c.parcel_tag || c.imei}</div>
-                        </Td>
-                        <Td>
-                          <div className="font-medium text-slate-900 text-xs">{c.renter_name || 'Renter'}</div>
-                          <div className="text-[11px] text-slate-500 font-mono">{c.renter_user_code || ''}</div>
                         </Td>
                         <Td>
                           <div className="font-medium text-slate-900 text-xs">{c.lender_name || 'Lender'}</div>
@@ -499,14 +495,6 @@ export function ContractsPage() {
                           </div>
                         </Td>
                         <Td className="font-semibold text-slate-900">{inr(c.monthly_rent)}/mo</Td>
-                        <Td>
-                          <div className="text-xs font-medium text-emerald-700">{inr(c.amount_paid || c.total_paid)} paid</div>
-                          {Number(c.amount_due || 0) > 0 ? (
-                            <div className="text-[11px] text-red-600 font-medium">{inr(c.amount_due)} overdue</div>
-                          ) : (
-                            <div className="text-[11px] text-slate-400">Up to date</div>
-                          )}
-                        </Td>
                         <Td>
                           <Badge {...deliveryBadge(c.delivery_status)} />
                         </Td>
@@ -544,7 +532,7 @@ export function ContractsPage() {
             <div className="flex items-start justify-between border-b pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-slate-900">Contract Lifecycle: {selected.brand} {selected.model}</h3>
+                  <h3 className="text-xl font-bold text-slate-900">Lending Agreement: {selected.brand} {selected.model}</h3>
                   <Badge variant={selected.status === 'active' ? 'success' : 'default'}>{selected.status}</Badge>
                 </div>
                 <div className="text-xs text-slate-500 mt-1 flex items-center gap-2">
@@ -579,9 +567,9 @@ export function ContractsPage() {
                 <div className="font-semibold text-amber-700 mt-0.5">{new Date(selected.lock_in_end_date).toLocaleDateString('en-IN')}</div>
               </div>
               <div>
-                <div className="text-slate-500 font-medium">Total Paid / Due</div>
+                <div className="text-slate-500 font-medium">Lender Payout Rate</div>
                 <div className="font-semibold text-slate-900 mt-0.5">
-                  {inr(selected.amount_paid || selected.total_paid)} / <span className="text-red-600">{inr(selected.amount_due)}</span>
+                  {inr(selected.monthly_rent)}/mo ({selected.months_given || 5} mo)
                 </div>
               </div>
             </div>
@@ -600,12 +588,11 @@ export function ContractsPage() {
 
               <div className="p-4 border rounded-xl space-y-1.5 text-xs bg-slate-50">
                 <div className="font-semibold text-slate-800 text-sm flex items-center gap-1.5">
-                  <User className="w-4 h-4 text-blue-600" /> Renter (Current Custodian)
+                  <ShieldCheck className="w-4 h-4 text-blue-600" /> Hub Intake &amp; Custody
                 </div>
-                <div>Name: <strong>{selected.renter_name || 'N/A'}</strong></div>
-                <div>User Code: <strong className="font-mono">{selected.renter_user_code || ''}</strong></div>
-                <div>Phone: <strong>{selected.renter_phone || 'N/A'}</strong></div>
-                <div>Custody Status: <strong>{selected.checked_out_at ? 'Delivered & Handover Confirmed' : 'Pending Doorstep Handover'}</strong></div>
+                <div>Custodian: <strong>PhoneRent Platform Hub</strong></div>
+                <div>Parcel Tag: <strong className="font-mono">{selected.parcel_tag || 'N/A'}</strong></div>
+                <div>Handover Status: <strong>{selected.checked_out_at ? 'Picked Up & Received at Hub' : 'Awaiting Doorstep Pickup'}</strong></div>
               </div>
             </div>
 
@@ -764,15 +751,15 @@ export function ContractsPage() {
             <div className="border rounded-xl p-4 space-y-3 bg-white">
               <h4 className="font-semibold text-slate-900 text-sm flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-emerald-600" />
-                Delivery Handover &amp; Return OTP Verification
+                Doorstep Pickup &amp; Owner Return OTP Verification
               </h4>
               <p className="text-xs text-slate-500">
-                Verify the 6-digit cryptographic security OTP when courier delivers phone to renter or retrieves it upon return.
+                Verify the 6-digit security OTP when the courier collects the phone from the owner or returns it after lock-in completion.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div className="p-3 border rounded-lg space-y-2">
-                  <div className="text-xs font-semibold text-slate-700">1. Handover Checkout OTP (Delivery)</div>
+                  <div className="text-xs font-semibold text-slate-700">1. Pickup Handover OTP</div>
                   <div className="flex gap-2">
                     <Input
                       placeholder="6-digit OTP (e.g. 892019)"
@@ -842,7 +829,7 @@ export function ContractsPage() {
                     <option value="excellent">Excellent</option>
                     <option value="good">Good</option>
                     <option value="fair">Fair (Minor marks)</option>
-                    <option value="poor">Poor (Damage penalty applies)</option>
+                    <option value="poor">Poor (Condition degradation noted)</option>
                   </select>
                 </div>
                 <div className="sm:col-span-2">

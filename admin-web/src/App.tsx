@@ -11,7 +11,6 @@ import { ContractsPage } from '@/pages/ContractsPage';
 import { LenderRentsPage } from '@/pages/LenderRentsPage';
 import { LogisticsPage } from '@/pages/LogisticsPage';
 import { FinancePage } from '@/pages/FinancePage';
-import { DisputesPage } from '@/pages/DisputesPage';
 import { UsersPage } from '@/pages/UsersPage';
 
 import { FaqsPage } from '@/pages/FaqsPage';
@@ -19,8 +18,6 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { RolesManagementPage } from '@/pages/RolesManagementPage';
 import { ReportsPage } from '@/pages/ReportsPage';
-import { ReviewsPage } from '@/pages/ReviewsPage';
-import { GrowthPage } from '@/pages/GrowthPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
 import { SupportCenterPage } from '@/pages/SupportCenterPage';
@@ -112,12 +109,12 @@ export default function App() {
             <Route path="lender-rents" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><LenderRentsPage /></PermRoute>} />
             <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
-            <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
+            <Route path="disputes" element={<Navigate to="/support?tab=complaints" replace />} />
             <Route path="faqs" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin', 'finance_admin']}><FaqsPage /></PermRoute>} />
             <Route path="complaints" element={<Navigate to="/support?tab=complaints" replace />} />
             <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><SupportCenterPage /></PermRoute>} />
-            <Route path="reviews" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ReviewsPage /></PermRoute>} />
-            <Route path="growth" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin', 'operations_admin']}><GrowthPage /></PermRoute>} />
+            <Route path="reviews" element={<Navigate to="/dashboard" replace />} />
+            <Route path="growth" element={<Navigate to="/lender-rents" replace />} />
             <Route path="notifications" element={<PermRoute permission="support" roles={['super_admin', 'operations_admin', 'support_admin']}><NotificationsPage /></PermRoute>} />
             <Route path="audit-logs" element={<PermRoute permission="settings_rbac" roles={['super_admin']}><AuditLogsPage /></PermRoute>} />
             <Route path="users" element={<PermRoute permission="users_kyc" roles={['super_admin', 'support_admin', 'operations_admin']}><UsersPage /></PermRoute>} />
