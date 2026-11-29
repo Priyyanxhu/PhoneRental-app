@@ -127,4 +127,43 @@ test('INTEGRATION SUITE: API Controllers, Auth & DB Fallback Flow', async (t) =>
     assert.ok(Array.isArray(overview.listings || []), 'Listings must be an array');
     assert.ok(Array.isArray(overview.contracts || []), 'Contracts must be an array');
   });
+
+  await t.test('Integration 8: Support Desk & Delivery Shipments admin APIs respond cleanly', async () => {
+    assert.ok(authToken);
+    const [ticketsRes, overviewRes, shipmentsRes] = await Promise.all([
+      apiRequest('/api/v1/support/tickets', { headers: { Authorization: `Bearer ${authToken}` } }),
+      apiRequest('/api/v1/support/overview', { headers: { Authorization: `Bearer ${authToken}` } }),
+      apiRequest('/api/delivery/shipments', { headers: { Authorization: `Bearer ${authToken}` } }),
+    ]);
+    assert.equal(ticketsRes.statusCode, 200, '/api/v1/support/tickets must return 200');
+    assert.ok(Array.isArray(ticketsRes.json), 'Support tickets must be an array');
+    assert.equal(overviewRes.statusCode, 200, '/api/v1/support/overview must return 200');
+    assert.equal(shipmentsRes.statusCode, 200, '/api/delivery/shipments must return 200');
+    assert.ok(Array.isArray(shipmentsRes.json), 'Shipments must be an array');
+  });
+
+  await t.test('Integration 9: User default doorstep delivery address persists via API', async () => {
+    assert.ok(authToken);
+    const saveRes = await apiRequest('/api/v1/users/delivery-address', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${authToken}` },
+      body: {
+        recipient: 'Platform Admin Desk',
+        address: '42 Tech Tower, Bandra East',
+        landmark: 'Near BKC',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400051',
+        phone: '9820112233'
+      },
+    });
+    assert.equal(saveRes.statusCode, 200, 'PUT /api/v1/users/delivery-address must return 200');
+    assert.equal(saveRes.json?.delivery_address?.pincode, '400051');
+
+    const getRes = await apiRequest('/api/v1/users/delivery-address', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    assert.equal(getRes.statusCode, 200, 'GET /api/v1/users/delivery-address must return 200');
+    assert.equal(getRes.json?.pincode, '400051');
+  });
 });

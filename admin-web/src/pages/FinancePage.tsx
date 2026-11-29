@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Wallet, DollarSign, Download, Clock,
   Shield, CreditCard, Building,
@@ -6,9 +6,12 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { useToast } from '@/components/ui/Toast';
 
 type Transaction = {
   id: string;
@@ -64,6 +67,7 @@ const inr = (n: number | string | null | undefined) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
 export function FinancePage() {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<'revenue' | 'transactions' | 'payouts' | 'escrow'>('revenue');
 
   // Transactions state
@@ -84,7 +88,7 @@ export function FinancePage() {
   const [revenue, setRevenue] = useState<RevenueAnalytics | null>(null);
   const [, setRevLoading] = useState(true);
 
-  async function loadTransactions() {
+  const loadTransactions = useCallback(async () => {
     setTxLoading(true);
     try {
       const r = await api.get('/api/v1/admin/payments');
@@ -94,9 +98,9 @@ export function FinancePage() {
     } finally {
       setTxLoading(false);
     }
-  }
+  }, []);
 
-  async function loadPayouts() {
+  const loadPayouts = useCallback(async () => {
     setPayoutLoading(true);
     try {
       const r = await api.get('/api/v1/admin/payouts');
@@ -106,9 +110,9 @@ export function FinancePage() {
     } finally {
       setPayoutLoading(false);
     }
-  }
+  }, []);
 
-  async function loadRevenueAnalytics() {
+  const loadRevenueAnalytics = useCallback(async () => {
     setRevLoading(true);
     try {
       const r = await api.get('/api/v1/admin/revenue-analytics');
@@ -118,13 +122,26 @@ export function FinancePage() {
     } finally {
       setRevLoading(false);
     }
-  }
+  }, []);
+
+  const refreshFinance = useCallback(async () => {
+    await Promise.all([loadTransactions(), loadPayouts(), loadRevenueAnalytics()]);
+  }, [loadTransactions, loadPayouts, loadRevenueAnalytics]);
 
   useEffect(() => {
-    loadTransactions();
-    loadPayouts();
-    loadRevenueAnalytics();
-  }, []);
+    void refreshFinance();
+  }, [refreshFinance]);
+
+  usePoll(refreshFinance, [refreshFinance], { interval: 30000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.paymentUpdated, () => { void refreshFinance(); }),
+      onSyncEvent(SYNC_EVENTS.contractUpdated, () => { void refreshFinance(); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void refreshFinance(); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [refreshFinance]);
 
   // Filtered transactions
   const filteredTx = useMemo(() => {
@@ -155,9 +172,9 @@ export function FinancePage() {
       .reduce((s, t) => s + Number(t.amount || 0) + Number(t.late_fee || 0), 0);
     const pendingPayouts = payouts.filter((p) => p.status === 'pending').length;
     return {
-      totalGmv: totalGmv || (revenue?.grossGmv ?? 148500),
-      platformFee: platformFee || (revenue?.platformFee ?? 14850),
-      outstandingDues: outstandingDues || (revenue?.outstandingDues ?? 4500),
+      totalGmv: totalGmv || (revenue?.grossGmv ?? 0),
+      platformFee: platformFee || (revenue?.platformFee ?? 0),
+      outstandingDues: outstandingDues || (revenue?.outstandingDues ?? 0),
       pendingPayouts
     };
   }, [transactions, payouts, revenue]);
@@ -172,24 +189,30 @@ export function FinancePage() {
         note: utrRef || `IMPS/UPI Ref: TXN${Date.now().toString().slice(-8)}`,
       });
       setPayoutSuccess(`Payout marked as ${status}!`);
+      toast.success(`Payout ${status}`, 'Settlement ledger updated.');
       setTimeout(() => {
         setSelectedPayout(null);
         setPayoutSuccess('');
-        loadPayouts();
-      }, 1200);
+        void loadPayouts();
+        void loadRevenueAnalytics();
+      }, 900);
     } catch (e: any) {
-      alert(e?.response?.data?.error || 'Failed to process payout');
+      toast.error('Failed to process payout', e?.response?.data?.error || 'Could not update payout');
     } finally {
       setProcessingPayout(false);
     }
   }
 
   function exportTransactionsCsv() {
+    const escapeCell = (value: unknown) => {
+      const text = String(value ?? '');
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
     const header = ['Txn ID', 'Contract ID', 'Device', 'Renter', 'Lender', 'Amount', 'Late Fee', 'Status', 'Due Date', 'Paid Date', 'Gateway ID'];
     const rows = filteredTx.map((t) => [
       t.id || '',
       t.contract_id || '',
-      `${t.brand || ''} ${t.model || ''}`,
+      `${t.brand || ''} ${t.model || ''}`.trim(),
       t.renter_name || '',
       t.lender_name || '',
       t.amount || 0,
@@ -199,7 +222,7 @@ export function FinancePage() {
       t.paid_at || '',
       t.gateway_payment_id || '',
     ]);
-    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csv = [header.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

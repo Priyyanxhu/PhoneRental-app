@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Truck, Search, MapPin, CheckCircle2, Clock, ShieldCheck,
   Package, ArrowUpRight, ArrowDownLeft, Send,
@@ -6,9 +6,14 @@ import {
   Building, Home, X, Check, FileText
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { Modal } from '@/components/ui/Modal';
+import { PageHeader } from '@/components/ui/Page';
+import { useToast } from '@/components/ui/Toast';
 
 type TrackingStep = {
   title?: string;
@@ -50,6 +55,10 @@ export type DeliveryAddress = {
 };
 
 export type Shipment = {
+  id?: string;
+  contract_id?: string | null;
+  shipment_id?: number | string | null;
+  shiprocket_order_id?: number | string | null;
   waybill: string;
   parcel_tag: string;
   booking_id: string;
@@ -57,7 +66,7 @@ export type Shipment = {
   customer_phone: string;
   pincode: string;
   phone_model: string;
-  direction: 'outbound' | 'reverse_pickup';
+  direction: 'outbound' | 'reverse_pickup' | 'forward';
   courier: string;
   status: string;
   created_at: string;
@@ -78,13 +87,22 @@ export function LogisticsPage() {
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState('');
 
+  // Toast notifications
+  const toast = useToast();
+
   // Pincode checker state
   const [pincodeInput, setPincodeInput] = useState('');
   const [pincodeResult, setPincodeResult] = useState<any>(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
 
-  // Shipments list state
+  // Shipments list & filter state
   const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [listQuery, setListQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [cancelTarget, setCancelTarget] = useState<Shipment | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [pipelineBusy, setPipelineBusy] = useState('');
 
   // Dispatch shipment modal
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
@@ -143,22 +161,34 @@ export function LogisticsPage() {
     pincode: '',
   });
 
-  // Load Shipments
-  async function loadShipments() {
+  const loadShipments = useCallback(async (silent = false) => {
+    if (!silent) setListLoading(true);
     try {
       const res = await api.get('/api/delivery/shipments');
-      if (Array.isArray(res.data) && res.data.length > 0) {
+      if (Array.isArray(res.data)) {
         setShipments(res.data);
       }
     } catch {
-      // Keep state if unavailable
+      // Keep existing state on background poll failure
+    } finally {
+      if (!silent) setListLoading(false);
     }
-  }
-
-  // Initial load
-  useEffect(() => {
-    loadShipments();
   }, []);
+
+  useEffect(() => {
+    void loadShipments(false);
+  }, [loadShipments]);
+
+  usePoll(loadShipments, [loadShipments], { interval: 25000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.contractUpdated, () => { void loadShipments(); }),
+      onSyncEvent(SYNC_EVENTS.listingUpdated, () => { void loadShipments(); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void loadShipments(); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [loadShipments]);
 
   async function trackWaybill(wb: string) {
     if (!wb.trim()) return;
@@ -269,8 +299,13 @@ export function LogisticsPage() {
         deliveryNotes: '',
         isReversePickup: false,
       });
+      toast.success(
+        r.data?.carrier_booked === false ? 'Shipment queued (offline mode)' : 'Shipment dispatched',
+        `Waybill ${created.waybill} recorded.`
+      );
+      void loadShipments(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to dispatch shipment');
+      toast.error('Dispatch failed', err?.response?.data?.error || 'Failed to dispatch shipment');
     } finally {
       setDispatching(false);
     }
@@ -319,13 +354,88 @@ export function LogisticsPage() {
       setShipments((prev) => prev.map((item) => (item.waybill === updated.waybill ? updated : item)));
       setActiveConsigneeShipment(updated);
       setConsigneeSaveSuccess('Shiprocket consignee & delivery destination updated successfully!');
+      toast.success('Consignee updated', `Waybill ${updated.waybill} details saved.`);
       trackWaybill(updated.waybill);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to update consignee details');
+      toast.error('Update failed', err?.response?.data?.error || 'Failed to update consignee details');
     } finally {
       setSavingConsignee(false);
     }
   }
+
+  async function handleCancelShipment() {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const orderId = cancelTarget.shiprocket_order_id || cancelTarget.booking_id;
+      const res = await api.post('/api/delivery/cancel', { orderId });
+      toast.success('Shipment cancelled', res.data?.message || `Order ${orderId} cancelled.`);
+      setCancelTarget(null);
+      await loadShipments(true);
+      if (trackingData?.waybill === cancelTarget.waybill) {
+        void trackWaybill(cancelTarget.waybill);
+      }
+    } catch (err: any) {
+      toast.error('Cancellation failed', err?.response?.data?.error || 'Could not cancel shipment');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  async function handleCarrierAction(s: Shipment, action: 'assign_awb' | 'pickup' | 'label') {
+    if (!s.shipment_id) {
+      toast.info('Local queued record', 'No external Shiprocket shipment ID is linked to this dispatch yet.');
+      return;
+    }
+    setPipelineBusy(`${action}:${s.waybill}`);
+    try {
+      if (action === 'assign_awb') {
+        const res = await api.post('/api/delivery/assign-awb', { shipmentId: s.shipment_id });
+        toast.success('AWB requested', res.data?.awbCode ? `Assigned AWB ${res.data.awbCode}` : (res.data?.message || 'Carrier notified'));
+        await loadShipments(true);
+      } else if (action === 'pickup') {
+        const res = await api.post('/api/delivery/schedule-pickup', { shipmentId: s.shipment_id });
+        toast.success('Pickup scheduled', res.data?.pickupScheduledDate || 'Courier pickup requested');
+        await loadShipments(true);
+      } else {
+        const res = await api.post('/api/delivery/documents/label', { shipmentId: s.shipment_id });
+        if (res.data?.labelUrl) {
+          window.open(res.data.labelUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          toast.info('Shipping label unavailable', res.data?.error || 'Carrier label is not generated yet.');
+        }
+      }
+    } catch (err: any) {
+      toast.error('Carrier action failed', err?.response?.data?.error || 'Could not reach carrier');
+    } finally {
+      setPipelineBusy('');
+    }
+  }
+
+  const kpis = useMemo(() => {
+    const norm = (s: Shipment) => String(s.status || '').toUpperCase();
+    const active = shipments.filter((s) => !['DELIVERED', 'CANCELLED'].includes(norm(s))).length;
+    const inTransit = shipments.filter((s) => /TRANSIT|PICKED|SHIPPED/.test(norm(s))).length;
+    const outForDelivery = shipments.filter((s) => /OUT_FOR_DELIVERY|OFD/.test(norm(s))).length;
+    const delivered = shipments.filter((s) => norm(s) === 'DELIVERED').length;
+    return { active, inTransit, outForDelivery, delivered };
+  }, [shipments]);
+
+  const filteredShipments = useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    return shipments.filter((s) => {
+      const upper = String(s.status || '').toUpperCase();
+      if (statusFilter === 'active' && ['DELIVERED', 'CANCELLED'].includes(upper)) return false;
+      if (statusFilter === 'reverse_pickup' && s.direction !== 'reverse_pickup') return false;
+      if (statusFilter === 'forward' && s.direction === 'reverse_pickup') return false;
+      if (statusFilter === 'delivered' && upper !== 'DELIVERED') return false;
+      if (statusFilter === 'cancelled' && upper !== 'CANCELLED') return false;
+      if (!q) return true;
+      return [s.waybill, s.parcel_tag, s.booking_id, s.customer_name, s.customer_phone, s.phone_model, s.pincode, s.courier]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [shipments, listQuery, statusFilter]);
 
   // Find currently tracked shipment if in local list
   const currentTrackedShipment = shipments.find((s) => s.waybill === waybillInput.trim()) ||
@@ -338,13 +448,28 @@ export function LogisticsPage() {
 
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
+      <PageHeader
+        title="Logistics & Courier Operations"
+        description="Track live Shiprocket AWB milestones, verify pincode coverage, dispatch devices, and manage consignee custody."
+        actions={(
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void loadShipments(false)} disabled={listLoading} className="gap-1.5 text-xs">
+              <Clock className="w-3.5 h-3.5" /> {listLoading ? 'Syncing...' : 'Refresh'}
+            </Button>
+            <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Send className="w-3.5 h-3.5" /> Dispatch Shipment
+            </Button>
+          </div>
+        )}
+      />
+
+      {/* Live KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <div className="text-xs text-slate-500 font-medium">Active Shipments</div>
-              <div className="text-2xl font-bold text-slate-900 mt-0.5">{shipments.length || 14}</div>
+              <div className="text-2xl font-bold text-slate-900 mt-0.5">{kpis.active}</div>
             </div>
             <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
               <Truck className="w-5 h-5" />
@@ -355,7 +480,7 @@ export function LogisticsPage() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <div className="text-xs text-slate-500 font-medium">In Transit</div>
-              <div className="text-2xl font-bold text-blue-600 mt-0.5">8</div>
+              <div className="text-2xl font-bold text-blue-600 mt-0.5">{kpis.inTransit}</div>
             </div>
             <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
               <Clock className="w-5 h-5" />
@@ -366,7 +491,7 @@ export function LogisticsPage() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <div className="text-xs text-slate-500 font-medium">Out for Delivery (OTP)</div>
-              <div className="text-2xl font-bold text-amber-600 mt-0.5">4</div>
+              <div className="text-2xl font-bold text-amber-600 mt-0.5">{kpis.outForDelivery}</div>
             </div>
             <div className="p-2.5 bg-amber-50 rounded-xl text-amber-600">
               <Package className="w-5 h-5" />
@@ -376,8 +501,8 @@ export function LogisticsPage() {
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-500 font-medium">Delivered (30d)</div>
-              <div className="text-2xl font-bold text-emerald-600 mt-0.5">86</div>
+              <div className="text-xs text-slate-500 font-medium">Delivered</div>
+              <div className="text-2xl font-bold text-emerald-600 mt-0.5">{kpis.delivered}</div>
             </div>
             <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600">
               <CheckCircle2 className="w-5 h-5" />
@@ -443,7 +568,7 @@ export function LogisticsPage() {
                       <div className="text-sm font-semibold text-emerald-700">
                         {trackingData.expectedDelivery || trackingData.estimatedDelivery ? (
                           new Date(trackingData.estimatedDelivery || trackingData.expectedDelivery || '').toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })
-                        ) : 'Tomorrow by 2:00 PM'}
+                        ) : 'ETA pending'}
                       </div>
                     </div>
                   </div>
@@ -487,14 +612,38 @@ export function LogisticsPage() {
                           </div>
                         </div>
 
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openConsigneeModal(currentTrackedShipment)}
-                          className="h-7 text-xs gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                        >
-                          <Edit3 className="w-3 h-3" /> Edit / Add Info
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {currentTrackedShipment.shipment_id && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={pipelineBusy === `assign_awb:${currentTrackedShipment.waybill}`}
+                                onClick={() => void handleCarrierAction(currentTrackedShipment as Shipment, 'assign_awb')}
+                                className="h-7 text-xs gap-1"
+                              >
+                                Assign AWB
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={pipelineBusy === `pickup:${currentTrackedShipment.waybill}`}
+                                onClick={() => void handleCarrierAction(currentTrackedShipment as Shipment, 'pickup')}
+                                className="h-7 text-xs gap-1"
+                              >
+                                Pickup
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openConsigneeModal(currentTrackedShipment)}
+                            className="h-7 text-xs gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <Edit3 className="w-3 h-3" /> Edit / Add Info
+                          </Button>
+                        </div>
                       </div>
 
                       {/* Recipient Names & Contacts Grid */}
@@ -694,20 +843,43 @@ export function LogisticsPage() {
       {/* Recent Shipments Directory */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-4 border-b flex items-center justify-between">
+          <div className="p-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-slate-900">Recent Courier Dispatches ({shipments.length})</h2>
+              <h2 className="font-semibold text-slate-900">Courier Dispatches ({filteredShipments.length} / {shipments.length})</h2>
               <p className="text-xs text-slate-500">
-                View complete recipient destination info, alternate phone numbers, and alternate addresses.
+                Inspect live status, update consignee destinations, trigger carrier pickups/labels, or cancel active orders.
               </p>
             </div>
-            <Button
-              size="sm"
-              onClick={() => setIsDispatchModalOpen(true)}
-              className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <Plus className="w-3.5 h-3.5" /> New Dispatch
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-56">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                <Input
+                  placeholder="Search AWB, name, pincode..."
+                  value={listQuery}
+                  onChange={(e) => setListQuery(e.target.value)}
+                  className="pl-8 h-8 text-xs"
+                />
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-8 text-xs rounded-lg border border-slate-300 px-2.5 bg-white"
+              >
+                <option value="all">All Dispatches</option>
+                <option value="active">Active Only</option>
+                <option value="forward">Forward Handover</option>
+                <option value="reverse_pickup">Reverse Pickup</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <Button
+                size="sm"
+                onClick={() => setIsDispatchModalOpen(true)}
+                className="gap-1.5 text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                <Plus className="w-3.5 h-3.5" /> New Dispatch
+              </Button>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <Table>
@@ -725,7 +897,13 @@ export function LogisticsPage() {
                 </tr>
               </thead>
               <tbody>
-                {shipments.map((s) => {
+                {filteredShipments.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="p-8 text-center text-xs text-slate-500">
+                      {listLoading ? 'Loading dispatches...' : 'No courier dispatches match your current search or filter.'}
+                    </td>
+                  </tr>
+                ) : filteredShipments.map((s) => {
                   const names = s.recipient_names || [s.customer_name];
                   const phones = s.contact_phones || [{ phone: s.customer_phone, label: 'Primary' }];
                   const addresses = s.delivery_addresses || [
@@ -787,6 +965,7 @@ export function LogisticsPage() {
                         <Badge
                           variant={
                             s.status === 'DELIVERED' ? 'success' :
+                            s.status === 'CANCELLED' ? 'danger' :
                             s.status === 'OUT_FOR_DELIVERY' ? 'warning' : 'default'
                           }
                         >
@@ -794,7 +973,7 @@ export function LogisticsPage() {
                         </Badge>
                       </Td>
                       <Td className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <Button
                             size="sm"
                             variant="outline"
@@ -802,7 +981,7 @@ export function LogisticsPage() {
                             className="text-xs gap-1 h-7 border-slate-300 hover:bg-slate-100"
                           >
                             <FileText className="w-3 h-3 text-emerald-600" />
-                            Delivery Info
+                            Consignee
                           </Button>
                           <Button
                             size="sm"
@@ -816,6 +995,28 @@ export function LogisticsPage() {
                           >
                             Track
                           </Button>
+                          {s.shipment_id && !['DELIVERED', 'CANCELLED'].includes(String(s.status || '').toUpperCase()) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={pipelineBusy === `label:${s.waybill}`}
+                              onClick={() => void handleCarrierAction(s, 'label')}
+                              className="text-xs h-7 gap-1"
+                              title="Open Shiprocket Shipping Label"
+                            >
+                              <Printer className="w-3 h-3" /> Label
+                            </Button>
+                          )}
+                          {!['DELIVERED', 'CANCELLED'].includes(String(s.status || '').toUpperCase()) && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => setCancelTarget(s)}
+                              className="text-xs h-7"
+                            >
+                              Cancel
+                            </Button>
+                          )}
                         </div>
                       </Td>
                     </tr>
@@ -1488,8 +1689,8 @@ export function LogisticsPage() {
                       type="button"
                       size="sm"
                       onClick={() => {
-                        if (!newAddressInput.address.trim() || !newAddressInput.pincode.trim()) {
-                          alert('Address and 6-digit Pincode are required');
+                        if (!newAddressInput.address.trim() || !/^\d{6}$/.test(newAddressInput.pincode.trim())) {
+                          toast.warning('Address required', 'Full street address and a 6-digit pincode are required.');
                           return;
                         }
                         setEditConsigneeData({
@@ -1565,6 +1766,29 @@ export function LogisticsPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={Boolean(cancelTarget)}
+        onClose={() => !cancelling && setCancelTarget(null)}
+        title="Cancel Courier Shipment"
+        description={`Cancel shipment ${cancelTarget?.waybill || ''} (${cancelTarget?.phone_model || ''}) with Shiprocket and release any pending order?`}
+        variant="warning"
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={cancelling} onClick={() => setCancelTarget(null)}>
+              Keep Shipment
+            </Button>
+            <Button variant="destructive" size="sm" disabled={cancelling} onClick={handleCancelShipment}>
+              {cancelling ? 'Cancelling...' : 'Confirm Cancel'}
+            </Button>
+          </div>
+        )}
+      >
+        <p className="text-xs text-slate-600">
+          If the parcel has already been collected by the courier, Shiprocket will reject cancellation and preserve tracking.
+        </p>
+      </Modal>
     </div>
   );
 }

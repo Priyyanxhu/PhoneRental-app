@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge, Table, Th, Td } from '@/components/ui/basic';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 
 export interface AdminMember {
@@ -158,6 +160,14 @@ export function RolesManagementPage() {
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState('');
+  const toast = useToast();
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'revoke' | 'ban';
+    adminId: string;
+    adminName: string;
+    currentBanned?: boolean;
+  } | null>(null);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
 
   async function loadAdmins() {
     setLoading(true);
@@ -237,38 +247,42 @@ export function RolesManagementPage() {
   }
 
   // Toggle user admin revocation
-  async function handleRevokeAdmin(adminId: string, adminName: string) {
-    if (!confirm(`Are you sure you want to revoke administrator access for "${adminName}"? They will lose access to the admin portal immediately.`)) {
-      return;
-    }
-    try {
-      await api.post(`/api/v1/admin/users/${adminId}/role`, {
-        is_admin: false,
-        role: null,
-        permissions: [],
-      });
-      showBanner(`Admin privileges revoked for ${adminName}`);
-      loadAdmins();
-    } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to revoke administrator privileges');
-    }
+  function handleRevokeAdmin(adminId: string, adminName: string) {
+    setConfirmAction({ type: 'revoke', adminId, adminName });
   }
 
   // Toggle suspension
-  async function handleToggleBan(adminId: string, currentBanned: boolean, adminName: string) {
-    const action = currentBanned ? 'activate' : 'suspend';
-    if (!confirm(`Are you sure you want to ${action} administrator account "${adminName}"?`)) {
-      return;
-    }
+  function handleToggleBan(adminId: string, currentBanned: boolean, adminName: string) {
+    setConfirmAction({ type: 'ban', adminId, adminName, currentBanned });
+  }
+
+  async function executeConfirmAction() {
+    if (!confirmAction) return;
+    setConfirmSubmitting(true);
     try {
-      await api.post(`/api/v1/admin/users/${adminId}/ban`, {
-        is_banned: !currentBanned,
-        reason: !currentBanned ? 'Suspended by Super Administrator' : null,
-      });
-      showBanner(`Administrator "${adminName}" has been ${action === 'suspend' ? 'suspended' : 'reactivated'}`);
+      if (confirmAction.type === 'revoke') {
+        await api.post(`/api/v1/admin/users/${confirmAction.adminId}/role`, {
+          is_admin: false,
+          role: null,
+          permissions: [],
+        });
+        showBanner(`Admin privileges revoked for ${confirmAction.adminName}`);
+        toast.success('Admin access revoked', confirmAction.adminName);
+      } else {
+        const action = confirmAction.currentBanned ? 'activate' : 'suspend';
+        await api.post(`/api/v1/admin/users/${confirmAction.adminId}/ban`, {
+          is_banned: !confirmAction.currentBanned,
+          reason: !confirmAction.currentBanned ? 'Suspended by Super Administrator' : null,
+        });
+        showBanner(`Administrator "${confirmAction.adminName}" has been ${action === 'suspend' ? 'suspended' : 'reactivated'}`);
+        toast.success(action === 'suspend' ? 'Admin suspended' : 'Admin reactivated', confirmAction.adminName);
+      }
+      setConfirmAction(null);
       loadAdmins();
     } catch (err: any) {
-      alert(err?.response?.data?.error || `Failed to ${action} administrator`);
+      toast.error('Action failed', err?.response?.data?.error || 'Could not update administrator status');
+    } finally {
+      setConfirmSubmitting(false);
     }
   }
 
@@ -999,6 +1013,42 @@ export function RolesManagementPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={Boolean(confirmAction)}
+        onClose={() => !confirmSubmitting && setConfirmAction(null)}
+        title={confirmAction?.type === 'revoke'
+          ? 'Revoke Administrator Privileges'
+          : confirmAction?.currentBanned ? 'Reactivate Administrator Account' : 'Suspend Administrator Account'}
+        description={confirmAction?.type === 'revoke'
+          ? `Revoke admin access for "${confirmAction?.adminName || ''}"? They will lose console access immediately.`
+          : `${confirmAction?.currentBanned ? 'Reactivate' : 'Suspend'} administrator "${confirmAction?.adminName || ''}"?`}
+        variant="warning"
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={confirmSubmitting} onClick={() => setConfirmAction(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant={confirmAction?.type === 'ban' && confirmAction.currentBanned ? 'default' : 'destructive'}
+              size="sm"
+              disabled={confirmSubmitting}
+              onClick={executeConfirmAction}
+            >
+              {confirmSubmitting
+                ? 'Updating...'
+                : confirmAction?.type === 'revoke'
+                  ? 'Revoke Access'
+                  : confirmAction?.currentBanned ? 'Reactivate' : 'Suspend Admin'}
+            </Button>
+          </div>
+        )}
+      >
+        <p className="text-xs text-slate-600">
+          This change takes effect immediately across active admin portal sessions.
+        </p>
+      </Modal>
     </div>
   );
 }

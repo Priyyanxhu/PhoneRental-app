@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search, Download, X, CheckCircle2, XCircle, Users, ShieldCheck, ShieldAlert,
   Wallet, Smartphone, FileText, ExternalLink, Mail, Phone, CalendarClock, BadgeCheck,
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
 
 type AdminUser = {
   id: string;
@@ -72,6 +77,8 @@ function payoutAccount(u: AdminUser) {
 }
 
 export function UsersPage() {
+  const nav = useNavigate();
+  const toast = useToast();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -86,6 +93,12 @@ export function UsersPage() {
     tickets: any[];
   } | null>(null);
   const [loadingFull, setLoadingFull] = useState(false);
+  const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
+  const [banReason, setBanReason] = useState('Suspicious activity or violation of rental terms');
+  const [banSubmitting, setBanSubmitting] = useState(false);
+  const [kycRejectTarget, setKycRejectTarget] = useState<AdminUser | null>(null);
+  const [kycRejectReason, setKycRejectReason] = useState('Documents unclear or mismatched — please re-upload Aadhaar/PAN and selfie');
+  const [kycSubmitting, setKycSubmitting] = useState(false);
 
   async function openUserDrawer(u: AdminUser) {
     setSelected(u);
@@ -105,9 +118,10 @@ export function UsersPage() {
     try {
       await api.post(`/api/v1/admin/users/${userId}/role`, { role, is_admin: true });
       setSelected((prev) => prev && prev.id === userId ? { ...prev, is_admin: true, admin_role: role } : prev);
-      load();
+      toast.success('Admin role assigned', `Role updated to ${role}.`);
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to update admin role');
+      toast.error('Role update failed', err?.response?.data?.error || 'Failed to update admin role');
     }
   }
 
@@ -115,26 +129,38 @@ export function UsersPage() {
     try {
       await api.post(`/api/v1/admin/users/${userId}/role`, { is_admin: false, role: null });
       setSelected((prev) => prev && prev.id === userId ? { ...prev, is_admin: false, admin_role: undefined } : prev);
-      load();
+      toast.success('Admin access revoked');
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to revoke admin privileges');
+      toast.error('Revoke failed', err?.response?.data?.error || 'Failed to revoke admin privileges');
     }
   }
 
-  async function toggleBan(userId: string, currentBanned: boolean) {
-    const reason = !currentBanned ? prompt('Enter reason for account suspension:', 'Suspicious activity or violation of rental terms') : null;
-    if (!currentBanned && reason === null) return;
+  function openBanModal(user: AdminUser) {
+    setBanTarget(user);
+    setBanReason(user.ban_reason || 'Suspicious activity or violation of rental terms');
+  }
+
+  async function submitToggleBan() {
+    if (!banTarget) return;
+    const nextBanned = !banTarget.is_banned;
+    const reason = nextBanned ? (banReason.trim() || 'Suspicious activity or violation of rental terms') : null;
+    setBanSubmitting(true);
     try {
-      await api.post(`/api/v1/admin/users/${userId}/ban`, { is_banned: !currentBanned, reason });
-      setSelected((prev) => prev && prev.id === userId ? { ...prev, is_banned: !currentBanned, ban_reason: reason } : prev);
-      load();
+      await api.post(`/api/v1/admin/users/${banTarget.id}/ban`, { is_banned: nextBanned, reason });
+      setSelected((prev) => prev && prev.id === banTarget.id ? { ...prev, is_banned: nextBanned, ban_reason: reason } : prev);
+      toast.success(nextBanned ? 'User account suspended' : 'User suspension lifted');
+      setBanTarget(null);
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to update user suspension status');
+      toast.error('Status update failed', err?.response?.data?.error || 'Failed to update user suspension status');
+    } finally {
+      setBanSubmitting(false);
     }
   }
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const [u, k] = await Promise.all([
@@ -150,13 +176,15 @@ export function UsersPage() {
       });
       setUsers(Array.from(byId.values()));
     } catch (e: any) {
-      setError(e?.response?.data?.error || e.message || 'Failed to load users');
+      if (!silent) setError(e?.response?.data?.error || e.message || 'Failed to load users');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(false); }, [load]);
+  usePoll(() => load(true), [load], { interval: 25000 });
+  useEffect(() => onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void load(true); }), [load]);
 
   const summary = useMemo(() => {
     const total = users.length;
@@ -182,10 +210,19 @@ export function UsersPage() {
     });
   }, [users, query, kycFilter, roleFilter]);
 
-  async function review(userId: string, status: string) {
-    await api.post(`/api/v1/admin/kyc/${userId}/review`, { status });
-    setSelected((prev) => (prev && prev.id === userId ? { ...prev, kyc_status: status } : prev));
-    load();
+  async function review(userId: string, status: string, reason?: string | null) {
+    setKycSubmitting(true);
+    try {
+      await api.post(`/api/v1/admin/kyc/${userId}/review`, { status, ...(reason ? { reason } : {}) });
+      setSelected((prev) => (prev && prev.id === userId ? { ...prev, kyc_status: status, kyc_rejection_reason: reason || null } : prev));
+      toast.success(status === 'verified' ? 'KYC approved' : 'KYC rejected');
+      if (status === 'rejected') setKycRejectTarget(null);
+      void load(true);
+    } catch (err: any) {
+      toast.error('KYC update failed', err?.response?.data?.error || 'Could not update KYC status');
+    } finally {
+      setKycSubmitting(false);
+    }
   }
 
   function exportCsv() {
@@ -294,7 +331,7 @@ export function UsersPage() {
             <Button variant="outline" onClick={exportCsv} disabled={!filtered.length}>
               <Download className="w-4 h-4" /> Export CSV
             </Button>
-            <Button variant="outline" onClick={load}>Refresh</Button>
+            <Button variant="outline" onClick={() => void load(false)}>Refresh</Button>
           </div>
         </div>
 
@@ -434,10 +471,18 @@ export function UsersPage() {
                   </div>
                   {selected.kyc_status !== 'verified' && (
                     <div className="flex gap-2 pt-1">
-                      <Button size="sm" onClick={() => review(selected.id, 'verified')}>
+                      <Button size="sm" disabled={kycSubmitting} onClick={() => void review(selected.id, 'verified')}>
                         <CheckCircle2 className="w-4 h-4" /> Approve KYC
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => review(selected.id, 'rejected')}>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={kycSubmitting}
+                        onClick={() => {
+                          setKycRejectTarget(selected);
+                          setKycRejectReason(selected.kyc_rejection_reason || 'Documents unclear or mismatched — please re-upload Aadhaar/PAN and selfie');
+                        }}
+                      >
                         <XCircle className="w-4 h-4" /> Reject KYC
                       </Button>
                     </div>
@@ -501,16 +546,17 @@ export function UsersPage() {
                     <Button
                       size="sm"
                       variant={selected.is_banned ? "outline" : "destructive"}
-                      onClick={() => toggleBan(selected.id, Boolean(selected.is_banned))}
+                      onClick={() => openBanModal(selected)}
                     >
                       {selected.is_banned ? "Lift Suspension (Unban User)" : "Suspend / Ban User Account"}
                     </Button>
-                    <a
-                      href={`/support?user=${selected.id}`}
+                    <button
+                      type="button"
+                      onClick={() => nav(`/support?user=${selected.id}`)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5" /> Support Conversation
-                    </a>
+                    </button>
                   </div>
                 </div>
               </section>
@@ -631,6 +677,78 @@ export function UsersPage() {
           </aside>
         </div>
       )}
+
+      <Modal
+        open={Boolean(banTarget)}
+        onClose={() => !banSubmitting && setBanTarget(null)}
+        title={banTarget?.is_banned ? 'Lift Account Suspension' : 'Suspend User Account'}
+        description={banTarget?.is_banned
+          ? `Reactivate "${banTarget?.full_name}" so they can sign in and rent/list again?`
+          : `Enter the moderation reason for suspending "${banTarget?.full_name || ''}".`}
+        variant={banTarget?.is_banned ? 'info' : 'warning'}
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={banSubmitting} onClick={() => setBanTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant={banTarget?.is_banned ? 'default' : 'destructive'}
+              size="sm"
+              disabled={banSubmitting}
+              onClick={submitToggleBan}
+            >
+              {banSubmitting ? 'Saving...' : banTarget?.is_banned ? 'Lift Suspension' : 'Confirm Suspension'}
+            </Button>
+          </div>
+        )}
+      >
+        {!banTarget?.is_banned && (
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-slate-700 block">Suspension Reason</label>
+            <Input
+              value={banReason}
+              onChange={(e) => setBanReason(e.target.value)}
+              placeholder="Suspicious activity or violation of rental terms"
+            />
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(kycRejectTarget)}
+        onClose={() => !kycSubmitting && setKycRejectTarget(null)}
+        title="Reject KYC Submission"
+        description={`Provide clear feedback for "${kycRejectTarget?.full_name || ''}" on why KYC is rejected.`}
+        variant="warning"
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={kycSubmitting} onClick={() => setKycRejectTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={kycSubmitting}
+              onClick={() => kycRejectTarget && void review(kycRejectTarget.id, 'rejected', kycRejectReason.trim() || null)}
+            >
+              {kycSubmitting ? 'Rejecting...' : 'Reject KYC'}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-slate-700 block">Rejection Reason</label>
+          <textarea
+            rows={3}
+            value={kycRejectReason}
+            onChange={(e) => setKycRejectReason(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
+            placeholder="e.g. Blurry Aadhaar photo or name mismatch"
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

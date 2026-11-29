@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   MessageSquare, Send, CheckCircle2, AlertCircle, Clock,
@@ -6,9 +6,12 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, Input } from '@/components/ui/basic';
+import { PageHeader } from '@/components/ui/Page';
 import { useToast } from '@/components/ui/Toast';
 
 type Ticket = {
@@ -62,6 +65,7 @@ export function SupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -74,9 +78,25 @@ export function SupportPage() {
   const [priorityFilter, setPriorityFilter] = useState('all');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedTicket?.id ?? null;
 
-  async function loadData() {
-    setLoading(true);
+  const selectTicket = useCallback(async (t: Ticket, silent = false) => {
+    setSelectedTicket(t);
+    if (!silent) setLoadingMessages(true);
+    try {
+      const res = await api.get(`/api/v1/support/tickets/${t.id}`);
+      setMessages(res.data.messages || []);
+    } catch {
+      if (!silent) setMessages([]);
+    } finally {
+      if (!silent) setLoadingMessages(false);
+    }
+  }, []);
+
+  const loadData = useCallback(async (silent = false) => {
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     try {
       const [tRes, sRes] = await Promise.all([
         api.get('/api/v1/support/tickets'),
@@ -86,40 +106,44 @@ export function SupportPage() {
       setTickets(list);
       setStats(sRes.data);
 
-      if (list.length > 0 && !selectedTicket) {
-        // If query param matches, select that user's ticket
+      const currentId = selectedIdRef.current;
+      if (list.length > 0 && !currentId) {
         if (filterUserParam) {
           const match = list.find((t) => t.user_id === filterUserParam);
           if (match) {
-            selectTicket(match);
+            void selectTicket(match);
             return;
           }
         }
-        selectTicket(list[0]);
+        void selectTicket(list[0]);
+      } else if (currentId) {
+        const refreshedSelected = list.find((t) => t.id === currentId);
+        if (refreshedSelected) {
+          setSelectedTicket(refreshedSelected);
+          if (silent) void selectTicket(refreshedSelected, true);
+        }
       }
     } catch (e: any) {
-      console.error('Failed to load tickets', e);
+      if (!silent) {
+        toast.error('Failed to Load Tickets', e?.response?.data?.error || 'Could not fetch support tickets.');
+      }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }
+  }, [filterUserParam, selectTicket, toast]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void loadData(false);
+  }, [loadData]);
 
-  async function selectTicket(t: Ticket) {
-    setSelectedTicket(t);
-    setLoadingMessages(true);
-    try {
-      const res = await api.get(`/api/v1/support/tickets/${t.id}`);
-      setMessages(res.data.messages || []);
-    } catch (e) {
-      setMessages([]);
-    } finally {
-      setLoadingMessages(false);
-    }
-  }
+  usePoll(() => loadData(true), [loadData], { interval: 20000 });
+
+  useEffect(() => {
+    const u1 = onSyncEvent(SYNC_EVENTS.notificationCreated, () => void loadData(true));
+    const u2 = onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => void loadData(true));
+    return () => { u1(); u2(); };
+  }, [loadData]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -140,7 +164,7 @@ export function SupportPage() {
 
       // Mark in_progress if currently open
       if (selectedTicket.status === 'open') {
-        updateTicketStatus(selectedTicket.id, 'in_progress');
+        void updateTicketStatus(selectedTicket.id, 'in_progress');
       }
     } catch (err: any) {
       toast.error('Failed to Send', err?.response?.data?.error || 'Could not send message. Please try again.');
@@ -157,8 +181,9 @@ export function SupportPage() {
       });
       setSelectedTicket((prev) => prev && prev.id === id ? { ...prev, status: newStatus } : prev);
       setTickets((prev) => prev.map((t) => t.id === id ? { ...t, status: newStatus } : t));
-    } catch (e) {
-      console.error(e);
+      toast.success('Ticket Updated', `Status set to ${newStatus.replace(/_/g, ' ')}.`);
+    } catch (err: any) {
+      toast.error('Update Failed', err?.response?.data?.error || 'Could not update ticket status.');
     }
   }
 
@@ -170,8 +195,9 @@ export function SupportPage() {
       });
       setSelectedTicket((prev) => prev && prev.id === id ? { ...prev, priority: newPriority } : prev);
       setTickets((prev) => prev.map((t) => t.id === id ? { ...t, priority: newPriority } : t));
-    } catch (e) {
-      console.error(e);
+      toast.success('Priority Updated', `Ticket priority changed to ${newPriority}.`);
+    } catch (err: any) {
+      toast.error('Update Failed', err?.response?.data?.error || 'Could not update ticket priority.');
     }
   }
 
@@ -192,6 +218,16 @@ export function SupportPage() {
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        eyebrow="Customer experience"
+        title="Support Desk & AI Escalations"
+        description="Respond to live user conversations, assign priorities, and close escalated tickets."
+        actions={
+          <Button size="sm" variant="outline" onClick={() => loadData(true)} disabled={refreshing} className="gap-1.5">
+            <RefreshCw className={refreshing ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'} /> Refresh
+          </Button>
+        }
+      />
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>
@@ -266,7 +302,7 @@ export function SupportPage() {
                   <MessageSquare className="w-4 h-4 text-emerald-600" />
                   Support Inquiries ({filteredTickets.length})
                 </h3>
-                <Button size="sm" variant="outline" onClick={loadData} className="h-8 gap-1 text-xs">
+                <Button size="sm" variant="outline" onClick={() => loadData(true)} className="h-8 gap-1 text-xs">
                   <RefreshCw className="w-3.5 h-3.5" /> Refresh
                 </Button>
               </div>
@@ -473,7 +509,7 @@ export function SupportPage() {
               {/* Quick Template Replies */}
               <div className="px-4 py-2 border-t bg-slate-50 flex items-center gap-2 overflow-x-auto text-xs">
                 <span className="text-[11px] font-semibold text-slate-400 shrink-0">Quick Templates:</span>
-                {TEMPLATES.slice(0, 3).map((tmpl, idx) => (
+                {TEMPLATES.map((tmpl, idx) => (
                   <button
                     key={idx}
                     type="button"

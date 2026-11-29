@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckSquare, Search, CheckCircle2, XCircle,
   ExternalLink, Smartphone, ShieldCheck, User,
   RotateCcw, Truck, Banknote, MapPin
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge } from '@/components/ui/basic';
+import { PageHeader } from '@/components/ui/Page';
+import { useToast } from '@/components/ui/Toast';
 
 type PendingBoxItem = {
   id: string;
@@ -74,6 +78,7 @@ function resolveUrl(url?: string | null) {
 }
 
 export function ApprovalsPage() {
+  const toast = useToast();
   const [items, setItems] = useState<PendingBoxItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -93,7 +98,7 @@ export function ApprovalsPage() {
   const [faultyReturns, setFaultyReturns] = useState<FaultyReturn[]>([]);
   const [collecting, setCollecting] = useState('');
 
-  async function loadReturns() {
+  const loadReturns = useCallback(async () => {
     try {
       const r = await api.get('/api/v1/admin/listings');
       const rows = Array.isArray(r.data) ? r.data : [];
@@ -101,43 +106,57 @@ export function ApprovalsPage() {
     } catch {
       /* returns list is optional */
     }
-  }
+  }, []);
 
   async function markCodCollected(listingId: string) {
     setCollecting(listingId);
     try {
       await api.post(`/api/v1/admin/listings/${listingId}/return-cod`);
       await loadReturns();
+      toast.success('COD marked as collected');
     } catch (e: any) {
-      alert(e?.response?.data?.error || 'Could not mark COD as collected');
+      toast.error('COD update failed', e?.response?.data?.error || 'Could not mark COD as collected');
     } finally {
       setCollecting('');
     }
   }
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const r = await api.get('/api/v1/admin/box/pending');
       const data = Array.isArray(r.data) ? r.data : [];
       setItems(data);
-      if (data.length > 0 && !selected) {
-        setSelected(data[0]);
-      } else if (!data.length) {
-        setSelected(null);
-      }
+      setSelected((prev) => {
+        if (!data.length) return null;
+        if (prev) {
+          const match = data.find((x: PendingBoxItem) => x.id === prev.id);
+          if (match) return match;
+        }
+        return data[0];
+      });
       await loadReturns();
     } catch (e: any) {
-      setError(e?.response?.data?.error || e.message || 'Failed to load box approvals');
+      if (!silent) {
+        setError(e?.response?.data?.error || e.message || 'Failed to load box approvals');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, [loadReturns]);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load(false);
+  }, [load]);
+
+  usePoll(() => load(true), [load], { interval: 20000 });
+
+  useEffect(() => {
+    return onSyncEvent(SYNC_EVENTS.listingUpdated, () => {
+      void load(true);
+    });
+  }, [load]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,6 +174,21 @@ export function ApprovalsPage() {
 
   async function handleAuditAction(actionStatus: 'approved' | 'rejected' | 'needs_reupload') {
     if (!selected) return;
+    if (actionStatus === 'rejected') {
+      const cleanPhone = ret.phone.trim().replace(/\D/g, '');
+      if (ret.address.trim().length < 5) {
+        toast.warning('Return address required', 'Please enter at least 5 characters for the street address.');
+        return;
+      }
+      if (!/^\d{6}$/.test(ret.pincode.trim())) {
+        toast.warning('Valid pincode required', 'Please enter a 6-digit pincode for the COD return shipment.');
+        return;
+      }
+      if (cleanPhone.length !== 10) {
+        toast.warning('Valid phone required', 'Please enter a 10-digit mobile number for the courier.');
+        return;
+      }
+    }
     setActing(true);
     setResultFeedback(null);
     try {
@@ -184,11 +218,19 @@ export function ApprovalsPage() {
       setResultFeedback(r.data);
       setAuditNote('');
       if (actionStatus === 'rejected') setShowReturnForm(false);
+      toast.success(
+        actionStatus === 'approved'
+          ? 'Device approved & activated'
+          : actionStatus === 'needs_reupload'
+            ? 'Re-upload requested'
+            : 'Device rejected & COD return queued',
+        r.data?.message
+      );
       setTimeout(() => {
-        load();
-      }, 1800);
+        void load(true);
+      }, 1000);
     } catch (e: any) {
-      alert(e?.response?.data?.error || 'Action failed');
+      toast.error('Audit action failed', e?.response?.data?.error || 'Action failed');
     } finally {
       setActing(false);
     }
@@ -206,27 +248,21 @@ export function ApprovalsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header and counter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <CheckSquare className="w-5 h-5 text-emerald-600" />
-            Original Box &amp; IMEI Verification Audit
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Mandatory P0 verification: verify original phone box photo matches submitted IMEI before activating listing.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {error && <span className="text-xs text-red-600">{error}</span>}
-          <Badge variant="warning" className="text-xs px-3 py-1 font-semibold">
-            {items.length} Submissions Pending
-          </Badge>
-          <Button variant="outline" size="sm" onClick={load} className="gap-1.5">
-            <RotateCcw className="w-3.5 h-3.5" /> Refresh
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Original Box & IMEI Verification Audit"
+        description="Mandatory P0 verification: inspect original phone box photos and verify IMEI before activating the listing."
+        actions={(
+          <div className="flex items-center gap-2">
+            {error && <span className="text-xs text-red-600">{error}</span>}
+            <Badge variant="warning" className="text-xs px-3 py-1 font-semibold">
+              {items.length} Submissions Pending
+            </Badge>
+            <Button variant="outline" size="sm" onClick={() => void load(false)} className="gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5" /> Refresh
+            </Button>
+          </div>
+        )}
+      />
 
       {resultFeedback && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-sm flex items-start gap-3">

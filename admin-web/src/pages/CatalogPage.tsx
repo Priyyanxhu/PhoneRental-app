@@ -8,6 +8,8 @@ import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge } from '@/components/ui/basic';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
 import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 
 type PhoneModel = {
@@ -97,6 +99,9 @@ export function CatalogPage() {
   const [customStorageInput, setCustomStorageInput] = useState('');
   const [customColorInput, setCustomColorInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -174,15 +179,22 @@ export function CatalogPage() {
     setTimeout(() => setCopiedUrlId(null), 2000);
   }
 
-  async function handleDelete(id: string, modelName: string) {
-    if (!window.confirm(`Are you sure you want to delete "${modelName}" from the catalog? This will remove it from customer rental search and phone listing.`)) {
-      return;
-    }
+  function handleDelete(id: string, modelName: string) {
+    setDeleteTarget({ id, name: modelName });
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.delete(`/api/v1/admin/phones/${id}`);
+      await api.delete(`/api/v1/admin/phones/${deleteTarget.id}`);
+      toast.success('Model removed', `"${deleteTarget.name}" removed from catalog.`);
+      setDeleteTarget(null);
       loadData();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to delete phone model');
+      toast.error('Delete failed', err?.response?.data?.error || 'Failed to delete phone model');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -337,9 +349,10 @@ export function CatalogPage() {
         await api.post('/api/v1/admin/phones', payload);
       }
       setIsModalOpen(false);
+      toast.success(editingId ? 'Smartphone updated' : 'Smartphone published', `${form.brand} ${form.model} saved to catalog.`);
       loadData();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to save smartphone model');
+      toast.error('Save failed', err?.response?.data?.error || 'Failed to save smartphone model');
     } finally {
       setSubmitting(false);
     }
@@ -987,6 +1000,29 @@ export function CatalogPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="Delete Smartphone Model"
+        description={`Remove "${deleteTarget?.name || ''}" from the catalog? Customer rental search and phone listing will no longer display it.`}
+        variant="warning"
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" size="sm" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? 'Deleting...' : 'Delete Model'}
+            </Button>
+          </div>
+        )}
+      >
+        <p className="text-xs text-slate-600">
+          Existing active contracts using this model are unaffected, but no new listings can select it.
+        </p>
+      </Modal>
     </div>
   );
 }

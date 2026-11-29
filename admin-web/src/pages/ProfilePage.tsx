@@ -17,19 +17,21 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passLoading, setPassLoading] = useState(false);
   const [passSuccess, setPassSuccess] = useState('');
+  const [passError, setPassError] = useState('');
 
   async function handlePasswordChange(e: React.FormEvent) {
     e.preventDefault();
+    setPassSuccess('');
+    setPassError('');
     if (newPassword !== confirmPassword) {
-      alert('New passwords do not match');
+      setPassError('New passwords do not match');
       return;
     }
     if (newPassword.length < 6) {
-      alert('Password should be at least 6 characters long');
+      setPassError('Password should be at least 6 characters long');
       return;
     }
     setPassLoading(true);
-    setPassSuccess('');
     try {
       // Real API call to change password
       const response = await api.put('/api/v1/admin/password', {
@@ -43,10 +45,10 @@ export function ProfilePage() {
         setNewPassword('');
         setConfirmPassword('');
       } else {
-        alert(response.data.message || 'Failed to update password');
+        setPassError(response.data.error || response.data.message || 'Failed to update password');
       }
-    } catch {
-      alert('Failed to update password');
+    } catch (err: any) {
+      setPassError(err?.response?.data?.error || 'Failed to update password');
     } finally {
       setPassLoading(false);
     }
@@ -72,6 +74,7 @@ export function ProfilePage() {
     ifsc_code: '',
     bank_name: '',
     account_holder_name: '',
+    currentPassword: '',
     primary: true
   });
 
@@ -138,6 +141,11 @@ export function ProfilePage() {
             {passSuccess && (
               <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-lg border border-emerald-200 mb-4 font-medium flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> {passSuccess}
+              </div>
+            )}
+            {passError && (
+              <div className="p-3 bg-red-50 text-red-800 text-xs rounded-lg border border-red-200 mb-4 font-medium">
+                {passError}
               </div>
             )}
 
@@ -296,6 +304,17 @@ export function ProfilePage() {
                 </div>
               )}
 
+              <div className="mt-3 text-xs">
+                <label className="font-semibold text-slate-700 block mb-1">Confirm Current Admin Password</label>
+                <Input
+                  type="password"
+                  required
+                  placeholder="Enter your current password to save payout settings"
+                  value={paymentSetupData.currentPassword}
+                  onChange={(e) => setPaymentSetupData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                />
+              </div>
+
               <Button
                 size="sm"
                 onClick={async () => {
@@ -304,6 +323,11 @@ export function ProfilePage() {
                   setSaveError(null);
 
                   try {
+                    if (!paymentSetupData.currentPassword.trim()) {
+                      setSaveError('Please enter your current password to confirm this change');
+                      setSaving(false);
+                      return;
+                    }
                     // Validate based on payment method
                     if (paymentSetupData.payment_method === 'upi') {
                       if (!paymentSetupData.upi_id || !paymentSetupData.upi_name) {
@@ -326,7 +350,7 @@ export function ProfilePage() {
                       bank_account_no: paymentSetupData.payment_method === 'bank' ? paymentSetupData.account_number : undefined,
                       ifsc_code: paymentSetupData.payment_method === 'bank' ? paymentSetupData.ifsc_code : undefined,
                       account_holder_name: paymentSetupData.payment_method === 'upi' ? paymentSetupData.upi_name : paymentSetupData.account_holder_name,
-                      currentPassword: 'AdminPassword123!', // TODO: Add current password field
+                      currentPassword: paymentSetupData.currentPassword,
                     });
 
                     if (response.data.success) {
@@ -341,6 +365,7 @@ export function ProfilePage() {
                         ifsc_code: '',
                         bank_name: '',
                         account_holder_name: '',
+                        currentPassword: '',
                         primary: true
                       });
                     } else {
@@ -352,7 +377,7 @@ export function ProfilePage() {
                     setSaving(false);
                   }
                 }}
-                disabled={saving || (!paymentSetupData.upi_id && !paymentSetupData.account_number)}
+                disabled={saving || !paymentSetupData.currentPassword.trim() || (!paymentSetupData.upi_id && !paymentSetupData.account_number)}
                 className="mt-4"
               >
                 {saving ? 'Saving...' : 'Save Payment Method'}

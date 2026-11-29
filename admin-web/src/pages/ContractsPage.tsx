@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FileText, Search, Eye, X, CheckCircle2, Clock,
   User, DollarSign, ShieldCheck, KeyRound,
   MapPin, RefreshCw, Ban, Pencil, ExternalLink, Truck
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { useToast } from '@/components/ui/Toast';
 
 type Contract = {
   id: string;
@@ -96,6 +99,7 @@ const inr = (n: number | string | null | undefined) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
 export function ContractsPage() {
+  const toast = useToast();
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -223,22 +227,33 @@ export function ContractsPage() {
     loadDelivery(c.id);
   }
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const r = await api.get('/api/v1/admin/rentals');
       setContracts(Array.isArray(r.data) ? r.data : []);
     } catch (e: any) {
-      setError(e?.response?.data?.error || e.message || 'Failed to load contracts');
+      if (!silent) setError(e?.response?.data?.error || e.message || 'Failed to load contracts');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load(false);
+  }, [load]);
+
+  usePoll(() => load(true), [load], { interval: 25000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.contractUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.paymentUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void load(true); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [load]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -273,10 +288,11 @@ export function ContractsPage() {
     try {
       await api.post(`/api/v1/contracts/${selected.id}/checkout`, { token: checkoutOtp });
       setActionSuccess('Doorstep Handover OTP verified! Device custody transferred to renter.');
+      toast.success('Handover OTP verified');
       setCheckoutOtp('');
-      load();
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Handover verification failed. Check OTP token.');
+      toast.error('Handover failed', err?.response?.data?.error || 'Handover verification failed. Check OTP token.');
     } finally {
       setSubmittingAction(false);
     }
@@ -290,10 +306,11 @@ export function ContractsPage() {
     try {
       await api.post(`/api/v1/contracts/${selected.id}/checkin`, { token: checkinOtp });
       setActionSuccess('Return Check-in OTP verified! Phone accepted back into depot.');
+      toast.success('Return check-in verified');
       setCheckinOtp('');
-      load();
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Return check-in failed. Check OTP token.');
+      toast.error('Check-in failed', err?.response?.data?.error || 'Return check-in failed. Check OTP token.');
     } finally {
       setSubmittingAction(false);
     }
@@ -310,10 +327,11 @@ export function ContractsPage() {
         notes: inspectNotes,
       });
       setActionSuccess(`Return inspection saved (${inspectGrade}). Contract ready for completion.`);
+      toast.success('Return inspection saved');
       setInspectNotes('');
-      load();
+      void load(true);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Inspection submission failed');
+      toast.error('Inspection failed', err?.response?.data?.error || 'Inspection submission failed');
     } finally {
       setSubmittingAction(false);
     }

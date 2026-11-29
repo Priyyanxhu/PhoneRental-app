@@ -73,6 +73,7 @@ test('SMOKE SUITE: Core Platform & Admin Panel Health', async (t) => {
       '/logistics',
       '/finance',
       '/disputes',
+      '/support',
       '/faqs',
       '/complaints',
       '/reviews',

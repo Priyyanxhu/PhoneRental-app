@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon, CheckCircle2, XCircle, Search, Eye, X,
   ExternalLink, User, Scale
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
+import { useToast } from '@/components/ui/Toast';
 
 type Dispute = {
   id: string;
@@ -48,6 +51,7 @@ function resolveUrl(url?: string | null) {
 }
 
 export function DisputesPage() {
+  const toast = useToast();
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -61,22 +65,32 @@ export function DisputesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const r = await api.get('/api/v1/admin/disputes');
       setDisputes(Array.isArray(r.data) ? r.data : []);
     } catch (e: any) {
-      setError(e?.response?.data?.error || e.message || 'Failed to load disputes');
+      if (!silent) setError(e?.response?.data?.error || e.message || 'Failed to load disputes');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load(false);
+  }, [load]);
+
+  usePoll(() => load(true), [load], { interval: 25000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.contractUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void load(true); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [load]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -115,9 +129,10 @@ export function DisputesPage() {
       });
       setActionMessage(`Dispute successfully marked as ${outcome}.`);
       setSelected((prev) => prev ? { ...prev, status: outcome, resolution: resolutionText } : null);
-      load();
+      toast.success(`Dispute marked ${outcome}`);
+      void load(true);
     } catch (e: any) {
-      alert(e?.response?.data?.error || 'Failed to resolve dispute');
+      toast.error('Dispute resolution failed', e?.response?.data?.error || 'Failed to resolve dispute');
     } finally {
       setSubmitting(false);
     }

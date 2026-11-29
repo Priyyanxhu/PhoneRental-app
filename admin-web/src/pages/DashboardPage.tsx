@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity, AlertOctagon, ArrowRight, Bell, CheckCircle2, ClipboardCheck,
@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { api } from '@/lib/api';
 import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/basic';
@@ -43,7 +44,7 @@ export function DashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  async function load(silent = false) {
+  const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     else setRefreshing(true);
     const [stats, overview, revenue, complaints, support] = await Promise.all([
@@ -57,13 +58,21 @@ export function DashboardPage() {
     setLastUpdated(new Date());
     setLoading(false);
     setRefreshing(false);
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
-  // Replaced the hand-rolled setInterval with the shared hook so the
-  // dashboard pauses while the tab is hidden instead of hammering a
-  // sleeping backend every 45s.
-  usePoll(() => load(true), [], { interval: 45000 });
+  useEffect(() => { void load(); }, [load]);
+  usePoll(() => load(true), [load], { interval: 45000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.listingUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.contractUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.paymentUpdated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.notificationCreated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void load(true); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [load]);
 
   const { stats, overview, revenue, complaints, support } = data;
 
@@ -247,7 +256,6 @@ export function DashboardPage() {
           icon={DollarSign}
           tone="emerald"
           hint={`${inr(stats_?.collected)} collected in transaction ledger`}
-          trend={12.4}
           onClick={() => nav('/finance')}
         />
         <StatCard
@@ -256,7 +264,6 @@ export function DashboardPage() {
           icon={Users}
           tone="blue"
           hint={`${Number(stats?.pending_kyc || 0)} KYC reviews pending`}
-          trend={8.1}
           onClick={() => nav('/users')}
         />
         <StatCard
@@ -265,7 +272,6 @@ export function DashboardPage() {
           icon={Smartphone}
           tone="violet"
           hint={`${Number(stats?.active_listings || 0)} devices available today`}
-          trend={5.7}
           onClick={() => nav('/contracts')}
         />
         <StatCard
@@ -274,8 +280,6 @@ export function DashboardPage() {
           icon={AlertOctagon}
           tone="rose"
           hint="Across pending, late and failed installments"
-          trend={-3.2}
-          trendLabel="vs last cycle"
           onClick={() => nav('/finance')}
         />
       </div>

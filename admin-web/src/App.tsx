@@ -24,15 +24,17 @@ import { ReviewsPage } from '@/pages/ReviewsPage';
 import { GrowthPage } from '@/pages/GrowthPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { AuditLogsPage } from '@/pages/AuditLogsPage';
+import { SupportPage } from '@/pages/SupportPage';
+import { AlertCircle } from 'lucide-react';
 
 function Guard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-slate-300 text-sm">
-        <div className="flex items-center gap-3">
-          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
-          <span>Loading PhoneRent Admin Session...</span>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-600">
+        <div className="flex items-center gap-3 rounded-xl bg-white px-6 py-4 shadow-sm border border-slate-200">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-sm font-medium">Authenticating your session...</span>
         </div>
       </div>
     );
@@ -54,14 +56,29 @@ function PermRoute({
   const { canAccess } = useAuth();
   if (!canAccess(permission, roles)) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-xl font-bold">
-          !
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div className="max-w-md w-full space-y-5">
+          <div className="text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+              <AlertCircle className="h-8 w-8" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900">Access Restricted</h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Your administrator account does not have permission to view this module.
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="space-y-3 text-sm text-slate-600">
+              <p><span className="font-medium text-slate-900">Permission:</span> {permission}</p>
+              {roles && (
+                <p><span className="font-medium text-slate-900">Required roles:</span> {roles.join(', ')}</p>
+              )}
+            </div>
+          </div>
+          <div className="text-center text-xs text-slate-500">
+            Please contact a Super Admin to request feature access.
+          </div>
         </div>
-        <h3 className="font-bold text-slate-900 text-sm">Access Restricted by RBAC Policy</h3>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          Your administrator account does not have permission to view or manage this feature module. Please contact Super Admin to request feature access.
-        </p>
       </div>
     );
   }
@@ -99,6 +116,7 @@ export default function App() {
             <Route path="disputes" element={<PermRoute permission="disputes" roles={['super_admin', 'support_admin']}><DisputesPage /></PermRoute>} />
             <Route path="faqs" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin', 'finance_admin']}><FaqsPage /></PermRoute>} />
             <Route path="complaints" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ComplaintsPage /></PermRoute>} />
+            <Route path="support" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><SupportPage /></PermRoute>} />
             <Route path="reviews" element={<PermRoute permission="support" roles={['super_admin', 'support_admin', 'operations_admin']}><ReviewsPage /></PermRoute>} />
             <Route path="growth" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin', 'operations_admin']}><GrowthPage /></PermRoute>} />
             <Route path="notifications" element={<PermRoute permission="support" roles={['super_admin', 'operations_admin', 'support_admin']}><NotificationsPage /></PermRoute>} />

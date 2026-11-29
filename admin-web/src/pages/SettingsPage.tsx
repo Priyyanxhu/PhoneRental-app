@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Badge, Table, Th, Td } from '@/components/ui/basic';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
 
 type AdminMember = {
   id: string;
@@ -91,6 +93,9 @@ export function SettingsPage() {
   const [editRole, setEditRole] = useState('operations_admin');
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
   const [updatingRole, setUpdatingRole] = useState(false);
+  const toast = useToast();
+  const [revokeAdminId, setRevokeAdminId] = useState<string | null>(null);
+  const [revokingAdmin, setRevokingAdmin] = useState(false);
 
   async function handleSyncRealData() {
     setSyncingData(true);
@@ -98,10 +103,11 @@ export function SettingsPage() {
     try {
       await api.post('/api/v1/admin/seed');
       setSyncSuccess('Platform database populated with 98 phones, active listings, real contracts, and audits!');
+      toast.success('Platform data synced');
       loadAdmins();
       setTimeout(() => setSyncSuccess(''), 5000);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to sync platform data');
+      toast.error('Sync failed', err?.response?.data?.error || 'Failed to sync platform data');
     } finally {
       setSyncingData(false);
     }
@@ -150,9 +156,10 @@ export function SettingsPage() {
     try {
       await api.put('/api/v1/admin/settings', form);
       setSavedSuccess(true);
+      toast.success('Platform settings saved');
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to save settings');
+      toast.error('Save failed', err?.response?.data?.error || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
@@ -165,9 +172,10 @@ export function SettingsPage() {
     try {
       await api.put('/api/v1/admin/rent-matrix', rentMatrix);
       setMatrixSuccess(true);
+      toast.success('Rent matrix updated');
       setTimeout(() => setMatrixSuccess(false), 3000);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to save rent matrix settings');
+      toast.error('Save failed', err?.response?.data?.error || 'Failed to save rent matrix settings');
     } finally {
       setSavingMatrix(false);
     }
@@ -207,25 +215,41 @@ export function SettingsPage() {
         is_admin: true,
       });
       setEditingAdmin(null);
+      toast.success('Permissions updated');
       loadAdmins();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to update admin permissions');
+      toast.error('Update failed', err?.response?.data?.error || 'Failed to update admin permissions');
     } finally {
       setUpdatingRole(false);
     }
   }
 
   async function handleAdminRoleChange(id: string, newRole: string) {
+    if (newRole === 'revoke') {
+      setRevokeAdminId(id);
+      return;
+    }
     try {
-      if (newRole === 'revoke') {
-        if (!confirm('Are you sure you want to revoke admin privileges for this user?')) return;
-        await api.post(`/api/v1/admin/users/${id}/role`, { is_admin: false, role: null });
-      } else {
-        await api.post(`/api/v1/admin/users/${id}/role`, { role: newRole, is_admin: true });
-      }
+      await api.post(`/api/v1/admin/users/${id}/role`, { role: newRole, is_admin: true });
+      toast.success('Admin role updated');
       loadAdmins();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'Failed to update admin role');
+      toast.error('Role update failed', err?.response?.data?.error || 'Failed to update admin role');
+    }
+  }
+
+  async function confirmRevokeAdmin() {
+    if (!revokeAdminId) return;
+    setRevokingAdmin(true);
+    try {
+      await api.post(`/api/v1/admin/users/${revokeAdminId}/role`, { is_admin: false, role: null });
+      toast.success('Admin privileges revoked');
+      setRevokeAdminId(null);
+      loadAdmins();
+    } catch (err: any) {
+      toast.error('Revoke failed', err?.response?.data?.error || 'Failed to revoke admin privileges');
+    } finally {
+      setRevokingAdmin(false);
     }
   }
 
@@ -881,6 +905,29 @@ export function SettingsPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={Boolean(revokeAdminId)}
+        onClose={() => !revokingAdmin && setRevokeAdminId(null)}
+        title="Revoke Admin Privileges"
+        description="Are you sure you want to revoke admin privileges for this user? They will lose access immediately."
+        variant="warning"
+        size="sm"
+        footer={(
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={revokingAdmin} onClick={() => setRevokeAdminId(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" size="sm" disabled={revokingAdmin} onClick={confirmRevokeAdmin}>
+              {revokingAdmin ? 'Revoking...' : 'Revoke Privileges'}
+            </Button>
+          </div>
+        )}
+      >
+        <p className="text-xs text-slate-600">
+          Their customer rental/lender account remains active, but all admin console access is removed.
+        </p>
+      </Modal>
     </div>
   );
 }

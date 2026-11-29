@@ -174,7 +174,7 @@ const [moderating, setModerating] = useState(false);
   // fresh without flashing a loading spinner or wiping the list on a
   // transient failure. A non-silent failure is shown to the user; a
   // silent one is only surfaced if we have nothing at all to display.
-  async function loadAllData(silent: boolean = false) {
+  const loadAllData = useCallback(async (silent: boolean = false) => {
     setError('');
     if (!silent) {
       setLoadingPhones(true);
@@ -197,9 +197,7 @@ const [moderating, setModerating] = useState(false);
       setListings(listingList);
       setLastSyncedAt(new Date());
     } catch (e: any) {
-      if (silent && appPhones.length === 0 && listings.length === 0) {
-        setError(e?.response?.data?.error || e.message || 'Failed to load device inventory');
-      } else if (!silent) {
+      if (!silent) {
         setError(e?.response?.data?.error || e.message || 'Failed to load device inventory');
       }
     } finally {
@@ -208,15 +206,15 @@ const [moderating, setModerating] = useState(false);
         setLoadingListings(false);
       }
     }
-  }
+  }, []);
 
   // Initial load + a visibility-aware 20s refresh. This is what makes an
   // admin's own moderation visible without a manual Refresh click, and
   // what lets this page pick up listings that went live on the app while
   // the admin was looking at another tab.
-  const loadAllDataCb = useCallback(() => loadAllData(true), []);
-  useEffect(() => { loadAllData(false); }, []);
-  usePoll(loadAllDataCb, [], { interval: 20000 });
+  const loadAllDataCb = useCallback(() => loadAllData(true), [loadAllData]);
+  useEffect(() => { void loadAllData(false); }, [loadAllData]);
+  usePoll(loadAllDataCb, [loadAllDataCb], { interval: 20000 });
 
   // Real-time: the instant the backend broadcasts a listing change
   // (admin moderation, a lender publishing, a renter taking a phone),
