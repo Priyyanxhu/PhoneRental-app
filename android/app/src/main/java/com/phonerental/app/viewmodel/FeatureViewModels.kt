@@ -440,6 +440,7 @@ class SupportChatViewModel @Inject constructor(
 data class ComplaintUiState(
     val complaints: List<ComplaintDto> = emptyList(),
     val loading: Boolean = false,
+    val refreshing: Boolean = false,
     val submitting: Boolean = false,
     val justFiledId: String? = null,
     val error: String? = null
@@ -457,12 +458,24 @@ class ComplaintViewModel @Inject constructor(
         load()
     }
 
-    fun load() {
-        _state.value = _state.value.copy(loading = true, error = null)
+    fun load(isRefresh: Boolean = false) {
+        _state.value = _state.value.copy(
+            loading = !isRefresh && _state.value.complaints.isEmpty(),
+            refreshing = isRefresh,
+            error = null
+        )
         viewModelScope.launch {
             when (val r = repo.myComplaints()) {
-                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, complaints = r.data)
-                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+                is ApiResult.Success -> _state.value = _state.value.copy(
+                    loading = false,
+                    refreshing = false,
+                    complaints = r.data
+                )
+                is ApiResult.Error -> _state.value = _state.value.copy(
+                    loading = false,
+                    refreshing = false,
+                    error = r.message
+                )
             }
         }
     }

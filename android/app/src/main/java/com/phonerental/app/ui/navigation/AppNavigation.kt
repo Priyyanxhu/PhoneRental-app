@@ -85,6 +85,12 @@ object Routes {
     const val TERMS_OF_SERVICE = "terms_of_service"
     const val FAQ = "faq"
     const val COMPLAINTS = "complaints"
+    fun complaints(category: String? = null, subject: String? = null): String {
+        val params = mutableListOf<String>()
+        if (!category.isNullOrBlank()) params.add("category=${Uri.encode(category)}")
+        if (!subject.isNullOrBlank()) params.add("subject=${Uri.encode(subject)}")
+        return if (params.isEmpty()) COMPLAINTS else "$COMPLAINTS?${params.joinToString("&")}"
+    }
     const val CHAT_LIST = "chat_list"
     const val CHAT_THREAD = "chat_thread/{conversationId}"
     const val CHAT_BY_CONTRACT = "chat_contract/{contractId}"
@@ -408,6 +414,19 @@ fun AppNavHost(
             FAQScreen(
                 onBack = { navController.popBackStack() },
                 onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+        composable(
+            route = "${Routes.COMPLAINTS}?category={category}&subject={subject}",
+            arguments = listOf(
+                navArgument("category") { type = NavType.StringType; defaultValue = ""; nullable = true },
+                navArgument("subject") { type = NavType.StringType; defaultValue = ""; nullable = true }
+            )
+        ) { backStackEntry ->
+            ComplaintScreen(
+                onBack = { navController.popBackStack() },
+                initialCategory = backStackEntry.arguments?.getString("category"),
+                initialSubject = backStackEntry.arguments?.getString("subject")
             )
         }
         composable(Routes.COMPLAINTS) {

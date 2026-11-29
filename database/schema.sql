@@ -529,9 +529,6 @@ CREATE TABLE IF NOT EXISTS support_messages (
 );
 
 ALTER TABLE support_messages ALTER COLUMN id SET DEFAULT ('msg-' || md5(random()::text || clock_timestamp()::text));
-ALTER TABLE complaints ADD COLUMN IF NOT EXISTS admin_reply TEXT;
-ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
-
 -- User Complaints & Grievances System
 CREATE TABLE IF NOT EXISTS complaints (
     id          VARCHAR(64) PRIMARY KEY,
@@ -539,7 +536,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     user_name   VARCHAR(255),
     user_email  VARCHAR(255),
     subject     VARCHAR(255) NOT NULL,
-    category    VARCHAR(50) NOT NULL DEFAULT 'general',
+    category    VARCHAR(50) NOT NULL DEFAULT 'other',
     description TEXT NOT NULL,
     priority    VARCHAR(20) NOT NULL DEFAULT 'medium',
     status      VARCHAR(20) NOT NULL DEFAULT 'submitted',
@@ -549,6 +546,8 @@ CREATE TABLE IF NOT EXISTS complaints (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS admin_reply TEXT;
+ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_name VARCHAR(100);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_url TEXT;

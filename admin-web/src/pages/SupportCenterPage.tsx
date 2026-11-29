@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Headset, MessageSquareWarning } from 'lucide-react';
 import { api } from '@/lib/api';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { PageHeader } from '@/components/ui/Page';
 import { SupportPage } from '@/pages/SupportPage';
 import { ComplaintsPage } from '@/pages/ComplaintsPage';
@@ -17,7 +18,7 @@ export function SupportCenterPage() {
   const [openTickets, setOpenTickets] = useState<number | null>(null);
   const [openComplaints, setOpenComplaints] = useState<number | null>(null);
 
-  useEffect(() => {
+  const loadCounts = useCallback(() => {
     api
       .get('/api/v1/admin/stats')
       .then((res) => {
@@ -27,7 +28,19 @@ export function SupportCenterPage() {
         }
       })
       .catch(() => {});
-  }, [activeTab]);
+  }, []);
+
+  useEffect(() => {
+    loadCounts();
+  }, [activeTab, loadCounts]);
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.notificationCreated, loadCounts),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, loadCounts),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [loadCounts]);
 
   function switchTab(next: DeskTab) {
     const nextParams = new URLSearchParams(searchParams);

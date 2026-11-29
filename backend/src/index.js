@@ -96,6 +96,7 @@ app.options('*', cors());
 app.use('/api', apiLimiter);
 // Capture the raw body so the payment webhook can verify the gateway signature.
 app.use(express.json({
+  limit: '6mb',
   verify: (req, res, buf) => { req.rawBody = buf; },
 }));
 app.use('/uploads', express.static(upload.uploadDir));

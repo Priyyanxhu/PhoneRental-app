@@ -1,11 +1,13 @@
 package com.phonerental.app.ui.screens.complaint
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,8 +22,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.GppBad
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MarkUnreadChatAlt
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,9 +45,65 @@ import com.phonerental.app.ui.components.DetailTopBar
 import com.phonerental.app.ui.components.ErrorBanner
 import com.phonerental.app.ui.components.PrimaryNavyButton
 import com.phonerental.app.ui.theme.*
+import com.phonerental.app.util.ImageUrlResolver
 import com.phonerental.app.viewmodel.ComplaintViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 private data class CategoryOption(val id: String, val label: String)
+private data class PriorityOption(val id: String, val label: String, val fg: Color, val bg: Color)
+
+private val PRIORITY_OPTIONS = listOf(
+    PriorityOption("low", "Low", Color(0xFF0F766E), Color(0xFFCCFBF1)),
+    PriorityOption("medium", "Medium", Color(0xFF1D4ED8), Color(0xFFDBEAFE)),
+    PriorityOption("high", "High", Color(0xFFB45309), Color(0xFFFEF3C7)),
+    PriorityOption("urgent", "Urgent", Color(0xFFB91C1C), Color(0xFFFEE2E2))
+)
+
+private fun compressImageToDataUri(context: Context, uri: Uri): String? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    var sampleSize = 1
+    val maxDim = 1024
+    while (bounds.outWidth / sampleSize > maxDim * 2 || bounds.outHeight / sampleSize > maxDim * 2) {
+        sampleSize *= 2
+    }
+
+    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    val rawBitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+        ?: return null
+
+    val scale = minOf(1f, maxDim.toFloat() / maxOf(rawBitmap.width, rawBitmap.height).coerceAtLeast(1))
+    val scaledBitmap = if (scale < 1f) {
+        Bitmap.createScaledBitmap(
+            rawBitmap,
+            (rawBitmap.width * scale).toInt().coerceAtLeast(1),
+            (rawBitmap.height * scale).toInt().coerceAtLeast(1),
+            true
+        ).also { if (it !== rawBitmap) rawBitmap.recycle() }
+    } else {
+        rawBitmap
+    }
+
+    val out = ByteArrayOutputStream()
+    var quality = 80
+    scaledBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+    while (out.size() > 320 * 1024 && quality > 35) {
+        out.reset()
+        quality -= 15
+        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+    }
+    scaledBitmap.recycle()
+    if (out.size() > 600 * 1024) return null
+
+    val base64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    return "data:image/jpeg;base64,$base64"
+}
 
 private val CATEGORY_OPTIONS = listOf(
     CategoryOption("delivery", "Delivery & Shipment"),
@@ -88,12 +147,20 @@ private fun formatDate(iso: String?): String {
 @Composable
 fun ComplaintScreen(
     onBack: () -> Unit,
+    initialCategory: String? = null,
+    initialSubject: String? = null,
     viewModel: ComplaintViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    var showForm by remember { mutableStateOf(false) }
+    val hasPrefill = !initialCategory.isNullOrBlank() || !initialSubject.isNullOrBlank()
+    var showForm by remember { mutableStateOf(hasPrefill) }
 
     LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(state.justFiledId) {
+        if (!state.justFiledId.isNullOrBlank()) {
+            showForm = false
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -153,7 +220,10 @@ fun ComplaintScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         PrimaryNavyButton(
                             text = if (showForm) "Close Form" else "New Complaint",
-                            onClick = { showForm = !showForm },
+                            onClick = {
+                                if (!showForm) viewModel.clearMessages()
+                                showForm = !showForm
+                            },
                             leadingIcon = if (showForm) null else Icons.Outlined.Add
                         )
                     }
@@ -164,9 +234,16 @@ fun ComplaintScreen(
                 item {
                     ComplaintForm(
                         submitting = state.submitting,
-                        onSubmit = { subject, category, description, imageUrl ->
-                            viewModel.submit(subject, category, description, imageUrl = imageUrl)
-                            showForm = false
+                        initialCategory = initialCategory,
+                        initialSubject = initialSubject,
+                        onSubmit = { subject, category, priority, description, imageUrl ->
+                            viewModel.submit(
+                                subject = subject,
+                                category = category,
+                                description = description,
+                                priority = priority,
+                                imageUrl = imageUrl
+                            )
                         }
                     )
                 }
@@ -193,7 +270,7 @@ fun ComplaintScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                "ID: $id • Track status below — our team responds within 24 working hours.",
+                                "Ticket ID: $id • Track status below — our team responds within 24 working hours.",
                                 fontSize = 11.sp,
                                 color = DarkGreenText
                             )
@@ -203,12 +280,44 @@ fun ComplaintScreen(
             }
 
             item {
-                Text(
-                    "My Complaints (${state.complaints.size})",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "My Complaints (${state.complaints.size})",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                    TextButton(
+                        onClick = { viewModel.load(isRefresh = true) },
+                        enabled = !state.loading && !state.refreshing
+                    ) {
+                        if (state.refreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = BrandBlue
+                            )
+                        } else {
+                            Icon(
+                                Icons.Outlined.Refresh,
+                                contentDescription = "Refresh complaints",
+                                tint = BrandBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            if (state.refreshing) "Refreshing..." else "Refresh",
+                            fontSize = 12.sp,
+                            color = BrandBlue,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
 
             if (state.loading && state.complaints.isEmpty()) {
@@ -246,16 +355,27 @@ fun ComplaintScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "No complaints yet",
+                                if (state.error != null) "Could not load complaints" else "No complaints yet",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TextDark
                             )
                             Text(
-                                "Raise a grievance and track it here until it's resolved.",
+                                if (state.error != null) {
+                                    "Check your connection and try again."
+                                } else {
+                                    "Raise a grievance and track it here until it's resolved."
+                                },
                                 fontSize = 11.5.sp,
-                                color = TextMuted
+                                color = TextMuted,
+                                textAlign = TextAlign.Center
                             )
+                            if (state.error != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                OutlinedButton(onClick = { viewModel.load() }) {
+                                    Text("Retry", fontSize = 12.sp, color = BrandBlue)
+                                }
+                            }
                         }
                     }
                 }
@@ -273,14 +393,24 @@ fun ComplaintScreen(
 @Composable
 private fun ComplaintForm(
     submitting: Boolean,
-    onSubmit: (subject: String, category: String, description: String, imageUrl: String?) -> Unit
+    initialCategory: String? = null,
+    initialSubject: String? = null,
+    onSubmit: (subject: String, category: String, priority: String, description: String, imageUrl: String?) -> Unit
 ) {
     val context = LocalContext.current
-    var subject by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val defaultCat = remember(initialCategory) {
+        val norm = initialCategory?.lowercase()?.trim()
+        if (norm != null && CATEGORY_OPTIONS.any { it.id == norm }) norm else "other"
+    }
+    var subject by remember(initialSubject) { mutableStateOf(initialSubject?.take(255) ?: "") }
     var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("general") }
+    var category by remember(defaultCat) { mutableStateOf(defaultCat) }
+    var priority by remember { mutableStateOf("medium") }
     var attachedImageUri by remember { mutableStateOf<Uri?>(null) }
     var attachedBase64 by remember { mutableStateOf<String?>(null) }
+    var compressingImage by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf<String?>(null) }
     var attempted by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -288,18 +418,20 @@ private fun ComplaintForm(
     ) { uri: Uri? ->
         if (uri != null) {
             attachedImageUri = uri
-            try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                val bytes = inputStream?.readBytes()
-                inputStream?.close()
-                if (bytes != null) {
-                    val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    attachedBase64 = "data:image/jpeg;base64,$base64"
-                } else {
-                    attachedBase64 = uri.toString()
+            imageError = null
+            compressingImage = true
+            scope.launch {
+                val compressed = withContext(Dispatchers.IO) {
+                    runCatching { compressImageToDataUri(context, uri) }.getOrNull()
                 }
-            } catch (e: Exception) {
-                attachedBase64 = uri.toString()
+                compressingImage = false
+                if (compressed != null) {
+                    attachedBase64 = compressed
+                } else {
+                    attachedImageUri = null
+                    attachedBase64 = null
+                    imageError = "Selected image could not be compressed under 600 KB. Please choose a clearer/smaller photo."
+                }
             }
         }
     }
@@ -354,7 +486,7 @@ private fun ComplaintForm(
                                 color = if (selected) BrandBlue else TextDark,
                                 maxLines = 1,
                                 softWrap = false,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
@@ -367,6 +499,38 @@ private fun ComplaintForm(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+
+            Text("Priority", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PRIORITY_OPTIONS.forEach { opt ->
+                    val selected = priority == opt.id
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (selected) opt.bg else LightBg,
+                        border = BorderStroke(1.dp, if (selected) opt.fg else BorderLight),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { priority = opt.id }
+                    ) {
+                        Text(
+                            opt.label,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) opt.fg else TextDark,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = subject,
@@ -385,7 +549,7 @@ private fun ComplaintForm(
 
             OutlinedTextField(
                 value = description,
-                onValueChange = { description = it },
+                onValueChange = { description = it.take(5000) },
                 label = { Text("Description") },
                 minLines = 4,
                 maxLines = 8,
@@ -393,7 +557,7 @@ private fun ComplaintForm(
                 supportingText = if (descriptionError) {
                     { Text("Description is required") }
                 } else {
-                    { Text("${description.length} characters") }
+                    { Text("${description.length}/5000 characters") }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 shape = RoundedCornerShape(10.dp),
@@ -423,10 +587,21 @@ private fun ComplaintForm(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
+                    if (compressingImage) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp)
+                        }
+                    }
                     IconButton(
                         onClick = {
                             attachedImageUri = null
                             attachedBase64 = null
+                            imageError = null
                         },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -441,6 +616,7 @@ private fun ComplaintForm(
             } else {
                 OutlinedButton(
                     onClick = { photoPickerLauncher.launch("image/*") },
+                    enabled = !compressingImage && !submitting,
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, BorderLight),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = LightBg),
@@ -448,19 +624,25 @@ private fun ComplaintForm(
                 ) {
                     Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("📷 Attach Screenshot / Photo (Optional)", fontSize = 12.sp, color = TextDark)
+                    Text("Attach Screenshot / Photo (Optional)", fontSize = 12.sp, color = TextDark)
                 }
+            }
+
+            imageError?.let { msg ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = Color(0xFFB91C1C))
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
             PrimaryNavyButton(
-                text = "Submit Complaint",
-                loading = submitting,
+                text = if (compressingImage) "Preparing Photo..." else "Submit Complaint",
+                loading = submitting || compressingImage,
+                enabled = !compressingImage && !submitting,
                 onClick = {
                     attempted = true
                     if (subject.isNotBlank() && description.isNotBlank()) {
-                        onSubmit(subject, category, description, attachedBase64)
+                        onSubmit(subject, category, priority, description, attachedBase64)
                     }
                 }
             )
@@ -471,6 +653,8 @@ private fun ComplaintForm(
 @Composable
 private fun ComplaintCard(complaint: ComplaintDto) {
     val (statusFg, statusBg) = statusColor(complaint.status)
+    val prioOpt = PRIORITY_OPTIONS.find { it.id == complaint.priority?.lowercase() }
+        ?: PRIORITY_OPTIONS[1]
 
     Surface(
         color = SurfaceWhite,
@@ -523,20 +707,21 @@ private fun ComplaintCard(complaint: ComplaintDto) {
                 maxLines = 4
             )
 
-            complaint.image_url?.takeIf { it.isNotBlank() }?.let { imgUrl ->
+            complaint.image_url?.takeIf { it.isNotBlank() }?.let { rawImg ->
+                val resolvedImg = if (rawImg.startsWith("data:")) rawImg else ImageUrlResolver.resolve(rawImg)
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(130.dp)
+                        .height(140.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(LightBg)
                         .border(1.dp, BorderLight, RoundedCornerShape(10.dp))
                 ) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
-                            .data(imgUrl)
-                            .crossfade(true)
+                            .data(resolvedImg)
+                            .crossfade(100)
                             .build(),
                         contentDescription = "Complaint attachment",
                         modifier = Modifier.fillMaxSize(),
@@ -555,13 +740,13 @@ private fun ComplaintCard(complaint: ComplaintDto) {
                 Spacer(modifier = Modifier.weight(1f))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = LightBg
+                    color = prioOpt.bg
                 ) {
                     Text(
-                        (complaint.priority ?: "medium").uppercase(),
+                        prioOpt.label.uppercase(),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextMuted,
+                        color = prioOpt.fg,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }

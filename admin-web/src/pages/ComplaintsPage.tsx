@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle, CheckCircle2, Clock, MessageSquareWarning, RefreshCw,
+  AlertCircle, CheckCircle2, Clock, MessageSquareWarning, Paperclip, RefreshCw,
   Send, ShieldAlert, Filter, Inbox,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, API_BASE } from '@/lib/api';
+import { usePoll } from '@/lib/polling';
+import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, Table, Td, Th } from '@/components/ui/basic';
@@ -66,6 +68,12 @@ const priorityVariant = (priority: string): 'success' | 'warning' | 'danger' | '
 const fmt = (value?: string | null) =>
   value ? new Date(value).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
+function resolveAttachmentUrl(url?: string | null) {
+  if (!url) return null;
+  if (/^(https?:\/\/|data:image\/)/i.test(url)) return url;
+  return API_BASE.replace(/\/$/, '') + (url.startsWith('/') ? url : '/' + url);
+}
+
 export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -81,7 +89,7 @@ export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
   const [status, setStatus] = useState('in_review');
   const [saving, setSaving] = useState(false);
 
-  async function load(silent = false) {
+  const load = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
     else setLoading(true);
     try {
@@ -98,11 +106,21 @@ export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load(false);
+  }, [load]);
+
+  usePoll(() => load(true), [load], { interval: 25000 });
+
+  useEffect(() => {
+    const offs = [
+      onSyncEvent(SYNC_EVENTS.notificationCreated, () => { void load(true); }),
+      onSyncEvent(SYNC_EVENTS.dashboardInvalidated, () => { void load(true); }),
+    ];
+    return () => { offs.forEach((off) => off()); };
+  }, [load]);
 
   const counts = useMemo(() => ({
     all: complaints.length,
@@ -257,7 +275,14 @@ export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
                       <div className="max-w-xs">
                         <div className="truncate text-xs font-semibold text-slate-900">{complaint.subject}</div>
                         <div className="mt-0.5 truncate text-[11px] text-slate-500">{complaint.description}</div>
-                        <div className="mt-1 font-mono text-[10px] text-slate-400">{complaint.id}</div>
+                        <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-slate-400">
+                          <span>{complaint.id}</span>
+                          {complaint.image_url && (
+                            <span className="inline-flex items-center gap-0.5 font-sans font-medium text-emerald-600">
+                              <Paperclip className="h-3 w-3" /> Photo
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </Td>
                     <Td>
@@ -328,10 +353,17 @@ export function ComplaintsPage({ embedded = false }: { embedded?: boolean }) {
               </div>
             </div>
 
-            {selected.image_url && (
-              <a href={selected.image_url} target="_blank" rel="noreferrer" className="inline-flex text-[11px] font-semibold text-emerald-600 hover:underline">
-                View attached evidence
-              </a>
+            {resolveAttachmentUrl(selected.image_url) && (
+              <div>
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Attached screenshot / evidence</div>
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+                  <img
+                    src={resolveAttachmentUrl(selected.image_url) || undefined}
+                    alt="Complaint attachment"
+                    className="max-h-72 w-full rounded-lg object-contain"
+                  />
+                </div>
+              </div>
             )}
 
             <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">

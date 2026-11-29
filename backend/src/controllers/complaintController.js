@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { SYNC_EVENTS } = require('../services/realtimeService');
 
 /**
  * Complaints & Grievances Controller
@@ -16,12 +17,44 @@ const VALID_CATEGORIES = [
   'fraud',
   'other',
 ];
+const CATEGORY_ALIASES = {
+  general: 'other',
+  hardware: 'device',
+};
 const VALID_STATUSES = ['submitted', 'in_review', 'resolved', 'rejected'];
 const VALID_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+const MAX_IMAGE_DATA_LENGTH = 2 * 1024 * 1024; // ~2MB base64 data URI cap
 
-function sanitizeCategory(category) {
-  const c = String(category || 'general').toLowerCase().trim();
-  return VALID_CATEGORIES.includes(c) ? c : 'general';
+function resolveCategory(category) {
+  if (category === undefined || category === null || String(category).trim() === '') {
+    return 'other';
+  }
+  const raw = String(category).toLowerCase().trim();
+  const mapped = CATEGORY_ALIASES[raw] || raw;
+  return VALID_CATEGORIES.includes(mapped) ? mapped : null;
+}
+
+function sanitizeImageUrl(rawImg) {
+  if (rawImg === undefined || rawImg === null || String(rawImg).trim() === '') {
+    return null;
+  }
+  const val = String(rawImg).trim();
+  if (val.startsWith('content://') || val.startsWith('file://')) {
+    return { error: 'Attachment must be uploaded or base64 encoded, not a device-local URI' };
+  }
+  if (val.startsWith('data:image/')) {
+    if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val)) {
+      return { error: 'Invalid base64 image attachment format' };
+    }
+    if (val.length > MAX_IMAGE_DATA_LENGTH) {
+      return { error: 'Attached image is too large (max ~1.5 MB). Please choose a smaller image.' };
+    }
+    return { value: val };
+  }
+  if (/^https?:\/\//i.test(val) || val.startsWith('/uploads/') || val.startsWith('/images/')) {
+    return { value: val.slice(0, 2048) };
+  }
+  return { error: 'Invalid image attachment URL' };
 }
 
 async function checkIsAdmin(req) {
@@ -40,23 +73,61 @@ async function checkIsAdmin(req) {
 
 // POST /api/complaints — file a new complaint
 async function createComplaint(req, res) {
+  if (!req.user || !req.user.id) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
   const { subject, category, description, priority, image_url, imageUrl } = req.body || {};
-  const img = image_url || imageUrl || null;
+  const rawImg = image_url !== undefined ? image_url : imageUrl;
   if (!subject || typeof subject !== 'string' || !subject.trim()) {
     return res.status(400).json({ error: 'Subject is required' });
-  }
-  if (!description || typeof description !== 'string' || !description.trim()) {
-    return res.status(400).json({ error: 'Description is required' });
   }
   if (subject.trim().length > 255) {
     return res.status(400).json({ error: 'Subject must be under 255 characters' });
   }
+  if (!description || typeof description !== 'string' || !description.trim()) {
+    return res.status(400).json({ error: 'Description is required' });
+  }
+  if (description.trim().length > 5000) {
+    return res.status(400).json({ error: 'Description must be under 5000 characters' });
+  }
 
-  const user = req.user || {};
+  const resolvedCategory = resolveCategory(category);
+  if (!resolvedCategory) {
+    return res.status(400).json({ error: `Category must be one of: ${VALID_CATEGORIES.join(', ')}` });
+  }
+
+  let resolvedPriority = 'medium';
+  if (priority !== undefined && priority !== null && String(priority).trim() !== '') {
+    const p = String(priority).toLowerCase().trim();
+    if (!VALID_PRIORITIES.includes(p)) {
+      return res.status(400).json({ error: `Priority must be one of: ${VALID_PRIORITIES.join(', ')}` });
+    }
+    resolvedPriority = p;
+  }
+
+  const imgResult = sanitizeImageUrl(rawImg);
+  if (imgResult && imgResult.error) {
+    return res.status(400).json({ error: imgResult.error });
+  }
+  const img = imgResult ? imgResult.value : null;
+
+  let fullName = req.user.full_name || null;
+  let userEmail = req.user.email || null;
+  if (!fullName || !userEmail) {
+    try {
+      const { rows: uRows } = await pool.query(
+        'SELECT full_name, email FROM users WHERE id = $1',
+        [req.user.id]
+      );
+      if (uRows.length) {
+        fullName = fullName || uRows[0].full_name || null;
+        userEmail = userEmail || uRows[0].email || null;
+      }
+    } catch (_) {}
+  }
+
   const id = 'cmp-' + Date.now().toString(36) + Math.floor(1000 + Math.random() * 9000);
-  const prio = VALID_PRIORITIES.includes(String(priority || '').toLowerCase())
-    ? String(priority).toLowerCase()
-    : 'medium';
 
   const { rows } = await pool.query(
     `INSERT INTO complaints (id, user_id, user_name, user_email, subject, category, description, priority, status, admin_reply, image_url)
@@ -64,16 +135,23 @@ async function createComplaint(req, res) {
      RETURNING *`,
     [
       id,
-      user.id || 'guest',
-      user.full_name || 'Customer',
-      user.email || null,
+      req.user.id,
+      fullName || 'Customer',
+      userEmail,
       subject.trim().slice(0, 255),
-      sanitizeCategory(category),
+      resolvedCategory,
       description.trim(),
-      prio,
+      resolvedPriority,
       img,
     ]
   );
+
+  try {
+    const broadcast = req.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'complaint', id, updated_at: new Date().toISOString() });
+    }
+  } catch (_) {}
 
   return res.status(201).json(rows[0]);
 }
@@ -146,6 +224,14 @@ async function updateComplaint(req, res) {
       );
     } catch (_) {}
   }
+
+  try {
+    const broadcast = req.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.notificationCreated, { user_id: complaint.user_id, entity: 'complaint', id: complaint.id });
+      broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'complaint', id: complaint.id, status: complaint.status });
+    }
+  } catch (_) {}
 
   return res.json(complaint);
 }
