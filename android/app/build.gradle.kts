@@ -182,7 +182,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.6.0")
 
     // DataStore for session
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     // Cashfree Chrome Custom Tabs Checkout
     implementation("androidx.browser:browser:1.8.0")
