@@ -45,7 +45,7 @@ async function stats(req, res) {
   let dueSoonLenderRents = 0;
   let hasCriticalLenderDue = false;
   try {
-    const counts = getLenderRentDueCounts();
+    const counts = await getLenderRentDueCounts();
     overdueLenderRents = counts.overdueCount || 0;
     dueSoonLenderRents = counts.dueSoonCount || 0;
     hasCriticalLenderDue = Boolean(counts.hasCriticalDue);

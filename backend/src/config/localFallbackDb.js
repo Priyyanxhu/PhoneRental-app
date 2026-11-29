@@ -524,6 +524,7 @@ function loadStore() {
     messages: [],
     referrals: [],
     payouts: [],
+    lender_rent_payouts: [],
     disputes: [],
     support_tickets: [...DEFAULT_SUPPORT_TICKETS],
     support_messages: [...DEFAULT_SUPPORT_MESSAGES],
@@ -580,6 +581,9 @@ function loadStore() {
       }
       if (!store.custom_pages || store.custom_pages.length === 0) {
         store.custom_pages = [...DEFAULT_CUSTOM_PAGES];
+      }
+      if (!Array.isArray(store.lender_rent_payouts)) {
+        store.lender_rent_payouts = [];
       }
       return store;
     }
@@ -1130,6 +1134,113 @@ function executeLocalQuery(rawSql, params = []) {
       }],
       rowCount: 1,
     };
+  }
+
+  // LENDER RENT COMMITMENTS (APPROVED/LIVE NON-ADMIN PHONES + CONTRACTS + PAYOUT LEDGER)
+  if (upper.includes('FROM LISTINGS L') && upper.includes('LENDER_RENT_PAYOUTS') && upper.includes('LEFT JOIN LATERAL')) {
+    const payouts = store.lender_rent_payouts || [];
+    const contracts = (store.contracts || []).filter((c) => c.status !== 'terminated');
+    const rows = [];
+    for (const l of (store.listings || [])) {
+      const u = (store.users || []).find((x) => x.id === l.lender_id);
+      if (!u) continue;
+      const isApprovedOrLive = l.box_verification_status === 'approved' || ['active', 'rented', 'returned', 'sold'].includes(l.status);
+      if (!isApprovedOrLive) continue;
+      const latestContract = contracts
+        .filter((c) => c.listing_id === l.id)
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
+      const hasPayouts = payouts.some(
+        (p) => p.listing_id === l.id || p.contract_id === l.id || (latestContract && p.contract_id === latestContract.id)
+      );
+      const isPlatformUser = Boolean(u.is_admin) || String(u.email || '').toLowerCase() === 'platform@phonerent.app';
+      if (isPlatformUser && !hasPayouts) continue;
+      rows.push({
+        listing_id: l.id,
+        brand: l.brand,
+        model: l.model,
+        imei: l.imei,
+        condition_grade: l.condition_grade,
+        base_monthly_rent: Number(l.base_monthly_rent || 0),
+        rental_months: Number(l.rental_months || 5),
+        purchase_price: Number(l.purchase_price || 0),
+        storage_gb: l.storage_gb || null,
+        battery_health_pct: l.battery_health_pct || null,
+        listing_city: l.city || null,
+        photos: l.photos || [],
+        box_photo_url: l.box_photo_url || null,
+        box_verification_status: l.box_verification_status || 'unsubmitted',
+        box_verified_at: l.box_verified_at || null,
+        listing_status: l.status,
+        listing_created_at: l.created_at,
+        lender_id: u.id,
+        lender_name: u.full_name || 'Lender',
+        lender_email: u.email || '',
+        lender_phone: u.phone || '',
+        upi_id: u.upi_id || '',
+        bank_name: u.bank_name || '',
+        bank_account_no: u.bank_account_no || '',
+        ifsc_code: u.ifsc_code || '',
+        kyc_status: u.kyc_status || 'pending',
+        lender_city: u.city || l.city || '',
+        lender_is_admin: Boolean(u.is_admin),
+        contract_id: latestContract?.id || null,
+        contract_status: latestContract?.status || null,
+        contract_start_date: latestContract?.start_date || null,
+        contract_end_date: latestContract?.end_date || null,
+        contract_lock_in_end_date: latestContract?.lock_in_end_date || null,
+        contract_monthly_rent: latestContract?.monthly_rent != null ? Number(latestContract.monthly_rent) : null,
+      });
+    }
+    rows.sort((a, b) => new Date(b.listing_created_at || 0) - new Date(a.listing_created_at || 0));
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM LENDER_RENT_PAYOUTS') && upper.includes('INSTALLMENT_NO = $')) {
+    const payouts = store.lender_rent_payouts || [];
+    const [listingId, contractId, installmentNo] = params;
+    const rows = payouts.filter((p) =>
+      Number(p.installment_no) === Number(installmentNo) &&
+      (p.status || 'paid') === 'paid' &&
+      (p.listing_id === listingId || p.contract_id === contractId || p.contract_id === listingId)
+    );
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.includes('FROM LENDER_RENT_PAYOUTS')) {
+    const rows = [...(store.lender_rent_payouts || [])].sort(
+      (a, b) => Number(b.installment_no || 0) - Number(a.installment_no || 0)
+    );
+    return { rows, rowCount: rows.length };
+  }
+
+  if (upper.startsWith('INSERT INTO LENDER_RENT_PAYOUTS')) {
+    const [
+      id, contract_id, lender_id, listing_id, installment_no, total_months,
+      amount, due_date, payment_method, upi_id, utr_number, admin_notes,
+    ] = params;
+    const now = new Date().toISOString();
+    const entry = {
+      id: id || ('lrp-' + uuidv4().slice(0, 8)),
+      contract_id,
+      lender_id,
+      listing_id: listing_id || null,
+      installment_no: Number(installment_no || 1),
+      total_months: Number(total_months || 5),
+      amount: Number(amount || 0),
+      due_date,
+      paid_date: now,
+      status: 'paid',
+      payment_method: payment_method || 'UPI',
+      upi_id: upi_id || '',
+      utr_number: utr_number || '',
+      admin_notes: admin_notes || null,
+      created_at: now,
+      updated_at: now,
+    };
+    store.lender_rent_payouts = store.lender_rent_payouts || [];
+    store.lender_rent_payouts.unshift(entry);
+    saveStore(store);
+    return { rows: [entry], rowCount: 1 };
   }
 
   // LISTINGS: ALL LISTINGS FOR ADMIN
@@ -1817,12 +1928,16 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('INSERT INTO PAYOUT_REQUESTS')) {
-    const [lender_id, amount, status] = params;
+    const [lender_id, amount, thirdArg, fourthArg] = params;
+    const resolvedStatus = thirdArg !== undefined && !(upper.includes("'APPROVED'") && params.length === 2)
+      ? thirdArg
+      : (upper.includes("'APPROVED'") ? 'approved' : 'pending');
     const payout = {
       id: uuidv4(),
       lender_id,
       amount: Number(amount || 0),
-      status: status || 'pending',
+      status: resolvedStatus || 'pending',
+      gateway_ref: fourthArg || null,
       created_at: new Date().toISOString(),
     };
     store.payouts = store.payouts || [];

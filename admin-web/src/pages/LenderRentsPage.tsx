@@ -6,12 +6,19 @@ import {
   Banknote, UserCheck, ChevronDown, ChevronUp,
   FileCheck2, AlertCircle
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, API_BASE } from '@/lib/api';
 import { usePoll } from '@/lib/polling';
+import { emitLocalSync, onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/basic';
 import { useToast } from '@/components/ui/Toast';
+
+function resolveUrl(url?: string | null) {
+  if (!url) return null;
+  if (/^(https?:\/\/|data:image\/)/i.test(url)) return url;
+  return API_BASE.replace(/\/$/, '') + (url.startsWith('/') ? url : '/' + url);
+}
 
 export interface LenderItem {
   id: string;
@@ -132,11 +139,19 @@ export function LenderRentsPage() {
   }
 
   useEffect(() => { loadData(); }, []);
-  // Replaced the hand-rolled setInterval with the shared hook so this
-  // page pauses while the tab is hidden instead of polling a sleeping
-  // backend -- and so the "pause when hidden" behaviour is consistent
-  // across every admin page.
   usePoll(() => loadData(true), [], { interval: 30000 });
+
+  useEffect(() => {
+    const refresh = () => { void loadData(true); };
+    const offPay = onSyncEvent(SYNC_EVENTS.paymentUpdated, refresh);
+    const offLst = onSyncEvent(SYNC_EVENTS.listingUpdated, refresh);
+    const offCtr = onSyncEvent(SYNC_EVENTS.contractUpdated, refresh);
+    return () => {
+      offPay();
+      offLst();
+      offCtr();
+    };
+  }, []);
 
   function copyToClipboard(text: string, key: string, label: string) {
     navigator.clipboard.writeText(text);
@@ -179,6 +194,7 @@ export function LenderRentsPage() {
       );
 
       setSelectedLender(null);
+      emitLocalSync(SYNC_EVENTS.dashboardInvalidated, { entity: 'lender_rent_payout' });
       loadData(true);
     } catch (err: any) {
       toast.error('Payment Failed', err?.response?.data?.error || 'Could not record payment.');
@@ -375,7 +391,7 @@ export function LenderRentsPage() {
               { id: 'due_today', label: '🚨 Action Needed (Due Today / Overdue)', count: stats?.overdue_count ?? 0, danger: (stats?.overdue_count ?? 0) > 0 },
               { id: 'due_soon', label: '⏰ Due Soon (Next 5 Days)', count: stats?.due_soon_count ?? 0 },
               { id: 'upcoming', label: '🟢 Current / Upcoming', count: lenders.filter(l => !l.is_due_today && !l.is_overdue && !l.is_completed).length },
-              { id: 'completed', label: '🏆 Contract Completed (5/5 Paid)', count: stats?.completed_count ?? 0 },
+              { id: 'completed', label: '🏆 Contract Completed', count: stats?.completed_count ?? 0 },
             ].map((tab) => {
               const isSelected = filterTab === tab.id;
               return (
@@ -418,9 +434,13 @@ export function LenderRentsPage() {
       ) : filteredLenders.length === 0 ? (
         <Card className="p-12 text-center border-slate-200">
           <Coins className="w-10 h-10 text-slate-400 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-slate-800">No lenders match this filter</h3>
-          <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
-            Try switching filter tabs or clearing your search term.
+          <h3 className="text-base font-semibold text-slate-800">
+            {lenders.length === 0 ? 'No active phone lender commitments yet' : 'No lenders match this filter'}
+          </h3>
+          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            {lenders.length === 0
+              ? 'Customer-submitted smartphones approved in Device Verification appear here with live monthly rent schedules.'
+              : 'Try switching filter tabs or clearing your search term.'}
           </p>
         </Card>
       ) : (
@@ -428,6 +448,7 @@ export function LenderRentsPage() {
           {filteredLenders.map((item) => {
             const isHistoryOpen = expandedHistoryIds.has(item.id);
             const isCritical = item.is_due_today || item.is_overdue;
+            const devicePhoto = resolveUrl(item.device.photo_url);
 
             return (
               <Card
@@ -446,11 +467,17 @@ export function LenderRentsPage() {
                   {/* Top Bar: Device & Urgency Status */}
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={item.device.photo_url}
-                        alt={item.device.model}
-                        className="w-14 h-14 object-cover rounded-xl border border-slate-200 shadow-xs bg-white shrink-0"
-                      />
+                      <div className="w-14 h-14 rounded-xl border border-slate-200 shadow-xs bg-slate-100 shrink-0 overflow-hidden flex items-center justify-center">
+                        {devicePhoto ? (
+                          <img
+                            src={devicePhoto}
+                            alt={item.device.model}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Smartphone className="w-6 h-6 text-slate-400" />
+                        )}
+                      </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900 text-base">
@@ -518,7 +545,7 @@ export function LenderRentsPage() {
                       {item.is_completed && (
                         <div className="px-3.5 py-1.5 bg-purple-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4" />
-                          <span>ALL 5 MONTHS SETTLED (Contract Complete ✓)</span>
+                          <span>ALL {item.contract_months} MONTHS SETTLED (Contract Complete ✓)</span>
                         </div>
                       )}
                     </div>
@@ -571,18 +598,22 @@ export function LenderRentsPage() {
                         </div>
 
                         {/* Highlighted UPI ID Box */}
-                        <div className="mt-2 p-2 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between">
-                          <div>
+                        <div className="mt-2 p-2 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between gap-2">
+                          <div className="min-w-0">
                             <div className="text-[10px] font-bold text-emerald-800 uppercase">Payout UPI VPA ID</div>
-                            <div className="font-mono font-bold text-emerald-950 text-xs">{item.lender.upi_id}</div>
+                            <div className="font-mono font-bold text-emerald-950 text-xs truncate">
+                              {item.lender.upi_id || item.lender.bank_account_no || 'Not provided'}
+                            </div>
                           </div>
-                          <button
-                            onClick={() => copyToClipboard(item.lender.upi_id, `upi-${item.id}`, 'UPI ID')}
-                            className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold flex items-center gap-1 transition-colors"
-                          >
-                            {copiedKey === `upi-${item.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                            <span>Copy UPI</span>
-                          </button>
+                          {item.lender.upi_id && (
+                            <button
+                              onClick={() => copyToClipboard(item.lender.upi_id, `upi-${item.id}`, 'UPI ID')}
+                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold flex items-center gap-1 transition-colors shrink-0"
+                            >
+                              {copiedKey === `upi-${item.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              <span>Copy UPI</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -591,7 +622,7 @@ export function LenderRentsPage() {
                     <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2">
                       <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-purple-600" />
-                        5-Month Contract Schedule
+                        {item.contract_months}-Month Contract Schedule
                       </div>
 
                       <div className="space-y-2 text-xs">
@@ -604,7 +635,7 @@ export function LenderRentsPage() {
 
                         <div className="flex items-center justify-between">
                           <span className="text-slate-500">Contract Tenure:</span>
-                          <span className="font-bold text-slate-900">{item.contract_months} Months (5-Month Lock-in)</span>
+                          <span className="font-bold text-slate-900">{item.contract_months} Months Lock-in</span>
                         </div>
 
                         <div className="flex items-center justify-between">
@@ -639,7 +670,7 @@ export function LenderRentsPage() {
                               {item.is_completed ? 'Contract Status' : 'Next Rent Kab Dena Hai'}
                             </div>
                             <div className="font-black text-sm">
-                              {item.is_completed ? 'All 5 Months Settled ✓' : item.next_due_date}
+                              {item.is_completed ? `All ${item.contract_months} Months Settled ✓` : item.next_due_date}
                             </div>
                           </div>
                           {!item.is_completed && (
@@ -702,7 +733,7 @@ export function LenderRentsPage() {
                       <div>
                         {item.is_completed ? (
                           <div className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-lg text-center border border-slate-200">
-                            All 5 Contract Cycles Paid
+                            All {item.contract_months} Contract Cycles Paid
                           </div>
                         ) : (
                           <Button
@@ -806,24 +837,65 @@ export function LenderRentsPage() {
                 {/* UPI Payout Card */}
                 <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2">
                   <div className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider flex items-center justify-between">
-                    <span>Payee UPI VPA</span>
-                    <span className="text-emerald-700 font-bold">100% Verified</span>
+                    <span>Payee Payout Destination</span>
+                    <span className="text-emerald-700 font-bold">
+                      {selectedLender.lender.kyc_status === 'verified' ? 'KYC Verified' : 'KYC Pending'}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-emerald-200">
-                    <div>
-                      <div className="font-mono font-bold text-slate-900 text-sm">{selectedLender.lender.upi_id}</div>
-                      <div className="text-xs text-slate-500">{selectedLender.lender.name} · {selectedLender.lender.phone}</div>
+                  <div className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-emerald-200 gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-slate-900 text-sm truncate">
+                        {selectedLender.lender.upi_id || selectedLender.lender.bank_account_no || 'UPI / Bank Not Provided'}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {selectedLender.lender.name}
+                        {selectedLender.lender.phone ? ` · ${selectedLender.lender.phone}` : ''}
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(selectedLender.lender.upi_id, 'modal-upi', 'UPI ID')}
-                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors"
+                    {selectedLender.lender.upi_id && (
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(selectedLender.lender.upi_id, 'modal-upi', 'UPI ID')}
+                        className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors shrink-0"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy UPI</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Payment Method & UTR */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Method
+                    </label>
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-medium"
                     >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy UPI</span>
-                    </button>
+                      <option value="UPI">UPI</option>
+                      <option value="IMPS">IMPS</option>
+                      <option value="NEFT">NEFT</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      UTR / Bank Reference Number
+                    </label>
+                    <input
+                      type="text"
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value)}
+                      placeholder="e.g. UPI489201948210"
+                      className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
+                      required
+                    />
                   </div>
                 </div>
 
@@ -842,24 +914,6 @@ export function LenderRentsPage() {
                       Month {selectedLender.current_installment_no} of {selectedLender.contract_months}
                     </div>
                   </div>
-                </div>
-
-                {/* UTR / Reference Number */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    UPI UTR / Bank Reference Number
-                  </label>
-                  <input
-                    type="text"
-                    value={utrNumber}
-                    onChange={(e) => setUtrNumber(e.target.value)}
-                    placeholder="e.g. UPI489201948210 from GPay or PhonePe"
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
-                    required
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Enter the 12-digit transaction ID or reference from your banking app.
-                  </p>
                 </div>
 
                 {/* Admin Notes */}
