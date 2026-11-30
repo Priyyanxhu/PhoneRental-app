@@ -314,6 +314,7 @@ async function createShipment(req, res, next) {
     const {
       bookingId,
       contractId,
+      listingId,
       customerName,
       customerPhone,
       customerEmail,
@@ -430,9 +431,31 @@ async function createShipment(req, res, next) {
       });
     }
 
+    let linkedListingId = null;
+    if (listingId && /^[0-9a-zA-Z_-]{6,64}$/.test(String(listingId))) {
+      const { rows: lstRows } = await pool.query(
+        'SELECT id, lender_id FROM listings WHERE id = $1',
+        [listingId]
+      );
+      const foundLst = lstRows[0];
+      if (foundLst && (isAdminUser(req.user) || foundLst.lender_id === req.user?.id)) {
+        linkedListingId = foundLst.id;
+      }
+    } else if (req.user?.id && deliveryNotes) {
+      const imeiMatch = String(deliveryNotes).match(/IMEI:\s*(\d{10,20})/i);
+      if (imeiMatch) {
+        const { rows: imeiRows } = await pool.query(
+          'SELECT id FROM listings WHERE imei = $1 AND lender_id = $2 ORDER BY created_at DESC LIMIT 1',
+          [imeiMatch[1], req.user.id]
+        );
+        if (imeiRows[0]) linkedListingId = imeiRows[0].id;
+      }
+    }
+
     const localRefWaybill = 'PR-' + Date.now().toString(36).slice(-8).toUpperCase();
     const newShipment = {
       contract_id: linkedContractId,
+      listing_id: linkedListingId,
       waybill: result.waybill || localRefWaybill,
       created_by: req.user?.id || null,
       awb_code: result.awbCode || null,
@@ -484,6 +507,35 @@ async function createShipment(req, res, next) {
         );
       } catch (contractErr) {
         logger.warn(`Could not sync linked contract ${linkedContractId}: ${contractErr.message}`);
+      }
+    }
+
+    if (linkedListingId) {
+      try {
+        await pool.query(
+          `UPDATE listings
+           SET pickup_recipient = $1,
+               pickup_phone = $2,
+               pickup_address = $3,
+               pickup_landmark = $4,
+               pickup_city = $5,
+               pickup_state = $6,
+               pickup_pincode = $7,
+               updated_at = NOW()
+           WHERE id = $8`,
+          [
+            primaryName,
+            primaryPhone,
+            primaryAddress,
+            landmark ? String(landmark).trim() : null,
+            city ? String(city).trim() : null,
+            state ? String(state).trim() : null,
+            pincode ? String(pincode).trim() : null,
+            linkedListingId,
+          ]
+        );
+      } catch (lstErr) {
+        logger.warn(`Could not persist pickup address on listing ${linkedListingId}: ${lstErr.message}`);
       }
     }
 

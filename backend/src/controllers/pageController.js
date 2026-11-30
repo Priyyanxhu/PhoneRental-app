@@ -1,6 +1,11 @@
 const { pool } = require('../config/db');
 const { v4: uuidv4 } = require('uuid');
 const { SYNC_EVENTS } = require('../services/realtimeService');
+const {
+  LEGAL_PAGE_DEFINITIONS,
+  LEGAL_SLUGS,
+  ensureLegalPages,
+} = require('../services/legalPages');
 
 function slugify(text) {
   return String(text || '')
@@ -11,7 +16,7 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
-const PAGES_SYNC_EVENT = 'pages:updated';
+const PAGES_SYNC_EVENT = SYNC_EVENTS.pagesUpdated || 'pages:updated';
 
 // Public: GET /api/pages or /api/v1/pages
 async function getPublicPages(req, res) {
@@ -31,10 +36,17 @@ async function getPublicPages(req, res) {
 async function getPageBySlug(req, res) {
   try {
     const { slug } = req.params;
-    const { rows } = await pool.query(
+    let { rows } = await pool.query(
       `SELECT * FROM custom_pages WHERE slug = $1 AND is_published = true LIMIT 1`,
       [slug]
     );
+    if (!rows.length && LEGAL_SLUGS.includes(slug)) {
+      await ensureLegalPages();
+      ({ rows } = await pool.query(
+        `SELECT * FROM custom_pages WHERE slug = $1 AND is_published = true LIMIT 1`,
+        [slug]
+      ));
+    }
     if (!rows.length) {
       return res.status(404).json({ error: 'Page not found' });
     }
@@ -48,6 +60,7 @@ async function getPageBySlug(req, res) {
 // Admin: GET /api/v1/admin/pages
 async function adminListPages(req, res) {
   try {
+    await ensureLegalPages();
     const { rows } = await pool.query(
       `SELECT * FROM custom_pages ORDER BY created_at DESC`
     );
@@ -209,6 +222,159 @@ async function adminDeletePage(req, res) {
   }
 }
 
+// Admin: GET /api/v1/admin/legal-pages
+async function adminGetLegalPages(req, res) {
+  try {
+    await ensureLegalPages();
+    const { rows } = await pool.query(`SELECT * FROM custom_pages ORDER BY created_at DESC`);
+    const bySlug = new Map((rows || []).map((row) => [row.slug, row]));
+    const pages = LEGAL_SLUGS.map((slug) => {
+      const def = LEGAL_PAGE_DEFINITIONS.find((d) => d.slug === slug);
+      return bySlug.get(slug) || def;
+    }).filter(Boolean);
+    return res.json({ pages });
+  } catch (err) {
+    console.error('adminGetLegalPages error:', err);
+    return res.status(500).json({ error: 'Failed to load legal policies and agreement pages' });
+  }
+}
+
+// Admin: PUT /api/v1/admin/legal-pages/:slug
+async function adminUpdateLegalPage(req, res) {
+  try {
+    const { slug } = req.params;
+    if (!LEGAL_SLUGS.includes(slug)) {
+      return res.status(404).json({ error: 'Unknown legal policy document slug' });
+    }
+
+    const { title, subtitle, content, cta_text, is_published } = req.body || {};
+
+    if (title !== undefined && !String(title).trim()) {
+      return res.status(400).json({ error: 'Document title cannot be empty' });
+    }
+    if (title !== undefined && String(title).trim().length > 200) {
+      return res.status(400).json({ error: 'Document title must be 200 characters or fewer' });
+    }
+    if (subtitle !== undefined && String(subtitle).trim().length > 400) {
+      return res.status(400).json({ error: 'Document subtitle must be 400 characters or fewer' });
+    }
+    if (content !== undefined && !String(content).trim()) {
+      return res.status(400).json({ error: 'Document content cannot be empty' });
+    }
+    if (content !== undefined && String(content).length > 100000) {
+      return res.status(400).json({ error: 'Document content exceeds 100,000 characters' });
+    }
+    if (cta_text !== undefined && String(cta_text).trim().length > 100) {
+      return res.status(400).json({ error: 'CTA label must be 100 characters or fewer' });
+    }
+
+    await ensureLegalPages();
+    const { rows: existingRows } = await pool.query(
+      `SELECT * FROM custom_pages WHERE slug = $1 LIMIT 1`,
+      [slug]
+    );
+    if (!existingRows.length) {
+      return res.status(404).json({ error: 'Legal page record not found' });
+    }
+    const existing = existingRows[0];
+
+    const { rows } = await pool.query(
+      `UPDATE custom_pages
+       SET title = COALESCE($1, title),
+           slug = COALESCE($2, slug),
+           subtitle = COALESCE($3, subtitle),
+           hero_image_url = COALESCE($4, hero_image_url),
+           content = COALESCE($5, content),
+           cta_text = COALESCE($6, cta_text),
+           cta_link = COALESCE($7, cta_link),
+           is_published = COALESCE($8, is_published),
+           updated_at = NOW()
+       WHERE id = $9
+       RETURNING *`,
+      [
+        title !== undefined ? String(title).trim() : null,
+        null,
+        subtitle !== undefined ? String(subtitle).trim() : null,
+        null,
+        content !== undefined ? String(content) : null,
+        cta_text !== undefined ? String(cta_text).trim() : null,
+        null,
+        is_published !== undefined ? Boolean(is_published) : null,
+        existing.id,
+      ]
+    );
+
+    const updated = rows[0];
+    const broadcast = req.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(PAGES_SYNC_EVENT, { id: updated.id, slug: updated.slug });
+      broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'legal_page', slug: updated.slug });
+    }
+
+    return res.json(updated);
+  } catch (err) {
+    console.error('adminUpdateLegalPage error:', err);
+    return res.status(500).json({ error: 'Failed to update legal document' });
+  }
+}
+
+// Admin: POST /api/v1/admin/legal-pages/:slug/reset
+async function adminResetLegalPage(req, res) {
+  try {
+    const { slug } = req.params;
+    const def = LEGAL_PAGE_DEFINITIONS.find((d) => d.slug === slug);
+    if (!def) {
+      return res.status(404).json({ error: 'Unknown legal policy document slug' });
+    }
+
+    await ensureLegalPages();
+    const { rows: existingRows } = await pool.query(
+      `SELECT * FROM custom_pages WHERE slug = $1 LIMIT 1`,
+      [slug]
+    );
+    if (!existingRows.length) {
+      return res.status(404).json({ error: 'Legal page record not found' });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE custom_pages
+       SET title = COALESCE($1, title),
+           slug = COALESCE($2, slug),
+           subtitle = COALESCE($3, subtitle),
+           hero_image_url = COALESCE($4, hero_image_url),
+           content = COALESCE($5, content),
+           cta_text = COALESCE($6, cta_text),
+           cta_link = COALESCE($7, cta_link),
+           is_published = COALESCE($8, is_published),
+           updated_at = NOW()
+       WHERE id = $9
+       RETURNING *`,
+      [
+        def.title,
+        def.slug,
+        def.subtitle,
+        def.hero_image_url,
+        def.content,
+        def.cta_text,
+        def.cta_link,
+        true,
+        existingRows[0].id,
+      ]
+    );
+
+    const updated = rows[0];
+    const broadcast = req.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(PAGES_SYNC_EVENT, { id: updated.id, slug: updated.slug, reset: true });
+    }
+
+    return res.json({ success: true, page: updated });
+  } catch (err) {
+    console.error('adminResetLegalPage error:', err);
+    return res.status(500).json({ error: 'Failed to reset legal document' });
+  }
+}
+
 module.exports = {
   getPublicPages,
   getPageBySlug,
@@ -216,5 +382,8 @@ module.exports = {
   adminCreatePage,
   adminUpdatePage,
   adminDeletePage,
+  adminGetLegalPages,
+  adminUpdateLegalPage,
+  adminResetLegalPage,
   PAGES_SYNC_EVENT,
 };

@@ -1,5 +1,7 @@
 const { pool } = require('../config/db');
 
+const LEGAL_SLUGS = ['privacy', 'terms', 'rental-contracts'];
+
 const LEGAL_PAGE_DEFINITIONS = [
   {
     id: 'legal-privacy',
@@ -13,22 +15,22 @@ const LEGAL_PAGE_DEFINITIONS = [
     content: `# PhoneRent Privacy Policy
 
 ### 1. Information Collected
-We collect your name, email, phone number, device IMEI and box verification photos, rental contract records, and payment status references.
+We collect your name, email, phone number, Aadhaar/KYC details, device IMEI and original box verification photos, pickup address, and UPI/bank payout details.
 
 ### 2. How Data Is Used
-Data is used strictly to authenticate accounts, verify listed devices, execute escrow rental contracts, and send transactional alerts.
+Data is used strictly to authenticate accounts, verify submitted smartphones, coordinate doorstep pickup logistics, and disburse monthly rent payouts to your linked UPI/bank account.
 
 ### 3. Security & Encrypted Storage
 All network traffic uses HTTPS encryption, passwords are stored with salted bcrypt hashes, and device backup extraction is disabled.
 
 ### 4. Account Deletion
-You can permanently delete your account inside Profile > Delete Account Permanently. Accounts with active contracts or held escrow must settle before deletion.`,
+You can permanently delete your account inside Profile > Delete Account Permanently or via our Account Deletion Portal once active lending agreements are settled.`,
   },
   {
     id: 'legal-terms',
     slug: 'terms',
     title: 'Terms of Service',
-    subtitle: 'PhoneRent 5-Month Lease Master Terms & Escrow Contract Rules (Indian IT Act 2000)',
+    subtitle: 'PhoneRent Master Terms & 5-Month Phone Lending Rules (Indian IT Act 2000)',
     hero_image_url: '',
     cta_text: 'Accept & Continue',
     cta_link: 'profile',
@@ -36,54 +38,58 @@ You can permanently delete your account inside Profile > Delete Account Permanen
     content: `# PhoneRent Terms of Service
 
 ### 1. Eligibility & User Consent
-Users must be 18 or older and submit accurate account and hardware information before renting or hosting smartphones.
+Users must be 18 or older and submit accurate KYC, device ownership, and payout details before lending smartphones to PhoneRent.
 
-### 2. Mandatory 5-Month Lease Term
-By listing or renting a smartphone, you agree to a mandatory minimum 5-month lock-in lease period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.
+### 2. Mandatory 5-Month Commitment Term
+By submitting a smartphone to PhoneRent, you agree to a mandatory minimum 5-month lock-in lending term under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.
 
-### 3. Box & IMEI Hardware Audit
-Listed phones must belong to the host and match their declared IMEI, serial number, and condition grade.
+### 3. Box & IMEI Verification Audit
+Submitted phones must belong to the owner and match their declared IMEI, serial number, invoice proof, and condition grade during verification.
 
-### 4. Escrow & Rent Payout Guarantee
-App Owner guarantees monthly lease rent payouts transferred to linked bank accounts on the 1st of every month. Deposits are held safely in escrow.`,
+### 4. Guaranteed Monthly Rent Payouts
+PhoneRent credits verified monthly rent payouts directly to your registered UPI ID or bank account on schedule throughout the active term.`,
   },
   {
     id: 'legal-rental-contracts',
     slug: 'rental-contracts',
-    title: 'Rental & Contract Agreement',
-    subtitle: '5-Month Rental Agreement Terms with Escrow Protection and Lock-in Periods',
+    title: '5-Month Phone Lending Contract',
+    subtitle: 'Phone Owner Voluntary Agreement, Monthly Payout Schedule & Return Terms',
     hero_image_url: '',
     cta_text: 'I Understand & Agree',
     cta_link: 'profile',
     is_published: true,
-    content: `# PhoneRent Rental & Contract Agreement
+    content: `# PhoneRent 5-Month Phone Lending Contract
 
-### 1. Minimum 5-Month Lease Term
-By listing or renting a smartphone, you agree to a mandatory minimum 5-month lock-in lease period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.
+### 1. Voluntary Consent & Mandatory 5-Month Lock-in Lending Term
+I, {name} (Unique ID: {unique_id}), hereby declare that I am the lawful owner of the submitted smartphone and am voluntarily, of my own free will and without any pressure or coercion, giving my verified smartphone on rent to PhoneRent for a mandatory minimum 5-month lock-in commitment period starting from verified device intake.
 
-### 2. Lock-in Period Commitment
-The lock-in begins on the device handover date. During lock-in, early termination incurs a penalty equal to 50% of remaining monthly payments. The penalty is automatically deducted from the escrow deposit upon contract termination.
+### 2. Guaranteed Monthly Rent Payouts to UPI ID
+PhoneRent agrees to pay fixed monthly rent directly to the Lender's ({name}) registered payout destination ({upi}) for each completed monthly cycle during the active term.
 
-### 3. Escrow Protection
-Monthly rent and security deposit are held in escrow until verified handoff. Lender receives payments only after device is confirmed delivered and IMEI matches. Renters cannot terminate without lender consent during lock-in. Escrow release requires both parties to confirm device condition.
+### 3. Doorstep Pickup & Box/IMEI Audit
+Authorized logistics partners collect the smartphone from the Lender's registered pickup address. Original box IMEI sticker verification and diagnostic checks confirm device eligibility and possession by PhoneRent before monthly payout activation.
 
-### 4. Buyout Options
-After 3 months, renters may request early buyout at 1.5x monthly rent. Buyout payment must be made in full via UPI/bank transfer. Device is released to lender upon successful buyout verification. Buyout cancels remaining rental obligations.
+### 4. Physical Custody & Care Responsibility
+During the verified custody period, PhoneRent assumes responsibility for safe handling of the device. Any faulty or mismatched device identified during initial verification is returned via COD courier.
 
-### 5. Return & Condition Requirements
-Device must be returned in working condition (normal wear excepted). IMEI must match original listing. Original box and charger preferred but not mandatory. Damage beyond normal wear incurs additional penalties from escrow.
-
-### 6. Dispute Resolution
-Condition or payment disputes must be filed through the Escrow Support desk. Disputes must be raised before escrow release. Mediation is available 24/7 via toll-free helpline or WhatsApp.`,
+### 5. Post-Commitment Return to Original Address
+Once the 5-month commitment period ends (with 1-2 day advance dispatch scheduling), the smartphone is dispatched back to the exact original doorstep pickup address where it was collected in working condition (normal wear excepted), unless extended.`,
   },
 ];
 
 async function getLegalPageBySlug(slug) {
   try {
-    const { rows } = await pool.query(
+    let { rows } = await pool.query(
       `SELECT * FROM custom_pages WHERE slug = $1 AND is_published = true LIMIT 1`,
       [slug]
     );
+    if (!rows.length && LEGAL_SLUGS.includes(slug)) {
+      await ensureLegalPages();
+      ({ rows } = await pool.query(
+        `SELECT * FROM custom_pages WHERE slug = $1 AND is_published = true LIMIT 1`,
+        [slug]
+      ));
+    }
     return rows[0] || null;
   } catch (err) {
     console.error('getLegalPageBySlug error:', err);
@@ -226,6 +232,7 @@ ${renderContentHtml(page.content)}
 }
 
 module.exports = {
+  LEGAL_SLUGS,
   LEGAL_PAGE_DEFINITIONS,
   getLegalPageBySlug,
   ensureLegalPages,

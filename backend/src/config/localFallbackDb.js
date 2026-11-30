@@ -1136,29 +1136,47 @@ function executeLocalQuery(rawSql, params = []) {
     };
   }
 
-  // LENDER RENT COMMITMENTS (APPROVED/LIVE NON-ADMIN PHONES + CONTRACTS + PAYOUT LEDGER)
-  if (upper.includes('FROM LISTINGS L') && upper.includes('LENDER_RENT_PAYOUTS') && upper.includes('LEFT JOIN LATERAL')) {
+  // LENDER RENT COMMITMENTS (ADMIN-VERIFIED PHONES CURRENTLY IN ADMIN CUSTODY + CONTRACTS + ORIGIN ADDRESSES + PAYOUT LEDGER)
+  if (upper.includes('FROM LISTINGS L') && upper.includes('AGREEMENT_SIGNER_NAME') && upper.includes('LEFT JOIN LATERAL')) {
     const payouts = store.lender_rent_payouts || [];
     const contracts = (store.contracts || []).filter((c) => c.status !== 'terminated');
+    const shipments = store.shipments || [];
     const rows = [];
     for (const l of (store.listings || [])) {
       const u = (store.users || []).find((x) => x.id === l.lender_id);
       if (!u) continue;
-      const isApprovedOrLive = l.box_verification_status === 'approved' || ['active', 'rented', 'returned', 'sold'].includes(l.status);
-      if (!isApprovedOrLive) continue;
+      const isVerifiedAndInCustody =
+        l.box_verification_status === 'approved' &&
+        ['active', 'rented'].includes(l.status) &&
+        l.return_status !== 'delivered';
+      if (!isVerifiedAndInCustody) continue;
+      const isPlatformUser = Boolean(u.is_admin) || String(u.email || '').toLowerCase() === 'platform@phonerent.app';
+      if (isPlatformUser) continue;
+
       const latestContract = contracts
         .filter((c) => c.listing_id === l.id)
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
-      const hasPayouts = payouts.some(
-        (p) => p.listing_id === l.id || p.contract_id === l.id || (latestContract && p.contract_id === latestContract.id)
-      );
-      const isPlatformUser = Boolean(u.is_admin) || String(u.email || '').toLowerCase() === 'platform@phonerent.app';
-      if (isPlatformUser && !hasPayouts) continue;
+
+      const latestShipment = shipments
+        .filter((s) =>
+          s.listing_id === l.id ||
+          (latestContract && s.contract_id === latestContract.id) ||
+          (s.created_by === u.id && String(s.delivery_address || '').trim() &&
+            (!s.phone_model || String(s.phone_model).toLowerCase().includes(String(l.model || '').toLowerCase())))
+        )
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
+
+      const fallbackUserShipment = latestShipment || shipments
+        .filter((s) => s.created_by === u.id && String(s.delivery_address || '').trim())
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
+
       rows.push({
         listing_id: l.id,
         brand: l.brand,
         model: l.model,
         imei: l.imei,
+        serial_number: l.serial_number || null,
+        purchase_date: l.purchase_date || null,
         condition_grade: l.condition_grade,
         base_monthly_rent: Number(l.base_monthly_rent || 0),
         rental_months: Number(l.rental_months || 5),
@@ -1170,9 +1188,34 @@ function executeLocalQuery(rawSql, params = []) {
         box_photo_url: l.box_photo_url || null,
         box_verification_status: l.box_verification_status || 'unsubmitted',
         box_verified_at: l.box_verified_at || null,
+        box_verification_note: l.box_verification_note || null,
         listing_status: l.status,
         listing_created_at: l.created_at,
+        agreement_accepted: l.agreement_accepted !== false,
+        agreement_accepted_at: l.agreement_accepted_at || l.created_at || null,
+        agreement_signer_name: l.agreement_signer_name || u.full_name || 'Lender',
+        agreement_version: l.agreement_version || null,
+        pickup_recipient: l.pickup_recipient || null,
+        pickup_phone: l.pickup_phone || null,
+        pickup_address: l.pickup_address || null,
+        pickup_landmark: l.pickup_landmark || null,
+        pickup_city: l.pickup_city || null,
+        pickup_state: l.pickup_state || null,
+        pickup_pincode: l.pickup_pincode || null,
+        return_status: l.return_status || null,
+        return_reason: l.return_reason || null,
+        return_recipient: l.return_recipient || null,
+        return_phone: l.return_phone || null,
+        return_address: l.return_address || null,
+        return_landmark: l.return_landmark || null,
+        return_city: l.return_city || null,
+        return_state: l.return_state || null,
+        return_pincode: l.return_pincode || null,
+        return_waybill: l.return_waybill || null,
+        return_order_id: l.return_order_id || null,
+        return_booked_at: l.return_booked_at || null,
         lender_id: u.id,
+        user_code: u.user_code || ('PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8)),
         lender_name: u.full_name || 'Lender',
         lender_email: u.email || '',
         lender_phone: u.phone || '',
@@ -1180,15 +1223,45 @@ function executeLocalQuery(rawSql, params = []) {
         bank_name: u.bank_name || '',
         bank_account_no: u.bank_account_no || '',
         ifsc_code: u.ifsc_code || '',
+        account_holder_name: u.account_holder_name || u.full_name || '',
         kyc_status: u.kyc_status || 'pending',
+        kyc_document_no: u.kyc_document_no || null,
+        kyc_verified_at: u.kyc_verified_at || null,
         lender_city: u.city || l.city || '',
+        lender_area: u.area || '',
         lender_is_admin: Boolean(u.is_admin),
+        user_delivery_recipient: u.delivery_recipient || null,
+        user_delivery_phone: u.delivery_phone || null,
+        user_delivery_address: u.delivery_address || null,
+        user_delivery_landmark: u.delivery_landmark || null,
+        user_delivery_city: u.delivery_city || null,
+        user_delivery_state: u.delivery_state || null,
+        user_delivery_pincode: u.delivery_pincode || null,
         contract_id: latestContract?.id || null,
         contract_status: latestContract?.status || null,
         contract_start_date: latestContract?.start_date || null,
         contract_end_date: latestContract?.end_date || null,
         contract_lock_in_end_date: latestContract?.lock_in_end_date || null,
         contract_monthly_rent: latestContract?.monthly_rent != null ? Number(latestContract.monthly_rent) : null,
+        contract_delivery_recipient: latestContract?.delivery_recipient || null,
+        contract_delivery_phone: latestContract?.delivery_phone || null,
+        contract_delivery_address: latestContract?.delivery_address || null,
+        contract_delivery_landmark: latestContract?.delivery_landmark || null,
+        contract_delivery_city: latestContract?.delivery_city || null,
+        contract_delivery_state: latestContract?.delivery_state || null,
+        contract_delivery_pincode: latestContract?.delivery_pincode || null,
+        contract_delivery_waybill: latestContract?.delivery_waybill || latestContract?.waybill || null,
+        contract_delivery_status: latestContract?.delivery_status || null,
+        shipment_recipient: fallbackUserShipment?.customer_name || null,
+        shipment_phone: fallbackUserShipment?.customer_phone || null,
+        shipment_address: fallbackUserShipment?.delivery_address || null,
+        shipment_landmark: fallbackUserShipment?.landmark || null,
+        shipment_city: fallbackUserShipment?.city || null,
+        shipment_state: fallbackUserShipment?.state || null,
+        shipment_pincode: fallbackUserShipment?.pincode || null,
+        shipment_waybill: fallbackUserShipment?.waybill || fallbackUserShipment?.awb_code || null,
+        shipment_status: fallbackUserShipment?.status || null,
+        shipment_courier: fallbackUserShipment?.courier || null,
       });
     }
     rows.sort((a, b) => new Date(b.listing_created_at || 0) - new Date(a.listing_created_at || 0));
@@ -1282,8 +1355,8 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [], rowCount: 0 };
   }
 
-  // UPDATE LISTINGS: FAULTY RETURN (COD) DETAILS
-  if (upper.startsWith('UPDATE LISTINGS SET RETURN_STATUS = $1')) {
+  // UPDATE LISTINGS: FAULTY RETURN (COD) & TENURE RETURN BOOKING DETAILS
+  if (upper.startsWith('UPDATE LISTINGS SET RETURN_STATUS = $1, RETURN_REASON = $2')) {
     const [
       return_status, return_reason, return_recipient, return_phone, return_address,
       return_landmark, return_city, return_state, return_pincode, return_cod_amount,
@@ -1305,6 +1378,38 @@ function executeLocalQuery(rawSql, params = []) {
       l.return_waybill = return_waybill || null;
       l.return_order_id = return_order_id || null;
       if (booked && !l.return_booked_at) l.return_booked_at = new Date().toISOString();
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  // UPDATE LISTINGS: ORIGIN PICKUP ADDRESS OR TENURE RETURN MARK DELIVERED
+  if (upper.startsWith('UPDATE LISTINGS SET PICKUP_RECIPIENT = $1')) {
+    const [recipient, phone, address, landmark, city, state, pincode, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.pickup_recipient = recipient || null;
+      l.pickup_phone = phone || null;
+      l.pickup_address = address || null;
+      l.pickup_landmark = landmark || null;
+      l.pickup_city = city || null;
+      l.pickup_state = state || null;
+      l.pickup_pincode = pincode || null;
+      l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('UPDATE LISTINGS SET RETURN_STATUS = $1, STATUS = $2')) {
+    const [returnStatus, listingStatus, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      l.return_status = returnStatus || null;
+      l.status = listingStatus || l.status;
       l.updated_at = new Date().toISOString();
       saveStore(store);
       return { rows: [l], rowCount: 1 };
@@ -1890,26 +1995,70 @@ function executeLocalQuery(rawSql, params = []) {
   }
 
   if (upper.startsWith('INSERT INTO LISTINGS')) {
+    const colsMatch = sql.match(/INSERT\s+INTO\s+listings\s*\(([\s\S]+?)\)\s*VALUES\s*\(([\s\S]+?)\)/i);
+    const record = {};
+    if (colsMatch) {
+      const cols = colsMatch[1].split(',').map((c) => c.trim().toLowerCase()).filter(Boolean);
+      const valTokens = colsMatch[2].split(',').map((v) => v.trim());
+      cols.forEach((col, i) => {
+        const tok = valTokens[i];
+        if (!tok) return;
+        const pMatch = tok.match(/^\$(\d+)$/);
+        if (pMatch) {
+          record[col] = params[Number(pMatch[1]) - 1];
+        } else if (/^TRUE$/i.test(tok)) {
+          record[col] = true;
+        } else if (/^FALSE$/i.test(tok)) {
+          record[col] = false;
+        } else if (/^NOW\(\)$/i.test(tok)) {
+          record[col] = new Date().toISOString();
+        } else {
+          const strMatch = tok.match(/^'(.*)'$/);
+          record[col] = strMatch ? strMatch[1] : tok;
+        }
+      });
+    }
+    const now = new Date().toISOString();
     const listing = {
-      id: uuidv4(),
-      lender_id: params[0],
-      brand: params[1] || 'Apple',
-      model: params[2] || 'iPhone 15 Pro',
-      imei: params[3] || '000000000000000',
-      serial_number: params[4] || null,
-      purchase_date: params[5] || '2024-01-01',
-      purchase_price: Number(params[6] || 100000),
-      condition_grade: params[7] || 'excellent',
-      base_monthly_rent: Number(params[8] || 3000),
-      rental_months: Number(params[21] || 5),
-      buyout_price: Number(params[9] || 45000),
-      photos: params[10] || [],
-      box_photo_url: null,
-      box_verification_status: 'unsubmitted',
-      is_manual_entry: Boolean(params[12]),
-      status: 'pending_box_verification',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      id: record.id || uuidv4(),
+      lender_id: record.lender_id ?? params[0],
+      phone_model_id: record.phone_model_id ?? null,
+      is_manual_entry: Boolean(record.is_manual_entry),
+      manual_brand: record.manual_brand ?? null,
+      manual_model: record.manual_model ?? null,
+      manual_specs: record.manual_specs || {},
+      brand: record.brand || 'Apple',
+      model: record.model || 'iPhone 15 Pro',
+      imei: record.imei || '000000000000000',
+      serial_number: record.serial_number || null,
+      purchase_date: record.purchase_date || '2024-01-01',
+      purchase_price: Number(record.purchase_price || 100000),
+      condition_grade: record.condition_grade || 'excellent',
+      base_monthly_rent: Number(record.base_monthly_rent || 3000),
+      rental_months: Number(record.rental_months || 5),
+      buyout_price: record.buyout_price != null ? Number(record.buyout_price) : 45000,
+      photos: record.photos || [],
+      storage_gb: record.storage_gb || null,
+      battery_health_pct: record.battery_health_pct || null,
+      latitude: record.latitude ?? null,
+      longitude: record.longitude ?? null,
+      city: record.city || null,
+      box_photo_url: record.box_photo_url || null,
+      box_verification_status: record.box_verification_status || 'unsubmitted',
+      status: record.status || 'pending_box_verification',
+      agreement_accepted: record.agreement_accepted !== undefined ? Boolean(record.agreement_accepted) : true,
+      agreement_accepted_at: record.agreement_accepted_at || now,
+      agreement_signer_name: record.agreement_signer_name || null,
+      agreement_version: record.agreement_version || null,
+      pickup_recipient: record.pickup_recipient || null,
+      pickup_phone: record.pickup_phone || null,
+      pickup_address: record.pickup_address || null,
+      pickup_landmark: record.pickup_landmark || null,
+      pickup_city: record.pickup_city || null,
+      pickup_state: record.pickup_state || null,
+      pickup_pincode: record.pickup_pincode || null,
+      created_at: now,
+      updated_at: now,
     };
     store.listings = store.listings || [];
     store.listings.push(listing);
@@ -2383,7 +2532,10 @@ function executeLocalQuery(rawSql, params = []) {
   if (upper.includes('FROM CUSTOM_PAGES') && upper.includes('WHERE SLUG = $1')) {
     const slug = params[0];
     store.custom_pages = store.custom_pages || [...DEFAULT_CUSTOM_PAGES];
-    const rows = store.custom_pages.filter((p) => p.slug === slug);
+    const requirePublished = upper.includes('IS_PUBLISHED = TRUE');
+    const rows = store.custom_pages.filter(
+      (p) => p.slug === slug && (!requirePublished || p.is_published !== false)
+    );
     return { rows, rowCount: rows.length };
   }
 

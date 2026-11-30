@@ -31,18 +31,34 @@ enum class LegalDocument(
         )
     ),
     CONTRACT(
-        title = "Rental & Contract Agreement",
+        title = "5-Month Phone Lending Contract",
         urlPath = "/rental-contracts",
         sections = listOf(
-            "Mandatory 5-Month Lock-in Lease Term" to "The Lender agrees to lease and lend their verified smartphone to PhoneRent for a fixed 5-month mandatory lock-in period. The phone will be safely listed on the PhoneRent platform for verified renters.",
-            "Guaranteed Rent Payouts to Primary UPI ID" to "PhoneRent guarantees fixed monthly lease rent payouts directly credited to the Lender's registered UPI VPA ID ({upi}) on the 1st of every calendar month without delay.",
-            "100% Physical Safety & Escrow Protection" to "PhoneRent assumes 100% financial and legal liability for the smartphone's physical safety, liquid damage, theft, and loss during the lease term. A INR 13,000 security deposit per device is held safely in escrow.",
-            "Doorstep Logistics & IMEI Verification" to "Free doorstep pickup, hardware diagnostic audit, and IMEI matching will be conducted by an authorized PhoneRent logistics executive before activating monthly rent payouts.",
-            "Post-Lease Options (Return, Buyout or Renewal)" to "At the end of the 5-month lending contract, the Lender can choose to: (a) receive their phone back at doorstep in original condition, (b) sell the phone via post-lease buyout, or (c) extend the contract for another term."
+            "Voluntary Consent & Mandatory 5-Month Lock-in Lending Term" to "I, {name} (Unique ID: {unique_id}), hereby declare that I am the lawful owner of the submitted smartphone and am voluntarily, of my own free will and without any pressure or coercion, giving my verified smartphone on rent to PhoneRent for a mandatory 5-month lock-in period.",
+            "Guaranteed Monthly Rent Payouts to Primary UPI ID" to "PhoneRent agrees to pay fixed monthly rent directly to {name}'s registered UPI VPA ID ({upi}) for each completed monthly cycle during the active term.",
+            "Doorstep Logistics & IMEI Verification" to "Free doorstep pickup, original box IMEI verification, and hardware diagnostic audit will be conducted before activating monthly rent payouts.",
+            "Physical Custody & Care Responsibility" to "During the verified custody period, PhoneRent assumes responsibility for safe handling of the device. Faulty or mismatched submissions are returned via COD courier.",
+            "Post-Commitment Return to Original Address" to "Once the 5-month commitment period ends, the smartphone is returned in working condition (normal wear excepted) to the same registered doorstep address from which it was picked up."
         )
     );
 
     fun fullUrl(): String = LegalUrls.hostedWebUrl(urlPath)
+}
+
+fun resolveLegalPlaceholders(
+    text: String,
+    userName: String,
+    uniqueId: String,
+    upiId: String,
+    phone: String = ""
+): String {
+    return text
+        .replace("{name}", userName, ignoreCase = true)
+        .replace("{user_name}", userName, ignoreCase = true)
+        .replace("{unique_id}", uniqueId, ignoreCase = true)
+        .replace("{user_code}", uniqueId, ignoreCase = true)
+        .replace("{upi}", upiId, ignoreCase = true)
+        .replace("{phone}", phone.ifBlank { "Registered Mobile" }, ignoreCase = true)
 }
 
 fun legalSectionsFromMarkdown(content: String?): List<Pair<String, String>> {

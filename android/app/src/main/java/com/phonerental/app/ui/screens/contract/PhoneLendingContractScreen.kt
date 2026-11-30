@@ -33,6 +33,7 @@ import com.phonerental.app.ui.components.PrimaryNavyButton
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.LegalDocument
 import com.phonerental.app.util.legalSectionsFromMarkdown
+import com.phonerental.app.util.resolveLegalPlaceholders
 import com.phonerental.app.viewmodel.LegalPageViewModel
 import com.phonerental.app.viewmodel.ProfileViewModel
 
@@ -52,12 +53,21 @@ fun PhoneLendingContractScreen(
         legalViewModel.load(document.urlPath.trimStart('/'))
     }
 
-    val userName = user?.full_name?.ifBlank { "Lender / Customer" } ?: "Lender / Customer"
-    val userEmail = user?.email.orEmpty()
+    val userName = user?.full_name?.ifBlank { "Verified Lender" } ?: "Verified Lender"
+    val uniqueId = user?.formattedUserCode ?: "PR-USR-${user?.id?.take(8)?.uppercase() ?: "VERIFIED"}"
+    val userPhone = user?.phone.orEmpty()
     val upiId = user?.upi_id?.ifBlank { "Primary UPI ID" } ?: "Primary UPI ID"
-    val sections = remember(legalState.content, upiId) {
-        legalSectionsFromMarkdown(legalState.content)
-            .ifEmpty { document.sections.map { it.first to it.second.replace("{upi}", upiId) } }
+    val sections = remember(legalState.content, userName, uniqueId, upiId, userPhone) {
+        val raw = legalSectionsFromMarkdown(legalState.content).ifEmpty { document.sections }
+        raw.map { (title, body) ->
+            title to resolveLegalPlaceholders(
+                text = body,
+                userName = userName,
+                uniqueId = uniqueId,
+                upiId = upiId,
+                phone = userPhone
+            )
+        }
     }
 
     Scaffold(
@@ -96,11 +106,43 @@ fun PhoneLendingContractScreen(
                         color = Color(0xFF0F172A)
                     )
 
+                    Surface(
+                        color = Color(0xFFF0FDF4),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "VOLUNTARY CONSENT & REGISTERED LENDER IDENTITY",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF166534),
+                                letterSpacing = 0.5.sp
+                            )
+                            Text(
+                                text = "Lender Name: $userName  |  Unique ID: $uniqueId",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = "I, $userName (Unique ID: $uniqueId), affirm that I am legally giving my smartphone on rent to PhoneRent voluntarily out of my own free will without any coercion.",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF1E293B),
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+
                     sections.forEachIndexed { index, (sectionTitle, sectionBody) ->
                         ContractClauseItem(
                             number = "${index + 1}",
                             title = sectionTitle,
-                            body = sectionBody.replace("{upi}", upiId)
+                            body = sectionBody
                         )
                     }
                 }
@@ -123,6 +165,12 @@ fun PhoneLendingContractScreen(
                         fontWeight = FontWeight.Black,
                         color = Color(0xFF64748B),
                         letterSpacing = 0.5.sp
+                    )
+                    Text(
+                        text = "Signed By: $userName ($uniqueId)",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
                     )
                     Text(
                         text = "Contract Hash: PR-CONTRACT-5M-${user?.id?.take(8)?.uppercase() ?: "VERIFIED"}",

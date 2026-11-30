@@ -17,7 +17,8 @@ const {
   adminListBanners, adminCreateBanner, adminUpdateBanner, adminDeleteBanner
 } = require('../controllers/bannerController');
 const {
-  adminListPages, adminCreatePage, adminUpdatePage, adminDeletePage
+  adminListPages, adminCreatePage, adminUpdatePage, adminDeletePage,
+  adminGetLegalPages, adminUpdateLegalPage, adminResetLegalPage
 } = require('../controllers/pageController');
 const {
   listComplaints, updateComplaint, getComplaintStats
@@ -26,7 +27,7 @@ const {
   adminListFaqs, adminCreateFaq, adminUpdateFaq, adminDeleteFaq
 } = require('../controllers/faqController');
 const {
-  getLenderRents, payLenderRent
+  getLenderRents, payLenderRent, dispatchLenderReturn, updateLenderOriginAddress
 } = require('../controllers/lenderRentController');
 const {
   listRatings, deleteRating, listReferrals, updateReferral,
@@ -99,12 +100,17 @@ router.delete('/faqs/:id', requireRole('super_admin', 'support_admin', 'operatio
 // Lender Rent Payouts & 5-Month Commitment Management
 router.get('/lender-rents', asyncHandler(getLenderRents));
 router.post('/lender-rents/:id/pay', requireRole('super_admin', 'finance_admin', 'operations_admin'), asyncHandler(payLenderRent));
+router.post('/lender-rents/:id/return-dispatch', requireRole('super_admin', 'operations_admin'), asyncHandler(dispatchLenderReturn));
+router.put('/lender-rents/:id/origin-address', requireRole('super_admin', 'operations_admin'), asyncHandler(updateLenderOriginAddress));
 
-// Dedicated Pages Management
+// Dedicated Pages & Legal Policy Management
 router.get('/pages', asyncHandler(adminListPages));
 router.post('/pages', requireRole('super_admin', 'operations_admin'), asyncHandler(adminCreatePage));
 router.put('/pages/:id', requireRole('super_admin', 'operations_admin'), asyncHandler(adminUpdatePage));
 router.delete('/pages/:id', requireRole('super_admin', 'operations_admin'), asyncHandler(adminDeletePage));
+router.get('/legal-pages', asyncHandler(adminGetLegalPages));
+router.put('/legal-pages/:slug', requireRole('super_admin', 'operations_admin'), asyncHandler(adminUpdateLegalPage));
+router.post('/legal-pages/:slug/reset', requireRole('super_admin', 'operations_admin'), asyncHandler(adminResetLegalPage));
 
 // Reviews & Ratings
 router.get('/ratings', asyncHandler(listRatings));

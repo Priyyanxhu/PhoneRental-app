@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
-  FileText, Truck, Users,
+  Truck, Users, FileText,
   Wallet, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, Headset, type LucideIcon,
 } from 'lucide-react';
@@ -64,12 +64,14 @@ export const navGroups: NavGroup[] = [
       {
         to: '/lender-rents', label: 'Phone Lenders (Rent Pe Diye)', icon: Coins, permission: 'contracts',
         roles: allAdmins, badgeKey: 'overdue_lender_rents', badgeTone: 'red',
-        title: 'Phone Lenders (Jinhone Phone Rent Pe Diya)', description: 'Un sabhi users ki details jinhone phone rent pe diya, unki UPI ID, tenure aur monthly rent payouts.',
+        title: 'Phone Lenders (Verified & In Admin Custody)',
+        description: 'Sirf admin-verified phones jo admin custody me hain — Unique ID, View Details, Legal Contract Proof aur 1–2d Ending Return Queue.',
       },
       {
-        to: '/contracts', label: 'Lending Agreements', icon: FileText, permission: 'contracts',
-        roles: ['super_admin', 'operations_admin', 'finance_admin'], badgeKey: 'active_contracts', badgeTone: 'emerald',
-        title: 'Lending Agreements & Pickups', description: '5-month lock-in terms, courier pickup orders, hub handovers and owner returns.',
+        to: '/policies', label: 'Policies & Agreements', icon: FileText, permission: 'contracts',
+        roles: ['super_admin', 'operations_admin'],
+        title: 'App Legal Policies & 5-Month Agreement',
+        description: 'Edit Privacy Policy, Terms & Conditions, and 5-Month Phone Lending Contract shown in the app.',
       },
       {
         to: '/logistics', label: 'Logistics & Tracking', icon: Truck, permission: 'logistics',

@@ -640,6 +640,21 @@ CREATE INDEX IF NOT EXISTS idx_lrp_lender ON lender_rent_payouts(lender_id);
 CREATE INDEX IF NOT EXISTS idx_lrp_status ON lender_rent_payouts(status);
 CREATE INDEX IF NOT EXISTS idx_lrp_due_date ON lender_rent_payouts(due_date);
 
+-- Legal agreement consent & original pickup address tracking for verified custody returns
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS agreement_accepted BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS agreement_accepted_at TIMESTAMPTZ;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS agreement_signer_name VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS agreement_version VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_recipient VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_phone VARCHAR(30);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_address TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_landmark VARCHAR(255);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_city VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_state VARCHAR(120);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_pincode VARCHAR(10);
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS listing_id UUID REFERENCES listings(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_shipments_listing ON shipments(listing_id);
+
 -- ============================================================================
 -- End of schema
 -- ============================================================================

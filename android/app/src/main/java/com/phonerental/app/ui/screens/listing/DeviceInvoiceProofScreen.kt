@@ -50,8 +50,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.InvoiceExtractor
+import com.phonerental.app.util.LegalDocument
+import com.phonerental.app.util.legalSectionsFromMarkdown
+import com.phonerental.app.util.resolveLegalPlaceholders
+import com.phonerental.app.viewmodel.AuthViewModel
+import com.phonerental.app.viewmodel.LegalPageViewModel
 import java.io.File
 
 /**
@@ -105,9 +111,34 @@ fun DeviceInvoiceProofScreen(
     monthlyRent: Double = 1500.0,
     onBack: () -> Unit,
     onConfirmLease: (imei: String, durationMonths: Int, finalMonthlyRent: Int) -> Unit,
-    onNotifications: () -> Unit = {}
+    onNotifications: () -> Unit = {},
+    authViewModel: AuthViewModel = hiltViewModel(),
+    legalViewModel: LegalPageViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val session by authViewModel.session.collectAsState()
+    val legalState by legalViewModel.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        legalViewModel.load("rental-contracts")
+    }
+
+    val signerName = session?.fullName?.ifBlank { "Verified Lender" } ?: "Verified Lender"
+    val signerUniqueId = session?.uniqueId?.ifBlank { null }
+        ?: session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" }
+        ?: "PR-USR-VERIFIED"
+    val liveContractSections = remember(legalState.content, signerName, signerUniqueId) {
+        legalSectionsFromMarkdown(legalState.content)
+            .ifEmpty { LegalDocument.CONTRACT.sections }
+            .map { (title, body) ->
+                title to resolveLegalPlaceholders(
+                    text = body,
+                    userName = signerName,
+                    uniqueId = signerUniqueId,
+                    upiId = "Registered UPI VPA"
+                )
+            }
+    }
 
     // State backed by DeviceDiagnosticsStateHolder to preserve inputs on back/forward navigation
     var imeiNumber by DeviceDiagnosticsStateHolder::imeiNumber
@@ -863,6 +894,33 @@ fun DeviceInvoiceProofScreen(
                             .background(Color(0xFFF1F5F9))
                     )
 
+                    // Signed Lender Voluntary Declaration Box
+                    Surface(
+                        color = Color(0xFFF0FDF4),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "SIGNED BY: $signerName  •  UNIQUE ID: $signerUniqueId",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF166534)
+                            )
+                            Text(
+                                text = "I, $signerName (Unique ID: $signerUniqueId), declare that I am legally giving my smartphone ($brand $model • $storage, IMEI: $imeiNumber) on rent voluntarily out of my own free will without any pressure under the ${selectedDurationMonths}-Month Lending Agreement.",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF0F172A),
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+
                     // Clause 1
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -872,7 +930,8 @@ fun DeviceInvoiceProofScreen(
                             color = Color(0xFF0F172A)
                         )
                         Text(
-                            text = "You agree to lease your smartphone ($model • $storage, IMEI: $imeiNumber) to PhoneRent for a mandatory ${selectedDurationMonths}-month lock-in period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.",
+                            text = liveContractSections.getOrNull(0)?.second
+                                ?: "$signerName ($signerUniqueId) agrees to lend their smartphone ($model • $storage, IMEI: $imeiNumber) to PhoneRent for a mandatory ${selectedDurationMonths}-month lock-in period under Section 10A of the Indian IT Act 2000 & Indian Contract Act 1872.",
                             fontSize = 11.sp,
                             color = Color(0xFF475569),
                             lineHeight = 16.sp,
@@ -897,7 +956,7 @@ fun DeviceInvoiceProofScreen(
                             withStyle(SpanStyle(color = Color(0xFF0D9488), fontWeight = FontWeight.Bold)) {
                                 append("₹${totalLeasePayout.toInt()}")
                             }
-                            append(") credited directly to your bank account on the 1st of every month.")
+                            append(") credited directly to $signerName's registered payout account on schedule.")
                         }
                         Text(
                             text = payoutText,
@@ -911,13 +970,14 @@ fun DeviceInvoiceProofScreen(
                     // Clause 3
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "3. Device Safety & Doorstep Inspection:",
+                            text = "3. Device Safety, Custody & Original-Address Return:",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
                         )
                         Text(
-                            text = "App Owner assumes 100% liability for physical safety, doorstep logistics, and return verification upon lease completion. Security deposit of ₹3000 is held safely in escrow.",
+                            text = liveContractSections.lastOrNull()?.second
+                                ?: "App Owner assumes 100% responsibility for safe custody, doorstep verification, and returning the phone to $signerName's original pickup address upon completion of the ${selectedDurationMonths}-month term.",
                             fontSize = 11.sp,
                             color = Color(0xFF475569),
                             lineHeight = 16.sp,
@@ -953,7 +1013,7 @@ fun DeviceInvoiceProofScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "I have read, understood, and digitally sign & accept this ${selectedDurationMonths}-Month Legal Lease Agreement *",
+                                text = "I, $signerName ($signerUniqueId), have read, understood, and voluntarily sign & accept this ${selectedDurationMonths}-Month Legal Lending Agreement *",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF0F172A),

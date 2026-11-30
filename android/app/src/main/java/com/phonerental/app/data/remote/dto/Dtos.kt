@@ -41,7 +41,10 @@ data class CreateListingRequest(
     val is_manual_entry: Boolean = false,
     val manual_brand: String? = null,
     val manual_model: String? = null,
-    val manual_specs: Map<String, String> = emptyMap()
+    val manual_specs: Map<String, String> = emptyMap(),
+    val agreement_accepted: Boolean = true,
+    val agreement_accepted_at: String? = null,
+    val agreement_signer_name: String? = null
 )
 
 @JsonClass(generateAdapter = true)

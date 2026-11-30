@@ -24,17 +24,27 @@ async function insertListing(client, lenderId, data) {
     condition_grade, base_monthly_rent, buyout_price, photos,
     phone_model_id, is_manual_entry, manual_brand, manual_model, manual_specs,
     storage_gb, battery_health_pct, latitude, longitude, city, rental_months,
+    agreement_accepted, agreement_accepted_at, agreement_signer_name, agreement_version,
+    pickup_recipient, pickup_phone, pickup_address, pickup_landmark,
+    pickup_city, pickup_state, pickup_pincode,
   } = data;
   const term = Number(rental_months);
   const termMonths = Number.isFinite(term) && rental_months != null
     ? Math.min(24, Math.max(5, Math.round(term)))
     : 5;
+  const acceptedBool = agreement_accepted === undefined ? true : Boolean(agreement_accepted);
+  const acceptedAt = acceptedBool
+    ? (agreement_accepted_at ? new Date(agreement_accepted_at).toISOString() : new Date().toISOString())
+    : null;
   const { rows } = await client.query(
     `INSERT INTO listings (
        lender_id, phone_model_id, is_manual_entry, manual_brand, manual_model, manual_specs,
        brand, model, imei, serial_number, purchase_date, purchase_price, condition_grade,
-       base_monthly_rent, buyout_price, photos, storage_gb, battery_health_pct, latitude, longitude, city, rental_months, status
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,'draft')
+       base_monthly_rent, buyout_price, photos, storage_gb, battery_health_pct, latitude, longitude, city, rental_months,
+       agreement_accepted, agreement_accepted_at, agreement_signer_name, agreement_version,
+       pickup_recipient, pickup_phone, pickup_address, pickup_landmark, pickup_city, pickup_state, pickup_pincode,
+       status
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,'draft')
      RETURNING *`,
     [
       lenderId, phone_model_id || null, is_manual_entry || false,
@@ -43,6 +53,15 @@ async function insertListing(client, lenderId, data) {
       condition_grade, base_monthly_rent, buyout_price || null, photos || [],
       storage_gb || null, battery_health_pct || null, latitude || null, longitude || null, city || null,
       termMonths,
+      acceptedBool, acceptedAt, agreement_signer_name ? String(agreement_signer_name).trim().slice(0, 255) : null,
+      agreement_version ? String(agreement_version).trim().slice(0, 120) : null,
+      pickup_recipient ? String(pickup_recipient).trim().slice(0, 255) : null,
+      pickup_phone ? String(pickup_phone).trim().slice(0, 30) : null,
+      pickup_address ? String(pickup_address).trim() : null,
+      pickup_landmark ? String(pickup_landmark).trim().slice(0, 255) : null,
+      pickup_city ? String(pickup_city).trim().slice(0, 120) : null,
+      pickup_state ? String(pickup_state).trim().slice(0, 120) : null,
+      pickup_pincode ? String(pickup_pincode).trim().slice(0, 10) : null,
     ]
   );
   return rows[0];
@@ -164,7 +183,14 @@ async function updateListing(req, res) {
   const fields = [];
   const values = [];
   let idx = 2;
-  const allowed = ['brand','model','imei','serial_number','purchase_date','purchase_price','condition_grade','base_monthly_rent','rental_months','buyout_price','photos','phone_model_id','is_manual_entry','manual_brand','manual_model','manual_specs','storage_gb','battery_health_pct','latitude','longitude','city'];
+  const allowed = [
+    'brand','model','imei','serial_number','purchase_date','purchase_price','condition_grade',
+    'base_monthly_rent','rental_months','buyout_price','photos','phone_model_id',
+    'is_manual_entry','manual_brand','manual_model','manual_specs','storage_gb',
+    'battery_health_pct','latitude','longitude','city',
+    'agreement_accepted','agreement_accepted_at','agreement_signer_name','agreement_version',
+    'pickup_recipient','pickup_phone','pickup_address','pickup_landmark','pickup_city','pickup_state','pickup_pincode',
+  ];
   for (const k of allowed) {
     if (req.body[k] !== undefined) { fields.push(`${k} = $${idx++}`); values.push(req.body[k]); }
   }

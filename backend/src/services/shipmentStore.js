@@ -15,6 +15,7 @@ const logger = require('../config/logger');
 const SHIPMENT_COLUMNS = [
   'id',
   'contract_id',
+  'listing_id',
   'created_by',
   'waybill',
   'awb_code',

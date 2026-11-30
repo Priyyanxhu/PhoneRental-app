@@ -57,9 +57,9 @@ export const FEATURE_MODULES = [
   },
   {
     id: 'contracts',
-    label: 'Lending Agreements & Pickups',
+    label: 'Phone Lenders & Legal Policies',
     category: 'Operations',
-    description: 'Track phone lending agreements, 5-month lock-in periods, doorstep pickups, and owner returns.',
+    description: 'Manage lender payout schedules, UPI disbursements, Privacy Policy, Terms & Conditions, and 5-Month Agreement text.',
   },
   {
     id: 'logistics',

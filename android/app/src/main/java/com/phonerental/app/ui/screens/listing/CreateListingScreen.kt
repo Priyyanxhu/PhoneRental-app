@@ -37,6 +37,7 @@ import com.phonerental.app.data.remote.dto.CreateListingRequest
 import com.phonerental.app.ui.components.*
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.util.InvoiceExtractor
+import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.ListingViewModel
 import java.io.File
 import java.util.Calendar
@@ -56,10 +57,16 @@ fun CreateListingScreen(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit = {},
     viewModel: ListingViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val session by authViewModel.session.collectAsState()
     val catalogModels by viewModel.catalog.collectAsState()
     val context = LocalContext.current
+    val signerName = session?.fullName?.ifBlank { "Verified Phone Owner" } ?: "Verified Phone Owner"
+    val signerUniqueId = session?.uniqueId?.ifBlank { null }
+        ?: session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" }
+        ?: "PR-USR-VERIFIED"
 
     // Step state: 1 = Device Specs & Legal 5-Month Agreement, 2 = Physical Condition, Charger/Box & Invoice Upload
     var currentStep by remember { mutableIntStateOf(1) }
@@ -784,11 +791,11 @@ fun CreateListingScreen(
                                     "1. The App Owner guarantees monthly lease payments for the term once the invoice price is confirmed.\n"
                                 }
                                 Text(
-                                    text = "This Legal Agreement is entered between the Phone Owner ('Lender') and the PhoneRent Platform App Owner. By ticking/digitally signing below, the Phone Owner legally commits to leasing their $brand $model ($ram RAM, $storage Storage) for a $rentalMonths-month lock-in period.\n\n$paymentTerm" +
-                                        "2. The Phone Owner cannot recall or withdraw the phone before the lock-in term ends.\n" +
+                                    text = "This Legal Agreement is entered between $signerName (Unique ID: $signerUniqueId, 'Phone Owner') and PhoneRent. By ticking/digitally signing below, $signerName legally affirms giving their $brand $model ($ram RAM, $storage Storage) on rent voluntarily out of free will for a $rentalMonths-month lock-in period.\n\n$paymentTerm" +
+                                        "2. The Phone Owner ($signerName) confirms full ownership with zero coercive pressure and cannot withdraw before the lock-in term ends.\n" +
                                         "3. The device must remain in declared condition; undisclosed damage may void payouts.\n" +
-                                        "4. Security deposit and rental terms are as per the selected rental duration.\n" +
-                                        "5. Disputes are resolved via the in-app dispute desk.",
+                                        "4. After the $rentalMonths-month term ends, PhoneRent returns the smartphone to the registered pickup address.\n" +
+                                        "5. Disputes are resolved via the in-app support desk.",
                                     fontSize = 11.sp,
                                     color = TextDark,
                                     lineHeight = 15.sp
@@ -821,7 +828,7 @@ fun CreateListingScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "I have read, understood, and digitally sign & accept this $rentalMonths-Month Legal Lease Agreement *",
+                                text = "I, $signerName ($signerUniqueId), voluntarily and legally accept this $rentalMonths-Month Phone Lending Agreement *",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (lockInError != null) Danger else TextDark,
@@ -1379,7 +1386,9 @@ fun CreateListingScreen(
                                 buyout_price = price ?: 0.0,
                                 is_manual_entry = isManual,
                                 manual_brand = brand,
-                                manual_model = model
+                                manual_model = model,
+                                agreement_accepted = true,
+                                agreement_signer_name = signerName
                             )
                         )
                     },

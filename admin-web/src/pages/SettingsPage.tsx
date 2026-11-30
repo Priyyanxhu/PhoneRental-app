@@ -28,7 +28,7 @@ const ALL_PERMISSIONS = [
   { id: 'inventory', label: 'Device Inventory' },
   { id: 'catalog', label: 'Master Phone Catalog' },
   { id: 'pricing_matrix', label: 'Dynamic Rent Matrix' },
-  { id: 'contracts', label: 'Lending Agreements & Pickups' },
+  { id: 'contracts', label: 'Phone Lenders & Legal Policies' },
   { id: 'logistics', label: 'Logistics & Tracking' },
   { id: 'finance', label: 'Lender Payouts & Ledger' },
   { id: 'support', label: 'Support & Complaints' },
