@@ -297,6 +297,42 @@ class PaymentRepository @Inject constructor(private val api: ApiService) {
         }
     }
 
+    suspend fun myLeasedDevices(): ApiResult<List<MyLeasedDeviceDto>> = withContext(Dispatchers.IO) {
+        try {
+            JsonLogger.d("PaymentRepository", "Fetching leased devices with return window")
+            val res = api.getMyLeasedDevices()
+            if (res.isSuccessful && res.body() != null) {
+                ApiResult.Success(res.body()!!)
+            } else {
+                val error = errorMessage(res.errorBody()?.string()) ?: "Failed to load leased devices"
+                ApiResult.Error(error, res.code())
+            }
+        } catch (e: Exception) {
+            JsonLogger.e("PaymentRepository", e, "Leased devices exception")
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun updateDeviceReturnAddress(
+        deviceId: String,
+        request: UpdateDeviceReturnAddressRequest
+    ): ApiResult<UpdateDeviceReturnAddressResponse> = withContext(Dispatchers.IO) {
+        try {
+            JsonLogger.d("PaymentRepository", "Updating return address", "deviceId" to deviceId)
+            val res = api.updateMyDeviceReturnAddress(deviceId, request)
+            val body = res.body()
+            if (res.isSuccessful && body != null && body.success) {
+                ApiResult.Success(body)
+            } else {
+                val error = body?.error ?: errorMessage(res.errorBody()?.string()) ?: "Failed to update return address"
+                ApiResult.Error(error, res.code())
+            }
+        } catch (e: Exception) {
+            JsonLogger.e("PaymentRepository", e, "Update return address exception", "deviceId" to deviceId)
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
     private fun errorMessage(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         return Regex("\"error\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.getOrNull(1) ?: raw.take(180)

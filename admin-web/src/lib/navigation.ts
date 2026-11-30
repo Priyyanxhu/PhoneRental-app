@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
-  Truck, Users, FileText,
+  Truck, Users, FileText, PackageCheck,
   Wallet, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, Headset, type LucideIcon,
 } from 'lucide-react';
@@ -65,7 +65,13 @@ export const navGroups: NavGroup[] = [
         to: '/lender-rents', label: 'Phone Lenders (Rent Pe Diye)', icon: Coins, permission: 'contracts',
         roles: allAdmins, badgeKey: 'overdue_lender_rents', badgeTone: 'red',
         title: 'Phone Lenders (Verified & In Admin Custody)',
-        description: 'Sirf admin-verified phones jo admin custody me hain — Unique ID, View Details, Legal Contract Proof aur 1–2d Ending Return Queue.',
+        description: 'Sirf admin-verified phones jo admin custody me hain — Unique ID, View Details, Legal Contract Proof aur payouts.',
+      },
+      {
+        to: '/returns', label: 'Device Returns', icon: PackageCheck, permission: 'contracts',
+        roles: ['super_admin', 'operations_admin'], badgeKey: 'pending_device_returns', badgeTone: 'amber',
+        title: 'Device Returns (Return to Original Owner)',
+        description: 'Phones near tenure end queued with their original pickup address or user-updated return address from the Android app.',
       },
       {
         to: '/policies', label: 'Policies & Agreements', icon: FileText, permission: 'contracts',
@@ -84,9 +90,9 @@ export const navGroups: NavGroup[] = [
     label: 'Customers',
     items: [
       {
-        to: '/users', label: 'Users & KYC', icon: Users, permission: 'users_kyc',
-        roles: ['super_admin', 'support_admin', 'operations_admin'], badgeKey: 'pending_kyc', badgeTone: 'amber',
-        title: 'Users & KYC Compliance', description: 'Identity verification, account health, bans and payout details.',
+        to: '/users', label: 'Users', icon: Users, permission: 'users_kyc',
+        roles: ['super_admin', 'support_admin', 'operations_admin'],
+        title: 'Users', description: 'Registered users directory — Unique ID, Name, Gmail, Phone number and Date joined.',
       },
       {
         to: '/faqs', label: 'FAQ Manager', icon: HelpCircle, permission: 'support',

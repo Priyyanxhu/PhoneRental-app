@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle, Banknote, Calendar, Check, CheckCircle2, ChevronDown,
-  ChevronUp, Clock, Coins, Copy, Download, Edit3, Eye, FileCheck2,
-  FileSignature, LayoutGrid, List, MapPin, PackageCheck, Phone,
+  ChevronUp, Clock, Coins, Copy, Download, Eye, FileCheck2,
+  FileSignature, LayoutGrid, List, MapPin, Phone,
   Printer, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles,
   Truck, UserCheck, X,
 } from 'lucide-react';
@@ -27,9 +28,11 @@ export interface LenderOriginAddress {
   city: string;
   state: string;
   pincode: string;
-  waybill: string | null;
+  waybill?: string | null;
   formatted_address: string;
   has_dispatchable_address: boolean;
+  is_custom_updated?: boolean;
+  updated_at?: string | null;
 }
 
 export interface LenderReturnDispatch {
@@ -238,6 +241,7 @@ function agreementDaysLabel(item: LenderItem): { text: string; urgent: boolean; 
 
 export function LenderRentsPage() {
   const toast = useToast();
+  const navigate = useNavigate();
   const [lenders, setLenders] = useState<LenderItem[]>([]);
   const [stats, setStats] = useState<LenderRentStats | null>(null);
   const [alerts, setAlerts] = useState<PaymentAlert[]>([]);
@@ -276,7 +280,6 @@ export function LenderRentsPage() {
     courier_notes: '',
   });
   const [dispatchBusy, setDispatchBusy] = useState(false);
-  const [confirmDeliverId, setConfirmDeliverId] = useState<string | null>(null);
 
   const loadData = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -446,24 +449,6 @@ export function LenderRentsPage() {
         returnMode === 'edit_address' ? 'Update failed' : 'Return booking failed',
         err?.response?.data?.error || 'Please check pickup address & pincode.'
       );
-    } finally {
-      setDispatchBusy(false);
-    }
-  }
-
-  async function handleMarkReturned(item: LenderItem) {
-    setDispatchBusy(true);
-    try {
-      const res = await api.post(`/api/v1/admin/lender-rents/${item.id}/return-dispatch`, {
-        action: 'mark_delivered',
-      });
-      toast.success('Device Marked Returned', res.data?.message || 'Device returned to lender at original address.');
-      setConfirmDeliverId(null);
-      if (detailLender?.id === item.id) setDetailLender(null);
-      emitLocalSync(SYNC_EVENTS.listingUpdated, { id: item.device.listing_id });
-      void loadData(true);
-    } catch (err: any) {
-      toast.error('Failed to mark returned', err?.response?.data?.error || 'Could not update custody return status.');
     } finally {
       setDispatchBusy(false);
     }
@@ -653,6 +638,15 @@ export function LenderRentsPage() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => navigate('/returns')}
+              className="gap-1.5 border-amber-200 text-amber-800 hover:bg-amber-50"
+            >
+              <Truck className="h-3.5 w-3.5" />
+              Device Returns ({endingSoonQueue.length})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => void loadData(true)}
               disabled={refreshing}
               className="gap-1.5"
@@ -690,10 +684,14 @@ export function LenderRentsPage() {
             </Badge>
           )}
           {endingSoonQueue.length > 0 && (
-            <Badge variant="warning" className="gap-1 font-semibold">
+            <button
+              type="button"
+              onClick={() => navigate('/returns')}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+            >
               <Truck className="h-3 w-3" />
-              {endingSoonQueue.length} Ending in 1–2 Days (Return Queue)
-            </Badge>
+              {endingSoonQueue.length} in Device Returns Queue →
+            </button>
           )}
           <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-600">
             Total Disbursed: <strong className="text-slate-900">{inr(stats?.total_paid_all_time ?? 0)}</strong>
@@ -778,12 +776,12 @@ export function LenderRentsPage() {
           onClick={() => setFilterTab('due_soon')}
         />
         <StatCard
-          label="Ending in 1–2 Days"
-          value={stats?.ending_soon_count ?? endingSoonQueue.length}
+          label="Due for Return (≤4d)"
+          value={endingSoonQueue.length}
           icon={Truck}
-          tone={(stats?.ending_soon_count ?? endingSoonQueue.length) > 0 ? 'amber' : 'slate'}
-          hint="Return queue -> original address"
-          onClick={() => setFilterTab('ending_soon')}
+          tone={endingSoonQueue.length > 0 ? 'amber' : 'slate'}
+          hint="Open Device Returns page →"
+          onClick={() => navigate('/returns')}
         />
         <StatCard
           label="Verified In Custody"
@@ -802,9 +800,8 @@ export function LenderRentsPage() {
         />
       </div>
 
-      {/* Main Split Workspace: Left = Verified Lenders List, Right = Dedicated Ending-Soon (1–2 Days) Return Column */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
-        <div className="space-y-4 xl:col-span-8">
+      {/* Main Verified Lenders Workspace (Returns handled on dedicated /returns page) */}
+      <div className="space-y-4">
           {/* Search & Tabs */}
           <Card>
             <CardContent className="p-4 space-y-3">
@@ -1316,186 +1313,6 @@ export function LenderRentsPage() {
               })}
             </div>
           )}
-        </div>
-
-        {/* Dedicated Right Column: Devices Ending in 1-2 Days -> Return to Original Pickup Address */}
-        <aside className="xl:col-span-4 xl:sticky xl:top-6 space-y-4">
-          <Card className="overflow-hidden border-amber-200/90 shadow-sm">
-            <div className="border-b border-amber-200/80 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
-                    <Truck className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Ending in 1–2 Days
-                    </h2>
-                    <p className="text-[11px] font-medium text-amber-900">
-                      Auto Return Queue (Original Pickup Address)
-                    </p>
-                  </div>
-                </div>
-                <Badge variant={endingSoonQueue.length > 0 ? 'warning' : 'outline'}>
-                  {endingSoonQueue.length} Ready
-                </Badge>
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
-                Jab kisi phone ka rental period 1–2 din me khatam hone wala ho, wo device automatic yahan usi original address ke saath add hota hai jaha se pickup hua tha.
-              </p>
-            </div>
-
-            <CardContent className="p-4 space-y-3 max-h-[calc(100vh-14rem)] overflow-y-auto">
-              {endingSoonQueue.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center space-y-2">
-                  <PackageCheck className="mx-auto h-7 w-7 text-slate-400" />
-                  <p className="text-xs font-bold text-slate-800">No devices ending within 1–2 days</p>
-                  <p className="text-[11px] leading-relaxed text-slate-500">
-                    Devices whose {lenders[0]?.contract_months || 5}-month agreement reaches its final 48 hours automatically queue here with their origin pickup address.
-                  </p>
-                </div>
-              ) : (
-                endingSoonQueue.map((item) => {
-                  const isBooked = item.return_dispatch?.status === 'booked';
-                  const daysLeft = item.days_remaining_in_agreement;
-                  const countdownLabel = daysLeft < 0
-                    ? `Ended ${Math.abs(daysLeft)}d ago`
-                    : daysLeft === 0
-                      ? 'Ends Today'
-                      : daysLeft === 1
-                        ? '1 Day Left'
-                        : '2 Days Left';
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        'rounded-xl border p-3.5 space-y-3 transition-all',
-                        isBooked
-                          ? 'border-emerald-200 bg-emerald-50/40'
-                          : 'border-amber-200 bg-white shadow-2xs'
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-bold text-slate-900 truncate">{item.lender.name}</span>
-                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">
-                              {item.lender.user_code}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-xs font-semibold text-slate-700 truncate">
-                            {item.device.brand} {item.device.model}
-                          </p>
-                          <p className="font-mono text-[10px] text-slate-500">
-                            IMEI {item.device.imei} · Ends {fmtDate(item.end_date)}
-                          </p>
-                        </div>
-                        <Badge variant={daysLeft <= 0 ? 'danger' : 'warning'} className="shrink-0">
-                          {countdownLabel}
-                        </Badge>
-                      </div>
-
-                      {/* Exact Origin Pickup Address Box */}
-                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                            <MapPin className="h-3 w-3 text-rose-500" />
-                            Origin Return Address
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => openReturnModal(item, 'edit_address')}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:underline"
-                          >
-                            <Edit3 className="h-2.5 w-2.5" />
-                            Edit Address
-                          </button>
-                        </div>
-                        <p className="text-xs font-semibold text-slate-900 leading-snug">
-                          {item.pickup_origin.recipient || item.lender.name}
-                          {item.pickup_origin.phone ? ` · ${item.pickup_origin.phone}` : ''}
-                        </p>
-                        <p className="text-[11px] leading-relaxed text-slate-600">
-                          {item.pickup_origin.formatted_address}
-                        </p>
-                        {!item.pickup_origin.has_dispatchable_address && (
-                          <p className="text-[10px] font-semibold text-amber-700">
-                            Full street address &amp; 6-digit pincode required before booking courier.
-                          </p>
-                        )}
-                      </div>
-
-                      {isBooked && item.return_dispatch?.waybill && (
-                        <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-100/60 px-2.5 py-1.5 text-[11px] text-emerald-900">
-                          <span className="font-semibold">Return AWB:</span>
-                          <span className="font-mono font-bold">{item.return_dispatch.waybill}</span>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setDetailLender(item)}
-                          className="h-8 text-[11px] flex-1"
-                        >
-                          <Eye className="h-3 w-3" />
-                          View Details
-                        </Button>
-
-                        {!isBooked ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => openReturnModal(item, 'dispatch')}
-                            className="h-8 text-[11px] bg-slate-900 hover:bg-slate-800 flex-1"
-                          >
-                            <Truck className="h-3 w-3" />
-                            Book Return
-                          </Button>
-                        ) : confirmDeliverId === item.id ? (
-                          <div className="flex items-center gap-1 w-full pt-1">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={dispatchBusy}
-                              onClick={() => void handleMarkReturned(item)}
-                              className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 flex-1"
-                            >
-                              {dispatchBusy ? 'Saving...' : 'Confirm Delivered Back'}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={dispatchBusy}
-                              onClick={() => setConfirmDeliverId(null)}
-                              className="h-7 text-[11px]"
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => setConfirmDeliverId(item.id)}
-                            className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-700 flex-1"
-                          >
-                            <PackageCheck className="h-3 w-3" />
-                            Mark Returned
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </CardContent>
-          </Card>
-        </aside>
       </div>
 
       {/* VIEW DETAILS + FULL LEGAL PROOF MODAL */}

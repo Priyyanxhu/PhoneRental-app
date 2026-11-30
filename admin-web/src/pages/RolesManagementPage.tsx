@@ -81,9 +81,9 @@ export const FEATURE_MODULES = [
   },
   {
     id: 'users_kyc',
-    label: 'Users & KYC Verification',
-    category: 'Compliance',
-    description: 'Review Aadhaar & PAN government IDs, verify onboarding eligibility, and review account activity.',
+    label: 'Users Directory',
+    category: 'Customers',
+    description: 'View registered users with Unique ID, Name, Gmail, Phone number, and Date joined.',
   },
   {
     id: 'roles_management',

@@ -267,7 +267,16 @@ interface ApiService {
     @POST("listings/bulk")
     suspend fun bulkCreateListings(@Body body: BulkListingRequest): Response<MessageResponse>
 
-    // ---------- Delivery ----------
+    // ---------- Delivery & Device Returns ----------
+    @GET("users/my-devices")
+    suspend fun getMyLeasedDevices(): Response<List<MyLeasedDeviceDto>>
+
+    @PUT("users/my-devices/{id}/return-address")
+    suspend fun updateMyDeviceReturnAddress(
+        @Path("id") deviceId: String,
+        @Body body: UpdateDeviceReturnAddressRequest
+    ): Response<UpdateDeviceReturnAddressResponse>
+
     @GET("users/delivery-address")
     suspend fun getDefaultDeliveryAddress(): Response<DeliveryAddressDto>
 

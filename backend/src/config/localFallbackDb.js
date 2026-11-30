@@ -1214,6 +1214,8 @@ function executeLocalQuery(rawSql, params = []) {
         return_waybill: l.return_waybill || null,
         return_order_id: l.return_order_id || null,
         return_booked_at: l.return_booked_at || null,
+        return_address_updated_by_user: Boolean(l.return_address_updated_by_user),
+        return_address_updated_at: l.return_address_updated_at || null,
         lender_id: u.id,
         user_code: u.user_code || ('PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8)),
         lender_name: u.full_name || 'Lender',
@@ -1398,6 +1400,27 @@ function executeLocalQuery(rawSql, params = []) {
       l.pickup_state = state || null;
       l.pickup_pincode = pincode || null;
       l.updated_at = new Date().toISOString();
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (upper.startsWith('UPDATE LISTINGS SET RETURN_RECIPIENT = $1, RETURN_PHONE = $2')) {
+    const [recipient, phone, address, landmark, city, state, pincode, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (l) {
+      const now = new Date().toISOString();
+      l.return_recipient = recipient || null;
+      l.return_phone = phone || null;
+      l.return_address = address || null;
+      l.return_landmark = landmark || null;
+      l.return_city = city || null;
+      l.return_state = state || null;
+      l.return_pincode = pincode || null;
+      l.return_address_updated_by_user = true;
+      l.return_address_updated_at = now;
+      l.updated_at = now;
       saveStore(store);
       return { rows: [l], rowCount: 1 };
     }

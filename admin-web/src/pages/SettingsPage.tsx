@@ -32,7 +32,7 @@ const ALL_PERMISSIONS = [
   { id: 'logistics', label: 'Logistics & Tracking' },
   { id: 'finance', label: 'Lender Payouts & Ledger' },
   { id: 'support', label: 'Support & Complaints' },
-  { id: 'users_kyc', label: 'Users & KYC Verification' },
+  { id: 'users_kyc', label: 'Users Directory' },
   { id: 'roles_management', label: 'Admin Roles & RBAC' },
   { id: 'settings_rbac', label: 'Platform Settings & Rules' },
 ];

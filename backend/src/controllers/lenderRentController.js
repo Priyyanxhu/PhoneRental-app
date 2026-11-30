@@ -197,6 +197,48 @@ function resolveOriginAddress(row) {
   };
 }
 
+function resolveReturnDestination(row, pickupOrigin) {
+  const customAddr = String(row.return_address || '').trim();
+  if (customAddr.length >= 5) {
+    const recipient = String(row.return_recipient || pickupOrigin.recipient || row.lender_name || '').trim();
+    const phone = String(row.return_phone || pickupOrigin.phone || row.lender_phone || '').trim();
+    const landmark = String(row.return_landmark || '').trim();
+    const city = String(row.return_city || pickupOrigin.city || row.lender_city || '').trim();
+    const state = String(row.return_state || pickupOrigin.state || '').trim();
+    const pincode = String(row.return_pincode || pickupOrigin.pincode || '').trim();
+    const isCustomByUser = Boolean(row.return_address_updated_by_user);
+    return {
+      recipient,
+      phone,
+      address: customAddr,
+      landmark,
+      city,
+      state,
+      pincode,
+      formatted_address: formatAddressParts({ recipient, address: customAddr, landmark, city, state, pincode }),
+      has_dispatchable_address: customAddr.length >= 5 && /^\d{6}$/.test(pincode),
+      is_custom_updated: isCustomByUser,
+      updated_at: row.return_address_updated_at || null,
+      source: isCustomByUser ? 'user_app' : 'admin_return',
+    };
+  }
+
+  return {
+    recipient: pickupOrigin.recipient,
+    phone: pickupOrigin.phone,
+    address: pickupOrigin.address,
+    landmark: pickupOrigin.landmark,
+    city: pickupOrigin.city,
+    state: pickupOrigin.state,
+    pincode: pickupOrigin.pincode,
+    formatted_address: pickupOrigin.formatted_address,
+    has_dispatchable_address: pickupOrigin.has_dispatchable_address,
+    is_custom_updated: false,
+    updated_at: null,
+    source: pickupOrigin.source,
+  };
+}
+
 function parseLegalSections(markdown) {
   const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
   const sections = [];
@@ -280,7 +322,8 @@ function buildLegalProof(row, templateDoc, computed) {
   };
 }
 
-async function fetchLenderCommitments() {
+async function fetchLenderCommitments(options = {}) {
+  const { lenderId = null } = options;
   await ensureLenderRentTable();
 
   const [commitmentsRes, payoutsRes, contractTemplate] = await Promise.all([
@@ -298,6 +341,8 @@ async function fetchLenderCommitments() {
               l.return_status, l.return_reason, l.return_recipient, l.return_phone,
               l.return_address, l.return_landmark, l.return_city, l.return_state,
               l.return_pincode, l.return_waybill, l.return_order_id, l.return_booked_at,
+              COALESCE(l.return_address_updated_by_user, FALSE) AS return_address_updated_by_user,
+              l.return_address_updated_at,
               u.id AS lender_id,
               ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS user_code,
               u.full_name AS lender_name, u.email AS lender_email,
@@ -359,7 +404,10 @@ async function fetchLenderCommitments() {
     getLegalPageBySlug('rental-contracts').catch(() => null),
   ]);
 
-  const rows = commitmentsRes.rows || [];
+  let rows = commitmentsRes.rows || [];
+  if (lenderId) {
+    rows = rows.filter((r) => r.lender_id === lenderId);
+  }
   const payoutRows = payoutsRes.rows || [];
 
   const enriched = rows.map((row) => {
@@ -413,9 +461,11 @@ async function fetchLenderCommitments() {
     const nextDueDate = isCompleted ? endDate : addMonthsClamped(startDate, paidInstallments);
     const diffDays = isCompleted ? 0 : diffDaysFromToday(nextDueDate);
     const daysRemainingInAgreement = diffDaysFromToday(endDate);
-    const isEndingSoon = daysRemainingInAgreement >= 0 && daysRemainingInAgreement <= 2;
+    const returnWindowOpen = daysRemainingInAgreement <= 4;
+    const isEndingSoon = daysRemainingInAgreement >= 0 && daysRemainingInAgreement <= 4;
+    const isReturnDueNow = daysRemainingInAgreement <= 2;
     const isTenureEnded = daysRemainingInAgreement < 0;
-    const needsReturnDispatch = daysRemainingInAgreement <= 2 && row.return_status !== 'delivered';
+    const needsReturnDispatch = (daysRemainingInAgreement <= 4 || row.return_status === 'booked') && row.return_status !== 'delivered';
 
     let urgency = 'upcoming';
     let isOverdue = false;
@@ -444,6 +494,7 @@ async function fetchLenderCommitments() {
     const primaryPhoto = photos[0] || row.box_photo_url || '';
 
     const pickupOrigin = resolveOriginAddress(row);
+    const returnDestination = resolveReturnDestination(row, pickupOrigin);
     const legalProof = buildLegalProof(row, contractTemplate, {
       userCode,
       contractMonths,
@@ -473,7 +524,9 @@ async function fetchLenderCommitments() {
       remaining_amount: remainingAmount,
       diff_days: diffDays,
       days_remaining_in_agreement: daysRemainingInAgreement,
+      return_window_open: returnWindowOpen,
       is_ending_soon: isEndingSoon,
+      is_return_due_now: isReturnDueNow,
       is_tenure_ended: isTenureEnded,
       needs_return_dispatch: needsReturnDispatch,
       urgency,
@@ -519,19 +572,22 @@ async function fetchLenderCommitments() {
         listing_status: row.listing_status || 'active',
       },
       pickup_origin: pickupOrigin,
+      return_destination: returnDestination,
       return_dispatch: {
         status: row.return_status || null,
         reason: row.return_reason || null,
-        recipient: row.return_recipient || pickupOrigin.recipient || '',
-        phone: row.return_phone || pickupOrigin.phone || '',
-        address: row.return_address || pickupOrigin.address || '',
-        landmark: row.return_landmark || pickupOrigin.landmark || '',
-        city: row.return_city || pickupOrigin.city || '',
-        state: row.return_state || pickupOrigin.state || '',
-        pincode: row.return_pincode || pickupOrigin.pincode || '',
+        recipient: returnDestination.recipient || '',
+        phone: returnDestination.phone || '',
+        address: returnDestination.address || '',
+        landmark: returnDestination.landmark || '',
+        city: returnDestination.city || '',
+        state: returnDestination.state || '',
+        pincode: returnDestination.pincode || '',
         waybill: row.return_waybill || null,
         order_id: row.return_order_id || null,
         booked_at: row.return_booked_at || null,
+        updated_by_user: returnDestination.is_custom_updated,
+        updated_by_user_at: returnDestination.updated_at,
       },
       legal_proof: legalProof,
       history,
@@ -554,6 +610,7 @@ function computeStats(lenders) {
   const dueSoonCount = lenders.filter((l) => l.is_due_soon).length;
   const completedCount = lenders.filter((l) => l.is_completed).length;
   const endingSoonCount = lenders.filter((l) => l.needs_return_dispatch).length;
+  const returnDueNowCount = lenders.filter((l) => l.needs_return_dispatch && l.is_return_due_now).length;
   const returnBookedCount = lenders.filter((l) => l.return_dispatch?.status === 'booked').length;
 
   const totalMonthlyLiability = activeLenders.reduce((sum, l) => sum + Number(l.monthly_rent || 0), 0);
@@ -566,6 +623,7 @@ function computeStats(lenders) {
     due_soon_count: dueSoonCount,
     completed_count: completedCount,
     ending_soon_count: endingSoonCount,
+    return_due_now_count: returnDueNowCount,
     return_booked_count: returnBookedCount,
     has_critical_due: overdueCount > 0,
     total_monthly_liability: totalMonthlyLiability,
@@ -609,10 +667,13 @@ function buildAlerts(lenders) {
         : l.days_remaining_in_agreement === 0
           ? 'ends TODAY'
           : `ends in ${l.days_remaining_in_agreement} day(s)`;
+      const destNote = l.return_destination.is_custom_updated
+        ? `User updated return address in app: ${l.return_destination.formatted_address}`
+        : `Returning to original pickup address: ${l.return_destination.formatted_address}`;
       alerts.push({
         type: 'warning',
-        title: `Return Queue (${l.lender.user_code}): ${l.device.brand} ${l.device.model}`,
-        message: `Agreement ${remText}. Prepare return to original address: ${l.pickup_origin.formatted_address}.`,
+        title: `Device Return Queue (${l.lender.user_code}): ${l.device.brand} ${l.device.model}`,
+        message: `Agreement ${remText}. ${destNote}.`,
         lender_id: l.lender.id,
         contract_id: l.id,
       });
@@ -632,6 +693,149 @@ async function getLenderRents(req, res) {
     logger.error(`getLenderRents failed: ${err.message}`);
     return res.status(500).json({ error: err.message || 'Failed to fetch lender rents' });
   }
+}
+
+// GET /api/v1/users/my-devices
+async function getMyLeasedDevices(req, res) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Authentication required' });
+
+    const items = await fetchLenderCommitments({ lenderId: userId });
+    const devices = items.map((item) => ({
+      id: item.id,
+      listing_id: item.device.listing_id,
+      contract_code: item.contract_code,
+      brand: item.device.brand,
+      model: item.device.model,
+      specs: item.device.specs,
+      imei: item.device.imei,
+      monthly_rent: item.monthly_rent,
+      contract_months: item.contract_months,
+      total_contract_amount: item.total_contract_amount,
+      paid_installments: item.paid_installments,
+      remaining_installments: item.remaining_installments,
+      total_paid_so_far: item.total_paid_so_far,
+      remaining_amount: item.remaining_amount,
+      start_date: item.start_date,
+      end_date: item.end_date,
+      next_due_date: item.next_due_date,
+      days_remaining_in_agreement: item.days_remaining_in_agreement,
+      return_window_open: item.return_window_open,
+      return_destination: item.return_window_open ? {
+        recipient: item.return_destination.recipient,
+        phone: item.return_destination.phone,
+        address: item.return_destination.address,
+        landmark: item.return_destination.landmark,
+        city: item.return_destination.city,
+        state: item.return_destination.state,
+        pincode: item.return_destination.pincode,
+        formatted_address: item.return_destination.formatted_address,
+        origin_formatted_address: item.pickup_origin.formatted_address,
+        is_custom_updated: item.return_destination.is_custom_updated,
+        updated_at: item.return_destination.updated_at,
+        source: item.return_destination.source,
+        can_edit: item.return_dispatch?.status !== 'delivered' && item.return_dispatch?.status !== 'booked',
+        return_status: item.return_dispatch?.status || null,
+        return_waybill: item.return_dispatch?.waybill || null,
+      } : null,
+      history: item.history,
+    }));
+
+    return res.json(devices);
+  } catch (err) {
+    logger.error(`getMyLeasedDevices failed: ${err.message}`);
+    return res.status(500).json({ error: err.message || 'Failed to load leased devices' });
+  }
+}
+
+// PUT /api/v1/users/my-devices/:id/return-address
+async function updateMyDeviceReturnAddress(req, res) {
+  const userId = req.user?.id;
+  if (!userId) return res.status(401).json({ error: 'Authentication required' });
+
+  const { id } = req.params;
+  const userDevices = await fetchLenderCommitments({ lenderId: userId });
+  const target = userDevices.find((l) => l.id === id || l.device.listing_id === id);
+
+  if (!target) {
+    return res.status(404).json({ error: 'Verified custody device not found for this account' });
+  }
+  if (!target.return_window_open) {
+    return res.status(400).json({
+      error: `Return address opens 4 days before your return date (${target.end_date}). ${target.days_remaining_in_agreement} days currently remaining.`,
+    });
+  }
+  if (target.return_dispatch?.status === 'delivered') {
+    return res.status(409).json({ error: 'This device has already been returned and delivered' });
+  }
+  if (target.return_dispatch?.status === 'booked') {
+    return res.status(409).json({ error: 'Courier return has already been booked. Please contact support to reroute delivery.' });
+  }
+
+  const recipient = String(req.body?.recipient || target.return_destination.recipient || target.lender.name || '').trim().slice(0, 255);
+  const phone = String(req.body?.phone || target.return_destination.phone || target.lender.phone || '').replace(/\D/g, '').slice(-10);
+  const address = String(req.body?.address || '').trim();
+  const landmark = String(req.body?.landmark || '').trim().slice(0, 255);
+  const city = String(req.body?.city || target.return_destination.city || target.lender.city || '').trim().slice(0, 120);
+  const state = String(req.body?.state || target.return_destination.state || 'Maharashtra').trim().slice(0, 120);
+  const pincode = String(req.body?.pincode || '').trim().slice(0, 10);
+
+  if (address.length < 5) {
+    return res.status(400).json({ error: 'Full street return address (min 5 characters) is required' });
+  }
+  if (!/^\d{6}$/.test(pincode)) {
+    return res.status(400).json({ error: 'Valid 6-digit pincode is required' });
+  }
+  if (!/^\d{10}$/.test(phone)) {
+    return res.status(400).json({ error: 'Valid 10-digit mobile number is required for return delivery' });
+  }
+
+  await pool.query(
+    `UPDATE listings
+     SET return_recipient = $1,
+         return_phone = $2,
+         return_address = $3,
+         return_landmark = $4,
+         return_city = $5,
+         return_state = $6,
+         return_pincode = $7,
+         return_address_updated_by_user = TRUE,
+         return_address_updated_at = NOW(),
+         updated_at = NOW()
+     WHERE id = $8
+     RETURNING *`,
+    [recipient || null, phone, address, landmark || null, city || null, state || null, pincode, target.device.listing_id]
+  );
+
+  try {
+    await notify(
+      userId,
+      'Return Delivery Address Updated 📍',
+      `Your ${target.device.brand} ${target.device.model} will be returned to: ${address}, ${city} - ${pincode}.`,
+      'listing'
+    );
+  } catch (err) {
+    logger.warn(`User return address notification warning: ${err.message}`);
+  }
+
+  const broadcast = req.app?.get?.('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.listingUpdated, {
+      id: target.device.listing_id,
+      entity: 'user_return_address_updated',
+    });
+    broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'user_return_address_updated' });
+  }
+
+  const refreshed = await fetchLenderCommitments({ lenderId: userId });
+  const updatedDevice = refreshed.find((l) => l.device.listing_id === target.device.listing_id);
+
+  return res.json({
+    success: true,
+    message: 'Return delivery address saved and synced with PhoneRent admin.',
+    return_destination: updatedDevice?.return_destination || null,
+  });
 }
 
 // POST /api/v1/admin/lender-rents/:id/pay
@@ -811,6 +1015,7 @@ async function updateLenderOriginAddress(req, res) {
       id: target.device.listing_id,
       entity: 'lender_origin_address',
     });
+    broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'lender_origin_address' });
   }
 
   const updatedLenders = await fetchLenderCommitments();
@@ -845,8 +1050,8 @@ async function dispatchLenderReturn(req, res) {
     try {
       await notify(
         target.lender.id,
-        'Device Returned to Original Address 🎉',
-        `Your ${target.device.brand} ${target.device.model} (${target.device.imei}) has been delivered back to your original address upon completion of the ${target.contract_months}-month agreement.`,
+        'Device Returned Safely 🎉',
+        `Your ${target.device.brand} ${target.device.model} (${target.device.imei}) has been delivered back upon completion of the ${target.contract_months}-month agreement.`,
         'listing'
       );
     } catch (err) {
@@ -868,7 +1073,7 @@ async function dispatchLenderReturn(req, res) {
     const alerts = buildAlerts(updatedLenders);
     return res.json({
       success: true,
-      message: `${target.device.brand} ${target.device.model} marked returned to ${target.lender.name} (${target.lender.user_code}) at original address.`,
+      message: `${target.device.brand} ${target.device.model} marked returned to ${target.lender.name} (${target.lender.user_code}).`,
       returned_listing_id: target.device.listing_id,
       lenders: updatedLenders,
       stats,
@@ -876,41 +1081,43 @@ async function dispatchLenderReturn(req, res) {
     });
   }
 
-  const origin = target.pickup_origin || {};
-  const recipient = String(req.body?.recipient || origin.recipient || target.lender.name || 'PhoneRent Lender').trim().slice(0, 120);
-  const rawPhone = String(req.body?.phone || origin.phone || target.lender.phone || '').replace(/\D/g, '').slice(-10);
+  const dest = target.return_destination || target.pickup_origin || {};
+  const recipient = String(req.body?.recipient || dest.recipient || target.lender.name || 'PhoneRent Lender').trim().slice(0, 120);
+  const rawPhone = String(req.body?.phone || dest.phone || target.lender.phone || '').replace(/\D/g, '').slice(-10);
   const phone = /^\d{10}$/.test(rawPhone) ? rawPhone : '9999999999';
-  const address = String(req.body?.address || origin.address || '').trim();
-  const landmark = String(req.body?.landmark || origin.landmark || '').trim().slice(0, 160);
-  const city = String(req.body?.city || origin.city || target.lender.city || 'Mumbai').trim().slice(0, 80);
-  const state = String(req.body?.state || origin.state || 'Maharashtra').trim().slice(0, 80);
-  const pincode = String(req.body?.pincode || origin.pincode || '').trim();
+  const address = String(req.body?.address || dest.address || '').trim();
+  const landmark = String(req.body?.landmark || dest.landmark || '').trim().slice(0, 160);
+  const city = String(req.body?.city || dest.city || target.lender.city || 'Mumbai').trim().slice(0, 80);
+  const state = String(req.body?.state || dest.state || 'Maharashtra').trim().slice(0, 80);
+  const pincode = String(req.body?.pincode || dest.pincode || '').trim();
 
   if (address.length < 5 || !/^\d{6}$/.test(pincode)) {
     return res.status(400).json({
-      error: 'A valid street return address (min 5 characters) and 6-digit pincode matching where the phone came from are required to book return dispatch.',
+      error: 'A valid street return address (min 5 characters) and 6-digit pincode are required to dispatch device return.',
       requires_address: true,
     });
   }
 
-  // Persist confirmed origin address onto listing so both origin and return match 100%
-  await pool.query(
-    `UPDATE listings
-     SET pickup_recipient = $1,
-         pickup_phone = $2,
-         pickup_address = $3,
-         pickup_landmark = $4,
-         pickup_city = $5,
-         pickup_state = $6,
-         pickup_pincode = $7,
-         updated_at = NOW()
-     WHERE id = $8
-     RETURNING *`,
-    [recipient, phone, address, landmark || null, city, state, pincode, target.device.listing_id]
-  );
+  // Only backfill pickup_* if no original pickup address was captured yet
+  if (!target.pickup_origin?.has_dispatchable_address) {
+    await pool.query(
+      `UPDATE listings
+       SET pickup_recipient = $1,
+           pickup_phone = $2,
+           pickup_address = $3,
+           pickup_landmark = $4,
+           pickup_city = $5,
+           pickup_state = $6,
+           pickup_pincode = $7,
+           updated_at = NOW()
+       WHERE id = $8
+       RETURNING *`,
+      [recipient, phone, address, landmark || null, city, state, pincode, target.device.listing_id]
+    );
+  }
 
   const bookingId = `RET-END-${String(target.device.listing_id).slice(0, 8).toUpperCase()}`;
-  const reason = String(req.body?.courier_notes || `${target.contract_months}-Month Lending Commitment ending — returning device to original pickup address.`).trim().slice(0, 300);
+  const reason = String(req.body?.courier_notes || `${target.contract_months}-Month Lending Commitment ending — returning device to ${dest.is_custom_updated ? 'user-updated return address' : 'original pickup address'}.`).trim().slice(0, 300);
 
   let shipmentRes = null;
   try {
@@ -936,7 +1143,7 @@ async function dispatchLenderReturn(req, res) {
     shipmentRes = { success: false, error: err.message };
   }
 
-  const returnStatus = shipmentRes?.success ? 'booked' : 'booked';
+  const returnStatus = 'booked';
   const resolvedWaybill = shipmentRes?.waybill || `PR-RET-${Date.now().toString(36).slice(-6).toUpperCase()}`;
 
   await pool.query(
@@ -991,7 +1198,7 @@ async function dispatchLenderReturn(req, res) {
       delivery_notes: `${reason} | Lender ID: ${target.lender.user_code}`,
       recipient_names: [recipient],
       contact_phones: [{ phone, label: 'Lender Return Contact' }],
-      delivery_addresses: [{ label: 'Original Pickup Address', address, landmark, city, state, pincode }],
+      delivery_addresses: [{ label: dest.is_custom_updated ? 'User Updated Return Address' : 'Original Pickup Address', address, landmark, city, state, pincode }],
     });
   } catch (shipErr) {
     logger.warn(`Return shipment store log warning: ${shipErr.message}`);
@@ -1000,7 +1207,7 @@ async function dispatchLenderReturn(req, res) {
   try {
     await notify(
       target.lender.id,
-      'Return Dispatch Scheduled to Your Original Address 📦',
+      'Return Dispatch Scheduled 📦',
       `Your ${target.contract_months}-month agreement for ${target.device.brand} ${target.device.model} is concluding. Return dispatch (AWB: ${resolvedWaybill}) is scheduled to ${address}, ${city} - ${pincode}.`,
       'listing'
     );
@@ -1038,15 +1245,17 @@ async function getLenderRentDueCounts() {
     const overdueCount = lenders.filter((l) => l.is_overdue || l.is_due_today).length;
     const dueSoonCount = lenders.filter((l) => l.is_due_soon).length;
     const endingSoonCount = lenders.filter((l) => l.needs_return_dispatch).length;
+    const pendingReturnCount = lenders.filter((l) => l.needs_return_dispatch && l.return_dispatch?.status !== 'booked').length;
     return {
       overdueCount,
       dueSoonCount,
       endingSoonCount,
+      pendingReturnCount,
       hasCriticalDue: overdueCount > 0,
     };
   } catch (err) {
     logger.warn(`getLenderRentDueCounts warning: ${err.message}`);
-    return { overdueCount: 0, dueSoonCount: 0, endingSoonCount: 0, hasCriticalDue: false };
+    return { overdueCount: 0, dueSoonCount: 0, endingSoonCount: 0, pendingReturnCount: 0, hasCriticalDue: false };
   }
 }
 
@@ -1056,4 +1265,6 @@ module.exports = {
   updateLenderOriginAddress,
   dispatchLenderReturn,
   getLenderRentDueCounts,
+  getMyLeasedDevices,
+  updateMyDeviceReturnAddress,
 };

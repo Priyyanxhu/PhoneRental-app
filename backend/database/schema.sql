@@ -652,6 +652,8 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_landmark VARCHAR(255);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_city VARCHAR(120);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_state VARCHAR(120);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_pincode VARCHAR(10);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address_updated_by_user BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address_updated_at TIMESTAMPTZ;
 ALTER TABLE shipments ADD COLUMN IF NOT EXISTS listing_id UUID REFERENCES listings(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_shipments_listing ON shipments(listing_id);
 

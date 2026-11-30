@@ -43,11 +43,15 @@ async function stats(req, res) {
 
   let overdueLenderRents = 0;
   let dueSoonLenderRents = 0;
+  let endingSoonCount = 0;
+  let pendingDeviceReturns = 0;
   let hasCriticalLenderDue = false;
   try {
     const counts = await getLenderRentDueCounts();
     overdueLenderRents = counts.overdueCount || 0;
     dueSoonLenderRents = counts.dueSoonCount || 0;
+    endingSoonCount = counts.endingSoonCount || 0;
+    pendingDeviceReturns = counts.pendingReturnCount ?? counts.endingSoonCount ?? 0;
     hasCriticalLenderDue = Boolean(counts.hasCriticalDue);
   } catch (_) {}
 
@@ -66,6 +70,8 @@ async function stats(req, res) {
     active_insurance: activeInsurance,
     overdue_lender_rents: overdueLenderRents,
     due_soon_lender_rents: dueSoonLenderRents,
+    ending_soon_returns: endingSoonCount,
+    pending_device_returns: pendingDeviceReturns,
     has_critical_lender_due: hasCriticalLenderDue,
     gmv: Number(gmv[0]?.total ?? 0),
     outstanding_dues: Number(dues[0]?.total ?? 0),

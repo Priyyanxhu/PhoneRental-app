@@ -2,13 +2,16 @@ package com.phonerental.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.phonerental.app.data.remote.dto.MyLeasedDeviceDto
 import com.phonerental.app.data.remote.dto.OrderResponse
 import com.phonerental.app.data.remote.dto.PaymentDto
+import com.phonerental.app.data.remote.dto.UpdateDeviceReturnAddressRequest
 import com.phonerental.app.data.remote.dto.VerifyPaymentResponse
 import com.phonerental.app.data.remote.dto.isRentPayable
 import com.phonerental.app.data.repository.ApiResult
 import com.phonerental.app.data.repository.PaymentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -17,7 +20,10 @@ import javax.inject.Inject
 data class PaymentUiState(
     val payments: List<PaymentDto> = emptyList(),
     val contractPayments: List<PaymentDto> = emptyList(),
+    val myDevices: List<MyLeasedDeviceDto> = emptyList(),
     val loading: Boolean = false,
+    val updatingReturnAddress: Boolean = false,
+    val returnAddressMessage: String? = null,
     val verifying: Boolean = false,
     val error: String? = null,
     val orderId: String? = null,
@@ -40,11 +46,74 @@ class PaymentViewModel @Inject constructor(
     fun loadHistory() {
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
-            when (val r = paymentRepository.history()) {
-                is ApiResult.Success -> _state.value = _state.value.copy(loading = false, payments = sortPayments(r.data))
-                is ApiResult.Error -> _state.value = _state.value.copy(loading = false, error = r.message)
+            val historyDeferred = async { paymentRepository.history() }
+            val devicesDeferred = async { paymentRepository.myLeasedDevices() }
+            val historyRes = historyDeferred.await()
+            val devicesRes = devicesDeferred.await()
+
+            val updatedPayments = when (historyRes) {
+                is ApiResult.Success -> sortPayments(historyRes.data)
+                is ApiResult.Error -> _state.value.payments
+            }
+            val updatedDevices = when (devicesRes) {
+                is ApiResult.Success -> devicesRes.data
+                is ApiResult.Error -> _state.value.myDevices
+            }
+            val errMsg = when {
+                historyRes is ApiResult.Error && devicesRes is ApiResult.Error -> historyRes.message
+                historyRes is ApiResult.Error && updatedDevices.isEmpty() -> historyRes.message
+                else -> null
+            }
+
+            _state.value = _state.value.copy(
+                loading = false,
+                payments = updatedPayments,
+                myDevices = updatedDevices,
+                error = errMsg
+            )
+        }
+    }
+
+    fun updateDeviceReturnAddress(
+        deviceId: String,
+        request: UpdateDeviceReturnAddressRequest,
+        onSuccess: (String) -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        _state.value = _state.value.copy(updatingReturnAddress = true, error = null, returnAddressMessage = null)
+        viewModelScope.launch {
+            when (val r = paymentRepository.updateDeviceReturnAddress(deviceId, request)) {
+                is ApiResult.Success -> {
+                    val devicesRes = paymentRepository.myLeasedDevices()
+                    val refreshedDevices = if (devicesRes is ApiResult.Success) {
+                        devicesRes.data
+                    } else {
+                        _state.value.myDevices.map { d ->
+                            if (d.id == deviceId || d.listing_id == deviceId) {
+                                d.copy(return_destination = r.data.return_destination ?: d.return_destination)
+                            } else {
+                                d
+                            }
+                        }
+                    }
+                    val msg = r.data.message ?: "Return delivery address updated and synced with admin."
+                    _state.value = _state.value.copy(
+                        updatingReturnAddress = false,
+                        myDevices = refreshedDevices,
+                        returnAddressMessage = msg
+                    )
+                    onSuccess(msg)
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(updatingReturnAddress = false, error = r.message)
+                    onError(r.message)
+                }
             }
         }
+    }
+
+    fun clearReturnAddressMessage() {
+        _state.value = _state.value.copy(returnAddressMessage = null)
     }
 
     fun loadContractPayments(contractId: String) {

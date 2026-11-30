@@ -31,6 +31,10 @@ const {
   updateDeliveryAddress,
   cancelDeliveryOrder
 } = require('../controllers/deliveryController');
+const {
+  getMyLeasedDevices,
+  updateMyDeviceReturnAddress
+} = require('../controllers/lenderRentController');
 const upload = require('../middleware/upload');
 const asyncHandler = require('../middleware/asyncHandler');
 
@@ -55,10 +59,12 @@ router.put('/profile', authenticate, asyncHandler(updateProfile));
 router.put('/payout-account', authenticate, asyncHandler(updatePayoutAccount));
 router.delete('/me', authenticate, asyncHandler(deleteAccount));
 
-// Delivery Management endpoints
+// Delivery Management & 4-Day Return Address endpoints
 router.get('/deliveries', authenticate, asyncHandler(getUserDeliveries));
 router.get('/delivery-address', authenticate, asyncHandler(getDeliveryAddress));
 router.put('/delivery-address', authenticate, asyncHandler(updateDeliveryAddress));
+router.get('/my-devices', authenticate, asyncHandler(getMyLeasedDevices));
+router.put('/my-devices/:id/return-address', authenticate, asyncHandler(updateMyDeviceReturnAddress));
 router.delete('/contracts/:contractId/cancel', authenticate, asyncHandler(cancelDeliveryOrder));
 
 // KYC upload must NOT require an already-verified KYC (that would deadlock onboarding).

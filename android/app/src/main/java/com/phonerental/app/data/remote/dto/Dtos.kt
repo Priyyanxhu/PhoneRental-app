@@ -742,3 +742,79 @@ data class ContractPdfResponse(
     val message: String? = null
 )
 
+// ---------- Leased Devices & 4-Day Return Address Window ----------
+@JsonClass(generateAdapter = true)
+data class MyDeviceReturnDestinationDto(
+    val recipient: String? = null,
+    val phone: String? = null,
+    val address: String? = null,
+    val landmark: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val pincode: String? = null,
+    val formatted_address: String? = null,
+    val origin_formatted_address: String? = null,
+    val is_custom_updated: Boolean = false,
+    val updated_at: String? = null,
+    val source: String? = null,
+    val can_edit: Boolean = false,
+    val return_status: String? = null,
+    val return_waybill: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MyDevicePayoutHistoryDto(
+    val installment_no: Int = 0,
+    val amount: Double = 0.0,
+    val due_date: String? = null,
+    val paid_date: String? = null,
+    val payment_method: String? = null,
+    val upi_id: String? = null,
+    val utr_number: String? = null,
+    val admin_notes: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MyLeasedDeviceDto(
+    val id: String,
+    val listing_id: String? = null,
+    val contract_code: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val specs: String? = null,
+    val imei: String? = null,
+    val monthly_rent: Double = 0.0,
+    val contract_months: Int = 5,
+    val total_contract_amount: Double = 0.0,
+    val paid_installments: Int = 0,
+    val remaining_installments: Int = 0,
+    val total_paid_so_far: Double = 0.0,
+    val remaining_amount: Double = 0.0,
+    val start_date: String? = null,
+    val end_date: String? = null,
+    val next_due_date: String? = null,
+    val days_remaining_in_agreement: Int = 0,
+    val return_window_open: Boolean = false,
+    val return_destination: MyDeviceReturnDestinationDto? = null,
+    val history: List<MyDevicePayoutHistoryDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateDeviceReturnAddressRequest(
+    val recipient: String,
+    val phone: String,
+    val address: String,
+    val landmark: String = "",
+    val city: String,
+    val state: String,
+    val pincode: String
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateDeviceReturnAddressResponse(
+    val success: Boolean = false,
+    val message: String? = null,
+    val error: String? = null,
+    val return_destination: MyDeviceReturnDestinationDto? = null
+)
+

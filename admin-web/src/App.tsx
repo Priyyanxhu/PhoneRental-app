@@ -8,6 +8,7 @@ import { ApprovalsPage } from '@/pages/ApprovalsPage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { CatalogPage } from '@/pages/CatalogPage';
 import { LenderRentsPage } from '@/pages/LenderRentsPage';
+import { DeviceReturnsPage } from '@/pages/DeviceReturnsPage';
 import { LegalPoliciesPage } from '@/pages/LegalPoliciesPage';
 import { LogisticsPage } from '@/pages/LogisticsPage';
 import { FinancePage } from '@/pages/FinancePage';
@@ -108,6 +109,7 @@ export default function App() {
             <Route path="contracts" element={<Navigate to="/policies" replace />} />
             <Route path="policies" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin']}><LegalPoliciesPage /></PermRoute>} />
             <Route path="lender-rents" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><LenderRentsPage /></PermRoute>} />
+            <Route path="returns" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin']}><DeviceReturnsPage /></PermRoute>} />
             <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />
             <Route path="disputes" element={<Navigate to="/support?tab=complaints" replace />} />
