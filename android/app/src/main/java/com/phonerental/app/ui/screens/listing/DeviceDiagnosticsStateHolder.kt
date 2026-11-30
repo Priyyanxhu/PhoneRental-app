@@ -40,6 +40,9 @@ object DeviceDiagnosticsStateHolder {
     var hasOriginalCharger by mutableStateOf<Boolean?>(null)
     var selectedDurationMonths by mutableIntStateOf(5)
     var selectedInvoicePdfName by mutableStateOf<String?>(null)
+    var capturedInvoiceFile by mutableStateOf<File?>(null)
+    var declaredPurchaseDate by mutableStateOf("")
+    var declaredPurchasePrice by mutableStateOf("")
     var hasCapturedPhoto by mutableStateOf(false)
     var capturedPhotoFile by mutableStateOf<File?>(null)
     var agreementAccepted by mutableStateOf(true)
@@ -70,6 +73,9 @@ object DeviceDiagnosticsStateHolder {
         hasOriginalCharger = null
         selectedDurationMonths = 5
         selectedInvoicePdfName = null
+        capturedInvoiceFile = null
+        declaredPurchaseDate = ""
+        declaredPurchasePrice = ""
         hasCapturedPhoto = false
         capturedPhotoFile = null
         agreementAccepted = true

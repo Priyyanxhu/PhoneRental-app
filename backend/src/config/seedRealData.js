@@ -93,6 +93,24 @@ async function seedRealData(options = {}) {
           `INSERT INTO app_migrations (name) VALUES ('catalog_4brands_reset_2026_11_29') ON CONFLICT DO NOTHING`
         );
       }
+      const { rows: mig7 } = await pool.query(
+        `SELECT 1 FROM app_migrations WHERE name = 'catalog_7brands_reset_2026_11_30'`
+      );
+      if (!mig7.length) {
+        await pool.query(
+          `UPDATE listings
+           SET phone_model_id = NULL
+           WHERE phone_model_id IN (
+             SELECT id FROM phone_models WHERE LOWER(brand) IN ('oppo', 'vivo', 'motorola', 'nothing', 'realme', 'poco', 'iqoo')
+           )`
+        );
+        await pool.query(
+          `DELETE FROM phone_models WHERE LOWER(brand) IN ('oppo', 'vivo', 'motorola', 'nothing', 'realme', 'poco', 'iqoo')`
+        );
+        await pool.query(
+          `INSERT INTO app_migrations (name) VALUES ('catalog_7brands_reset_2026_11_30') ON CONFLICT DO NOTHING`
+        );
+      }
       const { rows: tombstones } = await pool.query(
         `SELECT name FROM app_migrations WHERE name LIKE 'deleted_phone_%'`
       );
@@ -109,7 +127,7 @@ async function seedRealData(options = {}) {
         if (deletedCatalogIds.has(id) || deletedCatalogIds.has(rawId)) {
           continue;
         }
-        const displayName = `${m.brand} ${m.model}`;
+        const displayName = m.display_name || (String(m.model || '').toLowerCase().startsWith(String(m.brand || '').toLowerCase()) ? m.model : `${m.brand} ${m.model}`);
         const specs = typeof m.specs === 'object' && m.specs ? m.specs : {
           ram: m.ramOptions?.[0] || '8 GB',
           storage: m.storageOptions?.[0] || '128 GB',

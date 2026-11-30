@@ -62,116 +62,60 @@ fun VivoModelsScreen(
     val fallbackVivoModels = remember {
         listOf(
             VivoModelCardItem(
-                id = "vt5",
+                id = "vx300u",
                 brand = "Vivo",
-                name = "Vivo T5",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
+                name = "Vivo X300 ultra 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10",
                 imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-t5"
-            ),
-            VivoModelCardItem(
-                id = "vs2fe",
-                brand = "Vivo",
-                name = "Vivo S2 FE",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-s2-fe"
-            ),
-            VivoModelCardItem(
-                id = "vt5p",
-                brand = "Vivo",
-                name = "Vivo T5 Pro 5G",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-t5-pro-5g"
-            ),
-            VivoModelCardItem(
-                id = "vs2",
-                brand = "Vivo",
-                name = "Vivo S2",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-s2"
-            ),
-            VivoModelCardItem(
-                id = "vv70fe",
-                brand = "Vivo",
-                name = "Vivo V70 FE",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-v70-fe"
-            ),
-            VivoModelCardItem(
-                id = "v40p",
-                brand = "Vivo",
-                name = "Vivo V40 Pro",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-2026-v40p"
-            ),
-            VivoModelCardItem(
-                id = "vv70",
-                brand = "Vivo",
-                name = "Vivo V70",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-v70"
-            ),
-            VivoModelCardItem(
-                id = "vv80",
-                brand = "Vivo",
-                name = "Vivo V80",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-v80"
-            ),
-            VivoModelCardItem(
-                id = "vv70e",
-                brand = "Vivo",
-                name = "Vivo V70 Elite",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDJnC7JKyIWEkzCr9xDUUybaGmHybbmfpD16XLET9tdLY_spBgASyhqed_exKClsH5ntgXiSAFeruzllA6GbYOvSm1QE04Qa9PI-O2KPT0UVXwSLz2loziU66UGrMQe764fA5rcf6jPXlMx4YCfs2wlAaWJZs4KHQutx928Aq4lCwGqNMMDWO25ziWknaSTVuvngmYcZEDOcUt9h-bIEQkfznqQukbBUxBCXSVP4OGS",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-v70-elite"
-            ),
-            VivoModelCardItem(
-                id = "vx200",
-                brand = "Vivo",
-                name = "Vivo X200",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBHm-eQIZf01Kd0VJWhZT04Y7lG8WYFOt4YXL-G7dad25Qp71eQLBgGfRlbvVAulXWpvNOjA2B5uAR_UqM6ZtnhOajs3T5GBc2CtM90GzRamoAD-LV4W69skLn2Gzv5CWGoqSj9-O_ImfTbFs4ggh3CVQSxS7d85Bn5VEsN6aIz54jmfd_WRnj-SRsZqR3GyDI6Ew2NejcsCbyfw94qlLBw0MSiQbPl9NACtpffPv5p",
-                imageRes = R.drawable.phone_vivo,
-                listingId = "demo-2026-vx200"
+                listingId = "device-vivo-vivo-x300-ultra-5g"
             ),
             VivoModelCardItem(
                 id = "vx300fe",
                 brand = "Vivo",
-                name = "Vivo X300 FE",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCYvQ5EPelN19I2-9H-Oqs6_rFfKpVTSp9FnItGB2KuF1iRZiuI6_ywuAJuqSHeeI423zUcIUINgGnNQh6jD8UKPsCluf--BmiO2ith0KgoBX37T6wYH7TsJcPwF4kLHtQuoRf40OMjeHorof8UOXAfHCSUo6emDRO08W_vANanAuu5U7nAL_9A4zpQdbkG1Ac6AAIv8vJJBslhfmRi5QsFTcGjQDBQOHthVpXhqGF-",
+                name = "Vivo X300 FE 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUgU3N0g6LUjXpH4nAWZiyL6KG3BI1jiglv2f88Y7WbA&s=10",
                 imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-x300-fe"
+                listingId = "device-vivo-vivo-x300-fe-5g"
             ),
             VivoModelCardItem(
-                id = "vx200t",
+                id = "vv80",
                 brand = "Vivo",
-                name = "Vivo X200T",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrAt3_qfLWBn1fj_tLzjrq8Xslbu4MJGoQh1LLhVTvFNvO_UOPbeItoHjBzFzRqvlz0aMv6qNqVcjiDDP8d4P_T8o0L945_U2Pl3UdT_77SZNEr7GsKxc8djIpa5RMu8kMBIaA3kyQxV-t1VQ8XeoFht4biXSKQ7WzIv87s6LH39I0FIxPXhmtNd0qG4SKSEDXXaZGJ-8lI9K8LZbysh0F-y29lRyW2ZRh9Qfwu48P0M",
+                name = "Vivo V80 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8Ai0j_Q4Q_m1R24wblKl56jX8ktk_gsLUpTSQxpgVew&s=10",
                 imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-x200t"
+                listingId = "device-vivo-vivo-v80-5g"
             ),
             VivoModelCardItem(
-                id = "vx200p",
+                id = "vv70e",
                 brand = "Vivo",
-                name = "Vivo X200 Pro",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBqODAytSITiH0HVF37UKKMrBgc0mPp2wUH6qyE4a3pfuJQRrxAVgu7pF0hWLhTpgN7L_UMqdZWQaWeuHo1Fo7u5O7tpDx3dCWc0rlwrUduBR2MdZi5ZbsIqkdh3Ntpj1TufbESUsIVBSNwKWZlNr1KzFbKVh_ur1-Zr9K-Qgnk4JbU94OhRdnerHg0ybigJXIBeVrF1kxMYrnYtCktKLHP9Tm7dkt-76hfkmryxQu_",
+                name = "Vivo v70 elite 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-KBw8PCzkCrQAefocbVFNm7o3hkfSEKsWuTfitGRVyQ&s",
                 imageRes = R.drawable.phone_vivo,
-                listingId = "demo-2026-vx200p"
+                listingId = "device-vivo-vivo-v70-elite-5g"
             ),
             VivoModelCardItem(
-                id = "vx300u",
+                id = "vv70fe",
                 brand = "Vivo",
-                name = "Vivo X300 Ultra",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrASJX7nrc0Grcva9WywNlydrFZ4vVR5raT1towQDGwoE1PtBIozjDbvflXHnADuOZToO6nXCpzh-rMeJUhDDGfiDzKIce1fRPja2FbHweGsKdYs52oblC-G8yEN3QPw_GpzJwz6vhuUuYVcgZH2snRjqVImSU3Oij6TIbap20JmveoI1Ds4XkMZelOvuofnjwN4FQVxzQ_CErCGfSwO0ZQJ2W2OzFKBtH5EDq7opXI",
+                name = "Vivo V70 FE 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTd_9k1eazK0GD63EYO_DZJcmVYZ-UQG5VemiiP_n-FaQ&s=10",
                 imageRes = R.drawable.phone_vivo,
-                listingId = "demo-vivo-x300-ultra"
+                listingId = "device-vivo-vivo-v70-fe-5g"
+            ),
+            VivoModelCardItem(
+                id = "vt5p",
+                brand = "Vivo",
+                name = "Vivo T5 pro 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEst15yBAgQqeQwq_MHdnSgmpreFUsS0rwgaaEdD8dzw&s=10",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "device-vivo-vivo-t5-pro-5g"
+            ),
+            VivoModelCardItem(
+                id = "vt5",
+                brand = "Vivo",
+                name = "Vivo T5 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGigbASbQQDtrizOUGP9-8joyOZbbmreEL4vPenNxUlQ&s=10",
+                imageRes = R.drawable.phone_vivo,
+                listingId = "device-vivo-vivo-t5-5g"
             )
         )
     }
@@ -293,7 +237,7 @@ fun VivoModelsScreen(
                                 decorationBox = { innerTextField ->
                                     if (searchQuery.isEmpty()) {
                                         Text(
-                                            text = "Search 14 Vivo models (e.g. X200, V40)...",
+                                            text = "Search 7 Vivo models (e.g. X300, V80, T5)...",
                                             fontSize = 13.5.sp,
                                             color = Color(0xFF94A3B8),
                                             maxLines = 1,

@@ -45,6 +45,7 @@ data class PocoModelCardItem(
     val id: String,
     val name: String,
     val series: String = "",
+    val imageUrl: String = "",
     val imageRes: Int = R.drawable.phone_poco,
     val listingId: String,
     val monthlyRent: Double = 0.0,
@@ -70,26 +71,35 @@ fun PocoModelsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("All") }
 
-    val seriesTabs = listOf("All", "F Series (Flagship)", "X Series (Pro)", "M Series (5G)", "C Series")
+    val seriesTabs = listOf("All", "X8 Series")
 
     val catalogVersion = DemoCatalog.catalogVersion
     val fallbackPocoModels = remember {
         listOf(
-            PocoModelCardItem("pocf6p", "POCO F6 Pro", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f6-pro"),
-            PocoModelCardItem("pocf6", "POCO F6 5G", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f6"),
-            PocoModelCardItem("pocf5p", "POCO F5 Pro", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f5-pro"),
-            PocoModelCardItem("pocf5", "POCO F5 5G", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f5"),
-            PocoModelCardItem("pocf4gt", "POCO F4 GT", "F Series (Flagship)", R.drawable.phone_poco, "demo-poco-f4-gt"),
-            PocoModelCardItem("pocx6p", "POCO X6 Pro 5G", "X Series (Pro)", R.drawable.phone_poco, "demo-poco-x6-pro"),
-            PocoModelCardItem("pocx6", "POCO X6 5G", "X Series (Pro)", R.drawable.phone_poco, "demo-poco-x6"),
-            PocoModelCardItem("pocx6neo", "POCO X6 Neo 5G", "X Series (Pro)", R.drawable.phone_poco, "demo-poco-x6-neo"),
-            PocoModelCardItem("pocx5p", "POCO X5 Pro 5G", "X Series (Pro)", R.drawable.phone_poco, "demo-poco-x5-pro"),
-            PocoModelCardItem("pocm6plus", "POCO M6 Plus 5G", "M Series (5G)", R.drawable.phone_poco, "demo-poco-m6-plus"),
-            PocoModelCardItem("pocm6p", "POCO M6 Pro 5G", "M Series (5G)", R.drawable.phone_poco, "demo-poco-m6-pro"),
-            PocoModelCardItem("pocm6", "POCO M6 5G", "M Series (5G)", R.drawable.phone_poco, "demo-poco-m6"),
-            PocoModelCardItem("pocm5", "POCO M5 4G", "M Series (5G)", R.drawable.phone_poco, "demo-poco-m5"),
-            PocoModelCardItem("pocc65", "POCO C65", "C Series", R.drawable.phone_poco, "demo-poco-c65"),
-            PocoModelCardItem("pocc61", "POCO C61", "C Series", R.drawable.phone_poco, "demo-poco-c61")
+            PocoModelCardItem(
+                id = "pocx8pm",
+                name = "POCO X8 pro max",
+                series = "X8 Series",
+                imageUrl = "https://cdn.etoren.com/upload/images/0.16552400_1773799331_xiaomi-poco-x8-pro-5g-dual-sim-256gb-white-8gb-ram-global-version.png",
+                imageRes = R.drawable.phone_poco,
+                listingId = "device-poco-poco-x8-pro-max"
+            ),
+            PocoModelCardItem(
+                id = "pocx8p",
+                name = "POCO X8 pro 5G",
+                series = "X8 Series",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA-g_rSERVjI6PLwoFjP5NiDRfFiK_0WG0WwC6m9RfAA&s=10",
+                imageRes = R.drawable.phone_poco,
+                listingId = "device-poco-poco-x8-pro-5g"
+            ),
+            PocoModelCardItem(
+                id = "pocx8pwr",
+                name = "POCO X8 Power 5G",
+                series = "X8 Series",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTm3la8KsNKUrEHondoayq0mwB0JVMySS3mW9ZNv6kyCQ&s",
+                imageRes = R.drawable.phone_poco,
+                listingId = "device-poco-poco-x8-power-5g"
+            )
         )
     }
 
@@ -99,25 +109,19 @@ fun PocoModelsScreen(
                 id = f.id,
                 brand = "POCO",
                 name = f.name,
-                imageUrl = "",
+                imageUrl = f.imageUrl,
                 imageRes = f.imageRes,
                 listingId = f.listingId
             )
         }
         val liveItems = DemoCatalog.getBrandModels("POCO", mappedFallback)
         liveItems.map { item ->
-            val m = item.name.lowercase()
-            val ser = when {
-                m.contains(" f") || m.startsWith("f") -> "F Series (Flagship)"
-                m.contains(" x") || m.startsWith("x") -> "X Series (Pro)"
-                m.contains(" m") || m.startsWith("m") -> "M Series (5G)"
-                m.contains(" c") || m.startsWith("c") -> "C Series"
-                else -> "F Series (Flagship)"
-            }
+            val ser = "X8 Series"
             PocoModelCardItem(
                 id = item.id,
                 name = item.name,
                 series = ser,
+                imageUrl = item.imageUrl,
                 imageRes = item.imageRes,
                 listingId = item.listingId,
                 monthlyRent = item.monthlyRent,
@@ -271,7 +275,7 @@ fun PocoModelsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search POCO F6 Pro, X6, M6...",
+                            text = "Search POCO X8 pro max, X8 pro 5G, Power...",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8)
@@ -443,8 +447,13 @@ private fun PocoModelCard(
                 val localRes = remember(model.name) {
                     DemoCatalog.getLocalDrawableForModel(context, "poco", model.name)
                 }
-                val imageSource = remember(model.name, catalogVersion) {
-                    DemoCatalog.resolveCardImageSource(context, "POCO", model.name)
+                val imageSource = remember(model.name, model.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(
+                        context,
+                        "POCO",
+                        model.name,
+                        model.imageUrl.takeIf { it.isNotBlank() }
+                    )
                 }
                 val imageRequest = remember(imageSource, localRes) {
                     val fallback = if (localRes != 0) localRes else R.drawable.phone_poco

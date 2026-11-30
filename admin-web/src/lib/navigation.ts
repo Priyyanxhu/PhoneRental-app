@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, ClipboardCheck, Smartphone, Layers,
-  Truck, Users, FileText, PackageCheck,
+  Truck, Users, FileText, PackageCheck, History,
   Wallet, BellRing, ScrollText, ShieldCheck, Settings,
   UserRound, HelpCircle, Coins, Headset, type LucideIcon,
 } from 'lucide-react';
@@ -72,6 +72,12 @@ export const navGroups: NavGroup[] = [
         roles: ['super_admin', 'operations_admin'], badgeKey: 'pending_device_returns', badgeTone: 'amber',
         title: 'Device Returns (Return to Original Owner)',
         description: 'Phones near tenure end queued with their original pickup address or user-updated return address from the Android app.',
+      },
+      {
+        to: '/device-history', label: 'Device History', icon: History, permission: 'contracts',
+        roles: allAdmins,
+        title: 'Rented Device History (All Records)',
+        description: 'Complete lifecycle history of every phone given on rent with customer details, payout UTRs, invoices and return tracking.',
       },
       {
         to: '/policies', label: 'Policies & Agreements', icon: FileText, permission: 'contracts',

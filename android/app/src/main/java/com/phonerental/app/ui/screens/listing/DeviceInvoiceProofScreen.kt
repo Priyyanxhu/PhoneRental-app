@@ -149,6 +149,9 @@ fun DeviceInvoiceProofScreen(
     var hasCapturedPhoto by DeviceDiagnosticsStateHolder::hasCapturedPhoto
     var capturedPhotoFile by DeviceDiagnosticsStateHolder::capturedPhotoFile
     var agreementAccepted by DeviceDiagnosticsStateHolder::agreementAccepted
+    var capturedInvoiceFile by DeviceDiagnosticsStateHolder::capturedInvoiceFile
+    var declaredPurchaseDate by DeviceDiagnosticsStateHolder::declaredPurchaseDate
+    var declaredPurchasePrice by DeviceDiagnosticsStateHolder::declaredPurchasePrice
     var showSuccessDialog by remember { mutableStateOf(false) }
     var attemptedSubmit by remember { mutableStateOf(false) }
     var extractedPurchaseDate by remember { mutableStateOf<String?>(null) }
@@ -166,18 +169,23 @@ fun DeviceInvoiceProofScreen(
     val docPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "uploaded_invoice.pdf"
-            selectedInvoicePdfName = fileName
-            // Extract purchase date from invoice
+            selectedInvoicePdfName = if (fileName.contains(".")) fileName else "$fileName.pdf"
             try {
-                val file = File.createTempFile("invoice_extract", ".pdf", context.cacheDir)
-                context.contentResolver.openInputStream(uri)!!.use { input ->
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val ext = if (mime.contains("pdf", ignoreCase = true) || fileName.endsWith(".pdf", ignoreCase = true)) "pdf" else "jpg"
+                val file = File(context.cacheDir, "invoice_${System.currentTimeMillis()}.$ext")
+                context.contentResolver.openInputStream(uri)?.use { input ->
                     file.outputStream().use { output -> input.copyTo(output) }
                 }
-                InvoiceExtractor.extractFromFile(file) { result ->
-                    extractedPurchaseDate = result.purchaseDate
-                    phoneAgeInMonths.value = InvoiceExtractor.calculatePhoneAgeInMonths(result.purchaseDate)
+                if (file.exists() && file.length() > 0L) {
+                    capturedInvoiceFile = file
+                    InvoiceExtractor.extractFromFile(file) { result ->
+                        extractedPurchaseDate = result.purchaseDate
+                        result.purchaseDate?.let { declaredPurchaseDate = it }
+                        result.purchasePrice?.let { declaredPurchasePrice = it.toInt().toString() }
+                        phoneAgeInMonths.value = InvoiceExtractor.calculatePhoneAgeInMonths(result.purchaseDate)
+                    }
                 }
-                file.delete()
             } catch (_: Exception) {}
         }
     }

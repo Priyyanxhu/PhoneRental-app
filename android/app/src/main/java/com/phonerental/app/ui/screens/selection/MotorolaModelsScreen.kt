@@ -59,84 +59,52 @@ fun MotorolaModelsScreen(
     val fallbackMotorolaModels = remember {
         listOf(
             MotorolaModelCardItem(
+                id = "motedge70max",
+                brand = "Motorola",
+                name = "Motorola edge 70 max",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuJJAtdV7d9V5fNvcfwHgRHFKfcdCQ3S1vCjtNMLt58A&s",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-edge-70-max"
+            ),
+            MotorolaModelCardItem(
                 id = "motsig",
                 brand = "Motorola",
-                name = "Motorola Signature",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-signature"
-            ),
-            MotorolaModelCardItem(
-                id = "motedge70f",
-                brand = "Motorola",
-                name = "Motorola Edge 70 Fusion",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-edge-70-fusion"
-            ),
-            MotorolaModelCardItem(
-                id = "motedge70p",
-                brand = "Motorola",
-                name = "Motorola Edge 70 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-edge-70-pro"
+                name = "Motorola signature",
+                imageUrl = "https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-signature"
             ),
             MotorolaModelCardItem(
                 id = "motrzrfold",
                 brand = "Motorola",
-                name = "Motorola Razr Fold",
-                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-razr-fold"
+                name = "Motorola razr fold",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBZzPTPalRZt6NfWSndll8b7h6vcsDGBLQKVxNs7M09Q&s=10",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-razr-fold"
             ),
             MotorolaModelCardItem(
                 id = "motedge70pp",
                 brand = "Motorola",
-                name = "Motorola Edge 70 Pro+",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-edge-70-pro-plus"
+                name = "Motorola edge 70 pro plus",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHN3_cWsfwZ8erlkc9O98D6B8bwrd6bf4dlHxdvdR3ow&s=10",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-edge-70-pro-plus"
             ),
             MotorolaModelCardItem(
-                id = "motedge70max",
+                id = "motedge70p",
                 brand = "Motorola",
-                name = "Motorola Edge 70 Max",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-motorola-edge-70-max"
+                name = "Motorola edge 70 pro 5G",
+                imageUrl = "https://fdn2.gsmarena.com/vv/bigpic/motorola-edge-70-pro-.jpg",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-edge-70-pro-5g"
             ),
             MotorolaModelCardItem(
-                id = "razr50u",
+                id = "motedge70f",
                 brand = "Motorola",
-                name = "Motorola Razr 50 Ultra",
-                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-motour50"
-            ),
-            MotorolaModelCardItem(
-                id = "razr50",
-                brand = "Motorola",
-                name = "Motorola Razr 50",
-                imageUrl = "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-rzr50"
-            ),
-            MotorolaModelCardItem(
-                id = "edge50u",
-                brand = "Motorola",
-                name = "Motorola Edge 50 Ultra",
-                imageUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-edge50u"
-            ),
-            MotorolaModelCardItem(
-                id = "edge50p",
-                brand = "Motorola",
-                name = "Motorola Edge 50 Pro",
-                imageUrl = "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-edge50p"
+                name = "Motorola edge 70 fusion",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqGBUltiHsCzK42m9BIPkoseQIQ0l4Zus_p5MBW6JamQ&s=10",
+                imageRes = R.drawable.phone_motorola,
+                listingId = "device-motorola-motorola-edge-70-fusion"
             )
         )
     }

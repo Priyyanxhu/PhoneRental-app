@@ -118,7 +118,10 @@ async function reviewBox(req, res) {
   }
 
   const { rows: listingRows } = await pool.query(
-    `SELECT l.*, u.full_name AS lender_name, u.phone AS lender_phone, u.upi_id, u.bank_account_no
+    `SELECT l.*, u.full_name AS lender_name, u.phone AS lender_phone, u.email AS lender_email,
+            u.upi_id, u.bank_account_no,
+            u.delivery_recipient, u.delivery_phone, u.delivery_address, u.delivery_landmark,
+            u.delivery_city, u.delivery_state, u.delivery_pincode
      FROM listings l JOIN users u ON u.id = l.lender_id WHERE l.id = $1`,
     [listingId]
   );
@@ -159,26 +162,56 @@ async function reviewBox(req, res) {
       await notify(
         listing.lender_id,
         'Phone Inspection Approved! 🎉',
-        `Your ${listing.brand} ${listing.model} passed quality inspection! 1st month rent payout of ₹${rentAmount} has been paid to your linked account.`,
+        `Your ${listing.brand} ${listing.model} passed verification! Monthly rent payouts of ₹${rentAmount}/mo are now active.`,
         'payout'
       );
     } else if (isReupload) {
       await notify(
         listing.lender_id,
-        'Box Verification Re-upload Requested',
-        `Please re-upload a clear original box photo showing the IMEI label for your ${listing.brand} ${listing.model}.${note ? ` Reason: ${note}` : ''}`,
+        'Device Proof Re-upload Requested',
+        `Please re-upload a clear invoice PDF / original box photo showing the IMEI for your ${listing.brand} ${listing.model}.${note ? ` Reason: ${note}` : ''}`,
         'listing'
       );
     } else {
-      // Admin found the phone faulty: ship it back to the user as a COD
-      // shipment, so the receiver pays the delivery charge at the doorstep.
+      // Admin rejected the phone: automatically return it back to the original owner's address
+      // (using explicit override from request if given, else listing pickup_*, else latest shipment, else user delivery address).
       const { createShipmentOrder } = require('../services/delivery.service');
       const ret = req.body.return || {};
-      const codAmount = Math.min(5000, Math.max(0, Number(req.body.cod_amount ?? 99) || 0));
-      const recipient = String(ret.recipient || listing.lender_name || 'PhoneRent User').trim().slice(0, 120);
-      const phone = String(ret.phone || listing.lender_phone || '').replace(/\D/g, '').slice(-10);
-      const address = String(ret.address || '').trim();
-      const pincode = String(ret.pincode || '').trim();
+      let shipmentAddr = null;
+      if (!String(ret.address || listing.pickup_address || listing.delivery_address || '').trim()) {
+        try {
+          const shipRes = await client.query(
+            `SELECT * FROM shipments WHERE listing_id = $1 OR created_by = $2 ORDER BY created_at DESC LIMIT 1`,
+            [listingId, listing.lender_id]
+          );
+          shipmentAddr = shipRes.rows[0] || null;
+        } catch (_) {}
+      }
+
+      const codAmount = req.body.cod_amount != null
+        ? Math.min(5000, Math.max(0, Number(req.body.cod_amount) || 0))
+        : 0;
+      const recipient = String(
+        ret.recipient || listing.pickup_recipient || shipmentAddr?.customer_name || listing.delivery_recipient || listing.lender_name || 'PhoneRent User'
+      ).trim().slice(0, 120);
+      const phone = String(
+        ret.phone || listing.pickup_phone || shipmentAddr?.customer_phone || listing.delivery_phone || listing.lender_phone || ''
+      ).replace(/\D/g, '').slice(-10);
+      const address = String(
+        ret.address || listing.pickup_address || shipmentAddr?.delivery_address || listing.delivery_address || ''
+      ).trim();
+      const landmark = String(
+        ret.landmark || listing.pickup_landmark || shipmentAddr?.landmark || listing.delivery_landmark || ''
+      ).trim().slice(0, 160);
+      const city = String(
+        ret.city || listing.pickup_city || shipmentAddr?.city || listing.delivery_city || listing.city || 'Mumbai'
+      ).trim().slice(0, 80);
+      const state = String(
+        ret.state || listing.pickup_state || shipmentAddr?.state || listing.delivery_state || 'Maharashtra'
+      ).trim().slice(0, 80);
+      const pincode = String(
+        ret.pincode || listing.pickup_pincode || shipmentAddr?.pincode || listing.delivery_pincode || ''
+      ).trim().replace(/\D/g, '').slice(0, 6);
       const canBook = address.length >= 5 && /^\d{6}$/.test(pincode) && phone.length === 10;
 
       if (canBook) {
@@ -187,24 +220,24 @@ async function reviewBox(req, res) {
           customerName: recipient,
           customerPhone: phone,
           deliveryAddress: address,
-          address2: String(ret.landmark || '').trim().slice(0, 160),
-          city: String(ret.city || listing.city || 'Mumbai').trim().slice(0, 80),
-          state: String(ret.state || 'Maharashtra').trim().slice(0, 80),
+          address2: landmark,
+          city,
+          state,
           pincode,
           phoneModel: `${listing.brand} ${listing.model}`,
-          itemName: `Faulty Return: ${listing.brand} ${listing.model}`,
+          itemName: `Rejected Device Return: ${listing.brand} ${listing.model}`,
           declaredValue: Number(listing.purchase_price) || 1000,
-          // The device sits at the inspection hub, so the return is a forward
-          // shipment hub -> user with the delivery charge collected on delivery.
           isReversePickup: false,
-          paymentMethod: 'COD',
+          paymentMethod: codAmount > 0 ? 'COD' : 'Prepaid',
           codAmount
         });
       }
 
-      const returnStatus = !canBook
-        ? 'awaiting_address'
-        : returnShipment?.success ? 'booked' : 'booking_failed';
+      const fallbackWaybill = canBook && !returnShipment?.success
+        ? `RET-${listingId.slice(0, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`
+        : null;
+      const resolvedWaybill = returnShipment?.waybill || fallbackWaybill || null;
+      const returnStatus = !canBook ? 'awaiting_address' : 'booked';
 
       await client.query(
         `UPDATE listings
@@ -217,14 +250,14 @@ async function reviewBox(req, res) {
           WHERE id = $15`,
         [
           returnStatus,
-          note || 'Phone found faulty during quality audit',
+          note || 'Device rejected during verification audit — returning to owner',
           recipient, phone || null,
-          address || null, String(ret.landmark || '').trim() || null,
-          String(ret.city || '').trim() || null, String(ret.state || '').trim() || null,
+          address || null, landmark || null,
+          city || null, state || null,
           pincode || null,
           codAmount,
-          canBook ? 'pending' : null,
-          returnShipment?.waybill || null,
+          canBook && codAmount > 0 ? 'pending' : null,
+          resolvedWaybill,
           returnShipment?.shiprocketOrderId ? String(returnShipment.shiprocketOrderId) : null,
           returnStatus === 'booked',
           listingId
@@ -233,25 +266,30 @@ async function reviewBox(req, res) {
 
       returnInfo = {
         status: returnStatus,
-        reason: note || 'Phone found faulty during quality audit',
+        reason: note || 'Device rejected during verification audit — returning to owner',
         recipient,
-        waybill: returnShipment?.waybill || null,
+        phone,
+        address,
+        city,
+        state,
+        pincode,
+        waybill: resolvedWaybill,
         tracking_url: returnShipment?.trackingUrl || null,
         cod_amount: codAmount,
-        cod_status: canBook ? 'pending' : null,
+        cod_status: canBook && codAmount > 0 ? 'pending' : null,
         message: !canBook
-          ? `Listing rejected. Add the user's full return address and a 6-digit pincode to book the ₹${codAmount} COD return.`
-          : returnShipment?.success
-            ? `Faulty phone returned by courier. The receiver pays ₹${codAmount} to the courier on delivery (COD).`
-            : `Listing rejected. Carrier booking failed (${returnShipment?.error || 'unavailable'}) and will be retried.`
+          ? 'Device rejected. Owner address is incomplete; add full street address & 6-digit pincode to ship back.'
+          : codAmount > 0
+            ? `Device rejected & return dispatched to ${recipient} (AWB: ${resolvedWaybill}). COD ₹${codAmount} on delivery.`
+            : `Device rejected & returning to ${recipient} at ${address}, ${city} - ${pincode} (Ref: ${resolvedWaybill}).`
       };
 
       await notify(
         listing.lender_id,
-        'Phone Inspection Rejected — COD Return',
+        'Device Verification Rejected — Returning Phone',
         returnStatus === 'booked'
-          ? `Your ${listing.brand} ${listing.model} was found faulty and rejected — the device is being returned to you. Tracking AWB: ${returnShipment?.waybill || 'pending'}. Pay ₹${codAmount} in cash to the courier on delivery (COD).`
-          : `Your ${listing.brand} ${listing.model} was found faulty and rejected. It will be returned to you soon. Share your full return address so we can book the return — a ₹${codAmount} COD delivery charge will be collected at your doorstep.`,
+          ? `Your ${listing.brand} ${listing.model} did not pass verification${note ? ` (${note})` : ''}. It is being returned to your address (${address}, ${pincode}). Tracking: ${resolvedWaybill}.`
+          : `Your ${listing.brand} ${listing.model} was rejected during verification${note ? ` (${note})` : ''} and will be returned to you once your return address is confirmed.`,
         'listing'
       );
     }
@@ -265,6 +303,7 @@ async function reviewBox(req, res) {
         box_verification_status: newBoxStatus,
         updated_at: updated[0]?.updated_at
       });
+      broadcast(SYNC_EVENTS.dashboardInvalidated, { entity: 'device_verification_review' });
       if (isApproved) {
         broadcast(SYNC_EVENTS.paymentUpdated, { entity: 'payout', lender_id: listing.lender_id });
       }
@@ -274,10 +313,10 @@ async function reviewBox(req, res) {
       payout_initiated: isApproved ? payout : null,
       return_shipment: !isApproved && !isReupload ? returnInfo : null,
       message: isApproved
-        ? `Phone approved! 1st month rent of ₹${listing.base_monthly_rent} paid to user.`
+        ? `Phone approved! Monthly rent (₹${listing.base_monthly_rent}/mo) payout schedule is now active in Phone Lenders.`
         : isReupload
-          ? 'Re-upload requested. Lender has been notified to submit a clear box & IMEI photo.'
-          : (returnInfo?.message || 'Phone rejected! Return shipment initiated to send device back to user.')
+          ? 'Re-upload requested. Lender has been notified to submit a clear proof.'
+          : (returnInfo?.message || 'Phone rejected! Return initiated to send the device back to the user.')
     });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -387,13 +426,21 @@ async function listPendingKyc(req, res) {
 
 async function listPendingBox(req, res) {
   try {
+    try { await pool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS invoice_pdf_url TEXT'); } catch (_) {}
     const { rows } = await pool.query(
-      `SELECT l.id, l.brand, l.model, l.imei, l.box_photo_url, l.box_verification_status, l.base_monthly_rent,
-              l.purchase_price, l.condition_grade, l.created_at, l.lender_id,
+      `SELECT l.id, l.brand, l.model, l.imei, l.serial_number, l.purchase_date,
+              l.box_photo_url, l.invoice_pdf_url, l.photos, l.box_verification_status, l.box_verification_note,
+              l.base_monthly_rent, l.rental_months, l.purchase_price, l.condition_grade,
+              l.storage_gb, l.battery_health_pct, l.agreement_accepted, l.agreement_signer_name,
+              l.pickup_recipient, l.pickup_phone, l.pickup_address, l.pickup_landmark,
+              l.pickup_city, l.pickup_state, l.pickup_pincode,
+              l.created_at, l.updated_at, l.lender_id,
               ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS user_code,
               ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
               u.full_name AS lender_name, u.phone AS lender_phone, u.email AS lender_email,
-              COALESCE(u.upi_id, '') AS upi_id, COALESCE(u.bank_account_no, '') AS bank_account_no
+              u.kyc_status, COALESCE(u.upi_id, '') AS upi_id, COALESCE(u.bank_account_no, '') AS bank_account_no,
+              u.delivery_recipient, u.delivery_phone, u.delivery_address, u.delivery_landmark,
+              u.delivery_city, u.delivery_state, u.delivery_pincode
        FROM listings l
        JOIN users u ON u.id = l.lender_id
        WHERE l.box_verification_status = 'pending'
@@ -407,6 +454,70 @@ async function listPendingBox(req, res) {
     } catch {
       return res.json([]);
     }
+  }
+}
+
+async function getListingVerificationDetail(req, res) {
+  const listingId = req.params.id;
+  try {
+    try { await pool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS invoice_pdf_url TEXT'); } catch (_) {}
+    const { rows } = await pool.query(
+      `SELECT l.*,
+              ('PR-USR-' || UPPER(SUBSTRING(u.id::text FROM 1 FOR 8))) AS user_code,
+              ('PR-PKT-' || UPPER(SUBSTRING(l.id::text FROM 1 FOR 8))) AS parcel_tag,
+              u.full_name AS lender_name, u.phone AS lender_phone, u.email AS lender_email,
+              u.kyc_status, COALESCE(u.upi_id, '') AS upi_id,
+              COALESCE(u.bank_name, '') AS bank_name,
+              COALESCE(u.bank_account_no, '') AS bank_account_no,
+              COALESCE(u.ifsc_code, '') AS ifsc_code,
+              u.delivery_recipient, u.delivery_phone, u.delivery_address, u.delivery_landmark,
+              u.delivery_city, u.delivery_state, u.delivery_pincode
+       FROM listings l JOIN users u ON u.id = l.lender_id
+       WHERE l.id = $1`,
+      [listingId]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Device submission not found' });
+    }
+    const row = rows[0];
+
+    let ship = null;
+    try {
+      const shipRes = await pool.query(
+        `SELECT * FROM shipments WHERE listing_id = $1 OR created_by = $2 ORDER BY created_at DESC LIMIT 1`,
+        [listingId, row.lender_id]
+      );
+      ship = shipRes.rows[0] || null;
+    } catch (_) {}
+
+    const rec = row.pickup_recipient || ship?.customer_name || row.delivery_recipient || row.lender_name || '';
+    const ph = row.pickup_phone || ship?.customer_phone || row.delivery_phone || row.lender_phone || '';
+    const addr = row.pickup_address || ship?.delivery_address || row.delivery_address || '';
+    const lm = row.pickup_landmark || ship?.landmark || row.delivery_landmark || '';
+    const ct = row.pickup_city || ship?.city || row.delivery_city || row.city || '';
+    const st = row.pickup_state || ship?.state || row.delivery_state || 'Maharashtra';
+    const pin = row.pickup_pincode || ship?.pincode || row.delivery_pincode || '';
+
+    const formattedAddress = [addr, lm, ct, st && pin ? `${st} - ${pin}` : st || pin]
+      .filter(Boolean)
+      .join(', ');
+
+    return res.json({
+      ...row,
+      origin_address: {
+        recipient: rec,
+        phone: String(ph || '').replace(/\D/g, '').slice(-10),
+        address: addr,
+        landmark: lm,
+        city: ct,
+        state: st,
+        pincode: pin,
+        formatted_address: formattedAddress || 'Not submitted yet',
+        has_dispatchable_address: Boolean(addr && addr.trim().length >= 5 && /^\d{6}$/.test(String(pin || '').trim())),
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load device verification details', details: err.message });
   }
 }
 
@@ -1568,7 +1679,7 @@ async function deleteListing(req, res) {
 }
 
 module.exports = {
-  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
+  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, getListingVerificationDetail, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
   listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,

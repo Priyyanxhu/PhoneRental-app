@@ -2,6 +2,16 @@ const { pool } = require('../config/db');
 const { body, validationResult } = require('express-validator');
 const { calculateRent, canPublishListing, isDeviceEligibleByAge } = require('../services/rentCalculation');
 const { hasDuplicateActiveImei } = require('../services/fraudService');
+const { SYNC_EVENTS } = require('../services/realtimeService');
+
+let listingSchemaEnsured = false;
+async function ensureListingProofColumn() {
+  if (listingSchemaEnsured) return;
+  listingSchemaEnsured = true;
+  try {
+    await pool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS invoice_pdf_url TEXT');
+  } catch (_) {}
+}
 
 const listingValidation = [
   body('brand').notEmpty(),
@@ -19,6 +29,7 @@ const listingValidation = [
 ];
 
 async function insertListing(client, lenderId, data) {
+  await ensureListingProofColumn();
   const {
     brand, model, imei, serial_number, purchase_date, purchase_price,
     condition_grade, base_monthly_rent, buyout_price, photos,
@@ -26,7 +37,7 @@ async function insertListing(client, lenderId, data) {
     storage_gb, battery_health_pct, latitude, longitude, city, rental_months,
     agreement_accepted, agreement_accepted_at, agreement_signer_name, agreement_version,
     pickup_recipient, pickup_phone, pickup_address, pickup_landmark,
-    pickup_city, pickup_state, pickup_pincode,
+    pickup_city, pickup_state, pickup_pincode, invoice_pdf_url, box_photo_url,
   } = data;
   const term = Number(rental_months);
   const termMonths = Number.isFinite(term) && rental_months != null
@@ -44,7 +55,7 @@ async function insertListing(client, lenderId, data) {
        agreement_accepted, agreement_accepted_at, agreement_signer_name, agreement_version,
        pickup_recipient, pickup_phone, pickup_address, pickup_landmark, pickup_city, pickup_state, pickup_pincode,
        status
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,'draft')
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,'pending_box_verification')
      RETURNING *`,
     [
       lenderId, phone_model_id || null, is_manual_entry || false,
@@ -64,7 +75,21 @@ async function insertListing(client, lenderId, data) {
       pickup_pincode ? String(pickup_pincode).trim().slice(0, 10) : null,
     ]
   );
-  return rows[0];
+  let row = rows[0];
+  if (row && (invoice_pdf_url || box_photo_url)) {
+    const upd = await client.query(
+      `UPDATE listings
+       SET invoice_pdf_url = COALESCE($1, invoice_pdf_url),
+           box_photo_url = COALESCE($2, box_photo_url),
+           box_verification_status = 'pending',
+           updated_at = NOW()
+       WHERE id = $3
+       RETURNING *`,
+      [invoice_pdf_url || null, box_photo_url || null, row.id]
+    );
+    if (upd.rows[0]) row = upd.rows[0];
+  }
+  return row;
 }
 
 async function createListing(req, res) {
@@ -86,6 +111,10 @@ async function createListing(req, res) {
   const client = await pool.connect();
   try {
     const listing = await insertListing(client, lenderId, req.body);
+    const broadcast = req.app?.get?.('broadcast');
+    if (typeof broadcast === 'function') {
+      broadcast(SYNC_EVENTS.listingUpdated, { id: listing.id, status: listing.status });
+    }
     res.status(201).json(listing);
   } finally {
     client.release();
@@ -202,21 +231,82 @@ async function updateListing(req, res) {
 }
 
 async function uploadBoxVerification(req, res) {
+  await ensureListingProofColumn();
   const { rows } = await pool.query(
     'SELECT box_verification_status FROM listings WHERE id = $1 AND lender_id = $2',
     [req.params.id, req.user.id]
   );
   if (!rows.length) return res.status(404).json({ error: 'Listing not found' });
   if (rows[0].box_verification_status === 'approved') {
-    return res.status(409).json({ error: 'Box already verified' });
+    return res.status(409).json({ error: 'Device already verified' });
   }
 
-  const boxPhotoUrl = req.file ? `/uploads/${req.file.filename}` : null;
+  const boxFile = req.file || req.files?.box_photo?.[0] || null;
+  const invoiceFile = req.files?.invoice_pdf?.[0] || null;
+  const boxPhotoUrl = boxFile ? `/uploads/${boxFile.filename}` : null;
+  const invoicePdfUrl = invoiceFile ? `/uploads/${invoiceFile.filename}` : null;
+
   await pool.query(
-    `UPDATE listings SET box_photo_url = $1, box_verification_status = 'pending', updated_at = NOW() WHERE id = $2 RETURNING *`,
-    [boxPhotoUrl, req.params.id]
+    `UPDATE listings
+     SET box_photo_url = COALESCE($1, box_photo_url),
+         invoice_pdf_url = COALESCE($2, invoice_pdf_url),
+         box_verification_status = 'pending',
+         status = 'pending_box_verification',
+         updated_at = NOW()
+     WHERE id = $3 RETURNING *`,
+    [boxPhotoUrl, invoicePdfUrl, req.params.id]
   );
-  res.json({ message: 'Box photo submitted; awaiting admin verification' });
+
+  const broadcast = req.app?.get?.('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.listingUpdated, { id: req.params.id, box_verification_status: 'pending' });
+  }
+  res.json({
+    message: 'Verification proof submitted; awaiting admin inspection',
+    box_photo_url: boxPhotoUrl,
+    invoice_pdf_url: invoicePdfUrl,
+  });
+}
+
+async function uploadInvoiceProof(req, res) {
+  await ensureListingProofColumn();
+  const { rows } = await pool.query(
+    'SELECT id, box_verification_status FROM listings WHERE id = $1 AND lender_id = $2',
+    [req.params.id, req.user.id]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Listing not found' });
+
+  const invoiceFile = req.file || req.files?.invoice_pdf?.[0] || null;
+  const boxFile = req.files?.box_photo?.[0] || null;
+  if (!invoiceFile && !boxFile) {
+    return res.status(400).json({ error: 'Invoice PDF or proof image file is required' });
+  }
+
+  const invoicePdfUrl = invoiceFile ? `/uploads/${invoiceFile.filename}` : null;
+  const boxPhotoUrl = boxFile ? `/uploads/${boxFile.filename}` : null;
+  const nextBoxStatus = rows[0].box_verification_status === 'approved' ? 'approved' : 'pending';
+
+  const { rows: updated } = await pool.query(
+    `UPDATE listings
+     SET invoice_pdf_url = COALESCE($1, invoice_pdf_url),
+         box_photo_url = COALESCE($2, box_photo_url),
+         box_verification_status = $3,
+         status = CASE WHEN $3 = 'pending' THEN 'pending_box_verification' ELSE status END,
+         updated_at = NOW()
+     WHERE id = $4 RETURNING *`,
+    [invoicePdfUrl, boxPhotoUrl, nextBoxStatus, req.params.id]
+  );
+
+  const broadcast = req.app?.get?.('broadcast');
+  if (typeof broadcast === 'function') {
+    broadcast(SYNC_EVENTS.listingUpdated, { id: req.params.id, box_verification_status: nextBoxStatus });
+  }
+  res.json({
+    message: 'Invoice PDF & proof uploaded; awaiting admin verification',
+    invoice_pdf_url: invoicePdfUrl || updated[0]?.invoice_pdf_url || null,
+    box_photo_url: boxPhotoUrl || updated[0]?.box_photo_url || null,
+    listing: updated[0] || null,
+  });
 }
 
 async function publishListing(req, res) {
@@ -252,6 +342,6 @@ async function calculateRentPreview(req, res) {
 
 module.exports = {
   createListing, bulkCreateListings, listListings, getListing, updateListing,
-  uploadBoxVerification, publishListing, deactivateListing,
+  uploadBoxVerification, uploadInvoiceProof, publishListing, deactivateListing,
   calculateRentPreview, listingValidation,
 };

@@ -5,9 +5,11 @@ import { Layout } from '@/components/layout/Layout';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ApprovalsPage } from '@/pages/ApprovalsPage';
+import { ApprovalDetailPage } from '@/pages/ApprovalDetailPage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { CatalogPage } from '@/pages/CatalogPage';
 import { LenderRentsPage } from '@/pages/LenderRentsPage';
+import { DeviceHistoryPage } from '@/pages/DeviceHistoryPage';
 import { DeviceReturnsPage } from '@/pages/DeviceReturnsPage';
 import { LegalPoliciesPage } from '@/pages/LegalPoliciesPage';
 import { LogisticsPage } from '@/pages/LogisticsPage';
@@ -102,6 +104,7 @@ export default function App() {
             <Route path="dashboard" element={<PermRoute permission="dashboard" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><DashboardPage /></PermRoute>} />
             <Route path="reports" element={<PermRoute permission="dashboard" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><ReportsPage /></PermRoute>} />
             <Route path="listings/approvals" element={<PermRoute permission="audits" roles={['super_admin', 'operations_admin']}><ApprovalsPage /></PermRoute>} />
+            <Route path="listings/approvals/:id" element={<PermRoute permission="audits" roles={['super_admin', 'operations_admin']}><ApprovalDetailPage /></PermRoute>} />
             <Route path="listings" element={<PermRoute permission="inventory" roles={['super_admin', 'operations_admin']}><ListingsPage /></PermRoute>} />
             <Route path="catalog" element={<PermRoute permission="catalog" roles={['super_admin', 'operations_admin']}><CatalogPage /></PermRoute>} />
             <Route path="banners" element={<Navigate to="/dashboard" replace />} />
@@ -109,6 +112,7 @@ export default function App() {
             <Route path="contracts" element={<Navigate to="/policies" replace />} />
             <Route path="policies" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin']}><LegalPoliciesPage /></PermRoute>} />
             <Route path="lender-rents" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><LenderRentsPage /></PermRoute>} />
+            <Route path="device-history" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin', 'finance_admin', 'support_admin']}><DeviceHistoryPage /></PermRoute>} />
             <Route path="returns" element={<PermRoute permission="contracts" roles={['super_admin', 'operations_admin']}><DeviceReturnsPage /></PermRoute>} />
             <Route path="logistics" element={<PermRoute permission="logistics" roles={['super_admin', 'operations_admin']}><LogisticsPage /></PermRoute>} />
             <Route path="finance" element={<PermRoute permission="finance" roles={['super_admin', 'finance_admin']}><FinancePage /></PermRoute>} />

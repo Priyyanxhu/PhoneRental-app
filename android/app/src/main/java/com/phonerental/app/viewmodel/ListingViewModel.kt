@@ -240,6 +240,35 @@ class ListingViewModel @Inject constructor(
         }
     }
 
+    fun submitDeviceWithInvoiceAndAddress(
+        request: CreateListingRequest,
+        proofFile: File?,
+        onComplete: (listingId: String?) -> Unit = {}
+    ) {
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            when (val created = listingRepository.create(request)) {
+                is ApiResult.Success -> {
+                    val listing = created.data
+                    if (proofFile != null && proofFile.exists() && proofFile.length() > 0L) {
+                        listingRepository.uploadInvoiceProof(listing.id, proofFile)
+                    }
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        createdListingId = listing.id,
+                        message = "Device IMEI & Invoice PDF submitted for Admin Verification."
+                    )
+                    loadListings(silent = true)
+                    onComplete(listing.id)
+                }
+                is ApiResult.Error -> {
+                    _state.value = _state.value.copy(loading = false, error = created.message)
+                    onComplete(null)
+                }
+            }
+        }
+    }
+
     fun uploadBoxPhoto(listingId: String, file: File) {
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {

@@ -59,74 +59,44 @@ fun RealmeModelsScreen(
     val fallbackRealmeModels = remember {
         listOf(
             RealmeModelCardItem(
-                id = "rm16pp",
-                brand = "Realme",
-                name = "Realme 16 Pro+ 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-16-pro-plus-5g"
-            ),
-            RealmeModelCardItem(
                 id = "rm16p",
                 brand = "Realme",
-                name = "Realme 16 Pro 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-16-pro-5g"
+                name = "Realme 16 pro 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_50o-cB8_ZTTPu1UbMAqQCKSaEpvsyUgataZnzr1JUA&s=10",
+                imageRes = R.drawable.phone_realme,
+                listingId = "device-realme-realme-16-pro-5g"
+            ),
+            RealmeModelCardItem(
+                id = "rm16pp",
+                brand = "Realme",
+                name = "Realme 16 pro plus",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRp2RGdcKpUGXs6afD7he5FvLwqUGLW6xdblGQdnvBFww&s=10",
+                imageRes = R.drawable.phone_realme,
+                listingId = "device-realme-realme-16-pro-plus"
             ),
             RealmeModelCardItem(
                 id = "rm16",
                 brand = "Realme",
                 name = "Realme 16 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-16-5g"
-            ),
-            RealmeModelCardItem(
-                id = "rm16t",
-                brand = "Realme",
-                name = "Realme 16T 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-16t-5g"
-            ),
-            RealmeModelCardItem(
-                id = "rm16x",
-                brand = "Realme",
-                name = "Realme 16x 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-16x-5g"
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTssNAfk5-bdWaK7urqQMxXTA9Hnj1YBeRyWk3PpwlOA&s=10",
+                imageRes = R.drawable.phone_realme,
+                listingId = "device-realme-realme-16-5g"
             ),
             RealmeModelCardItem(
                 id = "rmp4s",
                 brand = "Realme",
                 name = "Realme P4s 5G",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-p4s-5g"
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJWtMUgp9_3RAIF_dxYtT1QkmC3nNnL4COH2Rz5AiaTg&s=10",
+                imageRes = R.drawable.phone_realme,
+                listingId = "device-realme-realme-p4s-5g"
             ),
             RealmeModelCardItem(
-                id = "rmgt7p",
+                id = "rmp4pwr",
                 brand = "Realme",
-                name = "Realme GT 7 Pro",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-rmgt7p"
-            ),
-            RealmeModelCardItem(
-                id = "gt6",
-                brand = "Realme",
-                name = "Realme GT 6",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-2026-gt6"
-            ),
-            RealmeModelCardItem(
-                id = "gt6t",
-                brand = "Realme",
-                name = "Realme GT 6T",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-gt6t"
-            ),
-            RealmeModelCardItem(
-                id = "14proplus",
-                brand = "Realme",
-                name = "Realme 14 Pro+",
-                imageRes = R.drawable.phone_placeholder,
-                listingId = "demo-realme-14proplus"
+                name = "realme P4 power 5G",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7VplYf-LvD2ukGCLB1AlniJQR9YI4dNvPGZ7mSFBtfg&s=10",
+                imageRes = R.drawable.phone_realme,
+                listingId = "device-realme-realme-p4-power-5g"
             )
         )
     }
@@ -251,7 +221,7 @@ fun RealmeModelsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search Realme GT, Number series, c...",
+                            text = "Search Realme 16 Pro, P4s, P4 Power...",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8),

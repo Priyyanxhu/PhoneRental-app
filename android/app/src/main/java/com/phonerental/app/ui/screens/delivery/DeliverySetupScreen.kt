@@ -40,11 +40,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.phonerental.app.data.remote.dto.CreateListingRequest
 import com.phonerental.app.data.remote.dto.CreateShipmentRequest
 import com.phonerental.app.ui.components.ErrorBanner
+import com.phonerental.app.ui.screens.listing.DeviceDiagnosticsStateHolder
 import com.phonerental.app.ui.theme.*
 import com.phonerental.app.viewmodel.AuthViewModel
 import com.phonerental.app.viewmodel.DeliveryViewModel
+import com.phonerental.app.viewmodel.ListingViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +67,8 @@ fun DeliverySetupScreen(
     onTrackDelivery: (waybill: String, phoneModel: String, pincode: String, customerUniqueId: String?) -> Unit,
     onGoContracts: () -> Unit,
     deliveryViewModel: DeliveryViewModel = hiltViewModel(),
-    authViewModel: AuthViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = hiltViewModel(),
+    listingViewModel: ListingViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -81,6 +88,7 @@ fun DeliverySetupScreen(
     var selectedSlot by remember { mutableStateOf("Morning (10:00 AM - 01:00 PM)") }
     var validationError by remember { mutableStateOf<String?>(null) }
     var showSuccessModal by remember { mutableStateOf(false) }
+    var submittedVerificationListing by remember { mutableStateOf(false) }
 
     val customerUniqueId = session?.uniqueId?.ifBlank {
         session?.userId?.let { "PR-USR-${it.take(8).uppercase()}" }
@@ -248,6 +256,48 @@ fun DeliverySetupScreen(
                                     else -> null
                                 }
                                 if (validationError != null) return@Button
+
+                                val cleanImei = imei.filter { it.isDigit() }
+                                if (!submittedVerificationListing && cleanImei.length in 10..20) {
+                                    submittedVerificationListing = true
+                                    val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                                    val declaredDate = DeviceDiagnosticsStateHolder.declaredPurchaseDate
+                                        .trim()
+                                        .takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }
+                                        ?: todayIso
+                                    val declaredPrice = DeviceDiagnosticsStateHolder.declaredPurchasePrice
+                                        .toDoubleOrNull()
+                                        ?: (monthlyRent * 20).coerceAtLeast(15000.0)
+                                    val proofFile = DeviceDiagnosticsStateHolder.capturedInvoiceFile
+                                        ?: DeviceDiagnosticsStateHolder.capturedPhotoFile
+                                    listingViewModel.submitDeviceWithInvoiceAndAddress(
+                                        request = CreateListingRequest(
+                                            brand = brand,
+                                            model = model,
+                                            imei = cleanImei,
+                                            purchase_date = declaredDate,
+                                            purchase_price = declaredPrice,
+                                            condition_grade = "excellent",
+                                            base_monthly_rent = monthlyRent,
+                                            rental_months = durationMonths.coerceIn(5, 24),
+                                            buyout_price = declaredPrice,
+                                            is_manual_entry = false,
+                                            manual_brand = brand,
+                                            manual_model = model,
+                                            manual_specs = mapOf("ram" to ram, "storage" to storage, "color" to color),
+                                            agreement_accepted = DeviceDiagnosticsStateHolder.agreementAccepted,
+                                            agreement_signer_name = cleanName,
+                                            pickup_recipient = cleanName,
+                                            pickup_phone = cleanDigits,
+                                            pickup_address = cleanAddress,
+                                            pickup_landmark = cleanLandmark.ifBlank { null },
+                                            pickup_city = cleanCity,
+                                            pickup_state = cleanState,
+                                            pickup_pincode = cleanPincode
+                                        ),
+                                        proofFile = proofFile
+                                    )
+                                }
 
                                 val bookingId = "PR-${System.currentTimeMillis().toString().takeLast(6)}"
                                 deliveryViewModel.createShipment(

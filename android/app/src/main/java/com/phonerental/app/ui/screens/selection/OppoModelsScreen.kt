@@ -77,128 +77,96 @@ fun OppoModelsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("all") }
 
-    // Exactly all 15 Oppo models matching the fallback specification
+    // Exactly all 11 Oppo models matching the catalog specification
     val fallbackOppoModels = remember {
         listOf(
             OppoModelCardItem(
-                id = "a6p",
-                name = "A6 Pro 5G",
-                series = "a",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCm9GJ6jtYD5uLsyh-KMdngv96XomWuvYSWtuevfMgDK_itfKPa8MqEbH4pM3EUZze8k3hwQKFrF2ba5SF5vYbZ5Umfu-vJbaSghz9ENaqo0j-s2cCu37rmML4UhlXf_2apRCPfFJaehDzt6_oz9rox34nQTXOkjdG8osl0twlRjBkkvLoY1Jf6-v5nxDu6nnbnivtdBTfwovpHqJx4BV_1pgbLNEl7iIARdQC9yCs",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-a6-pro-5g"
-            ),
-            OppoModelCardItem(
-                id = "f33",
-                name = "F33 5G",
-                series = "f",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDkzPS2pibzUHelWmA9PbWLrmzrmRV8w9VJjXkOOq5mh7-OGMQBK35fhDFwAL6EucC7zsjG16RJ7y4qeU5Z4alvakdC2M9klZGgX4s5CnvmG1bbqkVvmodeLyGoMXl2ip9yubaBj5NiExZgbP8OVpbE4wdvYgZgmB7XHKdYLrzdg-sY7HizWLxuxuyMOWH7Y1evUFpoZChtyyzD-FH1WnLaxUMcNANGXqsLftji-nCJ",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-f33-5g"
-            ),
-            OppoModelCardItem(
-                id = "f33p",
-                name = "F33 Pro 5G",
-                series = "f",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCuEyvrFkkjURIMGF1Cg5KyEJlweGhBIzMVw7Z0B4BFxQrGyDYUaD-FocBBiE2yFKk89mCx1yDOEo7JAQthLO26HpZxrY8BlyjGnkKbeO0Iik4xg7oHrRVvo-LgD_Aque6MKHKcuxHnmk9aAJEeS4XQHtMSYQUNSxPpCFKW7PbWOBpcTuz7fxxr3MCqUqjhWlq-jbZwpEJQRzFONvAYrS0wulwhziVey2IEg59_Bz-V",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-f33-pro-5g"
-            ),
-            OppoModelCardItem(
-                id = "fx9s",
-                name = "Find X9s",
+                id = "fx10pm",
+                name = "Oppo Find X10 pro max 5G",
                 series = "find",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBQWSGWOcOy1eV5SvLoxiMnoSCCFdbdJ5pwZFN3lD36qEqKwxvokbO9iycxoLi8SLv6sIjDI0kPyZ9SSg5nnbrIkENBkx7xfSL0A01yOhdIL17QxvGQWpI7knxfG4-D2a9aGOIoTuJfL1xmKWEYkFuerFchDMDSQDLXu5Yv9CVFcq9Dogmu3w1AZbUwKz1TbVI5ikL4G8L4JWY8PWzFU0q8t-jXmWi9DdCCtEElcMH-",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-find-x9s"
+                listingId = "device-oppo-oppo-find-x10-pro-max-5g"
             ),
             OppoModelCardItem(
                 id = "fx9u",
-                name = "Find X9 Ultra",
+                name = "Oppo Find X9 Ultra",
                 series = "find",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrA3lZ--Ki8ayRQMXrLvEe_V3SR3nHQY0uNkwxOGLt7PJj9Peol85QzI3J6HrENJWH9lYxj9fRiHyLV-mit6xksKRPHfJdZsWjXmMoPfk4huuAp35YX0PIpX9TWtjn6xqP7wdL-htB8nUHmVs999zctfJW4-ICHLqf1Z5krJlmWTNWUlcgp8QHmyWOdbVKOKxoUBkf9j-QoUbcJo9DGUVLTID2OcTti5n26FylnIbg",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAaEL3mCKYHeMMCZq4Z6LjXbhZ2kNU8vpWUmDDK5YH1g&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-find-x9-ultra"
+                listingId = "device-oppo-oppo-find-x9-ultra"
             ),
             OppoModelCardItem(
-                id = "rn12p",
-                name = "Reno 12 Pro",
-                series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDkzPS2pibzUHelWmA9PbWLrmzrmRV8w9VJjXkOOq5mh7-OGMQBK35fhDFwAL6EucC7zsjG16RJ7y4qeU5Z4alvakdC2M9klZGgX4s5CnvmG1bbqkVvmodeLyGoMXl2ip9yubaBj5NiExZgbP8OVpbE4wdvYgZgmB7XHKdYLrzdg-sY7HizWLxuxuyMOWH7Y1evUFpoZChtyyzD-FH1WnLaxUMcNANGXqsLftji-nCJ",
+                id = "fx10",
+                name = "Oppo Find X10 5G",
+                series = "find",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIe9psX67QNbY6m1WB1GIKRcjh9KTBKNWIHlLRQmN2JQ&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno12p"
+                listingId = "device-oppo-oppo-find-x10-5g"
             ),
             OppoModelCardItem(
-                id = "rn13p",
-                name = "Reno 13 Pro",
-                series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCm9GJ6jtYD5uLsyh-KMdngv96XomWuvYSWtuevfMgDK_itfKPa8MqEbH4pM3EUZze8k3hwQKFrF2ba5SF5vYbZ5Umfu-vJbaSghz9ENaqo0j-s2cCu37rmML4UhlXf_2apRCPfFJaehDzt6_oz9rox34nQTXOkjdG8osl0twlRjBkkvLoY1Jf6-v5nxDu6nnbnivtdBTfwovpHqJx4BV_1pgbLNEl7iIARdQC9yCs",
+                id = "fx9s",
+                name = "Oppo Find X9s",
+                series = "find",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkAqqJVq0xlDqMz49WeZxo_DAJu09nIwgsI5mXkCf-4g&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno13p"
-            ),
-            OppoModelCardItem(
-                id = "rn15c",
-                name = "Reno15c 5G",
-                series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCuEyvrFkkjURIMGF1Cg5KyEJlweGhBIzMVw7Z0B4BFxQrGyDYUaD-FocBBiE2yFKk89mCx1yDOEo7JAQthLO26HpZxrY8BlyjGnkKbeO0Iik4xg7oHrRVvo-LgD_Aque6MKHKcuxHnmk9aAJEeS4XQHtMSYQUNSxPpCFKW7PbWOBpcTuz7fxxr3MCqUqjhWlq-jbZwpEJQRzFONvAYrS0wulwhziVey2IEg59_Bz-V",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno15c-5g"
-            ),
-            OppoModelCardItem(
-                id = "rn15",
-                name = "Reno15 5G",
-                series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrA3lZ--Ki8ayRQMXrLvEe_V3SR3nHQY0uNkwxOGLt7PJj9Peol85QzI3J6HrENJWH9lYxj9fRiHyLV-mit6xksKRPHfJdZsWjXmMoPfk4huuAp35YX0PIpX9TWtjn6xqP7wdL-htB8nUHmVs999zctfJW4-ICHLqf1Z5krJlmWTNWUlcgp8QHmyWOdbVKOKxoUBkf9j-QoUbcJo9DGUVLTID2OcTti5n26FylnIbg",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno15-5g"
+                listingId = "device-oppo-oppo-find-x9s"
             ),
             OppoModelCardItem(
                 id = "rn15p",
-                name = "Reno15 Pro 5G",
+                name = "Oppo Reno 15 pro 5G",
                 series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBQWSGWOcOy1eV5SvLoxiMnoSCCFdbdJ5pwZFN3lD36qEqKwxvokbO9iycxoLi8SLv6sIjDI0kPyZ9SSg5nnbrIkENBkx7xfSL0A01yOhdIL17QxvGQWpI7knxfG4-D2a9aGOIoTuJfL1xmKWEYkFuerFchDMDSQDLXu5Yv9CVFcq9Dogmu3w1AZbUwKz1TbVI5ikL4G8L4JWY8PWzFU0q8t-jXmWi9DdCCtEElcMH-",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqa073_q4KvKdFxw087qgRyuul8jLCD-nTmsOd9DS1Gw&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno15-pro-5g"
-            ),
-            OppoModelCardItem(
-                id = "rn16c",
-                name = "Reno16c 5G",
-                series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrDkzPS2pibzUHelWmA9PbWLrmzrmRV8w9VJjXkOOq5mh7-OGMQBK35fhDFwAL6EucC7zsjG16RJ7y4qeU5Z4alvakdC2M9klZGgX4s5CnvmG1bbqkVvmodeLyGoMXl2ip9yubaBj5NiExZgbP8OVpbE4wdvYgZgmB7XHKdYLrzdg-sY7HizWLxuxuyMOWH7Y1evUFpoZChtyyzD-FH1WnLaxUMcNANGXqsLftji-nCJ",
-                imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno16c-5g"
+                listingId = "device-oppo-oppo-reno-15-pro-5g"
             ),
             OppoModelCardItem(
                 id = "rn16",
-                name = "Reno16 5G",
+                name = "Oppo Reno 16 5G",
                 series = "reno",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCm9GJ6jtYD5uLsyh-KMdngv96XomWuvYSWtuevfMgDK_itfKPa8MqEbH4pM3EUZze8k3hwQKFrF2ba5SF5vYbZ5Umfu-vJbaSghz9ENaqo0j-s2cCu37rmML4UhlXf_2apRCPfFJaehDzt6_oz9rox34nQTXOkjdG8osl0twlRjBkkvLoY1Jf6-v5nxDu6nnbnivtdBTfwovpHqJx4BV_1pgbLNEl7iIARdQC9yCs",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_X77NIuotAY63Obwqc1JGUCIk3DGpfxD9SR0elqoXcA&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-reno16-5g"
+                listingId = "device-oppo-oppo-reno-16-5g"
             ),
             OppoModelCardItem(
-                id = "fn3flip",
-                name = "Find N3 Flip",
-                series = "find",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrD1i_WOQSjVkf5DwtbVz81jJwN4r6MK7fsK6XoM5wXAmEZxS7sr9OLVFdwaFlu2XXI1J9cC7VkExo2zFkGU6I8KO2slpWnOeAkQtRCkk6-mG8LhO4Ei03w48lY1E_fmv83thKSPgwJvhjlLyVXfilDEY_piwQLAJcanIg8VeMbSMPZmTIazT-40aYefR-3h0xonDLegW9URvf_jKbkJH3TN_xsFhK573K41Wy_aLww",
+                id = "rn16c",
+                name = "Oppo Reno 16 C 5G",
+                series = "reno",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUt6LDIhhqxON7klqynfP-g55sQ4RXliqzWOmC5Gvq_w&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-oppo-findn3flip"
+                listingId = "device-oppo-oppo-reno-16-c-5g"
             ),
             OppoModelCardItem(
-                id = "fx8",
-                name = "Find X8",
-                series = "find",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrCuEyvrFkkjURIMGF1Cg5KyEJlweGhBIzMVw7Z0B4BFxQrGyDYUaD-FocBBiE2yFKk89mCx1yDOEo7JAQthLO26HpZxrY8BlyjGnkKbeO0Iik4xg7oHrRVvo-LgD_Aque6MKHKcuxHnmk9aAJEeS4XQHtMSYQUNSxPpCFKW7PbWOBpcTuz7fxxr3MCqUqjhWlq-jbZwpEJQRzFONvAYrS0wulwhziVey2IEg59_Bz-V",
+                id = "rn15",
+                name = "Oppo Reno 15 5G",
+                series = "reno",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3H2PbSoagR7q0WdzODT67AhaWle4F9ZztVBErgdUwbQ&s=10",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-2026-fx8"
+                listingId = "device-oppo-oppo-reno-15-5g"
             ),
             OppoModelCardItem(
-                id = "fx8pro",
-                name = "Find X8 Pro",
-                series = "find",
-                imageUrl = "https://lh3.googleusercontent.com/aida/ALJJyrBQWSGWOcOy1eV5SvLoxiMnoSCCFdbdJ5pwZFN3lD36qEqKwxvokbO9iycxoLi8SLv6sIjDI0kPyZ9SSg5nnbrIkENBkx7xfSL0A01yOhdIL17QxvGQWpI7knxfG4-D2a9aGOIoTuJfL1xmKWEYkFuerFchDMDSQDLXu5Yv9CVFcq9Dogmu3w1AZbUwKz1TbVI5ikL4G8L4JWY8PWzFU0q8t-jXmWi9DdCCtEElcMH-",
+                id = "f35p",
+                name = "Oppo F35 pro 5G",
+                series = "f",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgkX56ALlnB-TYbTwrvXCa8X5J7hfFt4TnJFO3uWAtWQ&s",
                 imageRes = R.drawable.phone_oppo,
-                listingId = "demo-2026-fx8pro"
+                listingId = "device-oppo-oppo-f35-pro-5g"
+            ),
+            OppoModelCardItem(
+                id = "f35",
+                name = "Oppo F35 5G",
+                series = "f",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSE-zry0ozAdkLNMDYQEk9258w63KFakH75UBDHxTepQA&s",
+                imageRes = R.drawable.phone_oppo,
+                listingId = "device-oppo-oppo-f35-5g"
+            ),
+            OppoModelCardItem(
+                id = "k14p",
+                name = "Oppo K14 plus 5G",
+                series = "k",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0CZBKrbqdySZ6a4jtViaAZ1OcSDk86H9OLD3TOiXDrQ&s=10",
+                imageRes = R.drawable.phone_oppo,
+                listingId = "device-oppo-oppo-k14-plus-5g"
             )
         )
     }
@@ -221,8 +189,8 @@ fun OppoModelsScreen(
             val ser = when {
                 m.contains("find") -> "find"
                 m.contains("reno") -> "reno"
+                m.contains(" k") || m.startsWith("k") -> "k"
                 m.contains(" f") || m.startsWith("f") -> "f"
-                m.contains(" a") || m.startsWith("a") -> "a"
                 else -> "find"
             }
             OppoModelCardItem(
@@ -257,7 +225,7 @@ fun OppoModelsScreen(
             "find" to "Find Series",
             "reno" to "Reno Series",
             "f" to "F Series",
-            "a" to "A Series"
+            "k" to "K Series"
         )
     }
 

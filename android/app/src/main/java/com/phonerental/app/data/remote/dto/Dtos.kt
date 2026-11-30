@@ -44,7 +44,14 @@ data class CreateListingRequest(
     val manual_specs: Map<String, String> = emptyMap(),
     val agreement_accepted: Boolean = true,
     val agreement_accepted_at: String? = null,
-    val agreement_signer_name: String? = null
+    val agreement_signer_name: String? = null,
+    val pickup_recipient: String? = null,
+    val pickup_phone: String? = null,
+    val pickup_address: String? = null,
+    val pickup_landmark: String? = null,
+    val pickup_city: String? = null,
+    val pickup_state: String? = null,
+    val pickup_pincode: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -62,6 +69,7 @@ data class ListingDto(
     val buyout_price: Double? = null,
     val photos: List<String> = emptyList(),
     val box_photo_url: String? = null,
+    val invoice_pdf_url: String? = null,
     val box_verification_status: String,
     val is_manual_entry: Boolean = false,
     val status: String,
@@ -71,6 +79,15 @@ data class ListingDto(
     val return_waybill: String? = null,
     val return_cod_amount: Double? = null,
     val return_cod_status: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ProofUploadResponse(
+    val message: String? = null,
+    val invoice_pdf_url: String? = null,
+    val box_photo_url: String? = null,
+    val listing: ListingDto? = null,
+    val error: String? = null
 )
 
 @JsonClass(generateAdapter = true)

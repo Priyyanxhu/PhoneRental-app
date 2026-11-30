@@ -141,6 +141,7 @@ if (adminDistPath) {
     '/contracts',
     '/contracts/*',
     '/lender-rents',
+    '/device-history',
     '/returns',
     '/policies',
     '/logistics',

@@ -73,21 +73,13 @@ fun NothingModelsScreen(
     var selectedSeries by remember { mutableStateOf("All") }
 
     val catalogVersion = DemoCatalog.catalogVersion
-    val seriesTabs = listOf("All", "Phone Number Series", "Phone (a) Series", "CMF by Nothing")
+    val seriesTabs = listOf("All", "Phone (4a) Series", "Phone (4b) Series")
 
     val fallbackNothingModels = remember {
         listOf(
-            NothingModelCardItem("np2", "Nothing Phone (2)", "Phone Number Series", "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop", "demo-2026-np2"),
-            NothingModelCardItem("np1", "Nothing Phone (1)", "Phone Number Series", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop", "demo-nothing-phone-1"),
-            NothingModelCardItem("np3", "Nothing Phone (3)", "Phone Number Series", "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop", "demo-nothing-phone-3"),
-            NothingModelCardItem("np2ap", "Nothing Phone (2a) Plus", "Phone (a) Series", "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop", "demo-2026-np2ap"),
-            NothingModelCardItem("np2a", "Nothing Phone (2a)", "Phone (a) Series", "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop", "demo-nothing-phone-2a"),
-            NothingModelCardItem("np4a", "Nothing Phone (4a)", "Phone (a) Series", "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop", "demo-nothing-4a"),
-            NothingModelCardItem("np4ap", "Nothing Phone (4a) Pro", "Phone (a) Series", "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop", "demo-nothing-4a-pro"),
-            NothingModelCardItem("np4b", "Nothing Phone (4b)", "Phone (a) Series", "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop", "demo-nothing-4b"),
-            NothingModelCardItem("cmfp1", "CMF Phone 1 by Nothing", "CMF by Nothing", "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop", "demo-cmf-phone-1"),
-            NothingModelCardItem("cmfp2", "CMF Phone 2 by Nothing", "CMF by Nothing", "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop", "demo-cmf-phone-2"),
-            NothingModelCardItem("cmfp1lite", "CMF Phone 1 Lite", "CMF by Nothing", "https://images.unsplash.com/photo-1615130632666-5d0bfd95e037?w=800&auto=format&fit=crop", "demo-cmf-phone-1-lite")
+            NothingModelCardItem("np4ap", "Nothing phone 4a pro", "Phone (4a) Series", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHf6kaOygAuj3IxT8f4bbOSuyerYql2XwgbJqo5plSDw&s=10", "device-nothing-nothing-phone-4a-pro"),
+            NothingModelCardItem("np4a", "Nothing phone 4a", "Phone (4a) Series", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4UwZkHOWfRS7A196nrTSKENRzv4fVMjU_WNJ-x01Q3w&s=10", "device-nothing-nothing-phone-4a"),
+            NothingModelCardItem("np4b", "Nothing phone 4b", "Phone (4b) Series", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj5kPMFHoVzv9wKwUV8DcjZM1hdFydl3l9egjdT8MdTg&s=10", "device-nothing-nothing-phone-4b")
         )
     }
 
@@ -106,9 +98,8 @@ fun NothingModelsScreen(
         liveItems.map { item ->
             val m = item.name.lowercase()
             val ser = when {
-                m.contains("cmf") -> "CMF by Nothing"
-                m.contains("(a)") || m.contains(" 4a") || m.contains(" 2a") || m.contains(" 4b") -> "Phone (a) Series"
-                else -> "Phone Number Series"
+                m.contains("4b") -> "Phone (4b) Series"
+                else -> "Phone (4a) Series"
             }
             NothingModelCardItem(
                 id = item.id,
@@ -267,7 +258,7 @@ fun NothingModelsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search Nothing Phone (2), (2a), CMF...",
+                            text = "Search Nothing phone 4a pro, 4a, 4b...",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8)

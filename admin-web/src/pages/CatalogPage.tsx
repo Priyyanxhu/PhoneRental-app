@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Smartphone, Plus, Search, Edit, Trash2, CheckCircle2,
-  Filter, Copy, Check, Image as ImageIcon,
-  HardDrive, Cpu, Palette, ExternalLink
+  Filter, Copy, Check, Image as ImageIcon, RefreshCw,
+  HardDrive, Cpu, Palette, ExternalLink, LayoutGrid, List, Layers, Download
 } from 'lucide-react';
 import { api, API_BASE } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Input, Badge } from '@/components/ui/basic';
+import { Input, Badge, Table, Td, Th } from '@/components/ui/basic';
 import { Modal } from '@/components/ui/Modal';
+import { PageHeader, StatCard } from '@/components/ui/Page';
 import { useToast } from '@/components/ui/Toast';
 import { onSyncEvent, SYNC_EVENTS } from '@/lib/realtime';
+import { cn } from '@/lib/utils';
 
 type PhoneModel = {
   id: string;
@@ -73,6 +75,7 @@ export function CatalogPage() {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [brandFilter, setBrandFilter] = useState('all'); // Add brand filter
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [copiedUrlId, setCopiedUrlId] = useState<string | null>(null);
 
   // Add / Edit Modal state
@@ -171,6 +174,45 @@ export function CatalogPage() {
     const active = phones.filter((p) => p.isActive).length;
     return { total, flagships, midRange, active };
   }, [phones]);
+
+  const brandCounts = useMemo(() => {
+    const map: Record<string, number> = { all: phones.length };
+    phones.forEach((p) => {
+      const b = (p.brand || '').trim();
+      if (b) map[b] = (map[b] || 0) + 1;
+    });
+    return map;
+  }, [phones]);
+
+  function exportCatalogCsv() {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Brand', 'Model', 'Tier', 'Daily Rent (INR)', 'Monthly Rent (INR)', 'Deposit (INR)', 'RAM Options', 'Storage Options', 'Colors', 'Status'];
+    const rows = filtered.map((p) => {
+      const daily = Number(p.basePricePerDay || 0);
+      const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
+      const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
+      return [
+        p.brand,
+        p.model,
+        p.category,
+        daily,
+        monthly,
+        deposit,
+        (p.ramOptions || p.specs?.ramOptions || []).join(' | '),
+        (p.storageOptions || p.specs?.storageOptions || []).join(' | '),
+        (p.colorOptions || p.specs?.colorOptions || []).join(' | '),
+        p.isActive ? 'Active' : 'Inactive',
+      ];
+    });
+    const csv = [header.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `phonerent_master_catalog_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function copyToClipboard(url: string, id: string) {
     const fullUrl = resolveUrl(url) || url;
@@ -360,170 +402,267 @@ export function CatalogPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Context */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-6 rounded-2xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Dynamic Master Catalog &amp; Image Server
+      <PageHeader
+        eyebrow="Catalog & Variant Engine"
+        title="Master Device Catalog"
+        description="Configure smartphone models, rent tiers, RAM/ROM/color presets, and hosted images synced dynamically to the Android app."
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void loadData()} disabled={loading} className="gap-1.5">
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportCatalogCsv} disabled={!filtered.length} className="gap-1.5">
+              <Download className="h-3.5 w-3.5" />
+              Export CSV ({filtered.length})
+            </Button>
+            <Button onClick={openCreateModal} size="sm" className="bg-emerald-600 hover:bg-emerald-700 font-semibold gap-1.5">
+              <Plus className="w-4 h-4" /> Add Smartphone
+            </Button>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Smartphone Model &amp; Variant Engine</h1>
-          <p className="text-slate-300 text-xs mt-1 max-w-2xl">
-            Manage devices, hosted image URLs, and specifications. Every RAM, ROM, and Color configured here is dynamically asked to users when they rent out their phone in the Android App.
-          </p>
+        )}
+      >
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+          <Badge variant="success" className="gap-1 font-semibold">
+            <CheckCircle2 className="h-3 w-3" />
+            {stats.active} Live in Android App
+          </Badge>
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-600">
+            Brands Active: <strong className="text-slate-900">{Math.max(0, Object.keys(brandCounts).length - 1)}</strong>
+          </span>
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-600">
+            Hosted Photos: <strong className="text-slate-900">{hostedImages.length}</strong>
+          </span>
         </div>
-        <Button onClick={openCreateModal} className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold gap-2 shrink-0">
-          <Plus className="w-4 h-4" /> Add New Smartphone
-        </Button>
+      </PageHeader>
+
+      {/* Structured KPI Row */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Catalog Models"
+          value={stats.total}
+          icon={Smartphone}
+          tone="slate"
+          hint={`${stats.active} active models`}
+          onClick={() => { setBrandFilter('all'); setCategoryFilter('all'); }}
+        />
+        <StatCard
+          label="Flagship Tier"
+          value={stats.flagships}
+          icon={Layers}
+          tone="emerald"
+          hint="Click to filter flagships"
+          onClick={() => setCategoryFilter('Flagship')}
+        />
+        <StatCard
+          label="Mid-Range Tier"
+          value={stats.midRange}
+          icon={CheckCircle2}
+          tone="blue"
+          hint="Click to filter mid-range"
+          onClick={() => setCategoryFilter('Mid-Range')}
+        />
+        <StatCard
+          label="Hosted Device Photos"
+          value={hostedImages.length}
+          icon={ImageIcon}
+          tone="violet"
+          hint="Served via /images/phones"
+        />
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Catalog Phone Models</div>
-              <div className="text-2xl font-bold text-slate-900 mt-0.5">{stats.total}</div>
-            </div>
-            <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
-              <Smartphone className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Flagship Tier</div>
-              <div className="text-2xl font-bold text-emerald-600 mt-0.5">{stats.flagships}</div>
-            </div>
-            <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Mid-Range / Budget</div>
-              <div className="text-2xl font-bold text-blue-600 mt-0.5">{stats.midRange}</div>
-            </div>
-            <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
-              <Smartphone className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Hosted Device Photos</div>
-              <div className="text-2xl font-bold text-purple-600 mt-0.5">{hostedImages.length}</div>
-            </div>
-            <div className="p-2.5 bg-purple-50 rounded-xl text-purple-600">
-              <ImageIcon className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filter & Search Bar */}
-      <div className="space-y-4">
-        {/* Brand & Special Series Floating Cards */}
-        <div className="flex flex-wrap gap-4">
-          {[
-            { id: 'all', label: 'All Models', icon: Smartphone, color: 'bg-slate-100 text-slate-700' },
-            { id: 'Samsung', label: 'Samsung', icon: Smartphone, color: 'bg-blue-50 text-blue-700 border-blue-100' },
-            { id: 'Google', label: 'Google', icon: Smartphone, color: 'bg-orange-50 text-orange-700 border-orange-100' },
-            { id: 'Apple', label: 'Apple', icon: Smartphone, color: 'bg-gray-50 text-gray-700 border-gray-100' },
-            { id: 'OnePlus', label: 'OnePlus', icon: Smartphone, color: 'bg-yellow-50 text-yellow-700 border-yellow-100' },
-            { id: 'Xiaomi', label: 'Xiaomi', icon: Smartphone, color: 'bg-cyan-50 text-cyan-700 border-cyan-100' },
-            { id: 'Vivo', label: 'Vivo', icon: Smartphone, color: 'bg-pink-50 text-pink-700 border-pink-100' },
-            { id: 'Oppo', label: 'Oppo', icon: Smartphone, color: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-            { id: 'Realme', label: 'Realme', icon: Smartphone, color: 'bg-red-50 text-red-700 border-red-100' },
-            { id: 'iQOO', label: 'iQOO', icon: Smartphone, color: 'bg-amber-50 text-amber-700 border-amber-100' },
-            { id: 'Motorola', label: 'Motorola', icon: Smartphone, color: 'bg-purple-50 text-purple-700 border-purple-100' },
-            { id: 'Nothing', label: 'Nothing', icon: Smartphone, color: 'bg-zinc-50 text-zinc-700 border-zinc-200' },
-            { id: 'Asus ROG', label: 'Asus ROG', icon: Smartphone, color: 'bg-red-50 text-red-700 border-red-200' },
-            { id: 'POCO', label: 'POCO', icon: Smartphone, color: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
-            { id: 'Infinix', label: 'Infinix', icon: Smartphone, color: 'bg-teal-50 text-teal-800 border-teal-200' },
-            { id: 'Tecno', label: 'Tecno', icon: Smartphone, color: 'bg-sky-50 text-sky-800 border-sky-200' },
-            { id: 'Lava', label: 'Lava', icon: Smartphone, color: 'bg-orange-50 text-orange-800 border-orange-200' },
-          ].map((b) => (
-            <button
-              key={b.id}
-              onClick={() => setBrandFilter(b.id)}
-              className={`flex items-center gap-3 px-5 py-3 rounded-2xl border transition-all shadow-sm hover:shadow-md active:scale-95 ${
-                brandFilter === b.id
-                  ? 'ring-2 ring-emerald-500 bg-white border-emerald-500'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className={`p-2 rounded-xl ${b.color}`}>
-                <b.icon className="w-4 h-4" />
+      {/* Filter & Search Toolbar */}
+      <Card>
+        <CardContent className="p-4 space-y-4">
+          <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+            <div className="flex flex-1 flex-col sm:flex-row gap-3">
+              <div className="relative flex-1 max-w-xl">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder={`Search ${brandFilter === 'all' ? 'all brands' : brandFilter} models, specs, categories...`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="pl-10 h-10 rounded-xl bg-slate-50 border-slate-200 focus:bg-white text-xs"
+                />
               </div>
-              <span className="font-bold text-sm text-slate-800">{b.label}</span>
-            </button>
-          ))}
-        </div>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-              <div className="flex flex-1 gap-3 items-center w-full">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                  <Input
-                    placeholder={`Search ${brandFilter === 'all' ? 'all' : brandFilter.replace('_', ' ')} models...`}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="pl-9 h-12 rounded-xl"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Filter className="w-4 h-4 text-slate-400" />
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="h-12 border border-slate-200 rounded-xl px-4 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm"
+              <div className="flex items-center gap-2">
+                <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="h-10 border border-slate-200 rounded-xl px-3.5 text-xs font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  <option value="all">All Tiers</option>
+                  <option value="Flagship">Flagship</option>
+                  <option value="Mid-Range">Mid-Range</option>
+                  <option value="Budget">Budget</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1 self-start lg:self-auto">
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                  viewMode === 'cards' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                )}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                Cards
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                  viewMode === 'table' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                )}
+              >
+                <List className="w-3.5 h-3.5" />
+                Table
+              </button>
+            </div>
+          </div>
+
+          {/* Sleek Brand Pills Strip */}
+          <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+            {[
+              'all', 'Apple', 'Samsung', 'Google', 'OnePlus', 'Xiaomi',
+              'Vivo', 'Oppo', 'Realme', 'iQOO', 'Motorola', 'Nothing',
+              'Asus ROG', 'POCO', 'Infinix', 'Tecno', 'Lava',
+            ].map((brandId) => {
+              const count = brandId === 'all' ? stats.total : (brandCounts[brandId] || 0);
+              const isSelected = brandFilter === brandId;
+              return (
+                <button
+                  key={brandId}
+                  type="button"
+                  onClick={() => setBrandFilter(brandId)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all',
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  )}
+                >
+                  <span>{brandId === 'all' ? 'All Brands' : brandId}</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums',
+                      isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    )}
                   >
-                    <option value="all">All Tiers</option>
-                    <option value="Flagship">Flagship</option>
-                    <option value="Mid-Range">Mid-Range</option>
-                    <option value="Budget">Budget</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
-      {/* Catalog Models Table */}
+      {/* Catalog Models View */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-4 border-b flex items-center justify-between bg-slate-50/50">
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
             <div>
-              <h2 className="font-semibold text-slate-900">Active Master Phone Models ({filtered.length})</h2>
-              <p className="text-xs text-slate-500">Live URL references and question configurations for lenders</p>
+              <h2 className="text-sm font-bold text-slate-900">Master Phone Models ({filtered.length})</h2>
+              <p className="text-[11px] text-slate-500">Live pricing, hosted photo links &amp; variant presets for lender onboarding</p>
             </div>
-            {error && <span className="text-xs text-red-600">{error}</span>}
+            {error && <span className="text-xs font-medium text-rose-600">{error}</span>}
           </div>
 
           {loading ? (
             <div className="p-12 text-center text-slate-500 text-sm">Loading dynamic catalog...</div>
           ) : !filtered.length ? (
-            <div className="p-12 text-center text-slate-500 text-sm">No phone models found matching search</div>
+            <div className="p-12 text-center text-slate-500 text-sm">No phone models match your current filter.</div>
+          ) : viewMode === 'table' ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Phone Model</Th>
+                    <Th>Tier</Th>
+                    <Th>Daily / Monthly</Th>
+                    <Th>Deposit</Th>
+                    <Th>Variants</Th>
+                    <Th>Status</Th>
+                    <Th className="text-right">Actions</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p) => {
+                    const daily = Number(p.basePricePerDay || 0);
+                    const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
+                    const deposit = Number(p.securityDeposit || p.specs?.securityDeposit || daily * 60);
+                    const imgPath = p.imageUrl || (Array.isArray(p.images) && p.images[0]) || '/images/phones/phone_apple.png';
+                    const fullImgUrl = resolveUrl(imgPath) || '';
+                    const ramList = p.ramOptions || p.specs?.ramOptions || (p.specs?.ram ? [p.specs.ram] : ['8 GB']);
+                    const storageList = p.storageOptions || p.specs?.storageOptions || ['128 GB', '256 GB'];
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/70">
+                        <Td>
+                          <div className="flex items-center gap-3">
+                            <img src={fullImgUrl} alt={p.model} className="w-10 h-10 rounded-lg border border-slate-200 object-contain bg-slate-50 p-0.5 shrink-0" />
+                            <div>
+                              <div className="font-semibold text-xs text-slate-900">{p.brand} {p.model}</div>
+                              <div className="text-[11px] text-slate-500 line-clamp-1">{p.description || 'Standard catalog profile'}</div>
+                            </div>
+                          </div>
+                        </Td>
+                        <Td>
+                          <Badge variant="outline">{p.category}</Badge>
+                        </Td>
+                        <Td>
+                          <div className="text-xs font-bold text-emerald-700 tabular-nums">{inr(monthly)}/mo</div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">{inr(daily)}/day</div>
+                        </Td>
+                        <Td className="text-xs font-semibold text-slate-700 tabular-nums">{inr(deposit)}</Td>
+                        <Td className="text-[11px] text-slate-600">
+                          <div>{ramList.join(' / ')}</div>
+                          <div className="text-slate-400">{storageList.join(' / ')}</div>
+                        </Td>
+                        <Td>
+                          <Badge variant={p.isActive ? 'success' : 'outline'}>
+                            {p.isActive ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </Td>
+                        <Td className="text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="h-7 px-2.5 text-xs gap-1">
+                              <Edit className="w-3 h-3" /> Edit
+                            </Button>
+                            <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="h-7 px-2 text-xs">
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </div>
           ) : (
-            <div className="space-y-6 p-4">
+            <div className="space-y-7 p-5">
               {Object.entries(phonesByBrand)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([brand, brandPhones]) => {
                   return (
-                    <div key={brand} className="space-y-4">
-                      <div className="flex items-center gap-2">
-                        <Smartphone className="w-4 h-4 text-slate-400" />
-                        <h3 className="text-lg font-bold text-slate-900">{brand}</h3>
-                        <span className="text-xs text-slate-500">({brandPhones.length} models)</span>
+                    <div key={brand} className="space-y-3.5">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+                            <Smartphone className="w-4 h-4" />
+                          </div>
+                          <h3 className="text-base font-bold text-slate-900">{brand}</h3>
+                          <Badge variant="outline" className="text-[10px]">{brandPhones.length} models</Badge>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {brandPhones.map((p) => {
                           const daily = Number(p.basePricePerDay || 0);
                           const monthly = Number(p.baseMonthlyRent || p.specs?.baseMonthlyRent || daily * 30);
@@ -539,91 +678,98 @@ export function CatalogPage() {
                           const isCopied = copiedUrlId === p.id;
 
                           return (
-                            <div key={p.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
-                              <div className="flex items-start gap-4">
-                                <div className="w-16 h-16 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden bg-slate-50 shadow-inner">
+                            <div
+                              key={p.id}
+                              className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all flex flex-col justify-between gap-4"
+                            >
+                              <div className="flex items-start gap-3.5">
+                                <div className="w-16 h-16 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden bg-slate-50 p-1">
                                   <img
                                     src={fullImgUrl}
                                     alt={p.model}
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-contain group-hover:scale-105 transition-transform"
                                     onError={(e) => {
                                       (e.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
                                     }}
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <h3 className="font-bold text-slate-900 text-base truncate">{p.brand} {p.model}</h3>
-                                    <Badge variant={p.isActive ? 'success' : 'outline'}>
-                                      {p.isActive ? 'Active' : 'Inactive'}
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-1">{p.brand} {p.model}</h3>
+                                    <Badge variant={p.isActive ? 'success' : 'outline'} className="shrink-0">
+                                      {p.isActive ? 'Live' : 'Hidden'}
                                     </Badge>
                                   </div>
-                                  <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{p.description || 'Standard Device Entry'}</div>
-                                  <div className="flex items-center gap-2 mt-1.5">
-                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                                  <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{p.description || 'Standard Device Entry'}</div>
+                                  <div className="flex items-center gap-1.5 mt-1.5">
+                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
                                       {p.category}
                                     </span>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Pricing Grid */}
-                              <div className="bg-slate-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-center border border-slate-100">
+                              {/* Pricing Strip */}
+                              <div className="bg-slate-50/90 rounded-xl p-3 grid grid-cols-3 gap-2 text-center border border-slate-100">
                                 <div>
-                                  <div className="text-[10px] text-slate-500 font-medium">Daily</div>
-                                  <div className="text-xs font-bold text-slate-900 mt-0.5">{inr(daily)}</div>
+                                  <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Daily</div>
+                                  <div className="text-xs font-bold text-slate-900 mt-0.5 tabular-nums">{inr(daily)}</div>
                                 </div>
                                 <div className="border-x border-slate-200">
-                                  <div className="text-[10px] text-slate-500 font-medium">Monthly</div>
-                                  <div className="text-xs font-bold text-emerald-700 mt-0.5">{inr(monthly)}</div>
+                                  <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Monthly</div>
+                                  <div className="text-xs font-black text-emerald-700 mt-0.5 tabular-nums">{inr(monthly)}</div>
                                 </div>
                                 <div>
-                                  <div className="text-[10px] text-slate-500 font-medium">Deposit</div>
-                                  <div className="text-xs font-bold text-slate-700 mt-0.5">{inr(deposit)}</div>
+                                  <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Deposit</div>
+                                  <div className="text-xs font-bold text-slate-700 mt-0.5 tabular-nums">{inr(deposit)}</div>
                                 </div>
                               </div>
 
                               {/* Specs / Variants */}
                               <div className="space-y-2 text-xs">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-slate-500 font-medium text-[11px]">RAM:</span>
-                                  <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
-                                    {ramList.map((ram, i) => (
-                                      <span key={i} className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-slate-500 font-medium text-[11px]">RAM</span>
+                                  <div className="flex flex-wrap gap-1 justify-end">
+                                    {ramList.slice(0, 4).map((ram, i) => (
+                                      <span key={i} className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200/80">
                                         {ram}
                                       </span>
                                     ))}
                                   </div>
                                 </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-slate-500 font-medium text-[11px]">Storage:</span>
-                                  <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
-                                    {storageList.map((st, i) => (
-                                      <span key={i} className="text-[10px] font-semibold bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-slate-500 font-medium text-[11px]">Storage</span>
+                                  <div className="flex flex-wrap gap-1 justify-end">
+                                    {storageList.slice(0, 4).map((st, i) => (
+                                      <span key={i} className="text-[10px] font-semibold bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded border border-violet-200/80">
                                         {st}
                                       </span>
                                     ))}
                                   </div>
                                 </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-slate-500 font-medium text-[11px]">Colors:</span>
-                                  <div className="flex flex-wrap gap-1 justify-end max-w-[240px]">
-                                    {colorList.map((c, i) => (
-                                      <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-300 font-medium">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-slate-500 font-medium text-[11px]">Colors</span>
+                                  <div className="flex flex-wrap gap-1 justify-end">
+                                    {colorList.slice(0, 3).map((c, i) => (
+                                      <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200 font-medium">
                                         {c}
                                       </span>
                                     ))}
+                                    {colorList.length > 3 && (
+                                      <span className="text-[10px] text-slate-400 font-semibold px-1">+{colorList.length - 3}</span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
 
                               {/* Image URL & Actions */}
-                              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1.5 border border-slate-200 flex-1 min-w-0">
-                                  <span className="font-mono text-[10px] text-slate-600 truncate select-all" title={fullImgUrl}>
+                              <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1 bg-slate-50 rounded-lg p-1 border border-slate-200 flex-1 min-w-0">
+                                  <span className="font-mono text-[10px] text-slate-600 truncate select-all px-1" title={fullImgUrl}>
                                     {imgPath}
                                   </span>
                                   <button
+                                    type="button"
                                     onClick={() => copyToClipboard(fullImgUrl, p.id)}
                                     title="Copy full image URL"
                                     className={`p-1 rounded transition-colors shrink-0 ${isCopied ? 'bg-emerald-600 text-white' : 'hover:bg-slate-200 text-slate-600'}`}
@@ -641,11 +787,11 @@ export function CatalogPage() {
                                   </a>
                                 </div>
 
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="h-8 px-2.5 gap-1">
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <Button size="sm" variant="outline" onClick={() => openEditModal(p)} className="h-8 px-2.5 gap-1 text-xs">
                                     <Edit className="w-3.5 h-3.5" /> Edit
                                   </Button>
-                                  <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="h-8 px-2.5">
+                                  <Button size="sm" variant="destructive" onClick={() => handleDelete(p.id, `${p.brand} ${p.model}`)} className="h-8 px-2.5 text-xs">
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </Button>
                                 </div>

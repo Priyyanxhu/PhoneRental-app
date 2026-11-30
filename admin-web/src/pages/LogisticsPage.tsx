@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Truck, Search, MapPin, CheckCircle2, Clock, ShieldCheck,
-  Package, ArrowUpRight, ArrowDownLeft, Send,
+  Package, ArrowUpRight, ArrowDownLeft, Send, Copy, RefreshCw, Download,
   Phone, User, Plus, Trash2, Edit3, Printer,
   Building, Home, X, Check, FileText
 } from 'lucide-react';
@@ -12,8 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Table, Th, Td, Input, Badge } from '@/components/ui/basic';
 import { Modal } from '@/components/ui/Modal';
-import { PageHeader } from '@/components/ui/Page';
+import { PageHeader, StatCard, Tabs } from '@/components/ui/Page';
 import { useToast } from '@/components/ui/Toast';
+import { cn } from '@/lib/utils';
 
 type TrackingStep = {
   title?: string;
@@ -103,6 +104,7 @@ export function LogisticsPage() {
   const [cancelTarget, setCancelTarget] = useState<Shipment | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [pipelineBusy, setPipelineBusy] = useState('');
+  const [copiedWaybill, setCopiedWaybill] = useState<string | null>(null);
 
   // Dispatch shipment modal
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
@@ -437,6 +439,52 @@ export function LogisticsPage() {
     });
   }, [shipments, listQuery, statusFilter]);
 
+  const shipmentTabCounts = useMemo(() => {
+    const norm = (s: Shipment) => String(s.status || '').toUpperCase();
+    return {
+      all: shipments.length,
+      active: shipments.filter((s) => !['DELIVERED', 'CANCELLED'].includes(norm(s))).length,
+      forward: shipments.filter((s) => s.direction !== 'reverse_pickup').length,
+      reverse_pickup: shipments.filter((s) => s.direction === 'reverse_pickup').length,
+      delivered: shipments.filter((s) => norm(s) === 'DELIVERED').length,
+      cancelled: shipments.filter((s) => norm(s) === 'CANCELLED').length,
+    };
+  }, [shipments]);
+
+  function copyWaybill(wb: string) {
+    if (!wb) return;
+    navigator.clipboard.writeText(wb).then(() => {
+      setCopiedWaybill(wb);
+      toast.success('Copied AWB', `${wb} copied to clipboard.`);
+      window.setTimeout(() => setCopiedWaybill(null), 1800);
+    });
+  }
+
+  function exportShipmentsCsv() {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Waybill', 'Parcel Tag', 'Direction', 'Customer', 'Phone', 'Address', 'Pincode', 'Device Model', 'Courier', 'Status'];
+    const rows = filteredShipments.map((s) => [
+      s.waybill,
+      s.parcel_tag,
+      s.direction,
+      s.customer_name,
+      s.customer_phone,
+      s.delivery_address,
+      s.pincode,
+      s.phone_model,
+      s.courier,
+      s.status,
+    ]);
+    const csv = [header.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `phonerent_logistics_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   // Find currently tracked shipment if in local list
   const currentTrackedShipment = shipments.find((s) => s.waybill === waybillInput.trim()) ||
     (trackingData?.consignee ? {
@@ -449,98 +497,130 @@ export function LogisticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Logistics & Courier Operations"
-        description="Track live Shiprocket AWB milestones, verify pincode coverage, dispatch devices, and manage consignee custody."
+        eyebrow="Courier & Custody Dispatch"
+        title="Logistics & Live AWB Tracking"
+        description="Track live Shiprocket courier milestones, verify pincode serviceability, manage consignee handover info, and trigger doorstep pickups."
         actions={(
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void loadShipments(false)} disabled={listLoading} className="gap-1.5 text-xs">
-              <Clock className="w-3.5 h-3.5" /> {listLoading ? 'Syncing...' : 'Refresh'}
+              <RefreshCw className={cn('w-3.5 h-3.5', listLoading && 'animate-spin')} /> {listLoading ? 'Syncing...' : 'Refresh'}
             </Button>
-            <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button variant="outline" size="sm" onClick={exportShipmentsCsv} disabled={!filteredShipments.length} className="gap-1.5 text-xs">
+              <Download className="w-3.5 h-3.5" /> Export CSV ({filteredShipments.length})
+            </Button>
+            <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
               <Send className="w-3.5 h-3.5" /> Dispatch Shipment
             </Button>
           </div>
         )}
-      />
+      >
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+          <Badge variant="info" className="gap-1 font-semibold">
+            <Truck className="h-3 w-3" />
+            {shipments.length} Total Dispatches
+          </Badge>
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-600">
+            Reverse Pickups: <strong className="text-slate-900">{shipmentTabCounts.reverse_pickup}</strong>
+          </span>
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-600">
+            OTP Handover Pending: <strong className="text-amber-700">{kpis.outForDelivery}</strong>
+          </span>
+        </div>
+      </PageHeader>
 
-      {/* Live KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Active Shipments</div>
-              <div className="text-2xl font-bold text-slate-900 mt-0.5">{kpis.active}</div>
-            </div>
-            <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
-              <Truck className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">In Transit</div>
-              <div className="text-2xl font-bold text-blue-600 mt-0.5">{kpis.inTransit}</div>
-            </div>
-            <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
-              <Clock className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Out for Delivery (OTP)</div>
-              <div className="text-2xl font-bold text-amber-600 mt-0.5">{kpis.outForDelivery}</div>
-            </div>
-            <div className="p-2.5 bg-amber-50 rounded-xl text-amber-600">
-              <Package className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-slate-500 font-medium">Delivered</div>
-              <div className="text-2xl font-bold text-emerald-600 mt-0.5">{kpis.delivered}</div>
-            </div>
-            <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Interactive Live KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Active Shipments"
+          value={kpis.active}
+          icon={Truck}
+          tone="slate"
+          hint="Click to view in-flight orders"
+          onClick={() => setStatusFilter('active')}
+        />
+        <StatCard
+          label="In Transit"
+          value={kpis.inTransit}
+          icon={Clock}
+          tone="blue"
+          hint="Moving between hubs"
+          onClick={() => setStatusFilter('all')}
+        />
+        <StatCard
+          label="Out for Delivery (OTP)"
+          value={kpis.outForDelivery}
+          icon={Package}
+          tone="amber"
+          hint="Awaiting 6-digit handover OTP"
+          onClick={() => setStatusFilter('active')}
+        />
+        <StatCard
+          label="Delivered"
+          value={kpis.delivered}
+          icon={CheckCircle2}
+          tone="emerald"
+          hint="Successfully handed over"
+          onClick={() => setStatusFilter('delivered')}
+        />
       </div>
 
       {/* Live Waybill Tracking & Serviceability Tools */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Live AWB Tracking Console */}
         <div className="lg:col-span-8 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center justify-between">
+          <Card className="overflow-hidden border-slate-200/90">
+            <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/70">
+              <CardTitle className="text-sm font-bold flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-emerald-600" /> Live Shiprocket &amp; Delhivery AWB Tracker
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                    <Truck className="w-4 h-4" />
+                  </div>
+                  Live Shiprocket &amp; Delhivery AWB Tracker
                 </span>
-                <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
-                  <Send className="w-3.5 h-3.5" /> Dispatch Shipment
+                <Button size="sm" onClick={() => setIsDispatchModalOpen(true)} className="gap-1.5 text-xs bg-slate-900 hover:bg-slate-800 text-white">
+                  <Send className="w-3.5 h-3.5" /> New Dispatch
                 </Button>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 pt-0">
-              <div className="flex gap-2">
+            <CardContent className="space-y-4 pt-4">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <Input
                     placeholder="Enter Waybill AWB (e.g. SRK928471924, DLHV...)"
                     value={waybillInput}
                     onChange={(e) => setWaybillInput(e.target.value)}
-                    className="pl-9 font-mono text-xs"
+                    className="pl-9 h-10 font-mono text-xs bg-slate-50 focus:bg-white rounded-xl"
                   />
                 </div>
-                <Button onClick={() => trackWaybill(waybillInput)} disabled={trackingLoading} size="sm">
+                <Button onClick={() => trackWaybill(waybillInput)} disabled={trackingLoading} className="h-10 px-4">
                   {trackingLoading ? 'Tracking...' : 'Track AWB'}
                 </Button>
               </div>
+
+              {shipments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-400 font-medium mr-1">Quick Track:</span>
+                  {shipments.slice(0, 4).map((s) => (
+                    <button
+                      key={s.waybill}
+                      type="button"
+                      onClick={() => {
+                        setWaybillInput(s.waybill);
+                        void trackWaybill(s.waybill);
+                      }}
+                      className={cn(
+                        'rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors',
+                        waybillInput.trim() === s.waybill
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      )}
+                    >
+                      {s.waybill}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {trackingError && (
                 <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
@@ -841,57 +921,57 @@ export function LogisticsPage() {
       </div>
 
       {/* Recent Shipments Directory */}
-      <Card>
+      <Card className="overflow-hidden border-slate-200/90">
         <CardContent className="p-0">
-          <div className="p-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-slate-900">Courier Dispatches ({filteredShipments.length} / {shipments.length})</h2>
-              <p className="text-xs text-slate-500">
-                Inspect live status, update consignee destinations, trigger carrier pickups/labels, or cancel active orders.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-56">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                <Input
-                  placeholder="Search AWB, name, pincode..."
-                  value={listQuery}
-                  onChange={(e) => setListQuery(e.target.value)}
-                  className="pl-8 h-8 text-xs"
-                />
+          <div className="p-4 border-b border-slate-100 bg-slate-50/60 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Courier Dispatches ({filteredShipments.length} / {shipments.length})</h2>
+                <p className="text-[11px] text-slate-500">
+                  Inspect live status, update consignee destinations, trigger carrier pickups/labels, or cancel active orders.
+                </p>
               </div>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-8 text-xs rounded-lg border border-slate-300 px-2.5 bg-white"
-              >
-                <option value="all">All Dispatches</option>
-                <option value="active">Active Only</option>
-                <option value="forward">Forward Handover</option>
-                <option value="reverse_pickup">Reverse Pickup</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-              <Button
-                size="sm"
-                onClick={() => setIsDispatchModalOpen(true)}
-                className="gap-1.5 text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                <Plus className="w-3.5 h-3.5" /> New Dispatch
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative w-64">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    placeholder="Search AWB, name, pincode..."
+                    value={listQuery}
+                    onChange={(e) => setListQuery(e.target.value)}
+                    className="pl-8 h-9 text-xs bg-white rounded-xl"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => setIsDispatchModalOpen(true)}
+                  className="gap-1.5 text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  <Plus className="w-3.5 h-3.5" /> New Dispatch
+                </Button>
+              </div>
             </div>
+            <Tabs
+              value={statusFilter}
+              onChange={setStatusFilter}
+              tabs={[
+                { id: 'all', label: 'All Dispatches', count: shipmentTabCounts.all },
+                { id: 'active', label: 'Active', count: shipmentTabCounts.active },
+                { id: 'forward', label: 'Forward Handover', count: shipmentTabCounts.forward },
+                { id: 'reverse_pickup', label: 'Reverse Pickup', count: shipmentTabCounts.reverse_pickup },
+                { id: 'delivered', label: 'Delivered', count: shipmentTabCounts.delivered },
+                { id: 'cancelled', label: 'Cancelled', count: shipmentTabCounts.cancelled },
+              ]}
+            />
           </div>
           <div className="overflow-x-auto">
             <Table>
               <thead>
                 <tr>
-                  <Th>Waybill AWB</Th>
-                  <Th>Parcel Tag</Th>
+                  <Th>Waybill &amp; Tag</Th>
                   <Th>Direction</Th>
-                  <Th>Customer &amp; Recipient Contacts</Th>
+                  <Th>Customer &amp; Contacts</Th>
                   <Th>Delivery Address</Th>
-                  <Th>Phone Model</Th>
-                  <Th>Courier Partner</Th>
+                  <Th>Device &amp; Courier</Th>
                   <Th>Status</Th>
                   <Th className="text-right">Actions</Th>
                 </tr>
@@ -899,7 +979,7 @@ export function LogisticsPage() {
               <tbody>
                 {filteredShipments.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="p-8 text-center text-xs text-slate-500">
+                    <td colSpan={7} className="p-8 text-center text-xs text-slate-500">
                       {listLoading ? 'Loading dispatches...' : 'No courier dispatches match your current search or filter.'}
                     </td>
                   </tr>
@@ -912,34 +992,46 @@ export function LogisticsPage() {
 
                   return (
                     <tr key={s.waybill} className="hover:bg-slate-50/70 transition-colors">
-                      <Td className="font-mono text-xs font-bold text-slate-900">{s.waybill}</Td>
-                      <Td className="font-mono text-xs text-slate-600">{s.parcel_tag}</Td>
+                      <Td>
+                        <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs font-bold text-slate-900">
+                          <span>{s.waybill}</span>
+                          <button
+                            type="button"
+                            onClick={() => copyWaybill(s.waybill)}
+                            className="text-slate-400 hover:text-slate-700"
+                            title="Copy AWB"
+                          >
+                            {copiedWaybill === s.waybill ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                          </button>
+                        </div>
+                        <div className="font-mono text-[10px] text-slate-400 mt-1">{s.parcel_tag}</div>
+                      </Td>
                       <Td>
                         {s.direction === 'reverse_pickup' ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-purple-700 font-medium">
-                            <ArrowDownLeft className="w-3.5 h-3.5" /> Reverse Pickup
+                          <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] text-purple-700 font-semibold">
+                            <ArrowDownLeft className="w-3 h-3" /> Reverse Pickup
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs text-blue-700 font-medium">
-                            <ArrowUpRight className="w-3.5 h-3.5" /> Delivery Handover
+                          <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] text-blue-700 font-semibold">
+                            <ArrowUpRight className="w-3 h-3" /> Handover
                           </span>
                         )}
                       </Td>
 
                       <Td>
-                        <div className="font-medium text-slate-900 text-xs flex items-center gap-1.5">
+                        <div className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
                           {s.customer_name}
                           {names.length > 1 && (
-                            <span className="text-[10px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-semibold" title={`Alternate names: ${names.slice(1).join(', ')}`}>
-                              +{names.length - 1} name
+                            <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-semibold" title={`Alternate names: ${names.slice(1).join(', ')}`}>
+                              +{names.length - 1}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] font-mono text-slate-500 mt-0.5">
                           +91 {s.customer_phone}
                           {phones.length > 1 && (
-                            <span className="ml-1 text-[10px] bg-blue-50 text-blue-700 font-semibold px-1 py-0.2 rounded">
-                              +{phones.length - 1} phone
+                            <span className="ml-1 text-[10px] bg-blue-50 text-blue-700 font-semibold px-1 py-0.2 rounded font-sans">
+                              +{phones.length - 1}
                             </span>
                           )}
                         </div>
@@ -949,18 +1041,20 @@ export function LogisticsPage() {
                         <div className="text-xs text-slate-700 max-w-xs truncate" title={s.delivery_address}>
                           {s.delivery_address || 'Address on file'}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-slate-500 font-mono">
                           PIN {s.pincode}
                           {addresses.length > 1 && (
-                            <span className="ml-1 text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-1 py-0.2 rounded">
-                              +{addresses.length - 1} address
+                            <span className="ml-1.5 text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-1.5 py-0.2 rounded font-sans">
+                              +{addresses.length - 1} addr
                             </span>
                           )}
                         </div>
                       </Td>
 
-                      <Td className="text-xs text-slate-700 font-medium">{s.phone_model}</Td>
-                      <Td className="text-xs text-slate-500">{s.courier}</Td>
+                      <Td>
+                        <div className="text-xs text-slate-800 font-semibold">{s.phone_model}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{s.courier}</div>
+                      </Td>
                       <Td>
                         <Badge
                           variant={

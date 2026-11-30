@@ -114,6 +114,13 @@ interface ApiService {
         @Part boxPhoto: MultipartBody.Part
     ): Response<MessageResponse>
 
+    @Multipart
+    @POST("listings/{id}/invoice-proof")
+    suspend fun uploadInvoiceProof(
+        @Path("id") listingId: String,
+        @Part invoicePdf: MultipartBody.Part
+    ): Response<ProofUploadResponse>
+
     @POST("listings/{id}/publish")
     suspend fun publishListing(@Path("id") id: String): Response<ListingDto>
 

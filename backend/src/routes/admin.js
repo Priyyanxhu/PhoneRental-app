@@ -4,7 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const { requireAdmin, requireRole } = require('../middleware/requireAdmin');
 const asyncHandler = require('../middleware/asyncHandler');
 const {
-  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, listAllListings, listDisputes,
+  stats, reviewKyc, reviewBox, collectReturnCod, moderateListing, listPendingKyc, listPendingBox, getListingVerificationDetail, listAllListings, listDisputes,
   listUsers, listRentals, listPayments, overview, listPhones, createPhone, updatePhone, deletePhone,
   listPayouts, processPayout, getSettings, updateSettings, toggleUserAdmin, getUserFullData,
   listPhoneImages, getRevenueAnalytics, updateAdminRole, banUser, listAdmins,
@@ -27,7 +27,7 @@ const {
   adminListFaqs, adminCreateFaq, adminUpdateFaq, adminDeleteFaq
 } = require('../controllers/faqController');
 const {
-  getLenderRents, payLenderRent, dispatchLenderReturn, updateLenderOriginAddress
+  getLenderRents, getDeviceHistory, payLenderRent, dispatchLenderReturn, updateLenderOriginAddress
 } = require('../controllers/lenderRentController');
 const {
   listRatings, deleteRating, listReferrals, updateReferral,
@@ -72,6 +72,7 @@ router.post('/payouts/:id/process', requireRole('super_admin', 'finance_admin'),
 router.get('/kyc/pending', asyncHandler(listPendingKyc));
 router.post('/kyc/:userId/review', requireRole('super_admin', 'support_admin'), asyncHandler(reviewKyc));
 router.get('/box/pending', asyncHandler(listPendingBox));
+router.get('/listings/:id/verification', asyncHandler(getListingVerificationDetail));
 router.post('/listings/:id/box-verification', requireRole('super_admin', 'operations_admin'), asyncHandler(reviewBox));
 router.post('/listings/:id/return-cod', requireRole('super_admin', 'operations_admin', 'finance_admin'), asyncHandler(collectReturnCod));
 router.post('/listings/:id/moderate', requireRole('super_admin', 'operations_admin'), asyncHandler(moderateListing));
@@ -99,6 +100,7 @@ router.delete('/faqs/:id', requireRole('super_admin', 'support_admin', 'operatio
 
 // Lender Rent Payouts & 5-Month Commitment Management
 router.get('/lender-rents', asyncHandler(getLenderRents));
+router.get('/device-history', asyncHandler(getDeviceHistory));
 router.post('/lender-rents/:id/pay', requireRole('super_admin', 'finance_admin', 'operations_admin'), asyncHandler(payLenderRent));
 router.post('/lender-rents/:id/return-dispatch', requireRole('super_admin', 'operations_admin'), asyncHandler(dispatchLenderReturn));
 router.put('/lender-rents/:id/origin-address', requireRole('super_admin', 'operations_admin'), asyncHandler(updateLenderOriginAddress));

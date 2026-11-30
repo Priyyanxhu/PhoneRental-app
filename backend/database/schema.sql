@@ -95,6 +95,7 @@ CREATE TABLE listings (
     buyout_price           DECIMAL(12,2),                              -- optional post-contract sale price
     photos                 TEXT[] NOT NULL DEFAULT '{}',               -- phone photos
     box_photo_url          TEXT,                                       -- original box photo (IMEI proof)
+    invoice_pdf_url        TEXT,                                       -- purchase invoice PDF / bill proof
     box_verification_status box_verification_status NOT NULL DEFAULT 'unsubmitted',
     box_verified_at         TIMESTAMPTZ,
     box_verification_note   TEXT,
@@ -654,6 +655,7 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_state VARCHAR(120);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS pickup_pincode VARCHAR(10);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address_updated_by_user BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS return_address_updated_at TIMESTAMPTZ;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS invoice_pdf_url TEXT;
 ALTER TABLE shipments ADD COLUMN IF NOT EXISTS listing_id UUID REFERENCES listings(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_shipments_listing ON shipments(listing_id);
 

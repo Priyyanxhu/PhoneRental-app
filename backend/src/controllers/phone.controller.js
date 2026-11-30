@@ -66,33 +66,33 @@ const DEMO_2026_PHONES = [
     ]
   },
   {
-    id: "phone-vx200p",
+    id: "device-vivo-vivo-x300-ultra-5g",
     brand: "Vivo",
-    model: "Vivo X200 Pro",
+    model: "Vivo X300 ultra 5G",
     category: "Android Flagship",
-    pricePerDay: 99,
-    baseMonthlyRent: 2970,
-    securityDeposit: 9000,
+    pricePerDay: 139,
+    baseMonthlyRent: 3999,
+    securityDeposit: 7999,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10"],
     status: "active",
     variants: [
-      { id: "v-vx200p-512", ramGb: 16, storageGb: 512, color: "Titanium Blue", pricePerDay: 99, securityDeposit: 9000, stockQuantity: 6 }
+      { id: "v-vx300u-512", ramGb: 16, storageGb: 512, color: "Victory Green", pricePerDay: 139, securityDeposit: 7999, stockQuantity: 6 }
     ]
   },
   {
-    id: "phone-iq13",
+    id: "device-iqoo-iqoo-15r-5g",
     brand: "iQOO",
-    model: "iQOO 13",
+    model: "IQOO 15R 5G",
     category: "Android Flagship",
-    pricePerDay: 69,
-    baseMonthlyRent: 2070,
-    securityDeposit: 6000,
+    pricePerDay: 89,
+    baseMonthlyRent: 2499,
+    securityDeposit: 4999,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10"],
     status: "active",
     variants: [
-      { id: "v-iq13-256", ramGb: 12, storageGb: 256, color: "Legend White", pricePerDay: 69, securityDeposit: 6000, stockQuantity: 10 }
+      { id: "v-iq15r-256", ramGb: 12, storageGb: 256, color: "Triumph Silver", pricePerDay: 89, securityDeposit: 4999, stockQuantity: 10 }
     ]
   },
   {
@@ -126,18 +126,18 @@ const DEMO_2026_PHONES = [
     ]
   },
   {
-    id: "phone-fx8pro",
+    id: "device-oppo-oppo-find-x10-pro-max-5g",
     brand: "Oppo",
-    model: "Oppo Find X8 Pro",
+    model: "Oppo Find X10 pro max 5G",
     category: "Android Flagship",
-    pricePerDay: 119,
-    baseMonthlyRent: 3570,
-    securityDeposit: 12000,
+    pricePerDay: 149,
+    baseMonthlyRent: 4299,
+    securityDeposit: 8599,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10"],
     status: "active",
     variants: [
-      { id: "v-fx8p-512", ramGb: 16, storageGb: 512, color: "Pearl White", pricePerDay: 119, securityDeposit: 12000, stockQuantity: 5 }
+      { id: "v-fx10pm-512", ramGb: 16, storageGb: 512, color: "Obsidian Black", pricePerDay: 149, securityDeposit: 8599, stockQuantity: 5 }
     ]
   },
   {
@@ -171,18 +171,18 @@ const DEMO_2026_PHONES = [
     ]
   },
   {
-    id: "phone-edge50u",
+    id: "device-motorola-motorola-signature",
     brand: "Motorola",
-    model: "Motorola Edge 50 Ultra",
+    model: "Motorola signature",
     category: "Android Flagship",
-    pricePerDay: 79,
-    baseMonthlyRent: 2370,
-    securityDeposit: 7000,
+    pricePerDay: 99,
+    baseMonthlyRent: 2899,
+    securityDeposit: 5799,
     conditionGrade: "Like New",
-    images: ["https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80"],
+    images: ["https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg"],
     status: "active",
     variants: [
-      { id: "v-e50u-512", ramGb: 12, storageGb: 512, color: "Nordic Wood", pricePerDay: 79, securityDeposit: 7000, stockQuantity: 6 }
+      { id: "v-msig-512", ramGb: 12, storageGb: 512, color: "Pantone Martini Olive", pricePerDay: 99, securityDeposit: 5799, stockQuantity: 6 }
     ]
   }
 ];

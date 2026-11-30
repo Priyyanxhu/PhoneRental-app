@@ -109,14 +109,20 @@ const DEFAULT_PHONE_MODELS = [
     updatedAt: new Date().toISOString(),
   },
   {
-    id: 'phone-vx200p',
+    id: 'device-vivo-vivo-x300-ultra-5g',
     brand: 'Vivo',
-    model: 'Vivo X200 Pro',
-    category: 'Flagship',
-    basePricePerDay: 99,
-    images: ['https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80'],
-    description: 'ZEISS APO 200MP Telephoto, Dimensity 9400, 90W FlashCharge.',
-    specs: { ram: '16GB', storage: '512GB', battery: '6000 mAh', display: '6.78" 1.5K 120Hz LTPO' },
+    model: 'Vivo X300 ultra 5G',
+    category: 'Ultra Flagship',
+    basePricePerDay: 139,
+    baseMonthlyRent: 3999,
+    securityDeposit: 7999,
+    images: ['https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10'],
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10',
+    ramOptions: ['12 GB', '16 GB'],
+    storageOptions: ['256 GB', '512 GB', '1 TB'],
+    colorOptions: ['Victory Green', 'Titanium Black'],
+    description: 'Vivo X300 ultra 5G with ZEISS APO Telephoto and flagship imaging hardware.',
+    specs: { ram: '16GB', storage: '512GB', battery: '6200 mAh', display: '6.82" 2K 120Hz LTPO AMOLED' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -141,14 +147,20 @@ const DEFAULT_PHONE_MODELS = [
     updatedAt: new Date().toISOString(),
   },
   {
-    id: 'phone-iq13',
+    id: 'device-iqoo-iqoo-15r-5g',
     brand: 'iQOO',
-    model: 'iQOO 13',
-    category: 'Mid-Range',
-    basePricePerDay: 69,
-    images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80'],
-    description: 'Gaming beast with monster halo light, 144Hz display, Supercomputing Chip Q2.',
-    specs: { ram: '12GB', storage: '256GB', battery: '6150 mAh', display: '6.82" 2K 144Hz AMOLED' },
+    model: 'IQOO 15R 5G',
+    category: 'Flagship Performance',
+    basePricePerDay: 89,
+    baseMonthlyRent: 2499,
+    securityDeposit: 4999,
+    images: ['https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10'],
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10',
+    ramOptions: ['8 GB', '12 GB'],
+    storageOptions: ['256 GB', '512 GB'],
+    colorOptions: ['Triumph Silver', 'Obsidian Black'],
+    description: 'IQOO 15R 5G with flagship Snapdragon gaming engine and 144Hz AMOLED display.',
+    specs: { ram: '12GB', storage: '256GB', battery: '6500 mAh', display: '6.78" 1.5K 144Hz AMOLED' },
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -1098,20 +1110,30 @@ function executeLocalQuery(rawSql, params = []) {
     return { rows: [{ total: 0 }], rowCount: 1 };
   }
 
-  // LISTINGS: BOX VERIFICATION PENDING
+  // LISTINGS: BOX VERIFICATION PENDING OR ALL HISTORY
   if (upper.includes('FROM LISTINGS L') && upper.includes('JOIN USERS U') && upper.includes("BOX_VERIFICATION_STATUS = 'PENDING'")) {
-    const pendingListings = (store.listings || []).filter((l) => l.box_verification_status === 'pending');
+    const pendingListings = (store.listings || [])
+      .filter((l) => l.box_verification_status === 'pending')
+      .sort((a, b) => new Date(a.updated_at || a.created_at || 0) - new Date(b.updated_at || b.created_at || 0));
     const rows = pendingListings.map((l) => {
       const u = store.users.find((x) => x.id === l.lender_id) || {};
       return {
         ...l,
-        user_code: 'PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8),
+        invoice_pdf_url: l.invoice_pdf_url || null,
+        user_code: u.user_code || ('PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8)),
         parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
         lender_name: u.full_name || 'Lender',
         lender_phone: u.phone || '',
         lender_email: u.email || '',
         upi_id: u.upi_id || null,
         bank_account_no: u.bank_account_no || null,
+        delivery_recipient: u.delivery_recipient || null,
+        delivery_phone: u.delivery_phone || null,
+        delivery_address: u.delivery_address || null,
+        delivery_landmark: u.delivery_landmark || null,
+        delivery_city: u.delivery_city || null,
+        delivery_state: u.delivery_state || null,
+        delivery_pincode: u.delivery_pincode || null,
       };
     });
     return { rows, rowCount: rows.length };
@@ -1126,18 +1148,32 @@ function executeLocalQuery(rawSql, params = []) {
     return {
       rows: [{
         ...l,
+        invoice_pdf_url: l.invoice_pdf_url || null,
+        user_code: u.user_code || ('PR-USR-' + String(u.id || '').toUpperCase().slice(0, 8)),
+        parcel_tag: 'PR-PKT-' + String(l.id || '').toUpperCase().slice(0, 8),
         lender_name: u.full_name || 'Lender',
         lender_phone: u.phone || '',
         lender_email: u.email || '',
+        kyc_status: u.kyc_status || 'pending',
         upi_id: u.upi_id || null,
+        bank_name: u.bank_name || null,
         bank_account_no: u.bank_account_no || null,
+        ifsc_code: u.ifsc_code || null,
+        delivery_recipient: u.delivery_recipient || null,
+        delivery_phone: u.delivery_phone || null,
+        delivery_address: u.delivery_address || null,
+        delivery_landmark: u.delivery_landmark || null,
+        delivery_city: u.delivery_city || null,
+        delivery_state: u.delivery_state || null,
+        delivery_pincode: u.delivery_pincode || null,
       }],
       rowCount: 1,
     };
   }
 
-  // LENDER RENT COMMITMENTS (ADMIN-VERIFIED PHONES CURRENTLY IN ADMIN CUSTODY + CONTRACTS + ORIGIN ADDRESSES + PAYOUT LEDGER)
+  // LENDER RENT COMMITMENTS (CUSTODY ONLY) OR COMPLETE DEVICE HISTORY (/* INCLUDE_ALL_HISTORY */)
   if (upper.includes('FROM LISTINGS L') && upper.includes('AGREEMENT_SIGNER_NAME') && upper.includes('LEFT JOIN LATERAL')) {
+    const includeAllHistory = upper.includes('INCLUDE_ALL_HISTORY');
     const payouts = store.lender_rent_payouts || [];
     const contracts = (store.contracts || []).filter((c) => c.status !== 'terminated');
     const shipments = store.shipments || [];
@@ -1145,11 +1181,13 @@ function executeLocalQuery(rawSql, params = []) {
     for (const l of (store.listings || [])) {
       const u = (store.users || []).find((x) => x.id === l.lender_id);
       if (!u) continue;
-      const isVerifiedAndInCustody =
-        l.box_verification_status === 'approved' &&
-        ['active', 'rented'].includes(l.status) &&
-        l.return_status !== 'delivered';
-      if (!isVerifiedAndInCustody) continue;
+      if (!includeAllHistory) {
+        const isVerifiedAndInCustody =
+          l.box_verification_status === 'approved' &&
+          ['active', 'rented'].includes(l.status) &&
+          l.return_status !== 'delivered';
+        if (!isVerifiedAndInCustody) continue;
+      }
       const isPlatformUser = Boolean(u.is_admin) || String(u.email || '').toLowerCase() === 'platform@phonerent.app';
       if (isPlatformUser) continue;
 
@@ -1186,6 +1224,7 @@ function executeLocalQuery(rawSql, params = []) {
         listing_city: l.city || null,
         photos: l.photos || [],
         box_photo_url: l.box_photo_url || null,
+        invoice_pdf_url: l.invoice_pdf_url || null,
         box_verification_status: l.box_verification_status || 'unsubmitted',
         box_verified_at: l.box_verified_at || null,
         box_verification_note: l.box_verification_note || null,
@@ -1339,6 +1378,38 @@ function executeLocalQuery(rawSql, params = []) {
       };
     }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     return { rows, rowCount: rows.length };
+  }
+
+  // UPDATE LISTINGS: PROOF UPLOAD (BOX PHOTO / INVOICE PDF)
+  if (upper.startsWith('UPDATE LISTINGS') && (upper.includes('BOX_PHOTO_URL = COALESCE') || upper.includes('INVOICE_PDF_URL = COALESCE'))) {
+    const now = new Date().toISOString();
+    if (upper.includes('INVOICE_PDF_URL = COALESCE($1, INVOICE_PDF_URL)') && upper.includes('BOX_PHOTO_URL = COALESCE($2, BOX_PHOTO_URL)') && upper.includes('WHERE ID = $4')) {
+      const [invoiceUrl, boxUrl, nextBoxStatus, listingId] = params;
+      const l = (store.listings || []).find((x) => x.id === listingId);
+      if (!l) return { rows: [], rowCount: 0 };
+      if (invoiceUrl) l.invoice_pdf_url = invoiceUrl;
+      if (boxUrl) l.box_photo_url = boxUrl;
+      l.box_verification_status = nextBoxStatus || 'pending';
+      if (l.box_verification_status === 'pending') l.status = 'pending_box_verification';
+      l.updated_at = now;
+      saveStore(store);
+      return { rows: [l], rowCount: 1 };
+    }
+    const [url1, url2, listingId] = params;
+    const l = (store.listings || []).find((x) => x.id === listingId);
+    if (!l) return { rows: [], rowCount: 0 };
+    if (upper.includes('SET INVOICE_PDF_URL = COALESCE($1')) {
+      if (url1) l.invoice_pdf_url = url1;
+      if (url2) l.box_photo_url = url2;
+    } else {
+      if (url1) l.box_photo_url = url1;
+      if (url2) l.invoice_pdf_url = url2;
+    }
+    l.box_verification_status = 'pending';
+    l.status = 'pending_box_verification';
+    l.updated_at = now;
+    saveStore(store);
+    return { rows: [l], rowCount: 1 };
   }
 
   // UPDATE LISTINGS: BOX VERIFICATION
@@ -2067,6 +2138,7 @@ function executeLocalQuery(rawSql, params = []) {
       longitude: record.longitude ?? null,
       city: record.city || null,
       box_photo_url: record.box_photo_url || null,
+      invoice_pdf_url: record.invoice_pdf_url || null,
       box_verification_status: record.box_verification_status || 'unsubmitted',
       status: record.status || 'pending_box_verification',
       agreement_accepted: record.agreement_accepted !== undefined ? Boolean(record.agreement_accepted) : true,
@@ -2294,6 +2366,8 @@ function executeLocalQuery(rawSql, params = []) {
     const shipmentId = (sql.match(/\bSHIPMENT_ID\s*=\s*\$(\d+)/i) || [])[1];
     const orderId = (sql.match(/SHIPROCKET_ORDER_ID\s*=\s*\$(\d+)/i) || [])[1];
     const bookingId = (sql.match(/BOOKING_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const listingId = (sql.match(/\bLISTING_ID\s*=\s*\$(\d+)/i) || [])[1];
+    const createdBy = (sql.match(/\bCREATED_BY\s*=\s*\$(\d+)/i) || [])[1];
     const idParam = /\bID\s*=\s*\$(\d+)/i.test(sql) ? (sql.match(/\bID\s*=\s*\$(\d+)/i) || [])[1] : null;
 
     const paramAt = (n) => (n ? params[Number(n) - 1] : null);
@@ -2303,9 +2377,17 @@ function executeLocalQuery(rawSql, params = []) {
     const shipmentIdValue = paramAt(shipmentId);
     const orderValue = paramAt(orderId);
     const bookingValue = paramAt(bookingId);
+    const listingValue = paramAt(listingId);
+    const createdByValue = paramAt(createdBy);
     const idValue = paramAt(idParam);
 
-    if (contractValue) {
+    if (listingValue || createdByValue) {
+      rows = rows.filter(
+        (s) =>
+          (listingValue && String(s.listing_id) === String(listingValue)) ||
+          (createdByValue && String(s.created_by) === String(createdByValue))
+      );
+    } else if (contractValue) {
       rows = rows.filter((s) => String(s.contract_id) === String(contractValue));
     } else if (waybillValue || awbValue) {
       rows = rows.filter(

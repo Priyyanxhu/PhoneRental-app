@@ -108,6 +108,28 @@ class ListingRepository @Inject constructor(private val api: ApiService) {
         }
     }
 
+    suspend fun uploadInvoiceProof(listingId: String, file: File): ApiResult<ProofUploadResponse> = withContext(Dispatchers.IO) {
+        try {
+            JsonLogger.d("ListingRepository", "Uploading invoice proof", "listingId" to listingId, "fileSize" to file.length())
+            val part = MultipartBody.Part.createFormData(
+                "invoice_pdf", file.name, file.asRequestBody(FileMime.of(file).toMediaTypeOrNull())
+            )
+            val res = api.uploadInvoiceProof(listingId, part)
+            val body = res.body()
+            if (res.isSuccessful && body != null) {
+                JsonLogger.i("ListingRepository", "Invoice proof uploaded", "listingId" to listingId, "url" to (body.invoice_pdf_url ?: ""))
+                ApiResult.Success(body)
+            } else {
+                val err = body?.error ?: res.errorBody()?.string() ?: "Invoice upload failed"
+                JsonLogger.w("ListingRepository", "Invoice upload failed", "listingId" to listingId, "code" to res.code(), "error" to err)
+                ApiResult.Error(err, res.code())
+            }
+        } catch (e: Exception) {
+            JsonLogger.e("ListingRepository", "Upload invoice exception", e, "listingId" to listingId)
+            ApiResult.Error(e.message ?: "Network error")
+        }
+    }
+
     suspend fun publish(listingId: String): ApiResult<ListingDto> = withContext(Dispatchers.IO) {
         try {
             JsonLogger.d("ListingRepository", "Publishing listing", "listingId" to listingId)

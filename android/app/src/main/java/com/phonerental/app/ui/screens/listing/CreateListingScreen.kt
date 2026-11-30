@@ -189,18 +189,20 @@ fun CreateListingScreen(
     var invoiceFile by remember { mutableStateOf<File?>(null) }
     var extractionMessage by remember { mutableStateOf<String?>(null) }
 
-    val invoiceGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    val invoiceGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             try {
-                val file = File(context.cacheDir, "invoice_${System.currentTimeMillis()}.jpg")
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val ext = if (mime.contains("pdf", ignoreCase = true)) "pdf" else "jpg"
+                val file = File(context.cacheDir, "invoice_${System.currentTimeMillis()}.$ext")
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     file.outputStream().use { output -> input.copyTo(output) }
                 }
                 if (file.exists() && file.length() > 0) {
                     invoiceFile = file
-                    extractionMessage = null
+                    extractionMessage = if (ext == "pdf") "Invoice PDF ready for upload." else null
                 } else {
-                    extractionMessage = "Could not read selected invoice image."
+                    extractionMessage = "Could not read selected invoice file."
                 }
             } catch (e: Exception) {
                 extractionMessage = "Failed to load invoice: ${e.message}"
@@ -1237,7 +1239,7 @@ fun CreateListingScreen(
                             onClick = {
                                 val f = invoiceFile
                                 if (f == null) {
-                                    invoiceGalleryLauncher.launch("image/*")
+                                    invoiceGalleryLauncher.launch(arrayOf("application/pdf", "image/*"))
                                 } else {
                                     InvoiceExtractor.extractFromFile(f) { extracted ->
                                         extracted.imei?.let { imei = it }
@@ -1373,8 +1375,8 @@ fun CreateListingScreen(
                         validationIssues = issues
                         if (issues.isNotEmpty()) return@PrimaryNavyButton
 
-                        viewModel.createListing(
-                            CreateListingRequest(
+                        viewModel.submitDeviceWithInvoiceAndAddress(
+                            request = CreateListingRequest(
                                 brand = brand,
                                 model = model,
                                 imei = imei.trim(),
@@ -1389,7 +1391,8 @@ fun CreateListingScreen(
                                 manual_model = model,
                                 agreement_accepted = true,
                                 agreement_signer_name = signerName
-                            )
+                            ),
+                            proofFile = invoiceFile
                         )
                     },
                     loading = state.loading

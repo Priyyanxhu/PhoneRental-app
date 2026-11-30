@@ -45,6 +45,7 @@ data class IqooModelCardItem(
     val id: String,
     val name: String,
     val series: String = "",
+    val imageUrl: String = "",
     val imageRes: Int = R.drawable.phone_iqoo,
     val listingId: String,
     val monthlyRent: Double = 0.0,
@@ -70,26 +71,27 @@ fun IqooModelsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf("All") }
 
-    val seriesTabs = listOf("All", "Flagship Series", "Neo Series", "Z Speed Series")
+    val seriesTabs = listOf("All", "15R Series", "Z Series")
 
     val catalogVersion = DemoCatalog.catalogVersion
     val fallbackIqooModels = remember {
         listOf(
-            IqooModelCardItem("iq13", "iQOO 13", "Flagship Series", R.drawable.phone_iqoo, "demo-2026-iq13"),
-            IqooModelCardItem("iq12", "iQOO 12 5G", "Flagship Series", R.drawable.phone_iqoo, "demo-iqoo-12"),
-            IqooModelCardItem("iq12p", "iQOO 12 Pro", "Flagship Series", R.drawable.phone_iqoo, "demo-iqoo-12-pro"),
-            IqooModelCardItem("iq11", "iQOO 11 5G", "Flagship Series", R.drawable.phone_iqoo, "demo-iqoo-11"),
-            IqooModelCardItem("iq15", "iQOO 15", "Flagship Series", R.drawable.phone_iqoo, "demo-iqoo-15"),
-            IqooModelCardItem("iq15r", "iQOO 15R", "Flagship Series", R.drawable.phone_iqoo, "demo-iqoo-15r"),
-            IqooModelCardItem("iqneo10", "iQOO Neo 10 Pro", "Neo Series", R.drawable.phone_iqoo, "demo-2026-iqneo10"),
-            IqooModelCardItem("iqneo9p", "iQOO Neo 9 Pro 5G", "Neo Series", R.drawable.phone_iqoo, "demo-iqoo-neo-9-pro"),
-            IqooModelCardItem("iqneo7p", "iQOO Neo 7 Pro 5G", "Neo Series", R.drawable.phone_iqoo, "demo-iqoo-neo-7-pro"),
-            IqooModelCardItem("iqneo7", "iQOO Neo 7 5G", "Neo Series", R.drawable.phone_iqoo, "demo-iqoo-neo-7"),
-            IqooModelCardItem("iqz9spro", "iQOO Z9s Pro 5G", "Z Speed Series", R.drawable.phone_iqoo, "demo-iqoo-z9s-pro"),
-            IqooModelCardItem("iqz9pro", "iQOO Z9 Pro 5G", "Z Speed Series", R.drawable.phone_iqoo, "demo-iqoo-z9-pro"),
-            IqooModelCardItem("iqz9s", "iQOO Z9s 5G", "Z Speed Series", R.drawable.phone_iqoo, "demo-iqoo-z9s"),
-            IqooModelCardItem("iqz9", "iQOO Z9 5G", "Z Speed Series", R.drawable.phone_iqoo, "demo-iqoo-z9"),
-            IqooModelCardItem("iqz9x", "iQOO Z9x 5G", "Z Speed Series", R.drawable.phone_iqoo, "demo-iqoo-z9x")
+            IqooModelCardItem(
+                id = "iq15r",
+                name = "IQOO 15R 5G",
+                series = "15R Series",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10",
+                imageRes = R.drawable.phone_iqoo,
+                listingId = "device-iqoo-iqoo-15r-5g"
+            ),
+            IqooModelCardItem(
+                id = "iqz11",
+                name = "IQOO Z11 5G",
+                series = "Z Series",
+                imageUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS2FvObnxcmu0UWQ_53_ZheXMUYORlO5eLi8Wc0OpDGQ&s=10",
+                imageRes = R.drawable.phone_iqoo,
+                listingId = "device-iqoo-iqoo-z11-5g"
+            )
         )
     }
 
@@ -99,7 +101,7 @@ fun IqooModelsScreen(
                 id = f.id,
                 brand = "iQOO",
                 name = f.name,
-                imageUrl = "",
+                imageUrl = f.imageUrl,
                 imageRes = f.imageRes,
                 listingId = f.listingId
             )
@@ -108,14 +110,14 @@ fun IqooModelsScreen(
         liveItems.map { item ->
             val m = item.name.lowercase()
             val ser = when {
-                m.contains("neo") -> "Neo Series"
-                m.contains("z") -> "Z Speed Series"
-                else -> "Flagship Series"
+                m.contains("z11") || m.contains(" z") -> "Z Series"
+                else -> "15R Series"
             }
             IqooModelCardItem(
                 id = item.id,
                 name = item.name,
                 series = ser,
+                imageUrl = item.imageUrl,
                 imageRes = item.imageRes,
                 listingId = item.listingId,
                 monthlyRent = item.monthlyRent,
@@ -269,7 +271,7 @@ fun IqooModelsScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Search iQOO 13, Neo 10, Z9s...",
+                            text = "Search IQOO 15R 5G, IQOO Z11 5G...",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Normal,
                             color = Color(0xFF94A3B8)
@@ -441,8 +443,13 @@ private fun IqooModelCard(
                 val localRes = remember(model.name) {
                     DemoCatalog.getLocalDrawableForModel(context, "iqoo", model.name)
                 }
-                val imageSource = remember(model.name, catalogVersion) {
-                    DemoCatalog.resolveCardImageSource(context, "iQOO", model.name)
+                val imageSource = remember(model.name, model.imageUrl, catalogVersion) {
+                    DemoCatalog.resolveCardImageSource(
+                        context,
+                        "iQOO",
+                        model.name,
+                        model.imageUrl.takeIf { it.isNotBlank() }
+                    )
                 }
                 val imageRequest = remember(imageSource, localRes) {
                     val fallback = if (localRes != 0) localRes else R.drawable.phone_iqoo

@@ -323,8 +323,21 @@ function buildLegalProof(row, templateDoc, computed) {
 }
 
 async function fetchLenderCommitments(options = {}) {
-  const { lenderId = null } = options;
+  const { lenderId = null, includeAllHistory = false } = options;
   await ensureLenderRentTable();
+  try {
+    await pool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS invoice_pdf_url TEXT');
+  } catch (_) {}
+
+  const whereClause = includeAllHistory
+    ? `/* INCLUDE_ALL_HISTORY */
+         u.is_admin IS NOT TRUE
+         AND LOWER(COALESCE(u.email, '')) <> 'platform@phonerent.app'`
+    : `l.box_verification_status = 'approved'
+         AND l.status IN ('active', 'rented')
+         AND COALESCE(l.return_status, '') <> 'delivered'
+         AND u.is_admin IS NOT TRUE
+         AND LOWER(COALESCE(u.email, '')) <> 'platform@phonerent.app'`;
 
   const [commitmentsRes, payoutsRes, contractTemplate] = await Promise.all([
     pool.query(
@@ -333,7 +346,7 @@ async function fetchLenderCommitments(options = {}) {
               l.condition_grade, l.base_monthly_rent,
               COALESCE(l.rental_months, 5) AS rental_months,
               l.purchase_price, l.storage_gb, l.battery_health_pct, l.city AS listing_city,
-              l.photos, l.box_photo_url, l.box_verification_status, l.box_verified_at, l.box_verification_note,
+              l.photos, l.box_photo_url, l.invoice_pdf_url, l.box_verification_status, l.box_verified_at, l.box_verification_note,
               l.status AS listing_status, l.created_at AS listing_created_at,
               l.agreement_accepted, l.agreement_accepted_at, l.agreement_signer_name, l.agreement_version,
               l.pickup_recipient, l.pickup_phone, l.pickup_address, l.pickup_landmark,
@@ -391,11 +404,7 @@ async function fetchLenderCommitments(options = {}) {
            s.created_at DESC
          LIMIT 1
        ) ls ON true
-       WHERE l.box_verification_status = 'approved'
-         AND l.status IN ('active', 'rented')
-         AND COALESCE(l.return_status, '') <> 'delivered'
-         AND u.is_admin IS NOT TRUE
-         AND LOWER(COALESCE(u.email, '')) <> 'platform@phonerent.app'
+       WHERE ${whereClause}
        ORDER BY l.created_at DESC`
     ),
     pool.query(
@@ -505,12 +514,27 @@ async function fetchLenderCommitments(options = {}) {
       pickupOrigin,
     });
 
+    let historyStage = 'in_custody';
+    if (row.box_verification_status === 'rejected' || row.listing_status === 'rejected') {
+      historyStage = 'rejected_returned';
+    } else if (row.return_status === 'delivered' || row.listing_status === 'returned') {
+      historyStage = 'returned_to_owner';
+    } else if (
+      ['pending', 'unsubmitted'].includes(row.box_verification_status) ||
+      ['pending_box_verification', 'draft'].includes(row.listing_status)
+    ) {
+      historyStage = 'pending_verification';
+    } else if (isCompleted) {
+      historyStage = 'completed';
+    }
+
     return {
       id: recordId,
       contract_code: shortCode('PR-CTR', recordId),
       submitted_at: row.listing_created_at || startDate,
       verified_at: row.box_verified_at || null,
-      custody_status: 'verified_in_custody',
+      custody_status: historyStage === 'in_custody' || historyStage === 'completed' ? 'verified_in_custody' : historyStage,
+      history_stage: historyStage,
       contract_months: contractMonths,
       monthly_rent: monthlyRent,
       start_date: startDate,
@@ -564,6 +588,7 @@ async function fetchLenderCommitments(options = {}) {
         purchase_date: row.purchase_date || '',
         photo_url: primaryPhoto,
         box_photo_url: row.box_photo_url || '',
+        invoice_pdf_url: row.invoice_pdf_url || '',
         condition_grade: row.condition_grade || 'good',
         purchase_price: Number(row.purchase_price || 0),
         original_box_verified: row.box_verification_status === 'approved',
@@ -1238,6 +1263,29 @@ async function dispatchLenderReturn(req, res) {
   });
 }
 
+// GET /api/v1/admin/device-history
+async function getDeviceHistory(req, res) {
+  try {
+    const items = await fetchLenderCommitments({ includeAllHistory: true });
+    items.sort((a, b) => new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime());
+
+    const stats = {
+      total_devices: items.length,
+      in_custody_count: items.filter((d) => d.history_stage === 'in_custody').length,
+      completed_count: items.filter((d) => d.history_stage === 'completed').length,
+      returned_count: items.filter((d) => d.history_stage === 'returned_to_owner').length,
+      rejected_count: items.filter((d) => d.history_stage === 'rejected_returned').length,
+      pending_count: items.filter((d) => d.history_stage === 'pending_verification').length,
+      total_disbursed_all_time: items.reduce((sum, d) => sum + Number(d.total_paid_so_far || 0), 0),
+    };
+
+    return res.json({ history: items, stats });
+  } catch (err) {
+    logger.error(`getDeviceHistory failed: ${err.message}`);
+    return res.status(500).json({ error: err.message || 'Failed to load device history' });
+  }
+}
+
 // Used by adminController.stats for real-time sidebar badges
 async function getLenderRentDueCounts() {
   try {
@@ -1261,6 +1309,7 @@ async function getLenderRentDueCounts() {
 
 module.exports = {
   getLenderRents,
+  getDeviceHistory,
   payLenderRent,
   updateLenderOriginAddress,
   dispatchLenderReturn,

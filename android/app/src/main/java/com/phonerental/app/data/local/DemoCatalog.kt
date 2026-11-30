@@ -228,152 +228,6 @@ object DemoCatalog {
             camera = "48MP Fusion + Camera Control"
         ),
 
-        // 11. Vivo X200 Pro (2026 Zeiss 200MP Flagship)
-        DemoDevice(
-            id = "demo-2026-vx200p",
-            title = "Vivo X200 Pro • 256 GB",
-            brand = "Vivo",
-            model = "Vivo X200 Pro",
-            color = "Titanium Gray • ₹94,999 Retail",
-            condition = "2026 Flagship • Zeiss 200MP",
-            lender = "Vikram C.",
-            rating = "4.9",
-            rentalsCount = "16 rentals",
-            distance = "Bandra (2.0 km)",
-            rent = 2650.0,
-            originalRent = 3800.0,
-            discount = "30% Auto-Discount",
-            deposit = 5300.0,
-            audit = "AUDIT #VX200",
-            imageUrl = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1567581935884-3349723552ca?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 94999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9400 (3nm)",
-            camera = "Zeiss 200MP APO Telephoto + 6000mAh Battery"
-        ),
-
-        // 12. iQOO 13 (2026 Gaming Performance Flagship)
-        DemoDevice(
-            id = "demo-2026-iq13",
-            title = "iQOO 13 • 256 GB",
-            brand = "iQOO",
-            model = "iQOO 13",
-            color = "Legend White • ₹54,999 Retail",
-            condition = "2026 Flagship • 144Hz 2K Display",
-            lender = "Anand T.",
-            rating = "4.8",
-            rentalsCount = "22 rentals",
-            distance = "Andheri (1.8 km)",
-            rent = 1850.0,
-            originalRent = 2650.0,
-            discount = "30% Auto-Discount",
-            deposit = 3700.0,
-            audit = "AUDIT #IQ13",
-            imageUrl = "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1677963810969-4a6f7e4c5e2a?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 54999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite + Q2 Gaming Chip",
-            camera = "50MP Triple Cam + 6150mAh + 120W FlashCharge"
-        ),
-
-        // 16. Realme GT 7 Pro (2026 Flagship)
-        DemoDevice(
-            id = "demo-2026-rmgt7p",
-            title = "Realme GT 7 Pro • 256 GB",
-            brand = "Realme",
-            model = "Realme GT 7 Pro",
-            color = "Mars Orange • ₹59,999 Retail",
-            condition = "2026 Flagship • Underwater Cam",
-            lender = "Kunal T.",
-            rating = "4.8",
-            rentalsCount = "17 rentals",
-            distance = "Malad (4.5 km)",
-            rent = 1950.0,
-            originalRent = 2800.0,
-            discount = "30% Auto-Discount",
-            deposit = 3900.0,
-            audit = "AUDIT #GT7P",
-            imageUrl = "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 59999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8 Elite",
-            camera = "Eco2 OLED Plus • 6500mAh Titan Battery"
-        ),
-
-        // 18. Motorola Razr 50 Ultra (2026 Foldable Flip)
-        DemoDevice(
-            id = "demo-2026-motour50",
-            title = "Moto Razr 50 Ultra • 512 GB",
-            brand = "Motorola",
-            model = "Moto Razr 50 Ultra",
-            color = "Peach Fuzz • ₹89,999 Retail",
-            condition = "2026 Flagship • 4.0\" Cover pOLED",
-            lender = "Simran K.",
-            rating = "4.9",
-            rentalsCount = "13 rentals",
-            distance = "Bandra (1.7 km)",
-            rent = 2550.0,
-            originalRent = 3650.0,
-            discount = "30% Auto-Discount",
-            deposit = 5100.0,
-            audit = "AUDIT #RZR50",
-            imageUrl = "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 89999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8s Gen 3",
-            camera = "165Hz pOLED • Moto AI Telephoto"
-        ),
-
-        // 19. Nothing Phone (2) (2026 Edition)
-        DemoDevice(
-            id = "demo-2026-np2",
-            title = "Nothing Phone (2) • 256 GB",
-            brand = "Nothing",
-            model = "Nothing Phone (2)",
-            color = "Dark Grey • ₹36,999 Retail",
-            condition = "2026 Edition • Glyph Interface 2.0",
-            lender = "Tanmay B.",
-            rating = "4.7",
-            rentalsCount = "35 rentals",
-            distance = "Dadar (2.2 km)",
-            rent = 1450.0,
-            originalRent = 2100.0,
-            discount = "30% Auto-Discount",
-            deposit = 2900.0,
-            audit = "AUDIT #NP2",
-            imageUrl = "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 36999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8+ Gen 1",
-            camera = "50MP Sony IMX890 Dual • Glyph LEDs"
-        ),
-
         // 21. Apple iPhone 16 Plus (2026 Flagship)
         DemoDevice(
             id = "demo-2026-ip16plus",
@@ -483,358 +337,6 @@ object DemoCatalog {
             camera = "48MP Single Fusion Camera"
         ),
 
-        // 24. Oppo Find X8 Pro (2026 Camera Flagship)
-        DemoDevice(
-            id = "demo-2026-fx8pro",
-            title = "Oppo Find X8 Pro • 512 GB",
-            brand = "Oppo",
-            model = "Oppo Find X8 Pro",
-            color = "Pearl White • ₹99,999 Retail",
-            condition = "2026 Flagship • Dual Periscope",
-            lender = "Karan B.",
-            rating = "4.9",
-            rentalsCount = "33 rentals",
-            distance = "Colaba (4.8 km)",
-            rent = 2850.0,
-            originalRent = 4000.0,
-            discount = "30% Auto-Discount",
-            deposit = 5700.0,
-            audit = "AUDIT #FX8P",
-            imageUrl = "https://images.unsplash.com/photo-1569770218135-bea267ed7e84?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop",
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 99999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9400 (3nm)",
-            camera = "Dual Periscope Hasselblad 50MP + 5910mAh Glacier"
-        ),
-
-        // 25. Oppo Find X8 (2026 Compact Flagship)
-        DemoDevice(
-            id = "demo-2026-fx8",
-            title = "Oppo Find X8 • 256 GB",
-            brand = "Oppo",
-            model = "Oppo Find X8",
-            color = "Space Black • ₹69,999 Retail",
-            condition = "2026 Launch • Dimensity 9400",
-            lender = "Nisha G.",
-            rating = "4.8",
-            rentalsCount = "29 rentals",
-            distance = "Malad (5.2 km)",
-            rent = 2150.0,
-            originalRent = 3100.0,
-            discount = "30% Auto-Discount",
-            deposit = 4300.0,
-            audit = "AUDIT #FX8",
-            imageUrl = "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 69999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9400",
-            camera = "50MP Triple Hasselblad • 5630mAh Battery"
-        ),
-
-        // Oppo Reno 13 Pro (2026 Launch)
-        DemoDevice(
-            id = "demo-oppo-reno13p",
-            title = "Oppo Reno 13 Pro • 256 GB",
-            brand = "Oppo",
-            model = "Oppo Reno 13 Pro",
-            color = "Midnight Black • ₹49,999 Retail",
-            condition = "2026 Launch • AI Portrait Studio",
-            lender = "Gaurav S.",
-            rating = "4.8",
-            rentalsCount = "26 rentals",
-            distance = "Andheri (2.8 km)",
-            rent = 1650.0,
-            originalRent = 2400.0,
-            discount = "31% Auto-Discount",
-            deposit = 3300.0,
-            audit = "AUDIT #RN13P",
-            imageUrl = "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 49999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 8350",
-            camera = "50MP Sony LYT-600 OIS + 50MP 3.5x Periscope"
-        ),
-
-        // Oppo Reno 12 Pro
-        DemoDevice(
-            id = "demo-oppo-reno12p",
-            title = "Oppo Reno 12 Pro • 256 GB",
-            brand = "Oppo",
-            model = "Oppo Reno 12 Pro",
-            color = "Sunset Gold • ₹36,999 Retail",
-            condition = "AI Eraser 2.0 • 50MP Telephoto",
-            lender = "Pooja D.",
-            rating = "4.7",
-            rentalsCount = "34 rentals",
-            distance = "Bandra (1.9 km)",
-            rent = 1350.0,
-            originalRent = 1950.0,
-            discount = "30% Auto-Discount",
-            deposit = 2700.0,
-            audit = "AUDIT #RN12P",
-            imageUrl = "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 36999.0,
-            launchYear = 2024,
-            processor = "MediaTek Dimensity 7300-Energy",
-            camera = "50MP Main OIS + 50MP 2x Telephoto"
-        ),
-
-        // Oppo Find N3 Flip (Hasselblad Foldable)
-        DemoDevice(
-            id = "demo-oppo-findn3flip",
-            title = "Oppo Find N3 Flip • 256 GB",
-            brand = "Oppo",
-            model = "Oppo Find N3 Flip",
-            color = "Cream Gold • ₹94,999 Retail",
-            condition = "Triple Hasselblad Camera • Zero Gap Fold",
-            lender = "Alok T.",
-            rating = "4.9",
-            rentalsCount = "41 rentals",
-            distance = "Juhu (2.5 km)",
-            rent = 2850.0,
-            originalRent = 4100.0,
-            discount = "30% Auto-Discount",
-            deposit = 5700.0,
-            audit = "AUDIT #N3FLIP",
-            imageUrl = "https://images.unsplash.com/photo-1583573636246-18cb2246697f?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 94999.0,
-            launchYear = 2024,
-            processor = "MediaTek Dimensity 9200",
-            camera = "50MP Wide + 32MP 2x Telephoto + 48MP Ultra-wide"
-        ),
-
-        // 26. Vivo X200 (2026 Zeiss Flagship)
-        DemoDevice(
-            id = "demo-2026-vx200",
-            title = "Vivo X200 • 256 GB",
-            brand = "Vivo",
-            model = "Vivo X200",
-            color = "Aurora Green • ₹64,999 Retail",
-            condition = "2026 Launch • Zeiss Telephoto",
-            lender = "Rohan K.",
-            rating = "4.8",
-            rentalsCount = "36 rentals",
-            distance = "Bandra (2.1 km)",
-            rent = 2050.0,
-            originalRent = 2950.0,
-            discount = "30% Auto-Discount",
-            deposit = 4100.0,
-            audit = "AUDIT #VX200",
-            imageUrl = "https://images.unsplash.com/photo-1575695342320-d2d2d2f9b73f?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 64999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9400 (3nm)",
-            camera = "50MP Sony LYT-818 Zeiss True Color"
-        ),
-
-        // 28. iQOO Neo 10 Pro (2026 Flagship Killer)
-        DemoDevice(
-            id = "demo-2026-iqneo10",
-            title = "iQOO Neo 10 Pro • 256 GB",
-            brand = "iQOO",
-            model = "iQOO Neo 10 Pro",
-            color = "Rally Orange • ₹39,999 Retail",
-            condition = "2026 Launch • 144Hz Gaming Flagship",
-            lender = "Gaurav S.",
-            rating = "4.8",
-            rentalsCount = "45 rentals",
-            distance = "Andheri (1.9 km)",
-            rent = 1450.0,
-            originalRent = 2100.0,
-            discount = "30% Auto-Discount",
-            deposit = 2900.0,
-            audit = "AUDIT #NEO10",
-            imageUrl = "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 39999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9400 • Supercomputing Q2",
-            camera = "50MP Sony IMX921 OIS • 120W FlashCharge"
-        ),
-
-        // 29. Motorola Razr 50 (2026 Flip Phone)
-        DemoDevice(
-            id = "demo-2026-rzr50",
-            title = "Motorola Razr 50 • 256 GB",
-            brand = "Motorola",
-            model = "Moto Razr 50",
-            color = "Koala Grey • ₹64,999 Retail",
-            condition = "2026 Flip • 3.6\" Outer Display",
-            lender = "Tanvi M.",
-            rating = "4.7",
-            rentalsCount = "22 rentals",
-            distance = "Juhu (2.7 km)",
-            rent = 1950.0,
-            originalRent = 2800.0,
-            discount = "30% Auto-Discount",
-            deposit = 3900.0,
-            audit = "AUDIT #RZR50",
-            imageUrl = "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1620907410660-d54e0f7d3b2e?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 64999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 7300X",
-            camera = "50MP OIS External Camera + 6.9\" pOLED 120Hz"
-        ),
-
-        // 30. Motorola Edge 50 Ultra (2026 Wood/Leather Flagship)
-        DemoDevice(
-            id = "demo-2026-edge50u",
-            title = "Motorola Edge 50 Ultra • 512 GB",
-            brand = "Motorola",
-            model = "Motorola Edge 50 Ultra",
-            color = "Nordic Wood Finish • ₹49,999 Retail",
-            condition = "2026 Flagship • Real Wood Back",
-            lender = "Akash V.",
-            rating = "4.8",
-            rentalsCount = "26 rentals",
-            distance = "Vile Parle (2.4 km)",
-            rent = 1650.0,
-            originalRent = 2400.0,
-            discount = "30% Auto-Discount",
-            deposit = 3300.0,
-            audit = "AUDIT #E50U",
-            imageUrl = "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 49999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8s Gen 3 (4nm)",
-            camera = "50MP Main + 64MP 3x Periscope Telephoto • 125W TurboPower"
-        ),
-
-        // 31. Motorola Edge 50 Pro (2026 Premium Flagship)
-        DemoDevice(
-            id = "demo-2026-edge50p",
-            title = "Motorola Edge 50 Pro • 256 GB",
-            brand = "Motorola",
-            model = "Motorola Edge 50 Pro",
-            color = "Black Beauty • ₹31,999 Retail",
-            condition = "2026 Launch • 144Hz 1.5K Curved",
-            lender = "Varun P.",
-            rating = "4.7",
-            rentalsCount = "39 rentals",
-            distance = "Kurla (3.8 km)",
-            rent = 1250.0,
-            originalRent = 1800.0,
-            discount = "30% Auto-Discount",
-            deposit = 2500.0,
-            audit = "AUDIT #E50P",
-            imageUrl = "https://images.unsplash.com/photo-1468436139062-f60a71c5c892?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 31999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 7 Gen 3 (4nm)",
-            camera = "50MP OIS Camera with AI Photo Enhancement • 125W Fast Charge"
-        ),
-
-        // 32. Realme GT 6 (2026 Top Tier Flagship)
-        DemoDevice(
-            id = "demo-2026-gt6",
-            title = "Realme GT 6 • 256 GB",
-            brand = "Realme",
-            model = "Realme GT 6",
-            color = "Fluid Silver • ₹35,999 Retail",
-            condition = "2026 Launch • 6000 Nits Ultra Display",
-            lender = "Abhishek D.",
-            rating = "4.8",
-            rentalsCount = "41 rentals",
-            distance = "Santacruz (2.9 km)",
-            rent = 1350.0,
-            originalRent = 1950.0,
-            discount = "30% Auto-Discount",
-            deposit = 2700.0,
-            audit = "AUDIT #GT6",
-            imageUrl = "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 35999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 8s Gen 3 (4nm)",
-            camera = "Sony LYT-808 OIS + 50MP Telephoto • 120W SuperVOOC"
-        ),
-
-        // 32b. Realme GT 6T
-        DemoDevice(
-            id = "demo-realme-gt6t",
-            title = "Realme GT 6T • 256 GB",
-            brand = "Realme",
-            model = "Realme GT 6T",
-            color = "Fluid Silver • ₹30,999 Retail",
-            condition = "Top Performer • 6000 Nits Ultra Display",
-            lender = "Rohan P.",
-            rating = "4.8",
-            rentalsCount = "33 rentals",
-            distance = "Andheri West (3.1 km)",
-            rent = 1190.0,
-            originalRent = 1700.0,
-            discount = "30% Auto-Discount",
-            deposit = 2380.0,
-            audit = "AUDIT #GT6T",
-            imageUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 30999.0,
-            launchYear = 2026,
-            processor = "Snapdragon 7+ Gen 3 (4nm)",
-            camera = "Sony LYT-600 OIS 50MP • 120W SuperVOOC"
-        ),
-
-        // 32c. Realme 14 Pro+
-        DemoDevice(
-            id = "demo-realme-14proplus",
-            title = "Realme 14 Pro+ • 256 GB",
-            brand = "Realme",
-            model = "Realme 14 Pro+",
-            color = "Monet Gold • ₹31,999 Retail",
-            condition = "Periscope Telephoto • 120Hz Curved OLED",
-            lender = "Pooja V.",
-            rating = "4.7",
-            rentalsCount = "29 rentals",
-            distance = "Powai (4.0 km)",
-            rent = 1250.0,
-            originalRent = 1790.0,
-            discount = "30% Auto-Discount",
-            deposit = 2500.0,
-            audit = "AUDIT #14PROP",
-            imageUrl = "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 31999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 7300-Energy (4nm)",
-            camera = "50MP Sony IMX882 OIS + 50MP Periscope Telephoto"
-        ),
-
         // 33. Asus ROG Phone 9 Pro (2026 Ultimate Gaming Flagship)
         DemoDevice(
             id = "demo-2026-rog9p",
@@ -862,85 +364,37 @@ object DemoCatalog {
             camera = "50MP Gimbal OIS Camera • AirTrigger Ultrasonic Buttons"
         ),
 
-        // 34. Vivo V40 Pro (2026 Portrait Master)
-        DemoDevice(
-            id = "demo-2026-v40p",
-            title = "Vivo V40 Pro • 256 GB",
-            brand = "Vivo",
-            model = "Vivo V40 Pro",
-            color = "Titanium Grey • ₹49,999 Retail",
-            condition = "2026 Launch • Zeiss Multifocal Portrait",
-            lender = "Divya R.",
-            rating = "4.8",
-            rentalsCount = "35 rentals",
-            distance = "Andheri (3.0 km)",
-            rent = 1650.0,
-            originalRent = 2350.0,
-            discount = "30% Auto-Discount",
-            deposit = 3300.0,
-            audit = "AUDIT #V40P",
-            imageUrl = "https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 49999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 9200+ (4nm)",
-            camera = "Triple 50MP Zeiss Optics • 5500mAh BlueVolt Battery"
-        ),
-
-        // 35. Nothing Phone (2a) Plus (2026 Glyph Edition)
-        DemoDevice(
-            id = "demo-2026-np2ap",
-            title = "Nothing Phone (2a) Plus • 256 GB",
-            brand = "Nothing",
-            model = "Nothing Phone (2a) Plus",
-            color = "Metallic Grey • ₹31,999 Retail",
-            condition = "2026 Launch • Glyph Interface",
-            lender = "Samir H.",
-            rating = "4.7",
-            rentalsCount = "43 rentals",
-            distance = "Chembur (4.5 km)",
-            rent = 1250.0,
-            originalRent = 1800.0,
-            discount = "30% Auto-Discount",
-            deposit = 2500.0,
-            audit = "AUDIT #NP2AP",
-            imageUrl = "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800&auto=format&fit=crop",
-            galleryPhotos = listOf(
-                "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop"
-            ),
-            retailPrice = 31999.0,
-            launchYear = 2026,
-            processor = "MediaTek Dimensity 7350 Pro 5G",
-            camera = "Dual 50MP Cameras + 50MP Front • Nothing OS 2.6"
-        )
     )
 
     private val batch1Devices = listOf(
-        makeDemoDevice("demo-vivo-x200t", "Vivo X200T • 256 GB", "Vivo", "Vivo X200T", "Seaside Lilac", "Flagship • MediaTek Dimensity 9400", 2550.0, 5000.0, 59999.0, "phone_vivo_x200t.png"),
-        makeDemoDevice("demo-vivo-x300-fe", "Vivo X300 FE • 256 GB", "Vivo", "Vivo X300 FE", "Urban Olive", "Flagship Fan Edition • Zeiss Telephoto", 2370.0, 4700.0, 54999.0, "phone_vivo_x300_fe.png"),
-        makeDemoDevice("demo-vivo-x300-ultra", "Vivo X300 Ultra • 512 GB", "Vivo", "Vivo X300 Ultra", "Victory Green", "Ultimate Flagship • 200MP Periscope", 5370.0, 10000.0, 129999.0, "phone_vivo_x300_ultra.png"),
-        makeDemoDevice("demo-vivo-x-fold6", "Vivo X Fold6 • 512 GB", "Vivo", "Vivo X Fold6", "Nebula Teal", "Ultra-Slim Foldable • 8.03\" LTPO", 5970.0, 12000.0, 139999.0, "phone_vivo_x_fold6.png"),
-        makeDemoDevice("demo-vivo-v70", "Vivo V70 • 256 GB", "Vivo", "Vivo V70", "Lemon Yellow", "Smart Aura Light • Studio Portrait", 1650.0, 3300.0, 38999.0, "phone_vivo_v70.png"),
-        makeDemoDevice("demo-vivo-v70-elite", "Vivo V70 Elite • 256 GB", "Vivo", "Vivo V70 Elite", "Sand Beige", "Elite Studio Lighting • 1.5K Curved", 1860.0, 3700.0, 44999.0, "phone_vivo_v70_elite.png"),
-        makeDemoDevice("demo-vivo-v70-fe", "Vivo V70 FE • 128 GB", "Vivo", "Vivo V70 FE", "Northern Lights Purple", "50MP OIS Group Selfie", 1440.0, 2900.0, 32999.0, "phone_vivo_v70_fe.png"),
-        makeDemoDevice("demo-vivo-v80", "Vivo V80 • 256 GB", "Vivo", "Vivo V80", "Sunrise Anthem", "4500 nits AMOLED • Cine-Portrait Video", 1770.0, 3500.0, 42999.0, "phone_vivo_v80.png"),
-        makeDemoDevice("demo-vivo-s2", "Vivo S2 • 128 GB", "Vivo", "Vivo S2", "Sapphire Blue", "Silk Touch Anti-Glare • Featherweight", 1260.0, 2500.0, 28999.0, "phone_vivo_s2.png"),
-        makeDemoDevice("demo-vivo-s2-fe", "Vivo S2 FE • 128 GB", "Vivo", "Vivo S2 FE", "Stellar Green", "Eco-Conscious Zen Aesthetic • 44W Fast", 1050.0, 2100.0, 22999.0, "phone_vivo_s2_fe.png"),
-        makeDemoDevice("demo-vivo-t5", "Vivo T5 • 128 GB", "Vivo", "Vivo T5", "Silver Green", "6000 mAh Battery • Turbo Charge", 900.0, 1800.0, 19999.0, "phone_vivo_t5.png"),
-        makeDemoDevice("demo-vivo-t5-pro-5g", "Vivo T5 Pro 5G • 256 GB", "Vivo", "Vivo T5 Pro 5G", "Glacier Blue", "Snapdragon Turbo • 3D Curved 120Hz", 1170.0, 2300.0, 26999.0, "phone_vivo_t5_pro_5g.png"),
-        makeDemoDevice("demo-oppo-reno15-pro-5g", "Reno15 Pro 5G • 256 GB", "Oppo", "Reno15 Pro 5G", "Cocoa Brown", "AI Studio Portrait • Quad-Curved AMOLED", 2850.0, 5700.0, 67999.0, "phone_oppo_reno15_pro_5g.png"),
-        makeDemoDevice("demo-oppo-reno15-pro-mini-5g", "Reno15 Pro Mini 5G • 256 GB", "Oppo", "Reno15 Pro Mini 5G", "Twilight Blue", "Compact Flagship Mini • 6.31\" 1.5K Flat", 2520.0, 5000.0, 59999.0, "phone_oppo_reno15_pro_mini_5g.png"),
-        makeDemoDevice("demo-oppo-reno15-5g", "Reno15 5G • 256 GB", "Oppo", "Reno15 5G", "Aurora Blue", "Underwater Photo • 80W SUPERVOOC", 1950.0, 3900.0, 45999.0, "phone_oppo_reno15_5g.png"),
-        makeDemoDevice("demo-oppo-reno15c-5g", "Reno15c 5G • 256 GB", "Oppo", "Reno15c 5G", "Afterglow Pink", "Splash Touch Display • 120Hz AMOLED", 1470.0, 2900.0, 34999.0, "phone_oppo_reno15c_5g.png"),
-        makeDemoDevice("demo-oppo-find-x9s", "Find X9s • 256 GB", "Oppo", "Find X9s", "Lavender Sky", "Hasselblad Master Camera • LTPO 120Hz", 3300.0, 6600.0, 79999.0, "phone_oppo_find_x9s.png"),
-        makeDemoDevice("demo-oppo-find-x9-ultra", "Find X9 Ultra • 512 GB", "Oppo", "Find X9 Ultra", "Canyon Orange", "Dual Periscope Hasselblad • 2K Curved", 7170.0, 14000.0, 169999.0, "phone_oppo_find_x9_ultra.png"),
-        makeDemoDevice("demo-oppo-reno16-5g", "Reno16 5G • 256 GB", "Oppo", "Reno16 5G", "Stellar Purple", "Next-Gen Quad Curved • 1.5K 120Hz", 2580.0, 5200.0, 61999.0, "phone_oppo_reno16_5g.png"),
-        makeDemoDevice("demo-oppo-reno16c-5g", "Reno16c 5G • 128 GB", "Oppo", "Reno16c 5G", "Starry White", "Ultra Slim 7.1mm • Starry White Glow", 1980.0, 4000.0, 46999.0, "phone_oppo_reno16c_5g.png"),
-        makeDemoDevice("demo-oppo-f33-pro-5g", "F33 Pro 5G • 256 GB", "Oppo", "F33 Pro 5G", "Misty Forest", "Armour-Body Military Shock Resistance", 1590.0, 3200.0, 37999.0, "phone_oppo_f33_pro_5g.png"),
-        makeDemoDevice("demo-oppo-f33-5g", "F33 5G • 128 GB", "Oppo", "F33 5G", "Forest Green", "360-Degree Damage-Proof Body • 120Hz", 1350.0, 2700.0, 31999.0, "phone_oppo_f33_5g.png"),
-        makeDemoDevice("demo-oppo-a6-pro-5g", "A6 Pro 5G • 128 GB", "Oppo", "A6 Pro 5G", "Cappuccino Brown", "300% Ultra Volume • Sunlight Display", 1380.0, 2800.0, 32999.0, "phone_oppo_a6_pro_5g.png")
+        // Oppo (11)
+        makeRemoteDemoDevice("device-oppo-oppo-find-x10-pro-max-5g", "Oppo Find X10 pro max 5G • 512 GB", "Oppo", "Oppo Find X10 pro max 5G", "Obsidian Black", "Ultra Flagship • 120Hz LTPO AMOLED", 4299.0, 8599.0, 119999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-find-x9-ultra", "Oppo Find X9 Ultra • 256 GB", "Oppo", "Oppo Find X9 Ultra", "Canyon Orange", "Ultra Flagship • Dual Periscope", 3999.0, 7999.0, 109999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAaEL3mCKYHeMMCZq4Z6LjXbhZ2kNU8vpWUmDDK5YH1g&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-find-x10-5g", "Oppo Find X10 5G • 256 GB", "Oppo", "Oppo Find X10 5G", "Glacier Silver", "Flagship Standard • LTPO AMOLED", 3199.0, 6399.0, 79999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIe9psX67QNbY6m1WB1GIKRcjh9KTBKNWIHlLRQmN2JQ&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-find-x9s", "Oppo Find X9s • 256 GB", "Oppo", "Oppo Find X9s", "Lavender Sky", "Flagship Standard • Hasselblad Camera", 2899.0, 5799.0, 69999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkAqqJVq0xlDqMz49WeZxo_DAJu09nIwgsI5mXkCf-4g&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-reno-15-pro-5g", "Oppo Reno 15 pro 5G • 256 GB", "Oppo", "Oppo Reno 15 pro 5G", "Cocoa Brown", "Upper Mid-Range • AI Portrait Studio", 2199.0, 4399.0, 49999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqa073_q4KvKdFxw087qgRyuul8jLCD-nTmsOd9DS1Gw&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-reno-16-5g", "Oppo Reno 16 5G • 128 GB", "Oppo", "Oppo Reno 16 5G", "Stellar Purple", "Upper Mid-Range • Quad Curved AMOLED", 1899.0, 3799.0, 42999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_X77NIuotAY63Obwqc1JGUCIk3DGpfxD9SR0elqoXcA&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-reno-16-c-5g", "Oppo Reno 16 C 5G • 128 GB", "Oppo", "Oppo Reno 16 C 5G", "Starry White", "Mid-Range • Ultra Slim 120Hz AMOLED", 1599.0, 3199.0, 34999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUt6LDIhhqxON7klqynfP-g55sQ4RXliqzWOmC5Gvq_w&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-reno-15-5g", "Oppo Reno 15 5G • 128 GB", "Oppo", "Oppo Reno 15 5G", "Aurora Blue", "Mid-Range • 80W SUPERVOOC", 1699.0, 3399.0, 38999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3H2PbSoagR7q0WdzODT67AhaWle4F9ZztVBErgdUwbQ&s=10"),
+        makeRemoteDemoDevice("device-oppo-oppo-f35-pro-5g", "Oppo F35 pro 5G • 128 GB", "Oppo", "Oppo F35 pro 5G", "Misty Forest", "Mid-Range • Armour-Body 5G", 1449.0, 2899.0, 31999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgkX56ALlnB-TYbTwrvXCa8X5J7hfFt4TnJFO3uWAtWQ&s"),
+        makeRemoteDemoDevice("device-oppo-oppo-f35-5g", "Oppo F35 5G • 128 GB", "Oppo", "Oppo F35 5G", "Forest Green", "Everyday Value • 120Hz AMOLED", 1299.0, 2599.0, 26999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSE-zry0ozAdkLNMDYQEk9258w63KFakH75UBDHxTepQA&s"),
+        makeRemoteDemoDevice("device-oppo-oppo-k14-plus-5g", "Oppo K14 plus 5G • 128 GB", "Oppo", "Oppo K14 plus 5G", "Glacier Blue", "Everyday Value • Long-Battery 5G", 1199.0, 2399.0, 24999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0CZBKrbqdySZ6a4jtViaAZ1OcSDk86H9OLD3TOiXDrQ&s=10"),
+
+        // Vivo (7)
+        makeRemoteDemoDevice("device-vivo-vivo-x300-ultra-5g", "Vivo X300 ultra 5G • 512 GB", "Vivo", "Vivo X300 ultra 5G", "Victory Green", "Ultra Flagship • ZEISS 200MP Periscope", 3999.0, 7999.0, 114999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10"),
+        makeRemoteDemoDevice("device-vivo-vivo-x300-fe-5g", "Vivo X300 FE 5G • 256 GB", "Vivo", "Vivo X300 FE 5G", "Urban Olive", "Flagship Standard • ZEISS Telephoto", 2599.0, 5199.0, 59999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUgU3N0g6LUjXpH4nAWZiyL6KG3BI1jiglv2f88Y7WbA&s=10"),
+        makeRemoteDemoDevice("device-vivo-vivo-v80-5g", "Vivo V80 5G • 256 GB", "Vivo", "Vivo V80 5G", "Sunrise Anthem", "Upper Mid-Range • Aura Portrait AMOLED", 1999.0, 3999.0, 44999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8Ai0j_Q4Q_m1R24wblKl56jX8ktk_gsLUpTSQxpgVew&s=10"),
+        makeRemoteDemoDevice("device-vivo-vivo-v70-elite-5g", "Vivo v70 elite 5G • 256 GB", "Vivo", "Vivo v70 elite 5G", "Sand Beige", "Upper Mid-Range • Studio Portrait", 1899.0, 3799.0, 41999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-KBw8PCzkCrQAefocbVFNm7o3hkfSEKsWuTfitGRVyQ&s"),
+        makeRemoteDemoDevice("device-vivo-vivo-v70-fe-5g", "Vivo V70 FE 5G • 128 GB", "Vivo", "Vivo V70 FE 5G", "Northern Lights Purple", "Mid-Range • 50MP OIS Portrait", 1499.0, 2999.0, 32999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTd_9k1eazK0GD63EYO_DZJcmVYZ-UQG5VemiiP_n-FaQ&s=10"),
+        makeRemoteDemoDevice("device-vivo-vivo-t5-pro-5g", "Vivo T5 pro 5G • 128 GB", "Vivo", "Vivo T5 pro 5G", "Glacier Blue", "Mid-Range • 3D Curved 120Hz", 1299.0, 2599.0, 27999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEst15yBAgQqeQwq_MHdnSgmpreFUsS0rwgaaEdD8dzw&s=10"),
+        makeRemoteDemoDevice("device-vivo-vivo-t5-5g", "Vivo T5 5G • 128 GB", "Vivo", "Vivo T5 5G", "Silver Green", "Everyday Value • 6000mAh Turbo", 1099.0, 2199.0, 21999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGigbASbQQDtrizOUGP9-8joyOZbbmreEL4vPenNxUlQ&s=10"),
+
+        // Realme (5)
+        makeRemoteDemoDevice("device-realme-realme-16-pro-5g", "Realme 16 pro 5G • 128 GB", "Realme", "Realme 16 pro 5G", "Monet Gold", "Upper Mid-Range • Periscope AMOLED", 1799.0, 3599.0, 39999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_50o-cB8_ZTTPu1UbMAqQCKSaEpvsyUgataZnzr1JUA&s=10"),
+        makeRemoteDemoDevice("device-realme-realme-16-pro-plus", "Realme 16 pro plus • 256 GB", "Realme", "Realme 16 pro plus", "Suede Grey", "Flagship Standard • Curved OLED", 2099.0, 4199.0, 46999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRp2RGdcKpUGXs6afD7he5FvLwqUGLW6xdblGQdnvBFww&s=10"),
+        makeRemoteDemoDevice("device-realme-realme-16-5g", "Realme 16 5G • 128 GB", "Realme", "Realme 16 5G", "Navigator Beige", "Mid-Range • 120Hz Display", 1399.0, 2799.0, 28999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTssNAfk5-bdWaK7urqQMxXTA9Hnj1YBeRyWk3PpwlOA&s=10"),
+        makeRemoteDemoDevice("device-realme-realme-p4s-5g", "Realme P4s 5G • 128 GB", "Realme", "Realme P4s 5G", "Peacock Green", "Everyday Value • Power 5G", 1149.0, 2299.0, 22999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJWtMUgp9_3RAIF_dxYtT1QkmC3nNnL4COH2Rz5AiaTg&s=10"),
+        makeRemoteDemoDevice("device-realme-realme-p4-power-5g", "realme P4 power 5G • 128 GB", "Realme", "realme P4 power 5G", "Hyper Silver", "Everyday Value • Titan Battery", 1199.0, 2399.0, 24999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7VplYf-LvD2ukGCLB1AlniJQR9YI4dNvPGZ7mSFBtfg&s=10")
     )
 
     private val batch2Devices = listOf(
@@ -975,14 +429,13 @@ object DemoCatalog {
         makeRemoteDemoDevice("a21b7509-30d5-477d-b0cd-e1c3de6433de", "Redmi Note 17 Pro 5G • 128 GB", "Xiaomi", "Redmi Note 17 Pro 5G", "Cloud Blue", "5G Performance • Triple Camera", 1560.0, 3120.0, 36999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10"),
 
         // Nothing (3)
-        makeDemoDevice("demo-nothing-4a", "Nothing Phone (4a) • 128 GB", "Nothing", "Nothing Phone (4a)", "Blue", "Transparent Aesthetic • Glyph Interface", 1350.0, 4500.0, 27999.0, "phone_nothing_4a.png"),
-        makeDemoDevice("demo-nothing-4a-pro", "Nothing Phone (4a) Pro • 128 GB", "Nothing", "Nothing Phone (4a) Pro", "Silver", "Glyph 2.0 • 120Hz LTPO AMOLED", 1650.0, 5500.0, 34999.0, "phone_nothing_4a_pro.png"),
-        makeDemoDevice("demo-nothing-4b", "Nothing Phone (4b) • 128 GB", "Nothing", "Nothing Phone (4b)", "White", "Minimalist Glyph Glow • Clean OS", 1050.0, 3500.0, 22999.0, "phone_nothing_4b.png"),
+        makeRemoteDemoDevice("device-nothing-nothing-phone-4a-pro", "Nothing phone 4a pro • 256 GB", "Nothing", "Nothing phone 4a pro", "Silver", "Upper Mid-Range • Glyph Interface 2.0", 1599.0, 3199.0, 34999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHf6kaOygAuj3IxT8f4bbOSuyerYql2XwgbJqo5plSDw&s=10"),
+        makeRemoteDemoDevice("device-nothing-nothing-phone-4a", "Nothing phone 4a • 128 GB", "Nothing", "Nothing phone 4a", "Blue", "Mid-Range • Transparent Aesthetic", 1299.0, 2599.0, 27999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4UwZkHOWfRS7A196nrTSKENRzv4fVMjU_WNJ-x01Q3w&s=10"),
+        makeRemoteDemoDevice("device-nothing-nothing-phone-4b", "Nothing phone 4b • 128 GB", "Nothing", "Nothing phone 4b", "Dark Slate", "Mid-Range • Minimalist Glyph Glow", 1399.0, 2799.0, 29999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj5kPMFHoVzv9wKwUV8DcjZM1hdFydl3l9egjdT8MdTg&s=10"),
 
-        // iQOO (3)
-        makeDemoDevice("demo-iqoo-15r", "iQOO 15R • 256 GB", "iQOO", "iQOO 15R", "Triumph Silver", "Gaming Performance Monster • 144Hz", 1890.0, 6300.0, 44999.0, "phone_iqoo_15r.png"),
-        makeDemoDevice("demo-iqoo-15", "iQOO 15 • 256 GB", "iQOO", "iQOO 15", "Legend", "Snapdragon Flagship • 120W FlashCharge", 3060.0, 10200.0, 72999.0, "phone_iqoo_15.png"),
-        makeDemoDevice("demo-iqoo-z11-5g", "iQOO Z11 5G • 128 GB", "iQOO", "iQOO Z11 5G", "Aurora Green", "Speed Champ • Ultra Battery", 1470.0, 4900.0, 34999.0, "phone_iqoo_z11_5g.png"),
+        // iQOO (2)
+        makeRemoteDemoDevice("device-iqoo-iqoo-15r-5g", "IQOO 15R 5G • 256 GB", "iQOO", "IQOO 15R 5G", "Triumph Silver", "Flagship Performance • 144Hz AMOLED", 2499.0, 4999.0, 49999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10"),
+        makeRemoteDemoDevice("device-iqoo-iqoo-z11-5g", "IQOO Z11 5G • 128 GB", "iQOO", "IQOO Z11 5G", "Aurora Green", "Mid-Range • Speed Champ Battery", 1199.0, 2399.0, 23999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS2FvObnxcmu0UWQ_53_ZheXMUYORlO5eLi8Wc0OpDGQ&s=10"),
 
         // Infinix (3)
         makeDemoDevice("demo-infinix-gt-50-pro-5g", "Infinix GT 50 Pro 5G • 256 GB", "Infinix", "Infinix GT 50 Pro 5G", "Red Blaze", "Cyber Mecha Design • Cyberpunk LED", 2940.0, 9800.0, 69999.0, "phone_infinix_gt_50_pro_5g.png"),
@@ -990,12 +443,17 @@ object DemoCatalog {
         makeDemoDevice("demo-infinix-note-60-pro-5g", "Infinix Note 60 Pro 5G • 128 GB", "Infinix", "Infinix Note 60 Pro 5G", "Solar Orange", "108MP Camera • 5G Speed", 1350.0, 4500.0, 31999.0, "phone_infinix_note_60_pro_5g.png"),
 
         // Motorola (6)
-        makeDemoDevice("demo-motorola-signature", "Motorola Signature • 256 GB", "Motorola", "Motorola Signature", "Pantone Martini Olive", "Pantone Signature Flagship • 165Hz pOLED", 2550.0, 8500.0, 59999.0, "phone_motorola_signature.png"),
-        makeDemoDevice("demo-motorola-edge-70-fusion", "Motorola Edge 70 Fusion • 128 GB", "Motorola", "Motorola Edge 70 Fusion", "Blue Surf", "Pantone Fusion • 50MP Sony LYT", 1440.0, 4800.0, 33999.0, "phone_motorola_edge_70_fusion.png"),
-        makeDemoDevice("demo-motorola-edge-70-pro", "Motorola Edge 70 Pro • 256 GB", "Motorola", "Motorola Edge 70 Pro", "Pantone Tea", "Pantone Pro • 125W TurboPower", 1680.0, 5600.0, 39999.0, "phone_motorola_edge_70_pro.png"),
-        makeDemoDevice("demo-motorola-razr-fold", "Motorola Razr Fold • 256 GB", "Motorola", "Motorola Razr Fold", "Pantone Blackened Blue", "Iconic Razr Foldable • FIFA Edition", 6300.0, 21000.0, 149999.0, "phone_motorola_razr_fold.png"),
-        makeDemoDevice("demo-motorola-edge-70-pro-plus", "Motorola Edge 70 Pro+ • 256 GB", "Motorola", "Motorola Edge 70 Pro+", "Pantone Zinfandel", "Pantone Zinfandel • Quad Curved", 2010.0, 6700.0, 47999.0, "phone_motorola_edge_70_pro_plus.png"),
-        makeDemoDevice("demo-motorola-edge-70-max", "Motorola Edge 70 Max • 256 GB", "Motorola", "Motorola Edge 70 Max", "Ice Melt", "Max Screen & Power • Ice Melt Finish", 2310.0, 7700.0, 54999.0, "phone_motorola_edge_70_max.png")
+        makeRemoteDemoDevice("device-motorola-motorola-edge-70-max", "Motorola edge 70 max • 256 GB", "Motorola", "Motorola edge 70 max", "Ice Melt", "Flagship Standard • Max Screen & Power", 2799.0, 5599.0, 64999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuJJAtdV7d9V5fNvcfwHgRHFKfcdCQ3S1vCjtNMLt58A&s"),
+        makeRemoteDemoDevice("device-motorola-motorola-signature", "Motorola signature • 256 GB", "Motorola", "Motorola signature", "Pantone Martini Olive", "Flagship Standard • 165Hz pOLED", 2899.0, 5799.0, 69999.0, "https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg"),
+        makeRemoteDemoDevice("device-motorola-motorola-razr-fold", "Motorola razr fold • 256 GB", "Motorola", "Motorola razr fold", "Pantone Blackened Blue", "Foldable Flagship • Iconic Razr Fold", 3899.0, 7799.0, 99999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBZzPTPalRZt6NfWSndll8b7h6vcsDGBLQKVxNs7M09Q&s=10"),
+        makeRemoteDemoDevice("device-motorola-motorola-edge-70-pro-plus", "Motorola edge 70 pro plus • 256 GB", "Motorola", "Motorola edge 70 pro plus", "Pecan Beige", "Flagship Standard • Quad Curved OLED", 2499.0, 4999.0, 56999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHN3_cWsfwZ8erlkc9O98D6B8bwrd6bf4dlHxdvdR3ow&s=10"),
+        makeRemoteDemoDevice("device-motorola-motorola-edge-70-pro-5g", "Motorola edge 70 pro 5G • 256 GB", "Motorola", "Motorola edge 70 pro 5G", "Pantone Bronze Green", "Upper Mid-Range • 125W TurboPower", 1899.0, 3799.0, 42999.0, "https://fdn2.gsmarena.com/vv/bigpic/motorola-edge-70-pro-.jpg"),
+        makeRemoteDemoDevice("device-motorola-motorola-edge-70-fusion", "Motorola edge 70 fusion • 128 GB", "Motorola", "Motorola edge 70 fusion", "Pantone Country Air", "Mid-Range • 50MP Sony LYT", 1299.0, 2599.0, 26999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqGBUltiHsCzK42m9BIPkoseQIQ0l4Zus_p5MBW6JamQ&s=10"),
+
+        // POCO (3)
+        makeRemoteDemoDevice("device-poco-poco-x8-pro-max", "POCO X8 pro max • 256 GB", "POCO", "POCO X8 pro max", "Glacier White", "Flagship Performance • 120Hz AMOLED", 1799.0, 3599.0, 38999.0, "https://cdn.etoren.com/upload/images/0.16552400_1773799331_xiaomi-poco-x8-pro-5g-dual-sim-256gb-white-8gb-ram-global-version.png"),
+        makeRemoteDemoDevice("device-poco-poco-x8-pro-5g", "POCO X8 pro 5G • 256 GB", "POCO", "POCO X8 pro 5G", "POCO Yellow", "Upper Mid-Range • 1.5K Flow AMOLED", 1449.0, 2899.0, 31999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA-g_rSERVjI6PLwoFjP5NiDRfFiK_0WG0WwC6m9RfAA&s=10"),
+        makeRemoteDemoDevice("device-poco-poco-x8-power-5g", "POCO X8 Power 5G • 128 GB", "POCO", "POCO X8 Power 5G", "Cyber Blue", "Mid-Range • High-Capacity Battery 5G", 1199.0, 2399.0, 24999.0, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTm3la8KsNKUrEHondoayq0mwB0JVMySS3mW9ZNv6kyCQ&s")
     )
 
     val tabletDevices = listOf(
@@ -1630,40 +1088,6 @@ object DemoCatalog {
     )
 
     val brandCatalogDevices: List<DemoDevice> = listOf(
-        // iQOO
-        makeDemoDevice("demo-2026-iq13", "iQOO 13 5G • 256 GB", "iQOO", "iQOO 13", "Legend White • ₹54,999 Retail", "Snapdragon 8 Elite • 2K 144Hz AMOLED", 2499.0, 5000.0, 54999.0, "phone_iqoo_13.png"),
-        makeDemoDevice("demo-iqoo-12", "iQOO 12 5G • 256 GB", "iQOO", "iQOO 12 5G", "Alpha Black • ₹52,999 Retail", "Snapdragon 8 Gen 3 • 144Hz AMOLED", 2299.0, 4500.0, 52999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-12-pro", "iQOO 12 Pro • 512 GB", "iQOO", "iQOO 12 Pro", "Track Black • ₹59,999 Retail", "Snapdragon 8 Gen 3 • 2K E7 AMOLED", 2599.0, 5500.0, 59999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-11", "iQOO 11 5G • 256 GB", "iQOO", "iQOO 11 5G", "Legend • ₹44,999 Retail", "Snapdragon 8 Gen 2 • 2K AMOLED", 1899.0, 4000.0, 44999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-15", "iQOO 15 • 256 GB", "iQOO", "iQOO 15", "Silver Wing • ₹59,999 Retail", "Next-Gen Flagship Gaming", 2699.0, 5500.0, 59999.0, "phone_iqoo_15.png"),
-        makeDemoDevice("demo-iqoo-15r", "iQOO 15R • 256 GB", "iQOO", "iQOO 15R", "Phantom Black • ₹49,999 Retail", "Snapdragon Performance Edition", 2199.0, 4500.0, 49999.0, "phone_iqoo_15r.png"),
-        makeDemoDevice("demo-2026-iqneo10", "iQOO Neo 10 Pro • 256 GB", "iQOO", "iQOO Neo 10 Pro", "Rally Orange • ₹39,999 Retail", "Dimensity 9400 • SuperComputing Q2", 1899.0, 4000.0, 39999.0, "phone_iqoo_neo10.png"),
-        makeDemoDevice("demo-iqoo-neo-9-pro", "iQOO Neo 9 Pro 5G • 256 GB", "iQOO", "iQOO Neo 9 Pro 5G", "Fiery Red • ₹36,999 Retail", "Snapdragon 8 Gen 2 • 144Hz AMOLED", 1699.0, 3500.0, 36999.0, "phone_iqoo_neo9pro.png"),
-        makeDemoDevice("demo-iqoo-neo-7-pro", "iQOO Neo 7 Pro 5G • 128 GB", "iQOO", "iQOO Neo 7 Pro 5G", "Fearless Black • ₹31,999 Retail", "Snapdragon 8+ Gen 1", 1499.0, 3000.0, 31999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-neo-7", "iQOO Neo 7 5G • 128 GB", "iQOO", "iQOO Neo 7 5G", "Interstellar Black • ₹27,999 Retail", "Dimensity 8200 5G", 1299.0, 2500.0, 27999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-z9s-pro", "iQOO Z9s Pro 5G • 256 GB", "iQOO", "iQOO Z9s Pro 5G", "Luxe Marble • ₹24,999 Retail", "Snapdragon 7 Gen 3 • Curved AMOLED", 1199.0, 2500.0, 24999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-z9-pro", "iQOO Z9 Pro 5G • 128 GB", "iQOO", "iQOO Z9 Pro 5G", "Onyx Green • ₹22,999 Retail", "Dimensity 7200 Turbo", 1099.0, 2200.0, 22999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-z9s", "iQOO Z9s 5G • 128 GB", "iQOO", "iQOO Z9s 5G", "Titanium Matte • ₹19,999 Retail", "Dimensity 7300 5G", 999.0, 2000.0, 19999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-z9", "iQOO Z9 5G • 128 GB", "iQOO", "iQOO Z9 5G", "Brushed Green • ₹17,999 Retail", "Dimensity 7200 5G", 899.0, 1800.0, 17999.0, "phone_iqoo.png"),
-        makeDemoDevice("demo-iqoo-z9x", "iQOO Z9x 5G • 128 GB", "iQOO", "iQOO Z9x 5G", "Tornado Green • ₹13,999 Retail", "Snapdragon 6 Gen 1 • 6000mAh", 699.0, 1500.0, 13999.0, "phone_iqoo.png"),
-
-        // POCO
-        makeDemoDevice("demo-poco-f6-pro", "POCO F6 Pro • 512 GB", "POCO", "POCO F6 Pro", "Moonlight White • ₹49,999 Retail", "Snapdragon 8 Gen 2 • WQHD+ 120Hz AMOLED", 2199.0, 4500.0, 49999.0, "phone_poco_f6pro.png"),
-        makeDemoDevice("demo-poco-f6", "POCO F6 5G • 256 GB", "POCO", "POCO F6 5G", "Titanium Glow • ₹29,999 Retail", "Snapdragon 8s Gen 3 • 1.5K AMOLED", 1499.0, 3000.0, 29999.0, "phone_poco_f6.png"),
-        makeDemoDevice("demo-poco-f5-pro", "POCO F5 Pro • 256 GB", "POCO", "POCO F5 Pro", "Carbon Black • ₹39,999 Retail", "Snapdragon 8+ Gen 1 • WQHD+", 1699.0, 3500.0, 39999.0, "phone_poco_f6pro.png"),
-        makeDemoDevice("demo-poco-f5", "POCO F5 5G • 256 GB", "POCO", "POCO F5 5G", "Electric Blue • ₹26,999 Retail", "Snapdragon 7+ Gen 2", 1299.0, 2500.0, 26999.0, "phone_poco_f6.png"),
-        makeDemoDevice("demo-poco-f4-gt", "POCO F4 GT • 256 GB", "POCO", "POCO F4 GT", "Stealth Black • ₹34,999 Retail", "Magnetic Pop-Up Gaming Triggers", 1399.0, 2800.0, 34999.0, "phone_poco_f6pro.png"),
-        makeDemoDevice("demo-poco-x6-pro", "POCO X6 Pro 5G • 256 GB", "POCO", "POCO X6 Pro 5G", "POCO Yellow • ₹24,999 Retail", "Dimensity 8300 Ultra • 120Hz Flow AMOLED", 1199.0, 2500.0, 24999.0, "phone_poco_x6pro.png"),
-        makeDemoDevice("demo-poco-x6", "POCO X6 5G • 256 GB", "POCO", "POCO X6 5G", "Mirror Black • ₹19,999 Retail", "Snapdragon 7s Gen 2 • 1.5K AMOLED", 999.0, 2000.0, 19999.0, "phone_poco_x6pro.png"),
-        makeDemoDevice("demo-poco-x6-neo", "POCO X6 Neo 5G • 128 GB", "POCO", "POCO X6 Neo 5G", "Horizon Blue • ₹14,999 Retail", "Dimensity 6080 • Ultra Thin Bezel", 799.0, 1500.0, 14999.0, "phone_poco_x6pro.png"),
-        makeDemoDevice("demo-poco-x5-pro", "POCO X5 Pro 5G • 128 GB", "POCO", "POCO X5 Pro 5G", "Astral Black • ₹20,999 Retail", "Snapdragon 778G 5G", 899.0, 1800.0, 20999.0, "phone_poco_x6pro.png"),
-        makeDemoDevice("demo-poco-m6-plus", "POCO M6 Plus 5G • 128 GB", "POCO", "POCO M6 Plus 5G", "Ice Silver • ₹12,999 Retail", "Snapdragon 4 Gen 2 AE • 108MP", 649.0, 1200.0, 12999.0, "phone_poco_m6pro.png"),
-        makeDemoDevice("demo-poco-m6-pro", "POCO M6 Pro 5G • 128 GB", "POCO", "POCO M6 Pro 5G", "Power Black • ₹11,999 Retail", "Snapdragon 4 Gen 2 5G", 599.0, 1200.0, 11999.0, "phone_poco_m6pro.png"),
-        makeDemoDevice("demo-poco-m6", "POCO M6 5G • 128 GB", "POCO", "POCO M6 5G", "Orion Blue • ₹9,999 Retail", "Dimensity 6100+ 5G", 499.0, 1000.0, 9999.0, "phone_poco_m6pro.png"),
-        makeDemoDevice("demo-poco-m5", "POCO M5 4G • 64 GB", "POCO", "POCO M5 4G", "Leather Yellow • ₹8,999 Retail", "Helio G99 6nm", 449.0, 900.0, 8999.0, "phone_poco_m6pro.png"),
-        makeDemoDevice("demo-poco-c65", "POCO C65 • 128 GB", "POCO", "POCO C65", "Matte Black • ₹7,999 Retail", "50MP AI Triple Camera", 399.0, 800.0, 7999.0, "phone_poco_m6pro.png"),
-        makeDemoDevice("demo-poco-c61", "POCO C61 • 64 GB", "POCO", "POCO C61", "Mystical Green • ₹6,999 Retail", "Radiant Ring Design", 349.0, 700.0, 6999.0, "phone_poco_m6pro.png"),
-
         // Infinix
         makeDemoDevice("demo-infinix-gt-20-pro", "Infinix GT 20 Pro 5G • 256 GB", "Infinix", "Infinix GT 20 Pro 5G", "Mecha Silver • ₹24,999 Retail", "Dimensity 8200 Ultimate • Pixelworks X5", 1199.0, 2500.0, 24999.0, "phone_infinix_gt_50_pro_5g.png"),
         makeDemoDevice("demo-infinix-gt-10-pro", "Infinix GT 10 Pro 5G • 256 GB", "Infinix", "Infinix GT 10 Pro 5G", "Cyber Black • ₹19,999 Retail", "Cyber Mecha Design • Dimensity 8050", 999.0, 2000.0, 19999.0, "phone_infinix_gt_50_pro_5g.png"),
@@ -1722,20 +1146,7 @@ object DemoCatalog {
         makeDemoDevice("demo-tecno-pova-5-pro", "Pova 5 Pro 5G • 128 GB", "Tecno", "Pova 5 Pro 5G", "Silver Fantasy • ₹14,999 Retail", "Mecha Light Strip • 68W Ultra Charge", 749.0, 1500.0, 14999.0, "phone_placeholder.png"),
         makeDemoDevice("demo-tecno-spark-20-pro-plus", "Spark 20 Pro+ • 256 GB", "Tecno", "Spark 20 Pro+", "Temporal Orbits • ₹14,999 Retail", "Curved 120Hz AMOLED • 108MP Camera", 749.0, 1500.0, 14999.0, "phone_placeholder.png"),
         makeDemoDevice("demo-tecno-spark-20", "Spark 20 5G • 128 GB", "Tecno", "Spark 20 5G", "Gravity Black • ₹10,499 Retail", "Stereo Dual Speakers • 50MP Main", 529.0, 1050.0, 10499.0, "phone_placeholder.png"),
-        makeDemoDevice("demo-tecno-pop-8", "Tecno Pop 8 • 64 GB", "Tecno", "Tecno Pop 8", "Mystery White • ₹6,499 Retail", "90Hz Screen with Dynamic Port", 329.0, 650.0, 6499.0, "phone_placeholder.png"),
-
-        // Nothing
-        makeDemoDevice("demo-2026-np2", "Nothing Phone (2) • 256 GB", "Nothing", "Nothing Phone (2)", "Dark Grey • ₹39,999 Retail", "Glyph Interface • Snapdragon 8+ Gen 1", 1799.0, 3600.0, 39999.0, "phone_nothing_2.png"),
-        makeDemoDevice("demo-nothing-phone-1", "Nothing Phone (1) • 128 GB", "Nothing", "Nothing Phone (1)", "White • ₹29,999 Retail", "Original Glyph Interface • 120Hz OLED", 1399.0, 2800.0, 29999.0, "phone_nothing_1.png"),
-        makeDemoDevice("demo-nothing-phone-3", "Nothing Phone (3) • 512 GB", "Nothing", "Nothing Phone (3)", "Transparent Black • ₹54,999 Retail", "2026 Next-Gen Flagship Glyph", 2499.0, 5000.0, 54999.0, "phone_nothing.png"),
-        makeDemoDevice("demo-2026-np2ap", "Nothing Phone (2a) Plus • 256 GB", "Nothing", "Nothing Phone (2a) Plus", "Metallic Grey • ₹27,999 Retail", "Dimensity 7350 Pro • Dual 50MP", 1299.0, 2600.0, 27999.0, "phone_nothing_2a_plus.png"),
-        makeDemoDevice("demo-nothing-phone-2a", "Nothing Phone (2a) • 128 GB", "Nothing", "Nothing Phone (2a)", "Milk White • ₹23,999 Retail", "Dimensity 7200 Pro • Custom Glyph", 1099.0, 2200.0, 23999.0, "phone_nothing_2a.png"),
-        makeDemoDevice("demo-nothing-4a", "Nothing Phone (4a) • 256 GB", "Nothing", "Nothing Phone (4a)", "Black • ₹26,999 Retail", "Next-Gen Clean OS Flagship", 1249.0, 2500.0, 26999.0, "phone_nothing_4a.png"),
-        makeDemoDevice("demo-nothing-4a-pro", "Nothing Phone (4a) Pro • 256 GB", "Nothing", "Nothing Phone (4a) Pro", "White • ₹31,999 Retail", "Advanced Matrix Glyph LED Array", 1449.0, 2900.0, 31999.0, "phone_nothing_4a_pro.png"),
-        makeDemoDevice("demo-nothing-4b", "Nothing Phone (4b) • 256 GB", "Nothing", "Nothing Phone (4b)", "Dark Slate • ₹28,999 Retail", "Pure Clean OS Innovation", 1349.0, 2700.0, 28999.0, "phone_nothing_4b.png"),
-        makeDemoDevice("demo-cmf-phone-1", "CMF Phone 1 by Nothing • 128 GB", "Nothing", "CMF Phone 1 by Nothing", "Orange • ₹15,999 Retail", "Modular Interchangeable Accessories", 799.0, 1600.0, 15999.0, "phone_nothing.png"),
-        makeDemoDevice("demo-cmf-phone-2", "CMF Phone 2 by Nothing • 256 GB", "Nothing", "CMF Phone 2 by Nothing", "Light Green • ₹18,999 Retail", "Modular Design • Dimensity 7300", 899.0, 1800.0, 18999.0, "phone_nothing.png"),
-        makeDemoDevice("demo-cmf-phone-1-lite", "CMF Phone 1 Lite • 128 GB", "Nothing", "CMF Phone 1 Lite", "Black • ₹12,999 Retail", "Essential Minimalist Smartphone", 649.0, 1300.0, 12999.0, "phone_nothing.png")
+        makeDemoDevice("demo-tecno-pop-8", "Tecno Pop 8 • 64 GB", "Tecno", "Tecno Pop 8", "Mystery White • ₹6,499 Retail", "90Hz Screen with Dynamic Port", 329.0, 650.0, 6499.0, "phone_placeholder.png")
     )
 
     @Volatile
@@ -1787,33 +1198,50 @@ object DemoCatalog {
             m.contains("se 4") || (m.contains("se") && b.contains("apple")) -> "https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=800&auto=format&fit=crop"
 
             // Vivo & iQOO
-            m.contains("x200 pro") -> "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop"
-            m.contains("x200") -> "https://images.unsplash.com/photo-1575695342320-d2d2d2f9b73f?w=800&auto=format&fit=crop"
-            m.contains("v40 pro") || m.contains("v40") -> "https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&auto=format&fit=crop"
-            m.contains("iqoo 13") -> "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=800&auto=format&fit=crop"
-            m.contains("neo 10") -> "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&auto=format&fit=crop"
+            m.contains("x300 ultra") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10"
+            m.contains("x300 fe") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUgU3N0g6LUjXpH4nAWZiyL6KG3BI1jiglv2f88Y7WbA&s=10"
+            m.contains("v80") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8Ai0j_Q4Q_m1R24wblKl56jX8ktk_gsLUpTSQxpgVew&s=10"
+            m.contains("v70 elite") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-KBw8PCzkCrQAefocbVFNm7o3hkfSEKsWuTfitGRVyQ&s"
+            m.contains("v70 fe") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTd_9k1eazK0GD63EYO_DZJcmVYZ-UQG5VemiiP_n-FaQ&s=10"
+            m.contains("t5 pro") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEst15yBAgQqeQwq_MHdnSgmpreFUsS0rwgaaEdD8dzw&s=10"
+            b.contains("vivo") && m.contains("t5") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGigbASbQQDtrizOUGP9-8joyOZbbmreEL4vPenNxUlQ&s=10"
+            m.contains("15r") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10"
+            m.contains("z11") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS2FvObnxcmu0UWQ_53_ZheXMUYORlO5eLi8Wc0OpDGQ&s=10"
 
             // Oppo & Realme
-            m.contains("find x8 pro") -> "https://images.unsplash.com/photo-1569770218135-bea267ed7e84?w=800&auto=format&fit=crop"
-            m.contains("find x8") -> "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=800&auto=format&fit=crop"
-            m.contains("reno 13") -> "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=800&auto=format&fit=crop"
-            m.contains("reno 12") -> "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop"
-            m.contains("find n3 flip") || (b.contains("oppo") && m.contains("flip")) -> "https://images.unsplash.com/photo-1583573636246-18cb2246697f?w=800&auto=format&fit=crop"
+            m.contains("find x10 pro max") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10"
+            m.contains("find x9 ultra") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAaEL3mCKYHeMMCZq4Z6LjXbhZ2kNU8vpWUmDDK5YH1g&s=10"
+            m.contains("find x10") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIe9psX67QNbY6m1WB1GIKRcjh9KTBKNWIHlLRQmN2JQ&s=10"
+            m.contains("find x9s") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkAqqJVq0xlDqMz49WeZxo_DAJu09nIwgsI5mXkCf-4g&s=10"
+            m.contains("reno 15 pro") || m.contains("reno15 pro") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqa073_q4KvKdFxw087qgRyuul8jLCD-nTmsOd9DS1Gw&s=10"
+            m.contains("reno 16 c") || m.contains("reno 16c") || m.contains("reno16c") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUt6LDIhhqxON7klqynfP-g55sQ4RXliqzWOmC5Gvq_w&s=10"
+            m.contains("reno 16") || m.contains("reno16") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_X77NIuotAY63Obwqc1JGUCIk3DGpfxD9SR0elqoXcA&s=10"
+            m.contains("reno 15") || m.contains("reno15") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3H2PbSoagR7q0WdzODT67AhaWle4F9ZztVBErgdUwbQ&s=10"
+            m.contains("f35 pro") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgkX56ALlnB-TYbTwrvXCa8X5J7hfFt4TnJFO3uWAtWQ&s"
+            m.contains("f35") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSE-zry0ozAdkLNMDYQEk9258w63KFakH75UBDHxTepQA&s"
+            m.contains("k14 plus") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0CZBKrbqdySZ6a4jtViaAZ1OcSDk86H9OLD3TOiXDrQ&s=10"
 
-            m.contains("gt 7 pro") || m.contains("gt7") -> "https://images.unsplash.com/photo-1573148195900-7845dcb9b127?w=800&auto=format&fit=crop"
-            m.contains("gt 6t") -> "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop"
-            m.contains("gt 6") -> "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop"
-            m.contains("14 pro+") || m.contains("14 pro plus") -> "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&auto=format&fit=crop"
+            m.contains("16 pro plus") || m.contains("16 pro+") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRp2RGdcKpUGXs6afD7he5FvLwqUGLW6xdblGQdnvBFww&s=10"
+            m.contains("16 pro") && b.contains("realme") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_50o-cB8_ZTTPu1UbMAqQCKSaEpvsyUgataZnzr1JUA&s=10"
+            b.contains("realme") && m.contains("16") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTssNAfk5-bdWaK7urqQMxXTA9Hnj1YBeRyWk3PpwlOA&s=10"
+            m.contains("p4s") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJWtMUgp9_3RAIF_dxYtT1QkmC3nNnL4COH2Rz5AiaTg&s=10"
+            m.contains("p4 power") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7VplYf-LvD2ukGCLB1AlniJQR9YI4dNvPGZ7mSFBtfg&s=10"
 
-            // Motorola
-            m.contains("razr 50 ultra") -> "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop"
-            m.contains("razr 50") || m.contains("razr") -> "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop"
-            m.contains("edge 50 ultra") -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&auto=format&fit=crop"
-            m.contains("edge 50 pro") -> "https://images.unsplash.com/photo-1468436139062-f60a71c5c892?w=800&auto=format&fit=crop"
+            // Motorola & POCO
+            m.contains("edge 70 max") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuJJAtdV7d9V5fNvcfwHgRHFKfcdCQ3S1vCjtNMLt58A&s"
+            b.contains("motorola") && m.contains("signature") -> "https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg"
+            m.contains("razr fold") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBZzPTPalRZt6NfWSndll8b7h6vcsDGBLQKVxNs7M09Q&s=10"
+            m.contains("edge 70 pro plus") || m.contains("edge 70 pro+") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHN3_cWsfwZ8erlkc9O98D6B8bwrd6bf4dlHxdvdR3ow&s=10"
+            m.contains("edge 70 pro") -> "https://fdn2.gsmarena.com/vv/bigpic/motorola-edge-70-pro-.jpg"
+            m.contains("edge 70 fusion") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqGBUltiHsCzK42m9BIPkoseQIQ0l4Zus_p5MBW6JamQ&s=10"
+            m.contains("x8 pro max") -> "https://cdn.etoren.com/upload/images/0.16552400_1773799331_xiaomi-poco-x8-pro-5g-dual-sim-256gb-white-8gb-ram-global-version.png"
+            m.contains("x8 pro") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA-g_rSERVjI6PLwoFjP5NiDRfFiK_0WG0WwC6m9RfAA&s=10"
+            m.contains("x8 power") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTm3la8KsNKUrEHondoayq0mwB0JVMySS3mW9ZNv6kyCQ&s"
 
             // Nothing & Asus
-            m.contains("phone (2a)") || m.contains("2a plus") -> "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800&auto=format&fit=crop"
-            m.contains("phone (2)") || (b.contains("nothing") && m.contains("2")) -> "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=800&auto=format&fit=crop"
+            m.contains("4a pro") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHf6kaOygAuj3IxT8f4bbOSuyerYql2XwgbJqo5plSDw&s=10"
+            m.contains("4a") && b.contains("nothing") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4UwZkHOWfRS7A196nrTSKENRzv4fVMjU_WNJ-x01Q3w&s=10"
+            m.contains("4b") && b.contains("nothing") -> "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj5kPMFHoVzv9wKwUV8DcjZM1hdFydl3l9egjdT8MdTg&s=10"
             m.contains("rog 9") || m.contains("rog") -> "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=800&auto=format&fit=crop"
 
             // Tablets
@@ -2049,7 +1477,65 @@ object DemoCatalog {
         { s: String -> s.contains("turbo 5") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXv9IK4GzWGIZXP-5wmSGVvorhercHXuBSWNo2cctOYA&s=10",
         { s: String -> s.contains("note 15 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRorZj3LsITM7kxxl9Mz8kg1hA7U84IlOIYaBie6hz9aQ&s",
         { s: String -> s.contains("note 17 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrvDi8zhwQO0WlsAgVfSUIo8rYxcTV4qaj-wv-WzBFRg&s=10",
-        { s: String -> s.contains("xiaomi") || s.contains("xiomi") || s.contains("redmi") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10"
+        { s: String -> s.contains("xiaomi") || s.contains("xiomi") || s.contains("redmi") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToVo3xMA4X0KSrN3-ZeJQ7aJrUNds-CQO-xA8VBFLU4Q&s=10",
+
+        // Oppo (11)
+        { s: String -> s.contains("find x10 pro max") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10",
+        { s: String -> s.contains("find x9 ultra") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAaEL3mCKYHeMMCZq4Z6LjXbhZ2kNU8vpWUmDDK5YH1g&s=10",
+        { s: String -> s.contains("find x10") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIe9psX67QNbY6m1WB1GIKRcjh9KTBKNWIHlLRQmN2JQ&s=10",
+        { s: String -> s.contains("find x9s") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkAqqJVq0xlDqMz49WeZxo_DAJu09nIwgsI5mXkCf-4g&s=10",
+        { s: String -> s.contains("reno 15 pro") || s.contains("reno15 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqa073_q4KvKdFxw087qgRyuul8jLCD-nTmsOd9DS1Gw&s=10",
+        { s: String -> s.contains("reno 16 c") || s.contains("reno 16c") || s.contains("reno16c") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUt6LDIhhqxON7klqynfP-g55sQ4RXliqzWOmC5Gvq_w&s=10",
+        { s: String -> s.contains("reno 16") || s.contains("reno16") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_X77NIuotAY63Obwqc1JGUCIk3DGpfxD9SR0elqoXcA&s=10",
+        { s: String -> s.contains("reno 15") || s.contains("reno15") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3H2PbSoagR7q0WdzODT67AhaWle4F9ZztVBErgdUwbQ&s=10",
+        { s: String -> s.contains("oppo") && s.contains("f35 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgkX56ALlnB-TYbTwrvXCa8X5J7hfFt4TnJFO3uWAtWQ&s",
+        { s: String -> s.contains("oppo") && s.contains("f35") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSE-zry0ozAdkLNMDYQEk9258w63KFakH75UBDHxTepQA&s",
+        { s: String -> s.contains("oppo") && s.contains("k14 plus") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0CZBKrbqdySZ6a4jtViaAZ1OcSDk86H9OLD3TOiXDrQ&s=10",
+        { s: String -> s.contains("oppo") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRa57Vs8V4m2Lc6wu7zW--YEyTkxs6tQpFHu_PVhdrtWA&s=10",
+
+        // Vivo (7)
+        { s: String -> s.contains("vivo") && s.contains("x300 ultra") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10",
+        { s: String -> s.contains("vivo") && s.contains("x300 fe") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUgU3N0g6LUjXpH4nAWZiyL6KG3BI1jiglv2f88Y7WbA&s=10",
+        { s: String -> s.contains("vivo") && s.contains("v80") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8Ai0j_Q4Q_m1R24wblKl56jX8ktk_gsLUpTSQxpgVew&s=10",
+        { s: String -> s.contains("vivo") && s.contains("v70 elite") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-KBw8PCzkCrQAefocbVFNm7o3hkfSEKsWuTfitGRVyQ&s",
+        { s: String -> s.contains("vivo") && s.contains("v70 fe") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTd_9k1eazK0GD63EYO_DZJcmVYZ-UQG5VemiiP_n-FaQ&s=10",
+        { s: String -> s.contains("vivo") && s.contains("t5 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEst15yBAgQqeQwq_MHdnSgmpreFUsS0rwgaaEdD8dzw&s=10",
+        { s: String -> s.contains("vivo") && s.contains("t5") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGigbASbQQDtrizOUGP9-8joyOZbbmreEL4vPenNxUlQ&s=10",
+        { s: String -> s.contains("vivo") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWau1p1Gx15fk89z91l8a_lqhsZTpvNNrWTIGtiX8p7Q&s=10",
+
+        // Realme (5)
+        { s: String -> s.contains("realme") && (s.contains("16 pro plus") || s.contains("16 pro+")) } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRp2RGdcKpUGXs6afD7he5FvLwqUGLW6xdblGQdnvBFww&s=10",
+        { s: String -> s.contains("realme") && s.contains("16 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_50o-cB8_ZTTPu1UbMAqQCKSaEpvsyUgataZnzr1JUA&s=10",
+        { s: String -> s.contains("realme") && s.contains("16") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTssNAfk5-bdWaK7urqQMxXTA9Hnj1YBeRyWk3PpwlOA&s=10",
+        { s: String -> s.contains("realme") && s.contains("p4s") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJWtMUgp9_3RAIF_dxYtT1QkmC3nNnL4COH2Rz5AiaTg&s=10",
+        { s: String -> s.contains("realme") && s.contains("p4 power") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7VplYf-LvD2ukGCLB1AlniJQR9YI4dNvPGZ7mSFBtfg&s=10",
+        { s: String -> s.contains("realme") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_50o-cB8_ZTTPu1UbMAqQCKSaEpvsyUgataZnzr1JUA&s=10",
+
+        // Nothing (3)
+        { s: String -> s.contains("nothing") && s.contains("4a pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHf6kaOygAuj3IxT8f4bbOSuyerYql2XwgbJqo5plSDw&s=10",
+        { s: String -> s.contains("nothing") && s.contains("4a") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4UwZkHOWfRS7A196nrTSKENRzv4fVMjU_WNJ-x01Q3w&s=10",
+        { s: String -> s.contains("nothing") && s.contains("4b") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj5kPMFHoVzv9wKwUV8DcjZM1hdFydl3l9egjdT8MdTg&s=10",
+        { s: String -> s.contains("nothing") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHf6kaOygAuj3IxT8f4bbOSuyerYql2XwgbJqo5plSDw&s=10",
+
+        // Motorola (6)
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && s.contains("edge 70 max") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuJJAtdV7d9V5fNvcfwHgRHFKfcdCQ3S1vCjtNMLt58A&s",
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && s.contains("signature") } to "https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg",
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && s.contains("razr fold") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBZzPTPalRZt6NfWSndll8b7h6vcsDGBLQKVxNs7M09Q&s=10",
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && (s.contains("edge 70 pro plus") || s.contains("edge 70 pro+")) } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHN3_cWsfwZ8erlkc9O98D6B8bwrd6bf4dlHxdvdR3ow&s=10",
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && s.contains("edge 70 pro") } to "https://fdn2.gsmarena.com/vv/bigpic/motorola-edge-70-pro-.jpg",
+        { s: String -> (s.contains("motorola") || s.contains("moto")) && s.contains("edge 70 fusion") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqGBUltiHsCzK42m9BIPkoseQIQ0l4Zus_p5MBW6JamQ&s=10",
+        { s: String -> s.contains("motorola") || s.contains("moto") } to "https://fdn2.gsmarena.com/vv/bigpic/motorola-signature.jpg",
+
+        // iQOO (2)
+        { s: String -> s.contains("iqoo") && s.contains("15r") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10",
+        { s: String -> s.contains("iqoo") && s.contains("z11") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS2FvObnxcmu0UWQ_53_ZheXMUYORlO5eLi8Wc0OpDGQ&s=10",
+        { s: String -> s.contains("iqoo") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT8ZxdAQMjMYMW32ThlHJFTkXNm3hzWAgnLVvNO9ZNiw&s=10",
+
+        // POCO (3)
+        { s: String -> s.contains("poco") && s.contains("x8 pro max") } to "https://cdn.etoren.com/upload/images/0.16552400_1773799331_xiaomi-poco-x8-pro-5g-dual-sim-256gb-white-8gb-ram-global-version.png",
+        { s: String -> s.contains("poco") && s.contains("x8 pro") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA-g_rSERVjI6PLwoFjP5NiDRfFiK_0WG0WwC6m9RfAA&s=10",
+        { s: String -> s.contains("poco") && s.contains("x8 power") } to "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTm3la8KsNKUrEHondoayq0mwB0JVMySS3mW9ZNv6kyCQ&s",
+        { s: String -> s.contains("poco") } to "https://cdn.etoren.com/upload/images/0.16552400_1773799331_xiaomi-poco-x8-pro-5g-dual-sim-256gb-white-8gb-ram-global-version.png"
     )
 
     private fun getDirectBrandUrl(brand: String, model: String): String? {
@@ -3341,159 +2827,134 @@ object DemoCatalog {
 
             // --- VIVO NEW & FLAGSHIP MODELS ---
             b.contains("vivo") -> when {
-                m.contains("x200t") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("12 GB"),
-                    storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Stellar Black", "Seaside Lilac")
-                )
                 m.contains("x300 ultra") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("16 GB"),
-                    storageOptions = listOf("512 GB"),
-                    colorOptions = listOf("Eclipse Black", "Victory Green")
+                    ramOptions = listOf("12 GB", "16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB", "1 TB"),
+                    colorOptions = listOf("Victory Green", "Titanium Black")
                 )
                 m.contains("x300 fe") || m.contains("x300") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Urban Olive", "Frost White")
+                )
+                m.contains("v80") -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB", "12 GB"),
                     storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Urban Olive", "Lilac Purple", "Noir Black")
-                )
-                m.contains("x fold6") || m.contains("fold6") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("12 GB"),
-                    storageOptions = listOf("512 GB"),
-                    colorOptions = listOf("Prism Black", "Nebula Teal")
+                    colorOptions = listOf("Sunrise Anthem", "Midnight Blue")
                 )
                 m.contains("v70 elite") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
+                    ramOptions = listOf("12 GB"),
                     storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Passion Red", "Sand Beige", "Authentic Black")
+                    colorOptions = listOf("Sand Beige", "Obsidian Black")
                 )
                 m.contains("v70 fe") -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB", "12 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Northern Lights Purple", "Monsoon Blue")
-                )
-                m.contains("v70") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
-                    storageOptions = listOf("256 GB"),
-                    colorOptions = listOf("Passion Red", "Lemon Yellow")
-                )
-                m.contains("v80") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB"),
-                    storageOptions = listOf("128 GB", "256 GB", "512 GB"),
-                    colorOptions = listOf("Stellar Black", "Horizon Blue", "Sunrise Anthem")
-                )
-                m.contains("s2 fe") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("6 GB", "8 GB"),
-                    storageOptions = listOf("128 GB"),
-                    colorOptions = listOf("Stellar Green", "Zen White", "Titan Black")
-                )
-                m.contains("s2") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB"),
-                    storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Silk White", "Sapphire Blue", "Regal Bronze")
+                    colorOptions = listOf("Northern Lights Purple", "Ice Silver")
                 )
                 m.contains("t5 pro") -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB", "12 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Glacier Blue", "Cosmic Black")
+                    colorOptions = listOf("Glacier Blue", "Shadow Black")
                 )
                 m.contains("t5") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("6 GB", "8 GB", "12 GB"),
+                    ramOptions = listOf("8 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Royal Bronze", "Silver Green")
+                    colorOptions = listOf("Silver Green", "Slate Black")
                 )
                 else -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB", "12 GB", "16 GB"),
                     storageOptions = listOf("128 GB", "256 GB", "512 GB"),
-                    colorOptions = listOf("Titanium Blue", "Asteroid Black", "Sunset Orange", "Starlight White")
+                    colorOptions = listOf("Victory Green", "Obsidian Black", "Glacier Blue")
                 )
             }
 
             // --- OPPO NEW & FLAGSHIP MODELS ---
             b.contains("oppo") -> when {
-                m.contains("reno15 pro mini") || m.contains("reno 15 pro mini") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("12 GB"),
-                    storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Glacier White", "Twilight Blue")
-                )
-                m.contains("reno15 pro") || m.contains("reno 15 pro") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("12 GB"),
-                    storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Cocoa Brown", "Sunset Gold")
-                )
-                m.contains("reno15c") || m.contains("reno 15c") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
-                    storageOptions = listOf("256 GB"),
-                    colorOptions = listOf("Afterglow Pink", "Twilight Blue")
-                )
-                m.contains("reno15") || m.contains("reno 15") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
-                    storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Glacier White", "Twilight Blue", "Aurora Blue")
+                m.contains("find x10 pro max") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("512 GB", "1 TB"),
+                    colorOptions = listOf("Obsidian Black", "Titanium Silver")
                 )
                 m.contains("find x9 ultra") || m.contains("find x9u") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("12 GB"),
-                    storageOptions = listOf("512 GB"),
-                    colorOptions = listOf("Tundra Umber", "Canyon Orange")
+                    ramOptions = listOf("16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Canyon Orange", "Obsidian Black")
+                )
+                m.contains("find x10") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB", "16 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Glacier Silver", "Graphite Black")
                 )
                 m.contains("find x9s") || m.contains("find x9") -> PhoneModelSpecConfig(
                     ramOptions = listOf("12 GB"),
                     storageOptions = listOf("256 GB", "512 GB"),
-                    colorOptions = listOf("Sunset Orange", "Lavender Sky", "Midnight Grey")
+                    colorOptions = listOf("Lavender Sky", "Midnight Black")
                 )
-                m.contains("reno16c") || m.contains("reno 16c") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
-                    storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Starry White", "Twilight Violet", "Stellar Purple")
+                m.contains("reno 15 pro") || m.contains("reno15 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("12 GB"),
+                    storageOptions = listOf("256 GB", "512 GB"),
+                    colorOptions = listOf("Cocoa Brown", "Pearl White")
                 )
-                m.contains("reno16") || m.contains("reno 16") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("8 GB", "12 GB"),
-                    storageOptions = listOf("256 GB"),
-                    colorOptions = listOf("Starry White", "Twilight Violet", "Stellar Purple")
-                )
-                m.contains("f33 pro") -> PhoneModelSpecConfig(
+                m.contains("reno 16 c") || m.contains("reno 16c") || m.contains("reno16c") -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Misty Forest", "Starry Blue", "Passion Red")
+                    colorOptions = listOf("Starry White", "Ice Blue")
                 )
-                m.contains("f33") -> PhoneModelSpecConfig(
-                    ramOptions = listOf("6 GB", "8 GB"),
+                m.contains("reno 16") || m.contains("reno16") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Forest Green", "Pearl White")
+                    colorOptions = listOf("Stellar Purple", "Aurora Blue")
                 )
-                m.contains("a6 pro") -> PhoneModelSpecConfig(
+                m.contains("reno 15") || m.contains("reno15") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Aurora Blue", "Moonlight Silver")
+                )
+                m.contains("f35 pro") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Misty Forest", "Space Black")
+                )
+                m.contains("f35") -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB"),
                     storageOptions = listOf("128 GB", "256 GB"),
-                    colorOptions = listOf("Cappuccino Brown", "Aurora Gold")
+                    colorOptions = listOf("Forest Green", "Graphite Gray")
+                )
+                m.contains("k14 plus") -> PhoneModelSpecConfig(
+                    ramOptions = listOf("8 GB", "12 GB"),
+                    storageOptions = listOf("128 GB", "256 GB"),
+                    colorOptions = listOf("Glacier Blue", "Obsidian Black")
                 )
                 else -> PhoneModelSpecConfig(
                     ramOptions = listOf("8 GB", "12 GB", "16 GB"),
                     storageOptions = listOf("128 GB", "256 GB", "512 GB"),
-                    colorOptions = listOf("Fluid Silver", "Space Black", "Sunset Gold", "Glacier Blue")
+                    colorOptions = listOf("Obsidian Black", "Glacier Silver", "Aurora Blue")
                 )
             }
 
-            b.contains("iqoo") || m.contains("x200") || m.contains("x100") -> PhoneModelSpecConfig(
-                ramOptions = listOf("12 GB", "16 GB"),
-                storageOptions = listOf("256 GB", "512 GB", "1 TB"),
-                colorOptions = listOf("Titanium Blue", "Asteroid Black", "Sunset Orange", "Starlight White")
+            b.contains("iqoo") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Triumph Silver", "Aurora Green", "Obsidian Black")
             )
 
-            b.contains("realme") || m.contains("gt") -> PhoneModelSpecConfig(
-                ramOptions = listOf("12 GB", "16 GB"),
-                storageOptions = listOf("256 GB", "512 GB"),
-                colorOptions = listOf("Mars Exploration Orange", "Fluid Silver", "Space Black", "Razor Green")
+            b.contains("realme") -> PhoneModelSpecConfig(
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Monet Gold", "Suede Grey", "Peacock Green", "Hyper Silver")
             )
 
             b.contains("motorola") || b.contains("moto") || m.contains("razr") || m.contains("edge") -> PhoneModelSpecConfig(
                 ramOptions = listOf("8 GB", "12 GB", "16 GB"),
-                storageOptions = listOf("256 GB", "512 GB"),
-                colorOptions = listOf("Peach Fuzz", "Midnight Blue", "Forest Grey", "Nordic Wood")
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Pantone Martini Olive", "Ice Melt", "Pantone Bronze Green", "Pecan Beige")
             )
 
             b.contains("poco") -> PhoneModelSpecConfig(
-                ramOptions = listOf("8 GB", "12 GB", "16 GB"),
-                storageOptions = listOf("256 GB", "512 GB"),
-                colorOptions = listOf("POCO Yellow", "Titanium Black", "Frost White")
+                ramOptions = listOf("8 GB", "12 GB"),
+                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
+                colorOptions = listOf("Glacier White", "POCO Yellow", "Cyber Blue", "Stealth Black")
             )
 
             b.contains("asus") || b.contains("rog") -> PhoneModelSpecConfig(
@@ -3504,8 +2965,8 @@ object DemoCatalog {
 
             b.contains("nothing") -> PhoneModelSpecConfig(
                 ramOptions = listOf("8 GB", "12 GB"),
-                storageOptions = listOf("128 GB", "256 GB", "512 GB"),
-                colorOptions = listOf("White", "Dark Grey", "Black", "Milk")
+                storageOptions = listOf("128 GB", "256 GB"),
+                colorOptions = listOf("Silver", "Blue", "Dark Slate", "White")
             )
 
             b.contains("infinix") -> PhoneModelSpecConfig(
